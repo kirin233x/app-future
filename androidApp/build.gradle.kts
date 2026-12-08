@@ -56,4 +56,8 @@ dependencies {
     implementation("com.tencent.kuikly-open:core:$kuiklyVersion")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.core:core-ktx:1.12.0")
+    // core-render-android 运行时用到但 POM 里没有声明的依赖（缺了会在列表/动画处崩溃）
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.dynamicanimation:dynamicanimation:1.0.0")
+
 }

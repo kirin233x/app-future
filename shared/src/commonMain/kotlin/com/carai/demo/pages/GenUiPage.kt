@@ -25,6 +25,8 @@ internal class GenUiPage : ComposeContainer() {
             model = params.optString("llmModel"),
         )
         val controller = ChatController(config, KuiklyLlmTransport(this), kuiklyScheduler(this))
+        // 调试/截图用：宿主可通过 pageData 预设车况和问题，如 presetScenario=TIRE_LOW, presetQuestions="问题1|问题2"
+        controller.applyPreset(params.optString("presetScenario"), params.optString("presetQuestions"))
         val insets = pageData.safeAreaInsets
         val topInset = maxOf(insets.top, pageData.statusBarHeight)
         val bottomInset = insets.bottom

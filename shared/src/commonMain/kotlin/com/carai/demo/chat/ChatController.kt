@@ -62,6 +62,24 @@ class ChatController(
         items += ChatItem.Notice(nextId++, "你好，我是 AI 助手。可以问我车况、找充电站，或者让我帮你控车。")
     }
 
+    fun applyPreset(scenarioName: String, questions: String) {
+        VehicleScenario.entries.firstOrNull { it.name == scenarioName }?.let {
+            scenario.value = it
+            backend.scenario = it
+        }
+        val list = questions.split('|').map { it.trim() }.filter { it.isNotEmpty() }
+        fun next(i: Int) {
+            if (i >= list.size) return
+            if (busy.value) {
+                schedule(200) { next(i) }
+            } else {
+                ask(list[i])
+                schedule(200) { next(i + 1) }
+            }
+        }
+        if (list.isNotEmpty()) schedule(300) { next(0) }
+    }
+
     fun setScenario(s: VehicleScenario) {
         scenario.value = s
         backend.scenario = s
