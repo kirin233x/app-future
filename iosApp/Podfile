@@ -1,0 +1,28 @@
+source 'https://cdn.cocoapods.org/'
+platform :ios, '15.0'
+
+target 'iosApp' do
+  inhibit_all_warnings!
+  # Kuikly iOS 渲染器，版本与 gradle.properties 里的 kuikly.version（2.4.2-2.0.21）对齐
+  pod 'OpenKuiklyIOSRender', '2.4.2'
+  # Kotlin 共享模块（由 kotlin("native.cocoapods") 生成 shared/shared.podspec）
+  pod 'shared', :path => '../shared'
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      # Xcode 15+ 默认开启脚本沙箱，会拦住 shared pod 里调用 gradlew 的脚本
+      config.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+    end
+  end
+  installer.aggregate_targets.each do |aggregate|
+    aggregate.user_project.native_targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+      end
+    end
+    aggregate.user_project.save
+  end
+end

@@ -5,7 +5,8 @@ plugins {
 }
 
 // iOS target 只在 macOS 主机上声明（Linux/Windows 无法编译 Kotlin/Native for iOS）
-val isMacHost = System.getProperty("os.name").lowercase().contains("mac")
+val isMacHost = System.getProperty("os.name").lowercase().contains("mac") ||
+    providers.gradleProperty("kuikly.ios").orNull == "true"
 
 kotlin {
     // jvm target 用来在任何机器上跑 commonTest（./gradlew :genui-core:jvmTest）

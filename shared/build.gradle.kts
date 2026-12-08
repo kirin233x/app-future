@@ -3,21 +3,34 @@ plugins {
     kotlin("plugin.compose")
     id("com.android.library")
     id("com.google.devtools.ksp")
+    // iOS：通过 CocoaPods 把 shared 作为本地 pod 提供给 iosApp，Xcode 编译时会自动调用 Gradle 构建 framework
+    kotlin("native.cocoapods")
 }
 
 val kuiklyVersion = providers.gradleProperty("kuikly.version").get()
-val isMacHost = System.getProperty("os.name").lowercase().contains("mac")
+// iOS 目标只在 macOS 上声明（Linux/Windows 编不了 iOS）；-Pkuikly.ios=true 可强制声明，用于在非 Mac 上生成/检查 podspec
+val isMacHost = System.getProperty("os.name").lowercase().contains("mac") ||
+    providers.gradleProperty("kuikly.ios").orNull == "true"
 
 kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
     if (isMacHost) {
-        listOf(iosX64(), iosArm64(), iosSimulatorArm64()).forEach {
-            it.binaries.framework {
-                baseName = "shared"
-                isStatic = true
-            }
+        iosX64()
+        iosArm64()
+        iosSimulatorArm64()
+    }
+
+    cocoapods {
+        summary = "CarAI GenUI demo shared module (Kuikly)"
+        homepage = "https://github.com/kirin233x/app-future"
+        version = "1.0"
+        ios.deploymentTarget = "15.0"
+        framework {
+            // Kuikly iOS 渲染器按这个名字找业务 framework（见 KuiklyRenderViewController.m 的 fetchContextCode）
+            baseName = "shared"
+            isStatic = true
         }
     }
 

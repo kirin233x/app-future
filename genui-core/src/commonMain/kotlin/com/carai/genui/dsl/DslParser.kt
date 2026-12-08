@@ -345,6 +345,6 @@ class DslParser(
     companion object {
         private const val TAG = "DslParser"
         const val REF_PREFIX = "\$ref:"
-        private val TEMPLATE = Regex("""\{\{\s*([^{}]+?)\s*}}""")
+        private val TEMPLATE = Regex("""\{\{\s*([^{}]+?)\s*\}\}""")
     }
 }

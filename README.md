@@ -29,6 +29,22 @@
 ./gradlew :genui-core:jvmTest
 ```
 
+## iOS（需要 macOS + Xcode）
+
+前置：Xcode 15+、CocoaPods（`sudo gem install cocoapods` 或 `brew install cocoapods`）、JDK 17，以及能用于 Android 构建的 `local.properties`（Gradle 配置阶段需要 `sdk.dir`）。
+
+```bash
+./gradlew :shared:generateDummyFramework   # 生成占位 framework，pod install 需要
+cd iosApp && pod install                    # 生成 iosApp.xcworkspace
+open iosApp.xcworkspace                     # 注意打开 workspace，不是 xcodeproj
+```
+
+在 Xcode 里选 `iosApp` scheme + 模拟器，Run。编译时 `shared` pod 的脚本会自动调用 `./gradlew :shared:syncFramework` 编出 Kotlin framework（首次较慢）。
+
+- 真机运行需在 Signing & Capabilities 里选你的 Team，必要时改 Bundle Identifier。
+- 在线模式：把 `iosApp/iosApp/LLMConfig.example.plist` 复制为同目录的 `LLMConfig.plist` 并填写（已 gitignore）；不提供则只能离线模式。
+- Kotlin 异常日志：Xcode 控制台搜 `[KuiklyDemo]`。
+
 ## 模块结构
 
 ```

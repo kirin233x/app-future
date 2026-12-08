@@ -39,7 +39,7 @@ class DataContext(private val roots: Map<String, JsonElement> = emptyMap()) {
     }
 
     companion object {
-        private val SEGMENT = Regex("""^([A-Za-z_][A-Za-z0-9_]*)((?:\[\d+])*)$""")
+        private val SEGMENT = Regex("""^([A-Za-z_][A-Za-z0-9_]*)((?:\[\d+\])*)$""")
 
         /** 返回 String（字段名）和 Int（数组下标）混合的路径段；非法路径返回 null */
         fun parsePath(path: String): List<Any>? {
@@ -48,7 +48,7 @@ class DataContext(private val roots: Map<String, JsonElement> = emptyMap()) {
             for (part in path.trim().split('.')) {
                 val m = SEGMENT.matchEntire(part) ?: return null
                 out += m.groupValues[1]
-                Regex("""\[(\d+)]""").findAll(m.groupValues[2]).forEach { out += it.groupValues[1].toInt() }
+                Regex("""\[(\d+)\]""").findAll(m.groupValues[2]).forEach { out += it.groupValues[1].toInt() }
             }
             return out
         }
