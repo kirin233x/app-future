@@ -45,6 +45,28 @@ open iosApp.xcworkspace                     # 注意打开 workspace，不是 xc
 - 在线模式：把 `iosApp/iosApp/LLMConfig.example.plist` 复制为同目录的 `LLMConfig.plist` 并填写（已 gitignore）；不提供则只能离线模式。
 - Kotlin 异常日志：Xcode 控制台搜 `[KuiklyDemo]`。
 
+## 鸿蒙 HarmonyOS（需要 DevEco Studio）
+
+鸿蒙要用腾讯定制的 Kotlin 工具链 `2.0.21-KBA-010`（官方 Kotlin 不支持 ohos），和 Android/iOS 的 Kotlin 2.1.21 不能混在一次构建里，所以单独一套 Gradle 文件：`settings.ohos.gradle.kts` + 各模块的 `build.ohos.gradle.kts`（源码仍是同一份 commonMain）。依赖来自腾讯镜像 `mirrors.tencent.com`。
+
+前置：DevEco Studio 5.0+（含 HarmonyOS SDK API 12+）、JDK 17。Kotlin/Native 链接需要鸿蒙 SDK 的 LLVM：
+- macOS / Linux：必须设置 `OHOS_SDK_HOME`（否则链接时报 `OHOS SDK is not found`），如 `export OHOS_SDK_HOME="/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony"`
+- Windows：环境变量 `OHOS_SDK_HOME=D:\Program Files\DevEco Studio\sdk\default\openharmony`
+
+步骤：
+
+```bash
+./ohosApp/build_shared.sh          # = ./gradlew -c settings.ohos.gradle.kts :shared:linkDebugSharedOhosArm64 + 拷贝产物
+```
+
+Windows 没有 bash 时手动两步：`gradlew.bat -c settings.ohos.gradle.kts :shared:linkDebugSharedOhosArm64`，再把 `shared/build/bin/ohosArm64/debugShared/libshared.so` 拷到 `ohosApp/entry/libs/arm64-v8a/`，`libshared_api.h` 拷到 `ohosApp/entry/src/main/cpp/`。
+
+然后用 DevEco Studio 打开 `ohosApp/` 目录 → 等 ohpm 同步（拉 `@kuikly-open/render`）→ File > Project Structure > Signing Configs 勾选自动签名 → 选真机或模拟器（模拟器需 Apple Silicon Mac / x86 Windows 对应镜像）→ Run。
+
+- 改了 Kotlin 代码后要重新执行 `build_shared.sh`，再在 DevEco 里 Run。
+- 在线模式：把 `ohosApp/entry/src/main/resources/rawfile/llm_config.example.json` 复制为同目录 `llm_config.json` 并填写（已 gitignore）。
+- 日志：DevEco Log 窗口过滤 `KuiklyDemo`；Kotlin 未捕获异常会弹窗显示堆栈。
+
 ## 模块结构
 
 ```

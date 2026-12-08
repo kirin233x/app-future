@@ -1,0 +1,6 @@
+{
+  "_comment": "复制为同目录 llm_config.json 并填写（已 gitignore）；不提供则只能离线模式",
+  "baseUrl": "https://api.openai.com/v1",
+  "apiKey": "sk-xxx",
+  "model": "gpt-4o-mini"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    // Kuikly 鸿蒙渲染器，版本与 KMP 侧 Kuikly（2.4.2）保持一致
+    "@kuikly-open/render": "2.4.2",
+    "libentry.so": "file:./src/main/cpp/types/libentry"
+  }
+}
