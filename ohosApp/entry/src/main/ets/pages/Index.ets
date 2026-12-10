@@ -3,26 +3,26 @@ import router from '@ohos.router';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import globalNativeManager from '../kuikly/MyNativeManager';
 import { KuiklyViewDelegate } from '../kuikly/KuiklyViewDelegate';
-import { loadLlmPageData } from '../kuikly/LlmConfig';
+import { withGlobalConfig } from '../kuikly/AppPageData';
 
 @Entry
 @Component
 struct Index {
   private kuiklyViewDelegate = new KuiklyViewDelegate();
   private kuiklyController: KRNativeRenderController | null = null;
-  private pageName: string = 'genui';
+  private pageName: string = 'home';
   private pageData: KRRecord = {};
 
   aboutToAppear(): void {
     const params = router.getParams() as Record<string, Object> | undefined;
+    let raw: KRRecord | null = null;
     if (params?.pageName) {
-      // 由 Kotlin 侧 RouterModule.openPage 打开的页面
+      // 由 Kotlin 侧 Router.open 打开的页面
       this.pageName = params.pageName as string;
-      this.pageData = (params.pageData as KRRecord | null) ?? {};
-    } else {
-      // 启动页：GenUI Demo，带上 LLM 配置
-      this.pageData = loadLlmPageData(getContext(this));
+      raw = (params.pageData as KRRecord | null) ?? null;
     }
+    // 启动页为 "home"（shared-ui-kuikly 的 Pages.HOME）；每个页面都带上全局配置
+    this.pageData = withGlobalConfig(getContext(this), raw);
   }
 
   onPageShow(): void {
@@ -49,8 +49,8 @@ struct Index {
         onControllerReadyCallback: (controller) => {
           this.kuiklyController = controller;
           controller.registerExceptionCallback((executeMode, stack) => {
-            // Kotlin 未捕获异常：逐行打到 hilog（tag: KuiklyDemo），并弹窗显示，避免只看到白屏
-            stack.split('\n').forEach((line) => hilog.error(0x30, 'KuiklyDemo', '%{public}s', line));
+            // Kotlin 未捕获异常：逐行打到 hilog（tag: CarAI），并弹窗显示，避免只看到白屏
+            stack.split('\n').forEach((line) => hilog.error(0x30, 'CarAI', '%{public}s', line));
             AlertDialog.show({ title: 'Kotlin 异常', message: stack, autoCancel: true });
           });
         },

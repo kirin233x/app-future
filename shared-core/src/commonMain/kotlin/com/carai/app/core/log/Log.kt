@@ -1,0 +1,68 @@
+package com.carai.app.core.log
+
+/** 日志级别，数值与 Android Log 对齐 */
+enum class LogLevel(val priority: Int, val label: String) {
+    VERBOSE(2, "V"), DEBUG(3, "D"), INFO(4, "I"), WARN(5, "W"), ERROR(6, "E");
+}
+
+/** 日志输出端。各端宿主通过 Kuikly KLog 接到原生日志（Android Logcat / iOS NSLog / 鸿蒙 hilog）。 */
+fun interface LogSink {
+    fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?)
+}
+
+/** 默认输出：println（单测、未安装平台能力时使用） */
+object ConsoleLogSink : LogSink {
+    override fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?) {
+        println("${level.label}/$tag: $message" + (throwable?.let { "\n${it.stackTraceToString()}" } ?: ""))
+    }
+}
+
+/**
+ * 全局日志门面。业务代码统一用 [Log] 或 [Logger]，不要直接用 println / KLog。
+ *
+ * ```
+ * private val log = Logger("Login")
+ * log.i("start login, phone=${phone.maskPhone()}")
+ * log.e("login failed", error)
+ * ```
+ * 注意：不要打印 token、密码、完整手机号等敏感信息（用 util/Strings 里的 mask 方法）。
+ */
+object Log {
+    /** 低于该级别的日志直接丢弃（release 包可调到 INFO） */
+    var minLevel: LogLevel = LogLevel.DEBUG
+
+    /** 整体替换（不可变列表），避免多线程下边遍历边修改 */
+    var sinks: List<LogSink> = listOf(ConsoleLogSink)
+
+    fun isLoggable(level: LogLevel): Boolean = level.priority >= minLevel.priority
+
+    fun log(level: LogLevel, tag: String, message: String, throwable: Throwable? = null) {
+        if (!isLoggable(level)) return
+        for (sink in sinks) {
+            try {
+                sink.log(level, tag, message, throwable)
+            } catch (_: Throwable) {
+                // 日志不能影响业务
+            }
+        }
+    }
+
+    fun v(tag: String, message: String) = log(LogLevel.VERBOSE, tag, message)
+    fun d(tag: String, message: String) = log(LogLevel.DEBUG, tag, message)
+    fun i(tag: String, message: String) = log(LogLevel.INFO, tag, message)
+    fun w(tag: String, message: String, throwable: Throwable? = null) = log(LogLevel.WARN, tag, message, throwable)
+    fun e(tag: String, message: String, throwable: Throwable? = null) = log(LogLevel.ERROR, tag, message, throwable)
+}
+
+/** 带固定 tag 的日志器，惰性版本在级别不够时不会拼接字符串 */
+class Logger(val tag: String) {
+    fun v(message: String) = Log.v(tag, message)
+    fun d(message: String) = Log.d(tag, message)
+    fun i(message: String) = Log.i(tag, message)
+    fun w(message: String, throwable: Throwable? = null) = Log.w(tag, message, throwable)
+    fun e(message: String, throwable: Throwable? = null) = Log.e(tag, message, throwable)
+
+    inline fun d(message: () -> String) {
+        if (Log.isLoggable(LogLevel.DEBUG)) Log.d(tag, message())
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "apiBaseUrl": "https://api.example.com/v1",
+  "useMockApi": "true",
+  "llmBaseUrl": "https://api.openai.com/v1",
+  "llmApiKey": "sk-xxx",
+  "llmModel": "gpt-4o-mini"
+}

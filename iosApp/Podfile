@@ -3,10 +3,12 @@ platform :ios, '15.0'
 
 target 'iosApp' do
   inhibit_all_warnings!
-  # Kuikly iOS 渲染器，版本与 gradle.properties 里的 kuikly.version（2.4.2-2.0.21）对齐
-  pod 'OpenKuiklyIOSRender', '2.4.2'
-  # Kotlin 共享模块（由 kotlin("native.cocoapods") 生成 shared/shared.podspec）
-  pod 'shared', :path => '../shared'
+  # Kuikly iOS 渲染器，版本与 gradle/libs.versions.toml 的 kuikly（2.32.0-2.1.21）对齐
+  pod 'OpenKuiklyIOSRender', '2.32.0'
+  # 原生 KV（共享层 KeyValueStore 的实现，见 iosApp/Modules/KRKVModule.m）
+  pod 'MMKV', '2.4.3'
+  # Kotlin 共享层：只需引入伞形模块（kotlin("native.cocoapods") 生成 shared-umbrella/shared.podspec）
+  pod 'shared', :path => '../shared-umbrella'
 end
 
 post_install do |installer|

@@ -1,0 +1,58 @@
+# 重新生成 iosApp.xcodeproj（新增 / 删除 .m 文件后运行，避免手改 pbxproj）
+#   gem install xcodeproj && ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
+# 规则：iosApp/iosApp 下所有 .m 进编译，.h / .plist 作为引用；子目录（如 Modules/）自动建组。
+require 'xcodeproj'
+
+root = File.expand_path('..', __dir__)
+src_dir = File.join(root, 'iosApp')
+path = File.join(root, 'iosApp.xcodeproj')
+FileUtils.rm_rf(path)
+
+proj = Xcodeproj::Project.new(path)
+target = proj.new_target(:application, 'iosApp', :ios, '15.0', nil, :objc)
+main_group = proj.main_group.new_group('iosApp', 'iosApp')
+
+groups = { '.' => main_group }
+sources = []
+Dir.chdir(src_dir) do
+  Dir.glob('**/*').sort.each do |f|
+    next if File.directory?(f)
+    next unless %w[.m .h .plist .swift].include?(File.extname(f))
+    next if File.basename(f) == 'AppConfig.plist' # 本地配置，不入工程（由 Run Script 拷贝）
+    dir = File.dirname(f)
+    group = groups[dir] ||= dir.split('/').inject(main_group) { |g, d| g[d] || g.new_group(d, d) }
+    ref = group.new_reference(File.basename(f))
+    sources << ref if %w[.m .swift].include?(File.extname(f))
+  end
+end
+target.add_file_references(sources)
+
+target.build_configurations.each do |c|
+  s = c.build_settings
+  s['INFOPLIST_FILE'] = 'iosApp/Info.plist'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.carai.app'
+  s['PRODUCT_NAME'] = '$(TARGET_NAME)'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+  s['TARGETED_DEVICE_FAMILY'] = '1'
+  s['CODE_SIGN_STYLE'] = 'Automatic'
+  s['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+  s['CLANG_ENABLE_OBJC_ARC'] = 'YES'
+  s['ENABLE_BITCODE'] = 'NO'
+  s['OTHER_LDFLAGS'] = ['$(inherited)', '-ObjC']
+  s.delete('ASSETCATALOG_COMPILER_APPICON_NAME')
+end
+
+phase = target.new_shell_script_build_phase('Copy AppConfig.plist (optional)')
+phase.shell_script = <<~SH
+  # 若 iosApp/AppConfig.plist 存在（本地文件，不入库），拷进 App 包；否则接口走 Mock、AI 助手仅离线模式
+  SRC="${SRCROOT}/iosApp/AppConfig.plist"
+  DST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AppConfig.plist"
+  if [ -f "$SRC" ]; then cp "$SRC" "$DST"; echo "copied AppConfig.plist"; else rm -f "$DST"; echo "no AppConfig.plist"; fi
+SH
+phase.always_out_of_date = '1' if phase.respond_to?(:always_out_of_date=)
+proj.save
+
+scheme = Xcodeproj::XCScheme.new
+scheme.configure_with_targets(target, nil, launch_target: true)
+scheme.save_as(path, 'iosApp', true)
+puts "generated #{path}"

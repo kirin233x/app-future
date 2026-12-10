@@ -1,0 +1,46 @@
+# Android / iOS 构建的依赖版本（settings.gradle.kts 使用）。
+# ⚠️ 鸿蒙构建用 gradle/libs.ohos.versions.toml，两份文件的「别名」必须保持一致，只有版本号不同。
+#    新增/升级依赖时两份都要改（见 CLAUDE.md「依赖管理」）。
+
+[versions]
+kotlin = "2.1.21"
+ksp = "2.1.21-2.0.1"
+agp = "8.7.3"
+# Kuikly：KMP 侧版本 = <Kuikly 版本>-<Kotlin 版本>；iOS pod / 鸿蒙 ohpm 渲染器必须用相同的 Kuikly 版本（2.32.0）
+kuikly = "2.32.0-2.1.21"
+kotlinx-serialization = "1.7.3"
+kotlinx-coroutines = "1.8.1"
+kotlinx-datetime = "0.6.2"
+mmkv = "2.4.3"
+androidx-appcompat = "1.6.1"
+androidx-core = "1.12.0"
+androidx-recyclerview = "1.3.2"
+androidx-dynamicanimation = "1.0.0"
+
+[libraries]
+kuikly-core = { module = "com.tencent.kuikly-open:core", version.ref = "kuikly" }
+kuikly-annotations = { module = "com.tencent.kuikly-open:core-annotations", version.ref = "kuikly" }
+kuikly-compose = { module = "com.tencent.kuikly-open:compose", version.ref = "kuikly" }
+kuikly-ksp = { module = "com.tencent.kuikly-open:core-ksp", version.ref = "kuikly" }
+kuikly-render-android = { module = "com.tencent.kuikly-open:core-render-android", version.ref = "kuikly" }
+
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+
+mmkv = { module = "com.tencent:mmkv", version.ref = "mmkv" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "androidx-recyclerview" }
+androidx-dynamicanimation = { module = "androidx.dynamicanimation:dynamicanimation", version.ref = "androidx-dynamicanimation" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kotlin-cocoapods = { id = "org.jetbrains.kotlin.native.cocoapods", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

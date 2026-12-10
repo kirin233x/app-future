@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 编译 Kotlin 侧鸿蒙产物（libshared.so + libshared_api.h）并拷贝到 ohosApp/entry。
+# 编译 Kotlin 侧鸿蒙产物（伞形模块 shared-umbrella → libshared.so + libshared_api.h）并拷贝到 ohosApp/entry。
 # 用法（在仓库根目录或任意目录）：./ohosApp/build_shared.sh [debug|release]，默认 debug
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,9 +11,9 @@ case "$MODE" in
 esac
 
 cd "$ROOT"
-./gradlew -c settings.ohos.gradle.kts ":shared:$TASK"
+./gradlew -c settings.ohos.gradle.kts ":shared-umbrella:$TASK"
 
-BIN="$ROOT/shared/build/bin/ohosArm64/$OUT"
+BIN="$ROOT/shared-umbrella/build/bin/ohosArm64/$OUT"
 mkdir -p "$ROOT/ohosApp/entry/libs/arm64-v8a"
 cp "$BIN/libshared.so" "$ROOT/ohosApp/entry/libs/arm64-v8a/libshared.so"
 cp "$BIN/libshared_api.h" "$ROOT/ohosApp/entry/src/main/cpp/libshared_api.h"

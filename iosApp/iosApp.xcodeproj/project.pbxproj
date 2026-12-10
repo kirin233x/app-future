@@ -7,100 +7,119 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		17CF72393322BBEFF25374BE /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 7E3323CC0B2A0B92B260F3FF /* AppDelegate.m */; };
-		1D62B1819A2E445E3DD69020 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DCC86D2F56E70CAE9D43E39 /* main.m */; };
-		692DD27B4865AC26931ECB17 /* KRRouterHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = E75757EA1160D8644213AF5C /* KRRouterHandler.m */; };
-		ADB694C44AF8992EBBD5C3FD /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 58F06AB1829BC99FC6AEEF44 /* Foundation.framework */; };
-		D30378A8242AC391DC96E2C1 /* KuiklyRenderViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = EE94CA6DD3CC48ECF668FDBB /* KuiklyRenderViewController.m */; };
+		4AACFEC3348405FAFB9803EE /* KRKVModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 617A80F75A0ADD550B0664BE /* KRKVModule.m */; };
+		A7DDC94DC304FABB56F2745B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 96AB39E29371DB9E19D6F7C1 /* Foundation.framework */; };
+		ADA7E0F54CBC7AFBE6ADC327 /* AppPageData.m in Sources */ = {isa = PBXBuildFile; fileRef = D8C090A5930F8BCF7CD480E9 /* AppPageData.m */; };
+		DAB9BC6A6C0C4ED684F15686 /* KRRouterHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = 660CEB7D5DC4A02A36F1F8DA /* KRRouterHandler.m */; };
+		E7C9B64CAC9D746340710B9C /* KuiklyRenderViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = F1C2DA0FEF193CF58CFD37BC /* KuiklyRenderViewController.m */; };
+		F88BDB3066177A0EF37E1A25 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 58AD3D567495CB6A09BF242E /* main.m */; };
+		FBE5DA41CD900A16315C7593 /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 1278498615CC46028F026123 /* AppDelegate.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		0DE24759E5F4DE62E473C96C /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		1DCC86D2F56E70CAE9D43E39 /* main.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
-		296FF2793D935C9179C10565 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		58F06AB1829BC99FC6AEEF44 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		79E61D698234CDECC281F66A /* AppDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
-		7E3323CC0B2A0B92B260F3FF /* AppDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
-		9CD7EF4791A952EEE4792331 /* KRRouterHandler.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRRouterHandler.h; sourceTree = "<group>"; };
-		C5D871ACD5C32C6D0C53AD95 /* LLMConfig.example.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = LLMConfig.example.plist; sourceTree = "<group>"; };
-		E75757EA1160D8644213AF5C /* KRRouterHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRRouterHandler.m; sourceTree = "<group>"; };
-		EE94CA6DD3CC48ECF668FDBB /* KuiklyRenderViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KuiklyRenderViewController.m; sourceTree = "<group>"; };
-		F9705DE907B9CFB3D272F28E /* KuiklyRenderViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KuiklyRenderViewController.h; sourceTree = "<group>"; };
+		1278498615CC46028F026123 /* AppDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
+		4AF4DD44DA6A10F894CC8BB0 /* AppPageData.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AppPageData.h; sourceTree = "<group>"; };
+		4F8A7318E13CD72E7B7CF485 /* KuiklyRenderViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KuiklyRenderViewController.h; sourceTree = "<group>"; };
+		58AD3D567495CB6A09BF242E /* main.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		617A80F75A0ADD550B0664BE /* KRKVModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRKVModule.m; sourceTree = "<group>"; };
+		61B6356B3E2B4C2AB51C00DC /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		656E5DA9FEAA9C35E73DC734 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		660CEB7D5DC4A02A36F1F8DA /* KRRouterHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRRouterHandler.m; sourceTree = "<group>"; };
+		96AB39E29371DB9E19D6F7C1 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		B3579CEC4D3270E8008B8CE7 /* KRKVModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRKVModule.h; sourceTree = "<group>"; };
+		B8EF9F21FABC2817204A172A /* AppConfig.example.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = AppConfig.example.plist; sourceTree = "<group>"; };
+		D8C090A5930F8BCF7CD480E9 /* AppPageData.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AppPageData.m; sourceTree = "<group>"; };
+		F1C2DA0FEF193CF58CFD37BC /* KuiklyRenderViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KuiklyRenderViewController.m; sourceTree = "<group>"; };
+		FCA42DF15F54CDB71FB34968 /* AppDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
+		FDBDB94E9D9B2A047B7BD9C3 /* KRRouterHandler.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRRouterHandler.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		E7A0089352227A42DE22DFDB /* Frameworks */ = {
+		2E9270FC670EDF2B9BC891C6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				ADB694C44AF8992EBBD5C3FD /* Foundation.framework in Frameworks */,
+				A7DDC94DC304FABB56F2745B /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		32E145C793E8D113FE474D77 /* Products */ = {
+		0A3EEB9ABE47EC449F45D2D8 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				0DE24759E5F4DE62E473C96C /* iosApp.app */,
+				656E5DA9FEAA9C35E73DC734 /* iosApp.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		3CB955F340DBC9E69DC3EEC6 /* Frameworks */ = {
+		12FE4F6C4C2D034E7939148E /* iOS */ = {
 			isa = PBXGroup;
 			children = (
-				787CD7A8CA4385CC69B09261 /* iOS */,
+				96AB39E29371DB9E19D6F7C1 /* Foundation.framework */,
 			);
-			name = Frameworks;
+			name = iOS;
 			sourceTree = "<group>";
 		};
-		54E98FFE88CFA60D945A6C88 = {
+		4E41A91301A807E32E8BB657 /* Modules */ = {
 			isa = PBXGroup;
 			children = (
-				32E145C793E8D113FE474D77 /* Products */,
-				3CB955F340DBC9E69DC3EEC6 /* Frameworks */,
-				7599516A4C599FB8F0CEEA75 /* iosApp */,
+				B3579CEC4D3270E8008B8CE7 /* KRKVModule.h */,
+				617A80F75A0ADD550B0664BE /* KRKVModule.m */,
 			);
+			name = Modules;
+			path = Modules;
 			sourceTree = "<group>";
 		};
-		7599516A4C599FB8F0CEEA75 /* iosApp */ = {
+		62957862FD6DE276797B3D7D /* iosApp */ = {
 			isa = PBXGroup;
 			children = (
-				1DCC86D2F56E70CAE9D43E39 /* main.m */,
-				7E3323CC0B2A0B92B260F3FF /* AppDelegate.m */,
-				EE94CA6DD3CC48ECF668FDBB /* KuiklyRenderViewController.m */,
-				E75757EA1160D8644213AF5C /* KRRouterHandler.m */,
-				79E61D698234CDECC281F66A /* AppDelegate.h */,
-				F9705DE907B9CFB3D272F28E /* KuiklyRenderViewController.h */,
-				9CD7EF4791A952EEE4792331 /* KRRouterHandler.h */,
-				296FF2793D935C9179C10565 /* Info.plist */,
-				C5D871ACD5C32C6D0C53AD95 /* LLMConfig.example.plist */,
+				B8EF9F21FABC2817204A172A /* AppConfig.example.plist */,
+				FCA42DF15F54CDB71FB34968 /* AppDelegate.h */,
+				1278498615CC46028F026123 /* AppDelegate.m */,
+				4AF4DD44DA6A10F894CC8BB0 /* AppPageData.h */,
+				D8C090A5930F8BCF7CD480E9 /* AppPageData.m */,
+				61B6356B3E2B4C2AB51C00DC /* Info.plist */,
+				FDBDB94E9D9B2A047B7BD9C3 /* KRRouterHandler.h */,
+				660CEB7D5DC4A02A36F1F8DA /* KRRouterHandler.m */,
+				4F8A7318E13CD72E7B7CF485 /* KuiklyRenderViewController.h */,
+				F1C2DA0FEF193CF58CFD37BC /* KuiklyRenderViewController.m */,
+				4E41A91301A807E32E8BB657 /* Modules */,
+				58AD3D567495CB6A09BF242E /* main.m */,
 			);
 			name = iosApp;
 			path = iosApp;
 			sourceTree = "<group>";
 		};
-		787CD7A8CA4385CC69B09261 /* iOS */ = {
+		89D47F09EB5A57D5EDBC2ABD = {
 			isa = PBXGroup;
 			children = (
-				58F06AB1829BC99FC6AEEF44 /* Foundation.framework */,
+				0A3EEB9ABE47EC449F45D2D8 /* Products */,
+				99F491343CB91DBC8721278F /* Frameworks */,
+				62957862FD6DE276797B3D7D /* iosApp */,
 			);
-			name = iOS;
+			sourceTree = "<group>";
+		};
+		99F491343CB91DBC8721278F /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				12FE4F6C4C2D034E7939148E /* iOS */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		08C0D33436E2041D8DB35B06 /* iosApp */ = {
+		C69E32CB001CC3AE48E7E974 /* iosApp */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5CD6BE0ECE9881C420E4F09B /* Build configuration list for PBXNativeTarget "iosApp" */;
+			buildConfigurationList = E07997223530ACC199B018D6 /* Build configuration list for PBXNativeTarget "iosApp" */;
 			buildPhases = (
-				ECCFDF0D0D7F48D0801383AC /* Sources */,
-				E7A0089352227A42DE22DFDB /* Frameworks */,
-				268007E4D2D4369D23B55948 /* Resources */,
-				26905FCCEBF501A18E2F4714 /* Copy LLMConfig.plist (optional) */,
+				7D2AFF042332849FA62C2811 /* Sources */,
+				2E9270FC670EDF2B9BC891C6 /* Frameworks */,
+				8020D24A82983F8DBC521434 /* Resources */,
+				BB044EF558E2112CD1BEAE30 /* Copy AppConfig.plist (optional) */,
 			);
 			buildRules = (
 			);
@@ -108,19 +127,19 @@
 			);
 			name = iosApp;
 			productName = iosApp;
-			productReference = 0DE24759E5F4DE62E473C96C /* iosApp.app */;
+			productReference = 656E5DA9FEAA9C35E73DC734 /* iosApp.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		F9FB8EA90296BD194CB70F1E /* Project object */ = {
+		F5C79A3D915C7385279200F1 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 			};
-			buildConfigurationList = 366D6EF50DBC3E1438E06CF8 /* Build configuration list for PBXProject "iosApp" */;
+			buildConfigurationList = 6CD181205469941D8244BADE /* Build configuration list for PBXProject "iosApp" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -128,20 +147,20 @@
 				en,
 				Base,
 			);
-			mainGroup = 54E98FFE88CFA60D945A6C88;
+			mainGroup = 89D47F09EB5A57D5EDBC2ABD;
 			minimizedProjectReferenceProxies = 0;
 			preferredProjectObjectVersion = 100;
-			productRefGroup = 32E145C793E8D113FE474D77 /* Products */;
+			productRefGroup = 0A3EEB9ABE47EC449F45D2D8 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				08C0D33436E2041D8DB35B06 /* iosApp */,
+				C69E32CB001CC3AE48E7E974 /* iosApp */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		268007E4D2D4369D23B55948 /* Resources */ = {
+		8020D24A82983F8DBC521434 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -151,7 +170,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		26905FCCEBF501A18E2F4714 /* Copy LLMConfig.plist (optional) */ = {
+		BB044EF558E2112CD1BEAE30 /* Copy AppConfig.plist (optional) */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -161,57 +180,35 @@
 			);
 			inputPaths = (
 			);
-			name = "Copy LLMConfig.plist (optional)";
+			name = "Copy AppConfig.plist (optional)";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# 若 iosApp/LLMConfig.plist 存在（本地文件，不入库），拷进 App 包；否则 App 以离线模式运行\nSRC=\"${SRCROOT}/iosApp/LLMConfig.plist\"\nDST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/LLMConfig.plist\"\nif [ -f \"$SRC\" ]; then cp \"$SRC\" \"$DST\"; echo \"copied LLMConfig.plist\"; else rm -f \"$DST\"; echo \"no LLMConfig.plist, offline only\"; fi\n";
+			shellScript = "# 若 iosApp/AppConfig.plist 存在（本地文件，不入库），拷进 App 包；否则接口走 Mock、AI 助手仅离线模式\nSRC=\"${SRCROOT}/iosApp/AppConfig.plist\"\nDST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AppConfig.plist\"\nif [ -f \"$SRC\" ]; then cp \"$SRC\" \"$DST\"; echo \"copied AppConfig.plist\"; else rm -f \"$DST\"; echo \"no AppConfig.plist\"; fi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		ECCFDF0D0D7F48D0801383AC /* Sources */ = {
+		7D2AFF042332849FA62C2811 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1D62B1819A2E445E3DD69020 /* main.m in Sources */,
-				17CF72393322BBEFF25374BE /* AppDelegate.m in Sources */,
-				D30378A8242AC391DC96E2C1 /* KuiklyRenderViewController.m in Sources */,
-				692DD27B4865AC26931ECB17 /* KRRouterHandler.m in Sources */,
+				FBE5DA41CD900A16315C7593 /* AppDelegate.m in Sources */,
+				ADA7E0F54CBC7AFBE6ADC327 /* AppPageData.m in Sources */,
+				DAB9BC6A6C0C4ED684F15686 /* KRRouterHandler.m in Sources */,
+				E7C9B64CAC9D746340710B9C /* KuiklyRenderViewController.m in Sources */,
+				4AACFEC3348405FAFB9803EE /* KRKVModule.m in Sources */,
+				F88BDB3066177A0EF37E1A25 /* main.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		2D5EFF79B4FA0A7C8C5B6D43 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_STYLE = Automatic;
-				ENABLE_BITCODE = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				INFOPLIST_FILE = iosApp/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.carai.genui.demo;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		3FC0729CE512A2FE2ABF5310 /* Debug */ = {
+		354F21E31CC062B40A7C2EFB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -272,7 +269,7 @@
 			};
 			name = Debug;
 		};
-		59A4E1803EB45AD6B694FF04 /* Debug */ = {
+		3E7F61CC2FDCAD0E836A378B /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -288,14 +285,15 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.carai.genui.demo;
+				PRODUCT_BUNDLE_IDENTIFIER = com.carai.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
 			};
-			name = Debug;
+			name = Release;
 		};
-		BC7FE922B0646630E6D320DA /* Release */ = {
+		3FAF1059020D33202B3665C5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -349,28 +347,51 @@
 			};
 			name = Release;
 		};
+		D3674C8DE1D938849B41568F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_BITCODE = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = iosApp/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.carai.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		366D6EF50DBC3E1438E06CF8 /* Build configuration list for PBXProject "iosApp" */ = {
+		6CD181205469941D8244BADE /* Build configuration list for PBXProject "iosApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				3FC0729CE512A2FE2ABF5310 /* Debug */,
-				BC7FE922B0646630E6D320DA /* Release */,
+				354F21E31CC062B40A7C2EFB /* Debug */,
+				3FAF1059020D33202B3665C5 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		5CD6BE0ECE9881C420E4F09B /* Build configuration list for PBXNativeTarget "iosApp" */ = {
+		E07997223530ACC199B018D6 /* Build configuration list for PBXNativeTarget "iosApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				2D5EFF79B4FA0A7C8C5B6D43 /* Release */,
-				59A4E1803EB45AD6B694FF04 /* Debug */,
+				3E7F61CC2FDCAD0E836A378B /* Release */,
+				D3674C8DE1D938849B41568F /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = F9FB8EA90296BD194CB70F1E /* Project object */;
+	rootObject = F5C79A3D915C7385279200F1 /* Project object */;
 }

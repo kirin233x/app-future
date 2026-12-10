@@ -1,7 +1,7 @@
 {
   "string": [
-    { "name": "module_desc", "value": "CarAI GenUI demo" },
-    { "name": "EntryAbility_desc", "value": "CarAI GenUI demo" },
-    { "name": "EntryAbility_label", "value": "CarAI GenUI" }
+    { "name": "module_desc", "value": "CarAI" },
+    { "name": "EntryAbility_desc", "value": "CarAI" },
+    { "name": "EntryAbility_label", "value": "CarAI" }
   ]
 }

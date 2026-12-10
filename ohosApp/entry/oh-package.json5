@@ -6,8 +6,10 @@
   "author": "",
   "license": "",
   "dependencies": {
-    // Kuikly 鸿蒙渲染器，版本与 KMP 侧 Kuikly（2.4.2）保持一致
-    "@kuikly-open/render": "2.4.2",
+    // Kuikly 鸿蒙渲染器，版本与 gradle/libs.ohos.versions.toml 的 kuikly（2.32.0-2.0.21-ohos）保持一致
+    "@kuikly-open/render": "2.32.0",
+    // 原生 KV（共享层 KeyValueStore 的实现，见 ets/kuikly/modules/KRKVModule.ets）
+    "@tencent/mmkv": "2.4.3",
     "libentry.so": "file:./src/main/cpp/types/libentry"
   }
 }

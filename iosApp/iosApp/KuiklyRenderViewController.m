@@ -1,4 +1,5 @@
 #import "KuiklyRenderViewController.h"
+#import "AppPageData.h"
 #import <OpenKuiklyIOSRender/KuiklyRenderViewControllerBaseDelegator.h>
 #import <OpenKuiklyIOSRender/KuiklyRenderContextProtocol.h>
 
@@ -11,7 +12,7 @@
 - (instancetype)initWithPageName:(NSString *)pageName pageData:(NSDictionary *)pageData {
     if (self = [super init]) {
         _delegator = [[KuiklyRenderViewControllerBaseDelegator alloc] initWithPageName:pageName
-                                                                              pageData:pageData ?: @{}];
+                                                                              pageData:[AppPageData withGlobalConfig:pageData]];
         _delegator.delegate = self;
     }
     return self;
@@ -64,7 +65,7 @@
     return v;
 }
 
-/// 业务代码 framework 的名字，对应 shared/build.gradle.kts 里 cocoapods.framework.baseName
+/// 业务代码 framework 的名字，对应 shared-umbrella/build.gradle.kts 里 cocoapods.framework.baseName
 - (void)fetchContextCodeWithPageName:(NSString *)pageName resultCallback:(KuiklyContextCodeCallback)callback {
     if (callback) {
         callback(@"shared", nil);
@@ -72,12 +73,12 @@
 }
 
 - (void)onPageLoadComplete:(BOOL)isSucceed error:(NSError *)error mode:(KuiklyContextMode)mode {
-    NSLog(@"[KuiklyDemo] page load complete: %d error: %@", isSucceed, error);
+    NSLog(@"[CarAI] page load complete: %d error: %@", isSucceed, error);
 }
 
-/// Kotlin 未捕获异常：先打日志（Xcode 控制台搜 [KuiklyDemo]），框架回调后会 crash
+/// Kotlin 未捕获异常：先打日志（Xcode 控制台搜 [CarAI]），框架回调后会 crash
 - (void)onUnhandledException:(NSString *)exReason stack:(NSString *)callstackStr mode:(KuiklyContextMode)mode {
-    NSLog(@"[KuiklyDemo] Kotlin exception: %@\n%@", exReason, callstackStr);
+    NSLog(@"[CarAI] Kotlin exception: %@\n%@", exReason, callstackStr);
 }
 
 - (UIWindow *)viewControllerHostWindow {

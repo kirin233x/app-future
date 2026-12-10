@@ -17,8 +17,13 @@ local.properties
 iosApp/Pods/
 iosApp/iosApp.xcworkspace/
 iosApp/Podfile.lock
-iosApp/iosApp/LLMConfig.plist
+iosApp/iosApp/AppConfig.plist
 xcuserdata/
 *.xcuserstate
 DerivedData/
-shared/build/
+
+
+# Kuikly skills 的参考源码（skill 脚本按需 clone，不入库）
+.claude/skills/*/references/KuiklyUI/
+.claude/skills/*/scripts/.last-update
+.claude/settings.local.json

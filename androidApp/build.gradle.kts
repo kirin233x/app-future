@@ -1,13 +1,11 @@
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    kotlin("android")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
 }
 
-val kuiklyVersion = providers.gradleProperty("kuikly.version").get()
-
-// 大模型配置从 local.properties 读取（该文件不提交到 git）
+// 环境配置 / 大模型密钥从 local.properties 读取（该文件不提交到 git）
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -15,16 +13,19 @@ val localProps = Properties().apply {
 fun llmProp(key: String): String = (localProps.getProperty(key) ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
-    namespace = "com.carai.demo.android"
+    namespace = "com.carai.app.android"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.carai.genui.demo"
+        applicationId = "com.carai.app"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
 
+        // 业务接口：app.apiBaseUrl / app.useMockApi（后端未就绪时默认走共享层的 MockApi）
+        buildConfigField("String", "API_BASE_URL", "\"${llmProp("app.apiBaseUrl").ifBlank { "https://api.example.com/v1" }}\"")
+        buildConfigField("boolean", "USE_MOCK_API", llmProp("app.useMockApi").ifBlank { "true" })
         buildConfigField("String", "LLM_BASE_URL", "\"${llmProp("llm.baseUrl")}\"")
         buildConfigField("String", "LLM_API_KEY", "\"${llmProp("llm.apiKey")}\"")
         buildConfigField("String", "LLM_MODEL", "\"${llmProp("llm.model")}\"")
@@ -51,13 +52,16 @@ android {
 }
 
 dependencies {
-    implementation(project(":shared"))
-    implementation("com.tencent.kuikly-open:core-render-android:$kuiklyVersion")
-    implementation("com.tencent.kuikly-open:core:$kuiklyVersion")
-    implementation("androidx.appcompat:appcompat:1.6.1")
-    implementation("androidx.core:core-ktx:1.12.0")
+    // 共享层统一从伞形模块引入（KSP 生成的 KuiklyCoreEntry 也在这里）
+    implementation(project(":shared-umbrella"))
+    implementation(libs.kuikly.render.android)
+    implementation(libs.kuikly.core)
+    // 原生 KV：MMKV（通过 Kuikly 自定义 Module「KRKVModule」暴露给共享层）
+    implementation(libs.mmkv)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.core.ktx)
     // core-render-android 运行时用到但 POM 里没有声明的依赖（缺了会在列表/动画处崩溃）
-    implementation("androidx.recyclerview:recyclerview:1.3.2")
-    implementation("androidx.dynamicanimation:dynamicanimation:1.0.0")
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.dynamicanimation)
 
 }

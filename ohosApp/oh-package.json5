@@ -2,7 +2,7 @@
   "modelVersion": "5.0.0",
   "name": "ohosApp",
   "version": "1.0.0",
-  "description": "CarAI GenUI demo (Kuikly) HarmonyOS host",
+  "description": "CarAI HarmonyOS host (Kuikly)",
   "main": "",
   "author": "",
   "license": "",

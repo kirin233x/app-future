@@ -1,0 +1,28 @@
+# 鸿蒙构建的依赖版本（settings.ohos.gradle.kts 使用）。
+# 鸿蒙需要腾讯定制 Kotlin 工具链（2.0.21-KBA-xxx）及其配套的 *-KBA / *-ohos 版本库，均来自腾讯镜像。
+# ⚠️ 别名必须与 gradle/libs.versions.toml 保持一致。
+
+[versions]
+kotlin = "2.0.21-KBA-010"
+ksp = "2.0.21-1.0.27"
+kuikly = "2.32.0-2.0.21-ohos"
+kotlinx-serialization = "1.7.1-KBA-003"
+kotlinx-coroutines = "1.8.0-KBA-002"
+# 0.6.5-KBA-001 依赖 tmm-platform-utils（公网镜像上没有），所以用 RC.2-KBA-003
+kotlinx-datetime = "0.6.0-RC.2-KBA-003"
+
+[libraries]
+kuikly-core = { module = "com.tencent.kuikly-open:core", version.ref = "kuikly" }
+kuikly-annotations = { module = "com.tencent.kuikly-open:core-annotations", version.ref = "kuikly" }
+kuikly-compose = { module = "com.tencent.kuikly-open:compose", version.ref = "kuikly" }
+kuikly-ksp = { module = "com.tencent.kuikly-open:core-ksp", version.ref = "kuikly" }
+
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
