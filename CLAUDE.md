@@ -10,7 +10,8 @@ Kuikly（Kotlin Multiplatform）跨端 App：一份 Kotlin 代码跑在 **Androi
 ```
 shared-core/        能力层（纯 Kotlin，不依赖 Kuikly）：每个能力 = SPI 接口 + 门面 + Fake；CoreGraph 容器
    ↑                  net storage log mask env tracker permission location crypto router theme json region time util
-   ↑                  bridge：NativeChannel 协议实现（8 个原生 Module）+ NativeApi（原生页面 JSON 接口）
+   ↑                  paging cache event media biometric
+   ↑                  bridge：NativeChannel 协议实现（10 个原生 Module）+ NativeApi（原生页面 JSON 接口）
    ├──────────────┐
 shared-domain/    shared-uikit/      domain：业务（Model/Repository/UseCase、登录态、环境列表、AppGraph、host/NativeEndpoints、GenUI 引擎）
    ↑              ↑                  uikit：Kuikly 底座（bridge/ Kuikly 通道 + 通道路由、BasePage、Kit、Router、主题、通用组件）
@@ -19,7 +20,7 @@ shared-ui-kuikly/   页面（AppPage、主 Tab、工具箱演示、调试面板�
    ↑
 shared-umbrella/    伞形模块：KSP 主模块，打包成 iOS shared.framework / 鸿蒙 libshared.so；只有宿主入口 host/AppHost（+ 鸿蒙 N-API 导出）
    ↑
-androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 8 个原生 KR*Module + 宿主通道（NativeHost）+ 原生 SDK 初始化 + AppHost.start + 路由适配
+androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 10 个原生 KR*Module + 宿主通道（NativeHost）+ 原生 SDK 初始化 + AppHost.start + 路由适配
 ```
 
 **硬性规则**
@@ -82,10 +83,18 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 路由 | `Router.open(Pages.X, params)` / `openUrl` / `openNative` / `back`；`RouteMeta(requireLogin)` + 拦截器 | [router](docs/modules/router.md) |
 | 主题 | `core.theme.setMode(ThemeMode.DARK)`；UI 用 `AppColors.xxx`（@Composable，随主题变） | [theme](docs/modules/theme.md) |
 | JSON | `AppJson`、`jsonBody(obj)`、`JsonExt`（`path("a.b[0]")`、`asString/asInt` 安全取值） | [json](docs/modules/json.md) |
+| 系统 | `core.system`：`dial` / `share` / `vibrate(HapticType)` / `openUrl` / `canOpenUrl` / `networkType()` / 剪贴板 / 状态栏 | [bridge](docs/modules/bridge.md) |
+| 图片选择 | `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径 | [media](docs/modules/media.md) |
+| 生物识别 | `core.biometric.authenticate("原因")`（控车敏感操作前） | [biometric](docs/modules/biometric.md) |
+| 分页 | `Paginator(scope, keyOf) { key, size -> repo.page(key, size) }` + UI `PagingList` / `PagingStaggeredGrid` | [paging](docs/modules/paging.md) |
+| 缓存 | `core.cache.load(key, serializer, maxAgeMs, CachePolicy.CACHE_THEN_NETWORK) { fetch }` | [cache](docs/modules/cache.md) |
+| 事件 | `core.events.post(PostPublished(id))` / `events<PostPublished>()`（跨页面通知；全局状态仍用 StateFlow） | [event](docs/modules/event.md) |
+| 地理 / 导航 | `Geo.distanceMeters/bearingDegrees`、`MapNavigation.apps(...)` + `system.openUrl` | [location](docs/modules/location.md) |
+| 格式化 / 轮询 | `Formats.count/price/distance/temperature/mileage`；`poll(intervalMs, timeoutMs) { PollStep }`（控车指令结果） | [util](docs/modules/util.md) |
 | 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](docs/modules/util.md) |
 | 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](docs/modules/util.md) |
-| 组件 | `AppTopBar/AppCard/AppButton/...`、`TabScaffold`、`DatePickerSheet`、`CityPickerSheet`、`LocalOverlay`（toast / loading / confirm） | [components](docs/modules/components.md) |
-| 原生协议 | 8 个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
+| 组件 | `AppTopBar/AppCard/AppButton/...`、`TabScaffold`、`DatePickerSheet`、`CityPickerSheet`、`LocalOverlay`（toast / loading / confirm / actionSheet / previewImages）；车控 App：`Banner`、`EntryGrid`、`TabPager`、`PagingList`、`StateView`、`ActionButton`、`RingProgress`、`SwitchItem`、`Stepper`、`ChipGroup`、`PriceText`、`ImageGrid`、`AppImage`… | [components](docs/modules/components.md) |
+| 原生协议 | 10 个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
 | 原生页面 | `AppHost.call(api, json)` / `subscribe(topic)`；Android 可直接用 `AppRuntime.graph`；接口登记在 `NativeEndpoints` | [native-api](docs/modules/native-api.md)、[native-page](docs/guide/native-page.md) |
 | 测试 | `CoreGraph.forTest()`、`MockHttpEngine`、`InMemoryKeyValueStore`、`FixedClock`、`FakeNativeChannel`、各能力 `Fake*` | |
 
@@ -130,7 +139,8 @@ internal class OrderPage : AppPage() {
 - 提示用 `LocalOverlay.current`（`toast` / `withLoading` / `confirm`），不要每个页面自己写弹窗。
 - 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
 - 跳转：`Router.open(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。
-- 参考实现：`main/MainPage.kt`（Tab 主页）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（复杂页面）。
+- 产品规划（社区 / 精选 / 爱车 / 服务 / 我的 的页面与能力拆解、路线图）：[docs/product/car-app-plan.md](docs/product/car-app-plan.md)。
+- 参考实现：`main/MainPage.kt`（Tab 主页）、`demo/*`（每项能力的用法；`WidgetsDemoPage` / `CapabilityDemoPage` / `PagingDemoPage` 是车控 App 底座）、`debug/DebugPage.kt`、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（复杂页面）。
 
 ### 页面用原生写（逻辑仍共享）
 地图、相机、已有原生页等不适合 Kuikly 的页面：页面用原生写，逻辑照样写在 domain，原生页面经 `AppHost` 调用（与 Kuikly 页面同一份登录态 / 环境 / 主题 / 埋点）。

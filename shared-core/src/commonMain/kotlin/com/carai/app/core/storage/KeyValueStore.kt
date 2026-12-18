@@ -44,4 +44,6 @@ object KvIds {
     const val SESSION = "app_session"
     /** 用户设置 */
     const val SETTINGS = "app_settings"
+    /** 业务数据缓存（CacheStore；「清除缓存」整体清空，不影响登录态和设置） */
+    const val CACHE = "app_cache"
 }

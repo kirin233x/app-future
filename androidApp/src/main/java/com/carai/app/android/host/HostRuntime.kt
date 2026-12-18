@@ -16,6 +16,8 @@ import com.carai.app.android.module.KRKVModule
 import com.carai.app.android.module.KRLocationModule
 import com.carai.app.android.module.KRPermissionModule
 import com.carai.app.android.module.KRSystemModule
+import com.carai.app.android.module.KRMediaModule
+import com.carai.app.android.module.KRBiometricModule
 import com.carai.app.android.module.KRTrackerModule
 import com.carai.app.host.AppHost
 import com.carai.app.host.NativeHost
@@ -100,6 +102,8 @@ object AndroidNativeHost : NativeHost {
         KRLocationModule.MODULE_NAME to ::KRLocationModule,
         KRCryptoModule.MODULE_NAME to ::KRCryptoModule,
         KRSystemModule.MODULE_NAME to ::KRSystemModule,
+        KRMediaModule.MODULE_NAME to ::KRMediaModule,
+        KRBiometricModule.MODULE_NAME to ::KRBiometricModule,
     )
     private val instances = java.util.concurrent.ConcurrentHashMap<String, KuiklyRenderBaseModule>()
 

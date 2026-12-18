@@ -1,0 +1,41 @@
+# 生物识别 `core.biometric`
+
+## 职责
+指纹 / 面容验证：控车敏感操作（解锁、开后备箱、远程启动）、支付、查看数字钥匙前的二次确认。只做本地身份确认，不涉及密钥；需要防重放的场景由服务端下发 challenge，再配合 `core.crypto` 签名（后续扩展）。
+
+## 入口
+`core.biometric: BiometricAuth`（SPI `BiometricService`，实现 `NativeBiometricService` → `KRBiometricModule`）
+
+## 对外接口
+| 方法 / 类型 | 说明 |
+|---|---|
+| `suspend availability(): BiometricAvailability(available, type, reason)` | `type`：`FINGERPRINT / FACE / NONE`；不可用时 `reason`（`not_enrolled` / `no_hardware` / …） |
+| `suspend authenticate(reason): AppResult<Unit>` | `reason` 显示在系统弹窗上 |
+
+| 原生 code | `AppError` |
+|---|---|
+| ok | 成功 |
+| cancelled | `Cancelled` |
+| failed | `Platform("biometric_failed")` |
+| locked | `Platform("biometric_locked")`（多次失败被锁） |
+| not_available | `Platform("biometric_unavailable")` |
+| 其他 | `Platform("biometric_error")` |
+
+## 用法示例
+```kotlin
+scope.launch {
+    graph.core.biometric.authenticate("验证身份以解锁车辆")
+        .onSuccess { vehicleControl.unlock() }
+        .onFailure { if (it !is AppError.Cancelled) overlay.toast(it.userMessage) }
+}
+```
+
+## 原生实现
+| 端 | 实现 | 配置 |
+|---|---|---|
+| Android | `androidx.biometric` `BiometricPrompt`（`BIOMETRIC_WEAK`），宿主 Activity 需是 `FragmentActivity` | `USE_BIOMETRIC` 权限 |
+| iOS | `LAContext` `deviceOwnerAuthenticationWithBiometrics` | `NSFaceIDUsageDescription` |
+| 鸿蒙 | `@kit.UserAuthenticationKit` `userAuth`（FACE / FINGERPRINT，ATL1） | `ohos.permission.ACCESS_BIOMETRIC` |
+
+## 测试
+`FakeBiometricService`；`FoundationTest` 覆盖 code 映射与协议解析。

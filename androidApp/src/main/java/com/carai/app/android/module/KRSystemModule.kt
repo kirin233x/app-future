@@ -1,15 +1,25 @@
 package com.carai.app.android.module
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Log
 import android.view.View
 import com.carai.app.android.adapter.KRRouterAdapter
 import com.carai.app.android.host.HostRuntime
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
 
-/** 系统能力 Module（异步、只发不收）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
+/** 系统能力 Module（异步；openUrl / canOpenUrl / networkType 单次回调，其余只发不收）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 class KRSystemModule : KuiklyRenderBaseModule() {
     override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
         val a = ModuleSupport.args(params)
@@ -35,9 +45,69 @@ class KRSystemModule : KuiklyRenderBaseModule() {
                     else -> Log.d(tag, msg)
                 }
             }
+            "dial" -> HostRuntime.runOnMain { start(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${a.optString("phone")}"))) }
+            "share" -> HostRuntime.runOnMain {
+                val text = listOf(a.optString("text"), a.optString("url")).filter { it.isNotBlank() }.joinToString("\n")
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                if (a.optString("title").isNotBlank()) send.putExtra(Intent.EXTRA_SUBJECT, a.optString("title"))
+                start(Intent.createChooser(send, a.optString("title").ifBlank { null }))
+            }
+            "vibrate" -> vibrate(a.optString("type", "light"))
+            "canOpenUrl" -> ModuleSupport.reply(callback, ModuleSupport.ok("can" to canOpen(a.optString("url"))))
+            "openUrl" -> HostRuntime.runOnMain {
+                val url = a.optString("url")
+                val opened = canOpen(url) && start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                ModuleSupport.reply(callback, ModuleSupport.ok("opened" to opened))
+            }
+            "networkType" -> ModuleSupport.reply(callback, ModuleSupport.ok("type" to networkType()))
             else -> return super.call(method, params, callback)
         }
         return null
+    }
+
+    private fun start(intent: Intent): Boolean {
+        val ctx = hostActivity ?: appContext
+        if (ctx !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { ctx.startActivity(intent) }.isSuccess
+    }
+
+    /** scheme 需要在 AndroidManifest 的 <queries> 里声明（Android 11+ 包可见性） */
+    private fun canOpen(url: String): Boolean {
+        if (url.isBlank()) return false
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        return appContext.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun vibrate(type: String) {
+        val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            (appContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            appContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+        if (!vibrator.hasVibrator()) return
+        val pattern = when (type) {
+            "success" -> longArrayOf(0, 30, 60, 30)
+            "warning" -> longArrayOf(0, 60, 80, 60)
+            "error" -> longArrayOf(0, 80, 60, 80, 60, 80)
+            "heavy" -> longArrayOf(0, 60)
+            "medium" -> longArrayOf(0, 35)
+            "selection" -> longArrayOf(0, 10)
+            else -> longArrayOf(0, 20)
+        }
+        if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1)) else vibrator.vibrate(pattern, -1)
+    }
+
+    private fun networkType(): String {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return "unknown"
+        val caps = runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull() ?: return "none"
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> "unknown"
+            else -> "none"
+        }
     }
 
     @Suppress("DEPRECATION")

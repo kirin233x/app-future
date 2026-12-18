@@ -20,6 +20,8 @@ import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.foundation.text.BasicTextField
+import com.tencent.kuikly.compose.foundation.text.maxLength
+import com.tencent.kuikly.core.views.LengthLimitType
 import com.tencent.kuikly.compose.material3.CircularProgressIndicator
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
@@ -104,7 +106,7 @@ fun AppButton(
     }
 }
 
-/** 单行输入框 */
+/** 单行输入框。长度限制用 Kuikly 的 maxLength Modifier（规范：不要在 onValueChange 里截断，会导致光标异常） */
 @Composable
 fun AppTextField(
     value: String,
@@ -123,10 +125,10 @@ fun AppTextField(
         }
         BasicTextField(
             value = value,
-            onValueChange = { onValueChange(it.take(maxLength)) },
+            onValueChange = onValueChange,
             singleLine = true,
             textStyle = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().let { if (maxLength < Int.MAX_VALUE) it.maxLength(maxLength, LengthLimitType.CHARACTER) else it },
         )
     }
 }

@@ -34,6 +34,20 @@ data class DeviceInfo(
         }
 }
 
+/** 网络类型 */
+enum class NetworkType(val id: String) {
+    WIFI("wifi"), CELLULAR("cellular"), ETHERNET("ethernet"), NONE("none"), UNKNOWN("unknown");
+
+    val isOnline: Boolean get() = this != NONE
+
+    companion object {
+        fun of(id: String?): NetworkType = entries.firstOrNull { it.id == id } ?: UNKNOWN
+    }
+}
+
+/** 震动反馈类型（控车成功 / 失败、长按、选择） */
+enum class HapticType(val id: String) { LIGHT("light"), MEDIUM("medium"), HEAVY("heavy"), SUCCESS("success"), WARNING("warning"), ERROR("error"), SELECTION("selection") }
+
 /** 零散的系统能力（原生 KRSystemModule） */
 interface SystemService {
     /** 状态栏文字颜色：true = 深色文字（浅色背景），false = 浅色文字（深色背景） */
@@ -41,6 +55,19 @@ interface SystemService {
     /** 打开本 App 的系统设置页 */
     fun openAppSettings()
     fun copyToClipboard(text: String)
+
+    /** 拨号（跳到系统拨号盘，不直接呼出，无需权限） */
+    fun dial(phone: String)
+    /** 系统分享面板 */
+    fun share(text: String, url: String? = null, title: String? = null)
+    /** 震动反馈 */
+    fun vibrate(type: HapticType = HapticType.LIGHT)
+    /** 用外部 App / 浏览器打开链接（地图导航 scheme、http 网页）；返回是否打开成功 */
+    suspend fun openUrl(url: String): Boolean
+    /** 是否有 App 能打开该链接（scheme 需要在 Info.plist / manifest queries 声明） */
+    suspend fun canOpenUrl(url: String): Boolean
+    /** 当前网络类型（控车前快速判断离线） */
+    suspend fun networkType(): NetworkType
 }
 
 /**
@@ -63,6 +90,8 @@ interface PlatformServices {
     val locationProvider: LocationProvider
     val cipherService: CipherService
     val systemService: SystemService
+    val mediaPicker: com.carai.app.core.media.MediaPicker
+    val biometricService: com.carai.app.core.biometric.BiometricService
 }
 
 /** 单测用：记录调用 */
@@ -70,7 +99,20 @@ class FakeSystemService : SystemService {
     var statusBarDarkContent: Boolean? = null
     var settingsOpened = 0
     var clipboard: String? = null
+    val dialed = mutableListOf<String>()
+    val shared = mutableListOf<String>()
+    val haptics = mutableListOf<HapticType>()
+    val openedUrls = mutableListOf<String>()
+    /** canOpenUrl 返回 true 的 scheme 前缀（如 "amapuri://"） */
+    var installedSchemes: Set<String> = setOf("http://", "https://")
+    var network: NetworkType = NetworkType.WIFI
     override fun setStatusBarDarkContent(darkContent: Boolean) { statusBarDarkContent = darkContent }
     override fun openAppSettings() { settingsOpened++ }
     override fun copyToClipboard(text: String) { clipboard = text }
+    override fun dial(phone: String) { dialed += phone }
+    override fun share(text: String, url: String?, title: String?) { shared += listOfNotNull(text, url).joinToString(" ") }
+    override fun vibrate(type: HapticType) { haptics += type }
+    override suspend fun canOpenUrl(url: String): Boolean = installedSchemes.any { url.startsWith(it) }
+    override suspend fun openUrl(url: String): Boolean = canOpenUrl(url).also { if (it) openedUrls += url }
+    override suspend fun networkType(): NetworkType = network
 }

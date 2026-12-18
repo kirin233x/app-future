@@ -7,6 +7,7 @@
 - 开发规范：[CLAUDE.md](CLAUDE.md)
 - 架构说明：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 模块接口文档：[docs/modules/](docs/modules/README.md)
+- 产品规划：[车控 App 页面与能力拆解](docs/product/car-app-plan.md)
 - 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md) · [原生页面调共享逻辑](docs/guide/native-page.md)
 - Kuikly 开发 skills：`.claude/skills/`
 
@@ -18,7 +19,7 @@ shared-domain/      业务域（纯 Kotlin）：AppGraph、登录态、环境列
 shared-uikit/       Kuikly 底座：Kuikly 通道（bridge/）、BasePage、路由门面、深浅色主题、通用组件
 shared-ui-kuikly/   页面：主 Tab、工具箱（每项能力的演示）、调试面板、登录、GenUI
 shared-umbrella/    伞形导出模块：iOS shared.framework / 鸿蒙 libshared.so；宿主入口 AppHost
-androidApp/ iosApp/ ohosApp/   三端宿主：8 个原生 KR*Module + 宿主通道 + 路由适配 + 配置注入 + 原生页面示例
+androidApp/ iosApp/ ohosApp/   三端宿主：10 个原生 KR*Module + 宿主通道 + 路由适配 + 配置注入 + 原生页面示例
 ```
 
 | 能力 | 共享层入口 | Android | iOS | 鸿蒙 |
@@ -31,7 +32,10 @@ androidApp/ iosApp/ ohosApp/   三端宿主：8 个原生 KR*Module + 宿主通�
 | 权限 | `PermissionManager` | 运行时权限 | AVFoundation / CoreLocation / Photos / UserNotifications | abilityAccessCtrl |
 | 定位 | `LocationService` | LocationManager | CoreLocation | LocationKit |
 | 加解密 | `Crypto` / `Digest` | javax.crypto | CryptoKit / CommonCrypto / SecKey | CryptoArchitectureKit |
-| 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 | 纯 Kotlin | ✓ | ✓ | ✓ |
+| 系统（拨号 / 分享 / 震动 / 外链 / 网络类型） | `SystemService` | Intent / ConnectivityManager | UIApplication / UIActivityViewController / Network | call / systemShare / vibrator / connection |
+| 图片选择（相册 / 拍照 / 压缩） | `MediaService` | Photo Picker / 相机 Intent | PHPicker / UIImagePickerController | PhotoViewPicker / cameraPicker |
+| 生物识别 | `BiometricAuth` | androidx.biometric | LocalAuthentication | UserAuthenticationKit |
+| 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 / 分页 / 缓存 / 事件 / 轮询 / 地图导航 | 纯 Kotlin | ✓ | ✓ | ✓ |
 
 App 启动后底部三个 Tab：**首页**（AI 助手入口）、**工具箱**（每项能力一个演示页）、**我的**（主题切换、登录态、调试面板：切环境、看日志和埋点）。
 

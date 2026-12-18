@@ -38,6 +38,14 @@ import com.carai.app.core.time.SystemClock
 import com.carai.app.core.tracker.LogTrackerProvider
 import com.carai.app.core.tracker.Tracker
 import com.carai.app.core.tracker.TrackerProvider
+import com.carai.app.core.biometric.BiometricAuth
+import com.carai.app.core.biometric.BiometricService
+import com.carai.app.core.biometric.FakeBiometricService
+import com.carai.app.core.cache.CacheStore
+import com.carai.app.core.event.EventBus
+import com.carai.app.core.media.FakeMediaPicker
+import com.carai.app.core.media.MediaPicker
+import com.carai.app.core.media.MediaService
 import kotlinx.serialization.json.Json
 
 /**
@@ -53,9 +61,13 @@ import kotlinx.serialization.json.Json
  * | [permissions] / [location] | 权限、定位 |
  * | [crypto] | 加解密（摘要见 Digest） |
  * | [theme] | 深浅色 |
- * | [system] | 状态栏、系统设置、剪贴板 |
+ * | [system] | 状态栏、系统设置、剪贴板、拨号、分享、震动、外链、网络类型 |
+ * | [media] | 选图 / 拍照（已压缩） |
+ * | [biometric] | 指纹 / 面容验证 |
+ * | [cache] | 对象缓存（TTL、先缓存后网络） |
+ * | [events] | 页面间事件 |
  *
- * 由 uikit 在首个页面创建时初始化；业务层的 AppGraph 持有它。
+ * 由 AppRuntime 创建（全进程一份）；业务层的 AppGraph 持有它。
  */
 class CoreGraph(private val platform: PlatformServices) {
     val json: Json = AppJson
@@ -97,6 +109,15 @@ class CoreGraph(private val platform: PlatformServices) {
 
     val theme: ThemeManager by lazy { ThemeManager(kv(KvIds.SETTINGS), device.systemDarkMode) }
 
+    val media: MediaService by lazy { MediaService(platform.mediaPicker, permissions) }
+
+    val biometric: BiometricAuth by lazy { BiometricAuth(platform.biometricService) }
+
+    /** 业务数据缓存（KvIds.CACHE） */
+    val cache: CacheStore by lazy { CacheStore(kv(KvIds.CACHE), clock, json) }
+
+    val events: EventBus = EventBus()
+
     companion object {
         /** 单测 / 预览用：内存 KV、Mock 网络、假权限 / 定位 */
         fun forTest(
@@ -112,6 +133,8 @@ class CoreGraph(private val platform: PlatformServices) {
             locationProvider: LocationProvider = FakeLocationProvider(),
             cipherService: CipherService = UnsupportedCipherService,
             systemService: SystemService = FakeSystemService(),
+            mediaPicker: MediaPicker = FakeMediaPicker(),
+            biometricService: BiometricService = FakeBiometricService(),
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
@@ -125,6 +148,8 @@ class CoreGraph(private val platform: PlatformServices) {
             override val locationProvider = locationProvider
             override val cipherService = cipherService
             override val systemService = systemService
+            override val mediaPicker = mediaPicker
+            override val biometricService = biometricService
         })
     }
 }

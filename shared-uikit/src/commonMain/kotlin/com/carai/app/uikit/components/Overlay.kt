@@ -48,13 +48,20 @@ data class ConfirmSpec(
     val onResult: (Boolean) -> Unit = {},
 )
 
+/** ActionSheet 的一项 */
+data class SheetAction(val title: String, val destructive: Boolean = false, val enabled: Boolean = true)
+
+internal class ActionSheetSpec(val title: String?, val actions: List<SheetAction>, val onResult: (Int?) -> Unit)
+
 /**
- * 页面级浮层控制器：Toast / Loading / 确认框。BasePage 已自动提供，组件里这样取：
+ * 页面级浮层控制器：Toast / Loading / 确认框 / ActionSheet / 大图预览。BasePage 已自动提供，组件里这样取：
  * ```
  * val overlay = LocalOverlay.current
  * overlay.toast("已保存")
  * overlay.showLoading("提交中"); ...; overlay.hideLoading()
  * if (overlay.confirm("确认退出登录？")) logout()      // suspend
+ * when (overlay.actionSheet(listOf(SheetAction("拍照"), SheetAction("从相册选择")))) { 0 -> ...; 1 -> ... }   // suspend，取消返回 null
+ * overlay.previewImages(urls, index)
  * ```
  */
 @Stable
@@ -63,6 +70,8 @@ class OverlayController {
     internal var toastSeq by mutableStateOf(0)
     internal var loadingText by mutableStateOf<String?>(null)
     internal var confirmSpec by mutableStateOf<ConfirmSpec?>(null)
+    internal var sheetSpec by mutableStateOf<ActionSheetSpec?>(null)
+    internal var previewSpec by mutableStateOf<PreviewSpec?>(null)
 
     fun toast(text: String) {
         toastText = text
@@ -86,6 +95,18 @@ class OverlayController {
         val result = CompletableDeferred<Boolean>()
         showConfirm(ConfirmSpec(title, message, confirmText, cancelText, destructive) { result.complete(it) })
         return result.await()
+    }
+
+    /** 底部操作菜单，挂起直到选择；返回选中的下标，取消返回 null */
+    suspend fun actionSheet(actions: List<SheetAction>, title: String? = null): Int? {
+        val result = CompletableDeferred<Int?>()
+        sheetSpec = ActionSheetSpec(title, actions) { result.complete(it) }
+        return result.await()
+    }
+
+    /** 全屏大图预览 */
+    fun previewImages(urls: List<String>, index: Int = 0) {
+        if (urls.isNotEmpty()) previewSpec = PreviewSpec(urls, index)
     }
 
     /** 包裹一段耗时操作，自动显示 / 隐藏 Loading */
@@ -118,6 +139,15 @@ fun OverlayHost(bottomInset: Float = 0f, content: @Composable () -> Unit) {
                         style = TextStyle(fontSize = AppFonts.caption, color = Color.White, textAlign = TextAlign.Center),
                     )
                 }
+            }
+            controller.sheetSpec?.let { spec ->
+                ActionSheet(spec.title, spec.actions, bottomInset) { index ->
+                    controller.sheetSpec = null
+                    spec.onResult(index)
+                }
+            }
+            controller.previewSpec?.let { spec ->
+                ImagePreview(spec.urls, spec.index) { controller.previewSpec = null }
             }
             controller.confirmSpec?.let { spec ->
                 ConfirmDialog(spec) { ok ->
@@ -161,6 +191,47 @@ fun ConfirmDialog(spec: ConfirmSpec, onResult: (Boolean) -> Unit) {
                     AppButton(it, Modifier.weight(1f), secondary = true) { onResult(false) }
                 }
                 AppButton(spec.confirmText, Modifier.weight(1f), danger = spec.destructive) { onResult(true) }
+            }
+        }
+    }
+}
+
+/** 底部操作菜单（也可单独使用）：选择回调下标，取消回调 null */
+@Composable
+fun ActionSheet(title: String?, actions: List<SheetAction>, bottomInset: Float = 0f, onResult: (Int?) -> Unit) {
+    com.tencent.kuikly.compose.material3.ModalBottomSheet(
+        visible = true,
+        onDismissRequest = { onResult(null) },
+        containerColor = AppColors.pageBg,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(bottom = bottomInset.dp)) {
+            Column(Modifier.fillMaxWidth().background(AppColors.cardBg)) {
+                if (title != null) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        Text(title, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary))
+                    }
+                    AppDivider()
+                }
+                actions.forEachIndexed { i, action ->
+                    if (i > 0) AppDivider()
+                    Box(
+                        Modifier.fillMaxWidth().clickable(enabled = action.enabled) { onResult(i) }.padding(vertical = 15.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val color = when {
+                            !action.enabled -> AppColors.disabled
+                            action.destructive -> AppColors.danger
+                            else -> AppColors.textPrimary
+                        }
+                        Text(action.title, style = TextStyle(fontSize = AppFonts.subtitle, color = color))
+                    }
+                }
+            }
+            Box(
+                Modifier.fillMaxWidth().padding(top = 8.dp).background(AppColors.cardBg).clickable { onResult(null) }.padding(vertical = 15.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("取消", style = TextStyle(fontSize = AppFonts.subtitle, color = AppColors.textPrimary))
             }
         }
     }

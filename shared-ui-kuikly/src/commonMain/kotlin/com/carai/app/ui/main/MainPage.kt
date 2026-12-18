@@ -83,6 +83,13 @@ private fun ToolboxTab(topInset: Float) {
             AppDivider()
             ListItem("组件：TabBar / 日期 / 城市 / 弹窗 / 防抖", onClick = { Router.open(Pages.DEMO_COMPONENTS) })
         }
+        section("车控 App 底座") {
+            ListItem("组件：Banner / 宫格 / 控车按钮 / 电量环 / 标签 / 价格 / 九宫格", onClick = { Router.open(Pages.DEMO_WIDGETS) })
+            AppDivider()
+            ListItem("能力：选图 / 生物识别 / 拨号分享 / 地图导航 / 缓存 / 事件 / 轮询", onClick = { Router.open(Pages.DEMO_CAPABILITY) })
+            AppDivider()
+            ListItem("分页：下拉刷新 / 加载更多 / 瀑布流", onClick = { Router.open(Pages.DEMO_PAGING) })
+        }
         section("路由") {
             ListItem("原生页面 + 共享逻辑（native/profile）", onClick = { Router.open(Pages.NATIVE_PROFILE, mapOf("from" to "toolbox")) })
             AppDivider()

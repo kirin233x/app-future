@@ -10,6 +10,28 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 系统能力：网络类型、震动反馈、生物识别 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- Android 11+ 包可见性：canOpenUrl / openUrl 能查询到的外部 App（地图导航、拨号、浏览器、相机） -->
+    <queries>
+        <package android:name="com.autonavi.minimap" />
+        <package android:name="com.baidu.BaiduMap" />
+        <package android:name="com.tencent.map" />
+        <package android:name="com.huawei.maps.app" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
 
     <application
         android:name=".MainApplication"
@@ -31,5 +53,22 @@
 
         <!-- 原生页面示例：Kuikly 里 Router.openNative("demo") 打开 -->
         <activity android:name=".NativeDemoActivity" android:exported="false" />
+
+        <!-- 拿系统页面结果（相册 / 拍照）的透明代理页，见 host/HostResults.kt -->
+        <activity
+            android:name=".host.ResultProxyActivity"
+            android:exported="false"
+            android:theme="@style/TransparentProxy" />
+
+        <!-- 拍照输出文件（KRMediaModule） -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

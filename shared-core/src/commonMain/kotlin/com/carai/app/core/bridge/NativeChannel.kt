@@ -44,8 +44,10 @@ object NativeModuleNames {
     const val LOCATION = "KRLocationModule"
     const val CRYPTO = "KRCryptoModule"
     const val SYSTEM = "KRSystemModule"
+    const val MEDIA = "KRMediaModule"
+    const val BIOMETRIC = "KRBiometricModule"
 
-    val all = listOf(KV, HTTP, FILE, TRACKER, PERMISSION, LOCATION, CRYPTO, SYSTEM)
+    val all = listOf(KV, HTTP, FILE, TRACKER, PERMISSION, LOCATION, CRYPTO, SYSTEM, MEDIA, BIOMETRIC)
 }
 
 /** 构造参数 JSON：值为 null 的键会被省略 */

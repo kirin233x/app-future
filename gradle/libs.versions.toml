@@ -17,6 +17,8 @@ androidx-appcompat = "1.6.1"
 androidx-core = "1.12.0"
 androidx-recyclerview = "1.3.2"
 androidx-dynamicanimation = "1.0.0"
+androidx-biometric = "1.1.0"
+androidx-exifinterface = "1.3.7"
 
 [libraries]
 kuikly-core = { module = "com.tencent.kuikly-open:core", version.ref = "kuikly" }
@@ -36,6 +38,9 @@ androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "a
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "androidx-recyclerview" }
 androidx-dynamicanimation = { module = "androidx.dynamicanimation:dynamicanimation", version.ref = "androidx-dynamicanimation" }
+# 宿主专用（只在 androidApp 使用，鸿蒙目录无需同名 alias）
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "androidx-biometric" }
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidx-exifinterface" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

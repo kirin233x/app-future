@@ -1,6 +1,16 @@
 package com.carai.app.core.bridge
 
 import com.carai.app.core.bridge.NativeModuleNames as M
+import com.carai.app.core.biometric.BiometricAvailability
+import com.carai.app.core.biometric.BiometricOutcome
+import com.carai.app.core.biometric.BiometricService
+import com.carai.app.core.biometric.BiometricType
+import com.carai.app.core.media.MediaException
+import com.carai.app.core.media.MediaPicker
+import com.carai.app.core.media.PickOptions
+import com.carai.app.core.media.PickedImage
+import com.carai.app.core.platform.HapticType
+import com.carai.app.core.platform.NetworkType
 import com.carai.app.core.crypto.AesMode
 import com.carai.app.core.crypto.CipherService
 import com.carai.app.core.crypto.CryptoException
@@ -35,6 +45,7 @@ import com.carai.app.core.tracker.TrackerProvider
 import com.carai.app.core.util.Codec
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -59,6 +70,8 @@ class ChannelPlatformServices(
     override val locationProvider: LocationProvider = NativeLocationProvider(channel),
     override val cipherService: CipherService = NativeCipherService(channel),
     override val systemService: SystemService = NativeSystemService(channel),
+    override val mediaPicker: MediaPicker = NativeMediaPicker(channel),
+    override val biometricService: BiometricService = NativeBiometricService(channel),
 ) : PlatformServices
 
 // ---------------------------------------------------------------- KV（KRKVModule，同步）
@@ -249,6 +262,65 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
     override fun setStatusBarDarkContent(darkContent: Boolean) = post("setStatusBarStyle", "darkContent" to darkContent)
     override fun openAppSettings() = post("openAppSettings")
     override fun copyToClipboard(text: String) = post("copyToClipboard", "text" to text)
+    override fun dial(phone: String) = post("dial", "phone" to phone)
+    override fun share(text: String, url: String?, title: String?) = post("share", "text" to text, "url" to url, "title" to title)
+    override fun vibrate(type: HapticType) = post("vibrate", "type" to type.id)
+
+    /** 异步单次：{url} → {ok:true, opened:bool} */
+    override suspend fun openUrl(url: String): Boolean = ask("openUrl", "url" to url)?.flag("opened") ?: false
+    /** 异步单次：{url} → {ok:true, can:bool} */
+    override suspend fun canOpenUrl(url: String): Boolean = ask("canOpenUrl", "url" to url)?.flag("can") ?: false
+    /** 异步单次：{} → {ok:true, type: wifi|cellular|ethernet|none|unknown} */
+    override suspend fun networkType(): NetworkType = NetworkType.of(ask("networkType")?.str("type"))
+
+    private suspend fun ask(method: String, vararg p: Pair<String, Any?>): NativeResult? =
+        runCatching { withTimeoutOrNull(5_000) { channel.await(M.SYSTEM, method, nativeArgs(*p)) } }.getOrNull()?.takeIf { it.ok }
+
+    private fun NativeResult.flag(key: String) = str(key).let { it == "true" || it == "1" }
+}
+
+// ---------------------------------------------------------------- 媒体（KRMediaModule，异步单次）
+
+/**
+ * pickImages {source: album|camera, maxCount, maxSide, quality}
+ * → {ok:true, images:[{path, width, height, size, mimeType}]} / {ok:false, code: cancelled|unavailable|io, message}
+ */
+class NativeMediaPicker(private val channel: NativeChannel) : MediaPicker {
+    override suspend fun pickImages(options: PickOptions): List<PickedImage> {
+        val r = channel.await(
+            M.MEDIA, "pickImages",
+            nativeArgs("source" to options.source.id, "maxCount" to options.maxCount, "maxSide" to options.maxSide, "quality" to options.quality),
+        )
+        if (!r.ok) {
+            if (r.code == "cancelled") return emptyList()
+            throw MediaException(r.code, r.message)
+        }
+        val list = r["images"] as? JsonArray ?: return emptyList()
+        return list.mapNotNull { e ->
+            val o = NativeResult(e as? JsonObject ?: return@mapNotNull null)
+            val path = o.str("path").ifBlank { return@mapNotNull null }
+            PickedImage(path, o.long("width").toInt(), o.long("height").toInt(), o.long("size"), o.str("mimeType").ifBlank { "image/jpeg" })
+        }
+    }
+}
+
+// ---------------------------------------------------------------- 生物识别（KRBiometricModule，异步单次）
+
+/**
+ * availability {} → {ok:true, available, type: fingerprint|face|other|none, reason?}
+ * authenticate {reason} → {ok:true} / {ok:false, code: cancelled|failed|locked|not_available|error, message}
+ */
+class NativeBiometricService(private val channel: NativeChannel) : BiometricService {
+    override suspend fun availability(): BiometricAvailability {
+        val r = channel.await(M.BIOMETRIC, "availability")
+        val available = r.str("available").let { it == "true" || it == "1" }
+        return BiometricAvailability(available, BiometricType.of(r.str("type")), r.str("reason").ifBlank { null })
+    }
+
+    override suspend fun authenticate(reason: String): BiometricOutcome {
+        val r = channel.await(M.BIOMETRIC, "authenticate", nativeArgs("reason" to reason))
+        return if (r.ok) BiometricOutcome("ok") else BiometricOutcome(r.code, r.message)
+    }
 }
 
 /** 路由落地：KRSystemModule.openPage / closePage → 宿主的路由适配（`native/` 前缀开原生页，其余开 Kuikly 容器） */

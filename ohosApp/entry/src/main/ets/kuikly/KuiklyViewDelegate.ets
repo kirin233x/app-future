@@ -7,6 +7,8 @@ import { KRPermissionModule } from './modules/KRPermissionModule';
 import { KRLocationModule } from './modules/KRLocationModule';
 import { KRCryptoModule } from './modules/KRCryptoModule';
 import { KRSystemModule } from './modules/KRSystemModule';
+import { KRMediaModule } from './modules/KRMediaModule';
+import { KRBiometricModule } from './modules/KRBiometricModule';
 
 /** 注册自定义 View / Module。Module 名必须与共享层 Module.moduleName() 一致 */
 export class KuiklyViewDelegate extends IKuiklyViewDelegate {
@@ -24,6 +26,8 @@ export class KuiklyViewDelegate extends IKuiklyViewDelegate {
     map.set(KRLocationModule.MODULE_NAME, () => new KRLocationModule());
     map.set(KRCryptoModule.MODULE_NAME, () => new KRCryptoModule());
     map.set(KRSystemModule.MODULE_NAME, () => new KRSystemModule());
+    map.set(KRMediaModule.MODULE_NAME, () => new KRMediaModule());
+    map.set(KRBiometricModule.MODULE_NAME, () => new KRBiometricModule());
     return map;
   }
 }

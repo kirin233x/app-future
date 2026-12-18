@@ -1,0 +1,135 @@
+import { KRAny, KuiklyRenderBaseModule, KuiklyRenderCallback } from '@kuikly-open/render';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { cameraPicker, camera } from '@kit.CameraKit';
+import { image } from '@kit.ImageKit';
+import { fileIo } from '@kit.CoreFileKit';
+import { common } from '@kit.AbilityKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { AppGlobal } from '../AppGlobal';
+import { fail, ModuleSupport } from './ModuleSupport';
+
+interface PickArgs {
+  source?: string;
+  maxCount?: number;
+  maxSide?: number;
+  quality?: number;
+}
+
+interface PickedImage {
+  path: string;
+  width: number;
+  height: number;
+  size: number;
+  mimeType: string;
+}
+
+interface PickResult {
+  ok: boolean;
+  images: PickedImage[];
+}
+
+/**
+ * 选图 / 拍照 Module（异步单次）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
+ * - 相册：PhotoViewPicker（系统选择器，无需相册权限）
+ * - 拍照：cameraPicker（系统相机，相机权限由共享层先申请）
+ * - 压缩：ImageSource → 按 EXIF 摆正 + 长边缩放 → ImagePacker JPEG，写到 cacheDir/picked
+ */
+export class KRMediaModule extends KuiklyRenderBaseModule {
+  static readonly MODULE_NAME = 'KRMediaModule';
+
+  syncMode(): boolean {
+    return false;
+  }
+
+  call(method: string, params: KRAny, callback: KuiklyRenderCallback | null): KRAny {
+    if (method === 'pickImages') {
+      const a = ModuleSupport.parse<PickArgs>(params);
+      this.pick(a, callback).catch((e: Error) => ModuleSupport.reply(callback, fail('io', e.message ?? '读取图片失败')));
+    }
+    return null;
+  }
+
+  private async pick(a: PickArgs, callback: KuiklyRenderCallback | null): Promise<void> {
+    const ctx = AppGlobal.context;
+    if (!ctx) {
+      ModuleSupport.reply(callback, fail('unavailable', '页面未就绪'));
+      return;
+    }
+    let uris: string[] = [];
+    if (a.source === 'camera') {
+      const profile: cameraPicker.PickerProfile = { cameraPosition: camera.CameraPosition.CAMERA_POSITION_BACK };
+      const r = await cameraPicker.pick(ctx as common.Context, [cameraPicker.PickerMediaType.PHOTO], profile);
+      if (r.resultCode === 0 && r.resultUri) {
+        uris = [r.resultUri];
+      }
+    } else {
+      const options = new photoAccessHelper.PhotoSelectOptions();
+      options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+      options.maxSelectNumber = Math.min(Math.max(a.maxCount ?? 1, 1), 9);
+      const r = await new photoAccessHelper.PhotoViewPicker().select(options);
+      uris = r.photoUris;
+    }
+    if (uris.length === 0) {
+      ModuleSupport.reply(callback, fail('cancelled', '已取消'));
+      return;
+    }
+    const images: PickedImage[] = [];
+    for (let i = 0; i < uris.length; i++) {
+      try {
+        images.push(await KRMediaModule.compress(uris[i], i, a.maxSide ?? 1920, a.quality ?? 80));
+      } catch (e) {
+        hilog.warn(0x30, 'CarAI', 'compress failed %{public}s', JSON.stringify(e));
+      }
+    }
+    if (images.length === 0) {
+      ModuleSupport.reply(callback, fail('io', '读取图片失败'));
+      return;
+    }
+    const result: PickResult = { ok: true, images: images };
+    ModuleSupport.reply(callback, result);
+  }
+
+  private static async compress(uri: string, index: number, maxSide: number, quality: number): Promise<PickedImage> {
+    const src = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
+    const source = image.createImageSource(src.fd);
+    try {
+      const info = await source.getImageInfo();
+      let rotate = 0;
+      try {
+        const o = await source.getImageProperty(image.PropertyKey.ORIENTATION);
+        rotate = o.includes('90') ? (o.includes('270') ? 270 : 90) : (o.includes('180') ? 180 : 0);
+      } catch (e) {
+        rotate = 0;
+      }
+      const longSide = Math.max(info.size.width, info.size.height);
+      const scale = maxSide > 0 && longSide > maxSide ? maxSide / longSide : 1;
+      const opts: image.DecodingOptions = {
+        desiredSize: { width: Math.floor(info.size.width * scale), height: Math.floor(info.size.height * scale) },
+      };
+      const pixelMap = await source.createPixelMap(opts);
+      if (rotate !== 0) {
+        await pixelMap.rotate(rotate);
+      }
+      const finalInfo = await pixelMap.getImageInfo();
+      const packer = image.createImagePacker();
+      const data = await packer.packing(pixelMap, { format: 'image/jpeg', quality: Math.min(Math.max(quality, 1), 100) });
+      packer.release();
+      pixelMap.release();
+      const dir = `${AppGlobal.cacheDir}/picked`;
+      if (!fileIo.accessSync(dir)) {
+        fileIo.mkdirSync(dir, true);
+      }
+      const path = `${dir}/img_${Date.now()}_${index}.jpg`;
+      const out = fileIo.openSync(path, fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC);
+      fileIo.writeSync(out.fd, data);
+      fileIo.closeSync(out);
+      const picked: PickedImage = {
+        path: path, width: finalInfo.size.width, height: finalInfo.size.height, size: data.byteLength, mimeType: 'image/jpeg',
+      };
+      return picked;
+    } finally {
+      source.release();
+      fileIo.closeSync(src);
+    }
+  }
+}

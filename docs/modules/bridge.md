@@ -97,7 +97,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 失败：`{ok:false, message}`。
 
-## KRSystemModule（只发不收）
+## KRSystemModule（只发不收 + 少量异步）
 | 方法 | 参数 |
 |---|---|
 | setStatusBarStyle | `{darkContent: bool}` |
@@ -106,6 +106,31 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | openPage | `{page, params:{}}`：交给宿主路由适配（`native/` 前缀开原生页，其余开 Kuikly 容器）；宿主通道下的路由落地 |
 | closePage | `{}`：关闭当前页 |
 | log | `{level: verbose\|debug\|info\|warn\|error, tag, message}`：宿主通道下的日志落地（Logcat / NSLog / hilog），message 已脱敏 |
+| dial | `{phone}`：打开拨号盘（不直接拨出，无需权限） |
+| share | `{text, url?, title?}`：系统分享面板 |
+| vibrate | `{type: light\|medium\|heavy\|success\|warning\|error\|selection}`：触感反馈 |
+
+异步单次（`await`，5 秒超时）：
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| openUrl | `{url}` | `{ok:true, opened: bool}`：http(s) 用浏览器，其他 scheme 交给系统（地图、电话） |
+| canOpenUrl | `{url}` | `{ok:true, can: bool}`：是否装了能处理该 scheme 的 App（Android `<queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `querySchemes` 要登记） |
+| networkType | `{}` | `{ok:true, type: wifi\|cellular\|ethernet\|none\|unknown}` |
+
+## KRMediaModule（异步单次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| pickImages | `{source: album\|camera, maxCount, maxSide, quality}` | `{ok:true, images:[{path, width, height, size, mimeType}]}`；取消 `{ok:false, code:"cancelled"}`；失败 `{ok:false, code, message}` |
+
+图片已压缩为 JPEG 写到 App 缓存目录（`picked/`），已按 EXIF 方向转正。详见 [media](media.md)。
+
+## KRBiometricModule（异步单次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| availability | `{}` | `{ok:true, available: bool, type: fingerprint\|face\|none, reason?}` |
+| authenticate | `{reason}` | `{ok:true}` 或 `{ok:false, code: cancelled\|failed\|locked\|not_available\|error, message}` |
+
+详见 [biometric](biometric.md)。
 
 ## 宿主 → 共享层：配置
 - 宿主打开每个 Kuikly 页面时注入 pageData：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`isDarkMode`、`llmBaseUrl`、`llmApiKey`、`llmModel`。

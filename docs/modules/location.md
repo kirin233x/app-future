@@ -27,6 +27,27 @@
 | `distanceMeters(lat1, lng1, lat2, lng2)` | 球面距离 |
 | `outOfChina(lat, lng)` | |
 
+### Geo（纯 Kotlin）
+| 方法 | 说明 |
+|---|---|
+| `distanceMeters(from, to)` / `distanceMeters(lat1, lng1, lat2, lng2)` | 球面距离；展示用 `Formats.distance` |
+| `bearingDegrees(from, to)` | 方位角，正北 0°，顺时针（寻车箭头） |
+| `relativeBearing(bearing, heading)` | 相对手机朝向的角度 -180..180 |
+| `directionName(bearing)` | 「东北」等八方位 |
+
+### MapNavigation（唤起第三方地图导航）
+| 方法 | 说明 |
+|---|---|
+| `apps(platform, lat, lng, name): List<MapApp>` | 高德 / 百度 / 腾讯 / Apple 地图（iOS）/ 花瓣地图（Android、鸿蒙）的 scheme，坐标为 GCJ-02 |
+| `webFallback(lat, lng, name)` | 都没装时用高德网页导航 |
+
+```kotlin
+val apps = MapNavigation.apps(core.device.platform, lat, lng, "CarAI 体验中心").filter { core.system.canOpenUrl(it.url) }
+val i = overlay.actionSheet(apps.map { SheetAction(it.name) }, "选择地图") ?: return
+core.system.openUrl(apps[i].url)
+```
+新增地图 App 时，要同时在 Android `AndroidManifest.xml <queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `module.json5 querySchemes` 登记。花瓣地图 scheme 未在真机验证。
+
 ## 用法示例
 ```kotlin
 scope.launch {

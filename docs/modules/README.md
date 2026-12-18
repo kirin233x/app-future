@@ -18,7 +18,12 @@
 | 主题（深浅色） | `core.theme` + `uikit.theme` | [theme.md](theme.md) |
 | 工具（节流防抖 / 日期 / 格式化 / 校验 / 结果类型） | `core.util` `core.time` `core.result` `uikit.util` | [util.md](util.md) |
 | 通用组件（TabBar / 日期 / 城市 / Toast / Dialog …） | `uikit.components` | [components.md](components.md) |
-| 原生桥接协议（8 个 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
+| 分页（下拉刷新 / 加载更多） | `core.paging` + `uikit.components.PagingList` | [paging.md](paging.md) |
+| 缓存（先缓存后网络） | `core.cache` | [cache.md](cache.md) |
+| 事件总线（跨页面通知） | `core.event` | [event.md](event.md) |
+| 图片选择（相册 / 拍照 / 压缩） | `core.media` | [media.md](media.md) |
+| 生物识别（指纹 / 面容） | `core.biometric` | [biometric.md](biometric.md) |
+| 原生桥接协议（10 个 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
 | 原生页面接口（原生页面调共享逻辑） | `core.bridge.NativeApi` + `domain.host` + `AppHost` | [native-api.md](native-api.md) |
 
 包名前缀：`core` = `com.carai.app.core`，`uikit` = `com.carai.app.uikit`，`domain` = `com.carai.app.domain`。

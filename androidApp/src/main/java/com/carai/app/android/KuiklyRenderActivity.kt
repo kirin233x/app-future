@@ -16,6 +16,8 @@ import com.carai.app.android.module.KRKVModule
 import com.carai.app.android.module.KRLocationModule
 import com.carai.app.android.module.KRPermissionModule
 import com.carai.app.android.module.KRSystemModule
+import com.carai.app.android.module.KRMediaModule
+import com.carai.app.android.module.KRBiometricModule
 import com.carai.app.android.module.KRTrackerModule
 import com.carai.app.android.module.PermissionDispatcher
 import com.tencent.kuikly.core.render.android.IKuiklyRenderExport
@@ -62,6 +64,8 @@ class KuiklyRenderActivity : AppCompatActivity() {
                 kuiklyRenderExport.moduleExport(KRLocationModule.MODULE_NAME) { KRLocationModule() }
                 kuiklyRenderExport.moduleExport(KRCryptoModule.MODULE_NAME) { KRCryptoModule() }
                 kuiklyRenderExport.moduleExport(KRSystemModule.MODULE_NAME) { KRSystemModule() }
+                kuiklyRenderExport.moduleExport(KRMediaModule.MODULE_NAME) { KRMediaModule() }
+                kuiklyRenderExport.moduleExport(KRBiometricModule.MODULE_NAME) { KRBiometricModule() }
             }
         })
         setContentView(R.layout.activity_kuikly)

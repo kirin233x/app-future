@@ -64,5 +64,7 @@ dependencies {
     // core-render-android 运行时用到但 POM 里没有声明的依赖（缺了会在列表/动画处崩溃）
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.dynamicanimation)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.exifinterface)
 
 }

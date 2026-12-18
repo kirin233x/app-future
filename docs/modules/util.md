@@ -42,6 +42,30 @@ Box(Modifier.throttleClick(1000) { sendCommand() })
 | `Ids.uuid()` / `Ids.short()` | ID |
 | `Codec.base64Encode / base64Decode / base64UrlEncode / hex` | 编码 |
 
+## 展示格式化 `Formats`
+| 方法 | 示例 |
+|---|---|
+| `count(n, zero = "0")` | `12345 → "1.2万"`，点赞 / 评论数；`zero = "赞"` 时 0 显示文字 |
+| `price(cents, symbol = "¥", keepZeroCents = false)` | `129900 → "¥1299"`，`9990 → "¥99.9"`；金额统一用「分」 |
+| `distance(meters)` | `850 → "850m"`，`12345 → "12.3km"` |
+| `percent(ratio, decimals)` | `0.72 → "72%"` |
+| `temperature(celsius)` | `24.5 → "24.5°C"` |
+| `mileage(km)` | `12345.6 → "12,346km"` |
+
+UI 组件 `PriceText`（大整数小分角、划线价、积分）基于 `Formats.price`。
+
+## 轮询 `poll`
+```kotlin
+// 控车：下发指令后轮询结果
+val r: AppResult<CommandResult> = poll(intervalMs = 2_000, timeoutMs = 30_000) { attempt ->
+    when (val s = repo.commandStatus(id)) {
+        is AppResult.Failure -> PollStep.Fail(s.error)
+        is AppResult.Success -> if (s.value.done) PollStep.Done(s.value) else PollStep.Continue
+    }
+}
+```
+`PollStep.Done(value) / Fail(error) / Continue`；超时返回 `AppError.Platform("timeout", timeoutMessage)`；协程取消立即停止（页面关闭自动停）。
+
 ## 跨端注意
 - 不用 JVM 专有 API（`String.format`、`java.*`、`System.currentTimeMillis`）。
 - 正则在 Android 上是 ICU 引擎：字符类里的 `-` `]` `}` 要转义。

@@ -14,6 +14,9 @@ object Pages {
     const val DEMO_SECURITY = "demo_security"
     const val DEMO_DEVICE = "demo_device"
     const val DEMO_COMPONENTS = "demo_components"
+    const val DEMO_WIDGETS = "demo_widgets"        // 车控 App 组件
+    const val DEMO_CAPABILITY = "demo_capability"  // 车控 App 能力
+    const val DEMO_PAGING = "demo_paging"
     const val PROFILE = "profile"    // 需要登录的页面示例
 
     /**
@@ -35,6 +38,9 @@ object AppRoutes {
         RouteMeta(Pages.DEMO_SECURITY, "脱敏与加解密"),
         RouteMeta(Pages.DEMO_DEVICE, "权限 / 定位 / 埋点"),
         RouteMeta(Pages.DEMO_COMPONENTS, "通用组件"),
+        RouteMeta(Pages.DEMO_WIDGETS, "车控 App 组件"),
+        RouteMeta(Pages.DEMO_CAPABILITY, "车控 App 能力"),
+        RouteMeta(Pages.DEMO_PAGING, "分页列表"),
         RouteMeta(Pages.PROFILE, "个人资料", requireLogin = true),
         RouteMeta(Pages.NATIVE_PROFILE, "原生页面（共享逻辑）", extras = mapOf("native" to "1")),
     )

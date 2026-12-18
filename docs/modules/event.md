@@ -1,0 +1,30 @@
+# 事件总线 `core.event`
+
+## 职责
+进程内的跨页面通知：发帖成功刷新社区列表、车辆切换后刷新爱车页、下单后刷新订单。全局状态（登录态、环境、主题）仍用 `StateFlow`，事件只用于「发生了一件事」。
+
+## 入口
+`core.events: EventBus`（`CoreGraph` 里一份，Kuikly 页面与原生页面共用）
+
+## 对外接口
+| 方法 | 说明 |
+|---|---|
+| `post(event: Any): Boolean` | 非挂起，缓冲 64 条，满了返回 false |
+| `events<T>(): Flow<T>` | 按类型过滤订阅 |
+| `all: SharedFlow<Any>` | 全部事件 |
+
+## 用法示例
+```kotlin
+// domain 定义事件（定义在发出它的模块里）
+data class PostPublished(val id: String)
+
+// 发帖页
+graph.core.events.post(PostPublished(id))
+
+// 社区页：页面销毁时 LaunchedEffect 自动取消订阅
+LaunchedEffect(Unit) { graph.core.events.events<PostPublished>().collect { paginator.refresh() } }
+```
+
+## 注意
+- 没有粘性：订阅之前发出的事件收不到。需要「最新值」用 `StateFlow`。
+- 事件用 data class / object，不要用字符串常量。
