@@ -16,7 +16,7 @@ interface StatusResult {
 }
 
 /**
- * 权限 Module（abilityAccessCtrl）。协议见 shared-uikit/.../bridge/PermissionBridge.kt。
+ * 权限 Module（abilityAccessCtrl）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
  * - 用到的权限要在 module.json5 的 requestPermissions 里声明（含 reason / usedScene）
  * - 相册：鸿蒙推荐用系统 Picker 免授权选图，这里直接返回 granted
  * - 用户拒绝后系统不再弹窗，视为 permanently_denied（需去设置页开启）

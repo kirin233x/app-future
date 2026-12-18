@@ -24,7 +24,7 @@ object LogTrackerAdapter : TrackerAdapter {
     override fun setCommonParams(params: JSONObject) { Log.d("Tracker", "common=$params") }
 }
 
-/** 协议见 shared-uikit/.../bridge/TrackerBridge.kt */
+/** 协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 class KRTrackerModule : KuiklyRenderBaseModule() {
     override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
         val a = ModuleSupport.args(params)

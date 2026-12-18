@@ -4,7 +4,7 @@
 
 | 模块 | 包 / 位置 | 文档 |
 |---|---|---|
-| 网络（GET / POST / 上传 / 下载） | `core.net` + `uikit.bridge.HttpBridge` | [network.md](network.md) |
+| 网络（GET / POST / 上传 / 下载） | `core.net` + `core.bridge` | [network.md](network.md) |
 | 存储（MMKV / 文件） | `core.storage` | [storage.md](storage.md) |
 | 日志 | `core.log` | [log.md](log.md) |
 | 脱敏 | `core.mask` | [mask.md](mask.md) |
@@ -18,6 +18,7 @@
 | 主题（深浅色） | `core.theme` + `uikit.theme` | [theme.md](theme.md) |
 | 工具（节流防抖 / 日期 / 格式化 / 校验 / 结果类型） | `core.util` `core.time` `core.result` `uikit.util` | [util.md](util.md) |
 | 通用组件（TabBar / 日期 / 城市 / Toast / Dialog …） | `uikit.components` | [components.md](components.md) |
-| 原生桥接协议（8 个 Module） | `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
+| 原生桥接协议（8 个 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
+| 原生页面接口（原生页面调共享逻辑） | `core.bridge.NativeApi` + `domain.host` + `AppHost` | [native-api.md](native-api.md) |
 
 包名前缀：`core` = `com.carai.app.core`，`uikit` = `com.carai.app.uikit`，`domain` = `com.carai.app.domain`。

@@ -4,15 +4,15 @@ import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
 import org.json.JSONArray
 import java.io.File
 
-/** 沙盒文件 Module（同步）。协议见 shared-uikit/.../bridge/FileBridge.kt */
+/** 沙盒文件 Module（同步）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 class KRFileModule : KuiklyRenderBaseModule() {
     override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
         val args = ModuleSupport.args(params)
         val file = File(args.optString("path"))
         return try {
             when (method) {
-                "cacheDir" -> context!!.cacheDir.absolutePath
-                "filesDir" -> context!!.filesDir.absolutePath
+                "cacheDir" -> appContext.cacheDir.absolutePath
+                "filesDir" -> appContext.filesDir.absolutePath
                 "exists" -> if (file.exists()) "1" else "0"
                 "readText" -> if (file.isFile) file.readText() else ""
                 "writeText" -> {

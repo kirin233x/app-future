@@ -11,7 +11,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** 加解密 Module（javax.crypto，同步）。协议见 shared-uikit/.../bridge/CryptoBridge.kt */
+/** 加解密 Module（javax.crypto，同步）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 class KRCryptoModule : KuiklyRenderBaseModule() {
     override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
         val a = ModuleSupport.args(params)

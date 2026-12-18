@@ -20,7 +20,7 @@ interface CryptoResult {
 }
 
 /**
- * 加解密 Module（cryptoFramework，同步）。协议见 shared-uikit/.../bridge/CryptoBridge.kt。
+ * 加解密 Module（cryptoFramework，同步）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
  * GCM：鸿蒙的 doFinal 单独返回 16 字节 authTag，这里拼成「密文 ‖ tag」与 Android / iOS 保持一致。
  */
 export class KRCryptoModule extends KuiklyRenderBaseModule {

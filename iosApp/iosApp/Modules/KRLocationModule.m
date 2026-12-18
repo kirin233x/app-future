@@ -60,7 +60,7 @@
 
 @end
 
-/// 定位 Module（CoreLocation，WGS84）。协议见 shared-uikit/.../bridge/LocationBridge.kt
+/// 定位 Module（CoreLocation，WGS84）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）
 @implementation KRLocationModule {
     NSMutableSet<KRLocationTask *> *_tasks;
 }

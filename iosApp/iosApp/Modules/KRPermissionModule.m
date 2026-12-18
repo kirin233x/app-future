@@ -24,7 +24,7 @@
 }
 @end
 
-/// 权限 Module（异步）。协议见 shared-uikit/.../bridge/PermissionBridge.kt。用到的权限都要在 Info.plist 写用途说明。
+/// 权限 Module（异步）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。用到的权限都要在 Info.plist 写用途说明。
 @implementation KRPermissionModule {
     NSMutableArray<KRLocationAuthRequester *> *_locationRequesters;
 }

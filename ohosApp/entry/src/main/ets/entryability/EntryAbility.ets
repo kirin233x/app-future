@@ -6,6 +6,7 @@ import { AppKRRouterAdapter } from '../kuikly/AppKRRouterAdapter';
 import { AppKRLogAdapter } from '../kuikly/AppKRLogAdapter';
 import { MMKV } from '@tencent/mmkv';
 import { AppGlobal } from '../kuikly/AppGlobal';
+import { AppHost } from '../kuikly/host/AppHost';
 
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -17,6 +18,8 @@ export default class EntryAbility extends UIAbility {
     // Kuikly 适配器：日志、路由
     KuiklyRenderAdapterManager.krLogAdapter = new AppKRLogAdapter();
     KuiklyRenderAdapterManager.krRouterAdapter = new AppKRRouterAdapter();
+    // 共享层运行时（登录态 / 环境 / 主题 / 埋点）：ArkUI 原生页面与 Kuikly 页面共用一份。放在 MMKV、适配器之后
+    AppHost.start(this.context);
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {

@@ -11,7 +11,7 @@ import android.os.Looper
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
 
 /**
- * 定位 Module（系统 LocationManager，返回 WGS84）。协议见 shared-uikit/.../bridge/LocationBridge.kt。
+ * 定位 Module（系统 LocationManager，返回 WGS84）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
  * 国内需要更高精度 / 逆地理编码时，可在这里换成高德 / 腾讯定位 SDK，协议不变。
  */
 class KRLocationModule : KuiklyRenderBaseModule() {
@@ -24,7 +24,7 @@ class KRLocationModule : KuiklyRenderBaseModule() {
 
     @SuppressLint("MissingPermission")
     private fun current(accuracy: String, timeoutMs: Long, maxCacheAgeMs: Long, callback: ((Any?) -> Unit)?) {
-        val lm = context?.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        val lm = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return ModuleSupport.reply(callback, ModuleSupport.fail("unavailable", "定位服务不可用"))
         val providers = lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
         if (providers.isEmpty()) return ModuleSupport.reply(callback, ModuleSupport.fail("disabled", "请打开系统定位开关"))

@@ -3,6 +3,8 @@ import { util } from '@kit.ArkTS';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { resourceManager } from '@kit.LocalizationKit';
+import { bundleManager } from '@kit.AbilityKit';
+import { display } from '@kit.ArkUI';
 
 /**
  * 每个 Kuikly 页面都要带的全局配置（接口地址、大模型配置、机型、深色模式），共享层 BasePage / AppPage 用它初始化。
@@ -42,4 +44,30 @@ export function withGlobalConfig(context: Context, pageData: KRRecord | null): K
   // 系统深色模式（共享层 ThemeManager「跟随系统」用）
   data['isDarkMode'] = context.resourceManager.getConfigurationSync().colorMode === resourceManager.ColorMode.DARK ? '1' : '0';
   return data;
+}
+
+/**
+ * 共享层运行时的启动配置（EntryAbility → AppHost.start）：与 pageData 同一套键，再加平台 / 系统 / App 版本 / 屏幕尺寸。
+ */
+export function runtimeConfig(context: Context): Record<string, string> {
+  const conf: Record<string, string> = {};
+  const data = withGlobalConfig(context, null);
+  Object.keys(data).forEach((k) => {
+    conf[k] = String(data[k]);
+  });
+  conf['platform'] = 'ohos';
+  conf['osVersion'] = deviceInfo.osFullName;
+  try {
+    conf['appVersion'] = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
+  } catch (e) {
+    conf['appVersion'] = '';
+  }
+  try {
+    const d = display.getDefaultDisplaySync();
+    conf['screenWidth'] = String(Math.round(d.width / d.densityPixels));
+    conf['screenHeight'] = String(Math.round(d.height / d.densityPixels));
+  } catch (e) {
+    hilog.info(0x30, 'CarAI', '%{public}s', 'display info unavailable');
+  }
+  return conf;
 }

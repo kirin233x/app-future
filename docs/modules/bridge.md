@@ -1,28 +1,38 @@
-# 原生桥接协议 `uikit.bridge`
+# 原生桥接协议 `core.bridge`
 
-共享层通过 Kuikly 自定义 Module 调用三端原生能力。本文是**三端实现的唯一协议依据**，改协议时三端 + 本文一起改。
+共享层通过三端 `KR*Module` 调用原生能力。本文是**三端实现的唯一协议依据**，改协议时三端 + 本文一起改。
+
+## 两条通道，同一批 Module
+| 通道 | 什么时候用 | Kotlin | 原生 |
+|---|---|---|---|
+| Kuikly 通道 | 在 Kuikly 线程、有 Kuikly 页面 | `uikit/bridge/KuiklyChannel.kt`：通用 `ChannelModule(name)` → Kuikly `toNative` | Kuikly 渲染层按模块名找到 `KR*Module` |
+| 宿主通道 | 原生页面调共享逻辑、App 启动时、没有 Kuikly 页面 | `NativeChannel` ← `HostChannel(NativeHost)` | 宿主直接实例化 `KR*Module` 调 `call`：Android `host/HostRuntime.kt`（`AndroidNativeHost`）、iOS `Host/KRNativeHost.m`（按类名反射）、鸿蒙 `kuikly/host/AppHost.ets`（经 N-API） |
+
+`RoutingChannel` 按调用线程自动选择，业务代码无感。协议的 Kotlin 侧实现**只有一份**：`shared-core/.../bridge/ChannelServices.kt`（`NativeKeyValueStore`、`NativeHttpEngine`… 都基于 `NativeChannel` 接口），可以用 `FakeNativeChannel` 在 JVM 上单测协议。
 
 ## 通用约定
 - 模块名 = Kotlin `moduleName()` = Android `moduleExport` 注册名 = **iOS 类名** = 鸿蒙注册 Map 的 key。
 - 参数：JSON 字符串。返回值 / 回调：字符串（JSON 文本或纯值）。
-- 调用方式（`BridgeModule`）：
+- 调用方式（`NativeChannel`）：
 
 | 方式 | Kotlin | 原生返回 |
 |---|---|---|
-| 同步 | `callSync(method, json): String` | 方法直接 return 字符串 |
-| 异步单次 | `suspend call(method, json): BridgeResult` | 回调一次 `{ok:true, ...}` 或 `{ok:false, code, message}` |
-| 异步多次 | `stream(method, json) { event -> 是否终态 }` | 多次回调 `{event:"progress"|"complete"|"error", ...}` |
-| 只发不收 | `post(method, json)` | 无回调 |
+| 同步 | `callSync(module, method, json): String` | 方法直接 return 字符串 |
+| 异步单次 | `suspend await(module, method, json): NativeResult` | 回调一次 `{ok:true, ...}` 或 `{ok:false, code, message}` |
+| 异步多次 | `call(module, method, json) { event -> 是否终态 }`，返回取消函数 | 多次回调 `{event:"progress"|"complete"|"error", ...}` |
+| 只发不收 | `post(module, method, json)` | 无回调 |
 
 - 线程：Android 回调统一 post 到主线程；iOS 回调切主线程；鸿蒙 `syncMode()=true` 才能被同步调用，`false` 在 UI 线程执行。
 
 ## 注册位置
 | 端 | 文件 |
 |---|---|
-| Kotlin | `uikit/bridge/KuiklyPlatformServices.kt` → `NativeModules.create()`（BasePage 自动注册） |
-| Android | `KuiklyRenderActivity.registerExternalModule` |
-| iOS | 自动发现（类名 = 模块名，继承 `KRBaseModule`，方法签名 `- (id)method:(NSDictionary *)args`） |
-| 鸿蒙 | `kuikly/KuiklyViewDelegate.ets` → `getCustomRenderModuleCreatorRegisterMap` |
+| Kotlin | `core/bridge/NativeChannel.kt` → `NativeModuleNames.all`（Kuikly 页面由 `NativeModules.create()` 自动注册） |
+| Android | `KuiklyRenderActivity.registerExternalModule` + `host/HostRuntime.kt` 的 `AndroidNativeHost.factories` |
+| iOS | 自动发现（类名 = 模块名，继承 `KRBaseModule`，方法签名 `- (id)method:(NSDictionary *)args`）；宿主通道同样按类名反射 |
+| 鸿蒙 | `kuikly/KuiklyViewDelegate.ets` → `getCustomRenderModuleCreatorRegisterMap`（宿主通道复用这张表） |
+
+宿主通道下 Module 没有 Kuikly 上下文：Android 用 `appContext` / `hostActivity`（`ModuleSupport.kt`，取不到 Kuikly 的 context 时回落到 `HostRuntime`），鸿蒙用 `AppGlobal`。
 
 ## KRKVModule（同步）
 | 方法 | 参数 | 返回 |
@@ -93,10 +103,22 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | setStatusBarStyle | `{darkContent: bool}` |
 | openAppSettings | `{}` |
 | copyToClipboard | `{text}` |
+| openPage | `{page, params:{}}`：交给宿主路由适配（`native/` 前缀开原生页，其余开 Kuikly 容器）；宿主通道下的路由落地 |
+| closePage | `{}`：关闭当前页 |
+| log | `{level: verbose\|debug\|info\|warn\|error, tag, message}`：宿主通道下的日志落地（Logcat / NSLog / hilog），message 已脱敏 |
 
-## 宿主 → 共享层：pageData
-宿主打开每个 Kuikly 页面时注入：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`isDarkMode`、`llmBaseUrl`、`llmApiKey`、`llmModel`。
-新增全局配置：三端宿主 + `AppPage.appConfigFrom` + `AppConfig` 一起改。
+## 宿主 → 共享层：配置
+- 宿主打开每个 Kuikly 页面时注入 pageData：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`isDarkMode`、`llmBaseUrl`、`llmApiKey`、`llmModel`。
+- App 启动时 `AppHost.start(host, configJson)` 的配置是同一套键，再加 `platform`、`osVersion`、`appVersion`、`screenWidth`、`screenHeight`（Android `HostRuntime.globalConfig`、iOS `AppPageData.runtimeConfigJSON`、鸿蒙 `AppPageData.runtimeConfig`）。
+- 新增全局配置：三端宿主 + `AppRuntime.appConfigFrom` + `AppConfig` 一起改。
+
+## 宿主通道接口（`NativeHost`）
+| 方法 | 说明 |
+|---|---|
+| `call(module, method, params, callback?) : String` | 调对应 `KR*Module.call`；同步方法直接返回字符串，异步方法通过 callback 回传（可多次，如 HTTP 进度） |
+| `runOnMain(task)` | 把任务**异步** post 到主线程（共享层协程调度器，不能就地执行） |
+
+原生页面调共享逻辑的 JSON 接口见 [native-api.md](native-api.md)。
 
 ## 新增 Module
 见 [../guide/add-native-capability.md](../guide/add-native-capability.md)。

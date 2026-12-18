@@ -38,7 +38,7 @@ export class LogTrackerAdapter implements TrackerAdapter {
   }
 }
 
-/** 协议见 shared-uikit/.../bridge/TrackerBridge.kt */
+/** 协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 export class KRTrackerModule extends KuiklyRenderBaseModule {
   static readonly MODULE_NAME = 'KRTrackerModule';
   static adapter: TrackerAdapter = new LogTrackerAdapter();

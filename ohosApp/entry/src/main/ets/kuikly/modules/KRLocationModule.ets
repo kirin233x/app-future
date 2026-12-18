@@ -19,7 +19,7 @@ interface LocationResult {
   time: number;
 }
 
-/** 定位 Module（geoLocationManager，WGS84）。协议见 shared-uikit/.../bridge/LocationBridge.kt */
+/** 定位 Module（geoLocationManager，WGS84）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 export class KRLocationModule extends KuiklyRenderBaseModule {
   static readonly MODULE_NAME = 'KRLocationModule';
 

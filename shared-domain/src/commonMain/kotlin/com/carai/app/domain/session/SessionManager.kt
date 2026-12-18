@@ -43,17 +43,17 @@ class SessionManager(
     val isLoggedIn: Boolean get() = current != null
     val token: String? get() = current?.token
 
-    private val listeners = mutableListOf<(Session?) -> Unit>()
+    private var listeners: List<(Session?) -> Unit> = emptyList()
 
     /** 登录 / 登出回调（埋点 userId 同步等非 UI 场景；UI 请用 [state]） */
-    fun addListener(listener: (Session?) -> Unit) { listeners += listener }
+    fun addListener(listener: (Session?) -> Unit) { listeners = listeners + listener }
 
     fun login(session: Session) {
         store.save(session)
         _state.value = session
         _lastLogoutReason.value = null
         log.i("login: uid=${session.user.id}")
-        listeners.toList().forEach { it(session) }
+        listeners.forEach { it(session) }
     }
 
     fun updateUser(user: User) {
@@ -67,7 +67,7 @@ class SessionManager(
         _state.value = null
         _lastLogoutReason.value = reason
         log.i("logout: $reason")
-        listeners.toList().forEach { it(null) }
+        listeners.forEach { it(null) }
     }
 
     private fun restore(): Session? {

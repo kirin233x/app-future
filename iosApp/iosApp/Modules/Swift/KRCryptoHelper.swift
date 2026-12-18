@@ -4,7 +4,7 @@ import Foundation
 import Security
 
 /// KRCryptoModule 的实现：AES-GCM（CryptoKit）、AES-CBC（CommonCrypto）、RSA（Security）、随机数。
-/// 入参 / 出参都是 base64，返回 JSON 字符串 {ok, data} / {ok:false, message}。协议见 shared-uikit/.../bridge/CryptoBridge.kt
+/// 入参 / 出参都是 base64，返回 JSON 字符串 {ok, data} / {ok:false, message}。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）
 @objcMembers
 final class KRCryptoHelper: NSObject {
     static func call(_ method: String, params: [String: Any]) -> String {

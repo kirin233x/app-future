@@ -68,14 +68,16 @@ class CoreGraph(private val platform: PlatformServices) {
     /** 最近 500 条日志（调试面板 / 问题反馈） */
     val memoryLog = MemoryLogSink()
 
-    private val kvCache = HashMap<String, KeyValueStore>()
+    // 写时复制：Kuikly 线程与宿主主线程都会访问（见 docs/guide/native-page.md「线程」）
+    private var kvCache: Map<String, KeyValueStore> = emptyMap()
 
     init {
         Log.sinks = listOfNotNull(platform.logSink ?: ConsoleLogSink, memoryLog)
     }
 
     /** 打开（并缓存）KV 存储实例 */
-    fun kv(id: String = KvIds.DEFAULT): KeyValueStore = kvCache.getOrPut(id) { platform.kvFactory.open(id) }
+    fun kv(id: String = KvIds.DEFAULT): KeyValueStore =
+        kvCache[id] ?: platform.kvFactory.open(id).also { kvCache = kvCache + (id to it) }
 
     /** 创建 HTTP 客户端；拦截器顺序即执行顺序（外层在前） */
     fun httpClient(config: HttpConfig, interceptors: List<Interceptor> = emptyList()): HttpClient =

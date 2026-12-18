@@ -1,6 +1,6 @@
 # 新增一项原生能力（以「扫码」为例）
 
-按「接口 → 门面 → 桥接 → 三端原生 → 文档」五步走，业务方最终只看到第 2 步的 API。
+按「接口 → 门面 → 协议实现 → 三端原生 → 文档」五步走，业务方最终只看到第 2 步的 API。
 
 ## 1. core：定义 SPI（纯 Kotlin）
 `shared-core/.../core/scan/Scan.kt`
@@ -22,30 +22,29 @@ class Scanner(private val service: ScanService, private val permissions: Permiss
 - `CoreGraph` 加 `val scanner by lazy { Scanner(platform.scanService, permissions) }`，`forTest` 默认用 `FakeScanService`
 - `commonTest` 写单测
 
-## 3. uikit：桥接
-`shared-uikit/.../bridge/ScanBridge.kt`
+## 3. core：协议实现（基于 NativeChannel）
+`shared-core/.../bridge/ChannelServices.kt` 里加实现（Kuikly 页面和原生页面两条通道共用这一份）：
 ```kotlin
-/** 协议：scan（异步单次）{} → {ok:true, text} / {ok:false, code:"cancelled"} */
-class ScanModule : BridgeModule() {
-    override fun moduleName() = MODULE_NAME
-    companion object { const val MODULE_NAME = "KRScanModule" }
-}
-class NativeScanService : ScanService {
+/** 协议：KRScanModule.scan（异步单次）{} → {ok:true, text} / {ok:false, code:"cancelled"} */
+class NativeScanService(private val channel: NativeChannel) : ScanService {
     override suspend fun scan(): String? {
-        val r = KuiklyPlatform.module<ScanModule>(ScanModule.MODULE_NAME).call("scan")
-        return if (r.ok) r.data.optString("text") else null
+        val r = channel.await(M.SCAN, "scan")
+        return if (r.ok) r.str("text") else null
     }
 }
 ```
-- `KuiklyPlatformServices` 加 `override val scanService: ScanService = NativeScanService()`
-- `NativeModules.create()` 加 `ScanModule.MODULE_NAME to ScanModule()`
+- `NativeModuleNames` 加 `const val SCAN = "KRScanModule"`，并加进 `all`（Kuikly 页面据此自动注册通用 `ChannelModule`）
+- `ChannelPlatformServices` 加 `override val scanService: ScanService = NativeScanService(channel)`
+- `commonTest` 用 `FakeNativeChannel` 写协议单测（参考 `ChannelTest`）
 
 ## 4. 三端原生
 | 端 | 新建 | 注册 |
 |---|---|---|
-| Android | `androidApp/.../module/KRScanModule.kt`（继承 `KuiklyRenderBaseModule`，`call(method, params, callback)`，回调用 `ModuleSupport.reply`） | `KuiklyRenderActivity.registerExternalModule` |
+| Android | `androidApp/.../module/KRScanModule.kt`（继承 `KuiklyRenderBaseModule`，`call(method, params, callback)`，回调用 `ModuleSupport.reply`；Context 用 `appContext` / `hostActivity`） | `KuiklyRenderActivity.registerExternalModule` + `host/HostRuntime.kt` 的 `AndroidNativeHost.factories` |
 | iOS | `iosApp/iosApp/Modules/KRScanModule.h/.m`（继承 `KRBaseModule`，`- (id)scan:(NSDictionary *)args`，回调 `KRReply(KRCallback(args), ...)`） | 自动发现；**运行 `ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)`** |
-| 鸿蒙 | `ohosApp/.../modules/KRScanModule.ets`（继承 `KuiklyRenderBaseModule`，`syncMode()` 返回 false） | `KuiklyViewDelegate.ets` |
+| 鸿蒙 | `ohosApp/.../modules/KRScanModule.ets`（继承 `KuiklyRenderBaseModule`，`syncMode()` 返回 false；Context 用 `AppGlobal`） | `KuiklyViewDelegate.ets`（宿主通道复用） |
+
+Module 要能在**没有 Kuikly 页面**时工作（原生页面调共享逻辑时走宿主通道），所以不要依赖 Kuikly 页面的 context，用上面的宿主兜底。
 
 原生 SDK 初始化放宿主：`MainApplication` / `AppDelegate` / `EntryAbility`；需要的权限声明放 Manifest / Info.plist / module.json5。
 

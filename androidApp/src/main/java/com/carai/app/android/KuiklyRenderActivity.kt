@@ -7,9 +7,8 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.os.Build
 import androidx.appcompat.app.AppCompatActivity
-import android.content.res.Configuration
+import com.carai.app.android.host.HostRuntime
 import com.carai.app.android.module.KRCryptoModule
 import com.carai.app.android.module.KRFileModule
 import com.carai.app.android.module.KRHttpModule
@@ -30,7 +29,7 @@ import org.json.JSONObject
 
 /**
  * Kuikly 页面容器。默认打开首页 "home"。
- * 每个页面都会带上全局配置（接口地址、大模型配置、机型、深色模式），共享层的 BasePage / AppPage 用它初始化底座与 AppGraph。
+ * 每个页面都会带上全局配置（接口地址、大模型配置、机型、深色模式）；共享层已在 MainApplication 里由 HostRuntime 初始化。
  */
 class KuiklyRenderActivity : AppCompatActivity() {
 
@@ -73,15 +72,8 @@ class KuiklyRenderActivity : AppCompatActivity() {
 
     private fun createPageData(): Map<String, Any> {
         val data = intent.getStringExtra(KEY_PAGE_DATA)?.let { JSONObject(it).toMap() } ?: mutableMapOf()
-        data["apiBaseUrl"] = BuildConfig.API_BASE_URL
-        data["useMockApi"] = BuildConfig.USE_MOCK_API.toString()
-        data["debug"] = BuildConfig.DEBUG.toString()
-        data["deviceModel"] = "${Build.MANUFACTURER} ${Build.MODEL}"
-        data["llmBaseUrl"] = BuildConfig.LLM_BASE_URL
-        data["llmApiKey"] = BuildConfig.LLM_API_KEY
-        data["llmModel"] = BuildConfig.LLM_MODEL
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        data["isDarkMode"] = if (night == Configuration.UI_MODE_NIGHT_YES) "1" else "0"
+        // 全局配置与 AppRuntime 启动配置同一份（HostRuntime.globalConfig）
+        data.putAll(HostRuntime.globalConfig(this).toMap())
         return data
     }
 
@@ -127,6 +119,7 @@ class KuiklyRenderActivity : AppCompatActivity() {
 
         fun start(context: Context, pageName: String, pageData: JSONObject) {
             context.startActivity(Intent(context, KuiklyRenderActivity::class.java).apply {
+                if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra(KEY_PAGE_NAME, pageName)
                 putExtra(KEY_PAGE_DATA, pageData.toString())
             })

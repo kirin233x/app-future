@@ -7,10 +7,10 @@
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ shared-ui-kuikly   业务页面（@Page）：Tab 主页、登录、GenUI、能力演示、调试面板     │
-│                    AppPage = BasePage + 安装 AppGraph + 路由表                  │
+│                    AppPage = BasePage + 路由表；runtime/AppRuntime 共享运行时    │
 ├───────────────────────────────────┬──────────────────────────────────────┤
 │ shared-domain   业务域（纯 Kotlin）  │ shared-uikit   底座 UI 层（Kuikly）        │
-│ Model / Repository / UseCase       │ bridge/  原生能力桥接（8 个 Module）        │
+│ Model / Repository / UseCase       │ bridge/  Kuikly 通道 + 通道路由             │
 │ SessionManager / Settings          │ page/    BasePage、Kit 全局入口           │
 │ 环境列表 / 登录拦截 / AppGraph        │ router/  Router 门面                     │
 │                                    │ theme/   深浅色调色板                     │
@@ -19,6 +19,7 @@
 │ shared-core   能力层（纯 Kotlin，可在 JVM 单测）                                │
 │ net  storage  log  mask  env  tracker  router  permission  location        │
 │ crypto  json  theme  region  time  util  result  platform(SPI)  CoreGraph  │
+│ bridge  NativeChannel 协议实现（8 个原生 Module）+ NativeApi（原生页面接口）  │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ 三端宿主  androidApp / iosApp / ohosApp                                      │
 │ Kuikly 容器 + 原生 Module 实现（OkHttp / Alamofire / 鸿蒙 http、MMKV、定位…）   │
@@ -41,7 +42,7 @@
 |---|---|---|
 | 接口（SPI） | `core/location/Location.kt` → `LocationProvider` | 只描述「能做什么」，纯 Kotlin |
 | 门面 | `core/location/Location.kt` → `LocationService` | 业务调用的 API：权限 → 定位 → 坐标转换 → 错误归一化，返回 `AppResult` |
-| 桥接 | `uikit/bridge/LocationBridge.kt` → `NativeLocationProvider` + `LocationModule` | 把 SPI 实现成 Kuikly Module 调用 |
+| 协议实现 | `core/bridge/ChannelServices.kt` → `NativeLocationProvider(channel)` | 把 SPI 实现成 `NativeChannel` 调用（`KRLocationModule.current`） |
 | 原生 | `KRLocationModule`（Android `.kt` / iOS `.m` / 鸿蒙 `.ets`） | 调系统 API |
 | 测试替身 | `FakeLocationProvider` | 单测 / 预览用 |
 
@@ -50,13 +51,15 @@
 ```
 页面 ─► graph.core.location.current()            (core 门面，纯 Kotlin)
           └► LocationProvider.current()            (SPI)
-               └► NativeLocationProvider           (uikit 桥接)
-                    └► LocationModule.call("current", json)   (Kuikly Module)
-                         └► KRLocationModule       (Android / iOS / 鸿蒙原生)
+               └► NativeLocationProvider           (core 协议实现)
+                    └► RoutingChannel               (uikit：按线程选通道)
+                         ├ Kuikly 通道：ChannelModule → Kuikly toNative
+                         └ 宿主通道：NativeHost.call（原生页面 / 无 Kuikly 页面时）
+                              └► KRLocationModule  (Android / iOS / 鸿蒙原生，两条通道同一个类)
 ```
 
 `PlatformServices`（`core/platform/Platform.kt`）把所有 SPI 汇总成一个接口，
-生产实现是 `uikit/bridge/KuiklyPlatformServices`，单测实现是 `CoreGraph.forTest()`。
+生产实现是 `ChannelPlatformServices(RoutingChannel)`（由 `uikit/bridge/KuiklyPlatformServices.kt` 的 `kuiklyPlatformServices()` 组装），单测实现是 `CoreGraph.forTest()`；协议可用 `FakeNativeChannel` 单测。
 
 ## 3. 能力清单
 
@@ -78,17 +81,18 @@
 | 工具 | 节流 / 防抖 / 日期 / 校验 / 格式化 | — | 纯 Kotlin | [util](modules/util.md) |
 | 组件 | TabBar / 日期 / 城市 / Toast / Dialog / Loading | — | Kuikly Compose | [components](modules/components.md) |
 | 桥接协议 | 8 个原生 Module 的方法与参数 | — | — | [bridge](modules/bridge.md) |
+| 原生页面接口 | `AppHost.call / subscribe`（JSON） | — | 三端原生页面调用 | [native-api](modules/native-api.md) |
 
 ## 4. 两个容器：CoreGraph 与 AppGraph
 
 ```kotlin
-// 底座（shared-core），BasePage 首次创建时安装到 Kit.core
+// 底座（shared-core），AppRuntime 启动时安装到 Kit.core
 class CoreGraph(platform: PlatformServices) {
     val files; val memoryLog; fun kv(id); fun httpClient(config, interceptors)
     val router; val tracker; val permissions; val location; val crypto; val theme; val system
 }
 
-// 业务（shared-domain），AppPage 首次创建时安装到 App.graph
+// 业务（shared-domain），AppRuntime 启动时安装到 App.graph
 class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val env            // 环境管理
     val sessionManager // 登录态
@@ -100,23 +104,26 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 - 页面里：`graph.xxx`（业务），`graph.core.xxx` 或 `Kit.core.xxx`（底座）。
 - 单测里：`AppGraph(CoreGraph.forTest(...), AppConfig())`，不碰全局对象。
 - 不用 Koin 等 DI 框架：鸿蒙工具链不支持，手写容器零反射、启动快。
+- **全进程一份**：宿主在 App 启动时调 `AppHost.start`（→ `AppRuntime.start`）创建；Kuikly 页面先打开时由 `AppPage` 兜底创建。原生页面和 Kuikly 页面共用，见 [逻辑跨端、页面原生](guide/native-page.md)。
 
 ## 5. 页面生命周期（BasePage / AppPage）
 
 | 时机 | BasePage（底座）做的事 | AppPage（业务）做的事 |
 |---|---|---|
-| `willInit` | 页面入栈；首次创建 `CoreGraph` → `Kit.install` | `onSetup()`：首次创建 `AppGraph` → `App.install`，注册路由表 |
+| `willInit` | 页面入栈，标记 Kuikly 线程 | `onSetup()`：`AppRuntime` 未启动时兜底创建 `CoreGraph` + `AppGraph`，注册路由表 |
 | `setContent` | 包裹 `AppTheme`（深浅色）+ `OverlayHost`（Toast / Dialog / Loading） | — |
 | 首帧 | `onReady()` | 调 `graph.onAppStart()`：登录拦截器、埋点公共参数、userId 同步 |
 | `pageDidAppear` | 重新成为栈顶，自动上报 `page_view` | — |
 | `pageDidDisappear` | 自动上报 `page_leave`（带停留时长） | — |
-| `createExternalModules` | 注册全部原生 Module（`NativeModules.create()`） | — |
+| `createExternalModules` | 注册全部原生 Module（`NativeModules.create()`，通用 `ChannelModule`） | — |
 
 **注意**：`willInit` 时原生 Module 还没初始化，不能读写 KV / 发请求；放到 `LaunchedEffect` 或点击回调。
 
 ## 6. 线程模型
 
-- Kotlin 侧所有 Module 调用都在 Kuikly 线程（Compose 的 `LaunchedEffect` / `rememberCoroutineScope` 默认就是）。
+- Kuikly 页面里的 Module 调用都在 Kuikly 线程（Compose 的 `LaunchedEffect` / `rememberCoroutineScope` 默认就是），走 Kuikly 通道。
+- 原生页面调共享逻辑在**主线程**：共享层协程跑在 `HostDispatcher`（宿主 `runOnMain`），平台能力走宿主通道。`RoutingChannel` 按当前线程自动选择。
+- 共享可变状态（KV 缓存、监听列表、路由表、埋点公共参数…）都是写时复制，两条线程同时访问是安全的；全局状态是 `StateFlow`，Kuikly 收集方会自动切回 Kuikly 线程。
 - 同步调用（KV、文件、加解密）：原生立即返回字符串。
 - 异步调用（网络、权限、定位、埋点、系统）：原生回调 JSON 字符串；Android / iOS 回调统一切主线程，Kuikly 再派发回 Kuikly 线程。
 - 鸿蒙：`syncMode() = true` 的 Module 支持同步调用；`false` 的在 UI 线程执行（窗口、弹窗类 API 必须如此）。
@@ -125,6 +132,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
 - [新增一项原生能力](guide/add-native-capability.md)（例：扫码、蓝牙）
 - [新增一个业务模块](guide/add-business-feature.md)（例：车辆列表）
+- [逻辑跨端、页面原生](guide/native-page.md)（原生页面调用共享逻辑）
 - 拆分 Kuikly 子模块：见 CLAUDE.md 第 8 节
 
 ## 8. 设计取舍
@@ -136,4 +144,6 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 | 摘要（MD5/SHA/HMAC）纯 Kotlin，对称 / 非对称加密走原生 | 摘要算法简单、无平台差异，纯 Kotlin 可单测；AES/RSA 用系统实现更安全、更快 |
 | 坐标系转换在共享层 | 三端原生统一返回 WGS84，GCJ-02 / BD-09 转换只写一份 |
 | 埋点只定义通道，不绑定 SDK | `Tracker` 支持多通道，原生侧 `TrackerAdapter` 是唯一接入点，换 SDK 不改共享层 |
+| 原生页面走 JSON 接口（`AppHost.call`），不导出 Kotlin 类型 | ObjC / ArkTS 都能直接用，鸿蒙也只能经 N-API 传字符串；接口集中登记在 `NativeEndpoints`，不会把内部类型暴露给宿主。Android 宿主是 Kotlin，可直接用 `AppRuntime.graph` |
+| 平台能力协议实现放 core，Kuikly / 宿主两条通道共用 | 原生页面不用 Kuikly 页面也能用全部能力，且协议只写一份、能在 JVM 单测 |
 | 城市数据内置省市两级 | 体积小、离线可用；需要完整三级时实现 `RegionDataSource` 从接口或 assets 加载 |

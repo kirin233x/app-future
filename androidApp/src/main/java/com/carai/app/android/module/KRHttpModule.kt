@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
- * 网络 Module（OkHttp）。协议见 shared-uikit/.../bridge/HttpBridge.kt：
+ * 网络 Module（OkHttp）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）：
  * - request：{id, method, url, headers, timeout, bodyBase64?, multipart?, downloadTo?, progress}
  *   回调多次：progress / complete / error
  * - cancel：{id}

@@ -82,19 +82,22 @@ data class LogEntry(val timeMillis: Long, val level: LogLevel, val tag: String, 
  * CoreGraph 默认挂一个，通过 `core.memoryLog.entries()` 读取。
  */
 class MemoryLogSink(private val capacity: Int = 500, private val minLevel: LogLevel = LogLevel.DEBUG) : LogSink {
-    private val buffer = ArrayDeque<LogEntry>()
+    // 写时复制：Kuikly 线程与宿主主线程都会写日志
+    private var buffer: List<LogEntry> = emptyList()
 
     override fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?) {
         if (level.priority < minLevel.priority) return
         val text = if (throwable != null) "$message | ${throwable.message}" else message
-        buffer.addLast(LogEntry(Clock.System.now().toEpochMilliseconds(), level, tag, text))
-        while (buffer.size > capacity) buffer.removeFirst()
+        val entry = LogEntry(Clock.System.now().toEpochMilliseconds(), level, tag, text)
+        buffer = if (buffer.size < capacity) buffer + entry else buffer.drop(buffer.size - capacity + 1) + entry
     }
 
     /** 最新的在最后 */
-    fun entries(): List<LogEntry> = buffer.toList()
+    fun entries(): List<LogEntry> = buffer
 
-    fun clear() = buffer.clear()
+    fun clear() {
+        buffer = emptyList()
+    }
 
     /** 导出为纯文本（反馈上传） */
     fun dump(): String = buffer.joinToString("\n") { "${it.timeMillis} ${it.level.label}/${it.tag}: ${it.message}" }

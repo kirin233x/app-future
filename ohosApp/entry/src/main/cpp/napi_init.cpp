@@ -1,6 +1,7 @@
 #include "napi/native_api.h"
 // Kotlin/Native 生成的 C 头文件（./ohosApp/build_shared.sh 从 shared/build/bin/ohosArm64/debugShared 拷贝过来）
 #include "libshared_api.h"
+#include "host_bridge.h"
 
 // 初始化 Kuikly 的 Kotlin 运行时，返回 handler 给 KuiklyNativeManager
 static napi_value InitKuikly(napi_env env, napi_callback_info info) {
@@ -18,6 +19,8 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"initKuikly", nullptr, InitKuikly, nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
+    // 宿主通道：原生页面调用共享逻辑（host_bridge.cpp）
+    RegisterHostBridge(env, exports);
     return exports;
 }
 EXTERN_C_END

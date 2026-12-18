@@ -1,0 +1,267 @@
+package com.carai.app.core.bridge
+
+import com.carai.app.core.bridge.NativeModuleNames as M
+import com.carai.app.core.crypto.AesMode
+import com.carai.app.core.crypto.CipherService
+import com.carai.app.core.crypto.CryptoException
+import com.carai.app.core.crypto.Pem
+import com.carai.app.core.json.AppJson
+import com.carai.app.core.location.CoordType
+import com.carai.app.core.location.Location
+import com.carai.app.core.location.LocationException
+import com.carai.app.core.location.LocationOptions
+import com.carai.app.core.location.LocationProvider
+import com.carai.app.core.log.LogLevel
+import com.carai.app.core.log.LogSink
+import com.carai.app.core.net.HttpEngine
+import com.carai.app.core.net.HttpRequest
+import com.carai.app.core.net.HttpResponse
+import com.carai.app.core.net.NetworkException
+import com.carai.app.core.net.TransferProgress
+import com.carai.app.core.permission.Permission
+import com.carai.app.core.permission.PermissionService
+import com.carai.app.core.permission.PermissionStatus
+import com.carai.app.core.platform.DeviceInfo
+import com.carai.app.core.platform.PlatformServices
+import com.carai.app.core.platform.SystemService
+import com.carai.app.core.router.Navigator
+import com.carai.app.core.storage.FileSystem
+import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.KeyValueStoreFactory
+import com.carai.app.core.time.AppClock
+import com.carai.app.core.time.SystemClock
+import com.carai.app.core.tracker.TrackEvent
+import com.carai.app.core.tracker.TrackerProvider
+import com.carai.app.core.util.Codec
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/*
+ * 平台能力的原生实现：全部建立在 [NativeChannel] 之上，与走 Kuikly 通道还是宿主通道无关。
+ * 每个类对应一个三端原生 Module，协议见 docs/modules/bridge.md（改协议时三端 + 这里 + 文档一起改）。
+ */
+
+/** 生产环境的平台能力集合。想替换某项实现（例如埋点直接走 HTTP）时，构造时传入自定义实现即可 */
+class ChannelPlatformServices(
+    channel: NativeChannel,
+    override val deviceInfo: DeviceInfo,
+    override val logSink: LogSink? = ChannelLogSink(channel),
+    override val navigator: Navigator = ChannelNavigator(channel),
+    override val httpEngine: HttpEngine = NativeHttpEngine(channel),
+    override val kvFactory: KeyValueStoreFactory = NativeKeyValueStoreFactory(channel),
+    override val fileSystem: FileSystem = NativeFileSystem(channel),
+    override val clock: AppClock = SystemClock,
+    override val trackerProvider: TrackerProvider? = NativeTrackerProvider(channel),
+    override val permissionService: PermissionService = NativePermissionService(channel),
+    override val locationProvider: LocationProvider = NativeLocationProvider(channel),
+    override val cipherService: CipherService = NativeCipherService(channel),
+    override val systemService: SystemService = NativeSystemService(channel),
+) : PlatformServices
+
+// ---------------------------------------------------------------- KV（KRKVModule，同步）
+
+class NativeKeyValueStore(override val id: String, private val channel: NativeChannel) : KeyValueStore {
+    private fun call(method: String, vararg p: Pair<String, Any?>): String =
+        channel.callSync(M.KV, method, nativeArgs("id" to id, *p))
+
+    private fun get(key: String, type: String, default: String) = call("get", "key" to key, "type" to type, "default" to default)
+    private fun put(key: String, type: String, value: String) {
+        call("put", "key" to key, "type" to type, "value" to value)
+    }
+
+    override fun getString(key: String): String? = if (contains(key)) get(key, "string", "") else null
+    override fun putString(key: String, value: String) = put(key, "string", value)
+    override fun getInt(key: String, default: Int) = get(key, "int", default.toString()).toIntOrNull() ?: default
+    override fun putInt(key: String, value: Int) = put(key, "int", value.toString())
+    override fun getLong(key: String, default: Long) = get(key, "long", default.toString()).toLongOrNull() ?: default
+    override fun putLong(key: String, value: Long) = put(key, "long", value.toString())
+    override fun getBoolean(key: String, default: Boolean) = when (get(key, "bool", if (default) "1" else "0")) {
+        "1", "true" -> true
+        "0", "false" -> false
+        else -> default
+    }
+    override fun putBoolean(key: String, value: Boolean) = put(key, "bool", if (value) "1" else "0")
+    override fun getDouble(key: String, default: Double) = get(key, "double", default.toString()).toDoubleOrNull() ?: default
+    override fun putDouble(key: String, value: Double) = put(key, "double", value.toString())
+    override fun contains(key: String) = call("contains", "key" to key) == "1"
+    override fun remove(key: String) {
+        call("remove", "key" to key)
+    }
+    override fun keys(): Set<String> = runCatching { AppJson.parseToJsonElement(call("keys")).contentList().toSet() }.getOrDefault(emptySet())
+    override fun clear() {
+        call("clear")
+    }
+}
+
+class NativeKeyValueStoreFactory(private val channel: NativeChannel) : KeyValueStoreFactory {
+    override fun open(id: String): KeyValueStore = NativeKeyValueStore(id, channel)
+}
+
+// ---------------------------------------------------------------- 网络（KRHttpModule，异步多次回调）
+
+/** core [HttpEngine] 的原生实现：GET/POST/PUT/DELETE/PATCH/HEAD + 上传 + 下载 + 进度 + 取消 */
+class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
+    override suspend fun execute(request: HttpRequest): HttpResponse {
+        // 兜底：原生异常未回调时避免协程永远挂起
+        val timeoutMs = (request.timeoutSeconds + 10) * 1000L
+        return withTimeoutOrNull(timeoutMs) { send(request) }
+            ?: throw NetworkException("请求超时（${request.timeoutSeconds}s）")
+    }
+
+    private suspend fun send(request: HttpRequest): HttpResponse = suspendCancellableCoroutine { cont ->
+        val params = nativeArgs(
+            "id" to request.id,
+            "method" to request.method.name,
+            "url" to request.url,
+            "headers" to request.headers,
+            "timeout" to request.timeoutSeconds,
+            "bodyBase64" to request.body?.let { Codec.base64Encode(it) },
+            "multipart" to request.multipart?.map { p ->
+                listOf("name" to p.name, "value" to p.value, "filePath" to p.filePath, "fileName" to p.fileName, "contentType" to p.contentType)
+                    .filter { it.second != null }.toMap()
+            },
+            "downloadTo" to request.downloadTo,
+            "progress" to (request.onProgress != null),
+        )
+        val release = channel.call(M.HTTP, "request", params) { raw ->
+            val e = NativeResult(parseNativeObject(raw))
+            when (e.str("event")) {
+                "progress" -> {
+                    request.onProgress?.invoke(TransferProgress(e.long("bytes"), e.long("total", -1)))
+                    false
+                }
+                "complete" -> {
+                    if (cont.isActive) {
+                        val headers = (e["headers"] as? JsonObject)?.stringMap() ?: emptyMap()
+                        val body = e.str("bodyBase64").let { if (it.isEmpty()) ByteArray(0) else Codec.base64Decode(it) }
+                        cont.resume(HttpResponse(e.long("status").toInt(), headers, body, e.str("savedPath").ifBlank { null }))
+                    }
+                    true
+                }
+                else -> {
+                    if (cont.isActive) cont.resumeWithException(NetworkException(e.str("message").ifBlank { "网络请求失败" }))
+                    true
+                }
+            }
+        }
+        cont.invokeOnCancellation {
+            release()
+            runCatching { channel.post(M.HTTP, "cancel", nativeArgs("id" to request.id)) }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- 文件（KRFileModule，同步）
+
+class NativeFileSystem(private val channel: NativeChannel) : FileSystem {
+    private fun call(method: String, vararg p: Pair<String, Any?>) = channel.callSync(M.FILE, method, nativeArgs(*p))
+
+    override val cacheDir: String by lazy { call("cacheDir") }
+    override val filesDir: String by lazy { call("filesDir") }
+    override fun exists(path: String) = call("exists", "path" to path) == "1"
+    override fun readText(path: String): String? = if (exists(path)) call("readText", "path" to path) else null
+    override fun writeText(path: String, text: String, append: Boolean) =
+        call("writeText", "path" to path, "text" to text, "append" to append) == "1"
+    override fun delete(path: String) = call("delete", "path" to path) == "1"
+    override fun size(path: String) = call("size", "path" to path).toLongOrNull() ?: -1L
+    override fun list(dir: String): List<String> =
+        runCatching { AppJson.parseToJsonElement(call("list", "path" to dir)).contentList() }.getOrDefault(emptyList())
+    override fun mkdirs(path: String) = call("mkdirs", "path" to path) == "1"
+}
+
+// ---------------------------------------------------------------- 埋点（KRTrackerModule，只发不收）
+
+class NativeTrackerProvider(private val channel: NativeChannel) : TrackerProvider {
+    override val name = "native"
+    private fun post(method: String, vararg p: Pair<String, Any?>) {
+        runCatching { channel.post(M.TRACKER, method, nativeArgs(*p)) }
+    }
+
+    override fun track(event: TrackEvent) =
+        post("track", "name" to event.name, "type" to event.type.name.lowercase(), "params" to event.params, "time" to event.timeMillis)
+    override fun setUserId(userId: String?) = post("setUserId", "userId" to (userId ?: ""))
+    override fun setCommonParams(params: Map<String, Any?>) = post("setCommonParams", "params" to params)
+    override fun flush() = post("flush")
+}
+
+// ---------------------------------------------------------------- 权限（KRPermissionModule，异步）
+
+class NativePermissionService(private val channel: NativeChannel) : PermissionService {
+    override suspend fun status(permission: Permission) = query("status", permission)
+    override suspend fun request(permission: Permission) = query("request", permission)
+    override fun openAppSettings() = channel.post(M.PERMISSION, "openSettings")
+
+    private suspend fun query(method: String, p: Permission): PermissionStatus {
+        val r = channel.await(M.PERMISSION, method, nativeArgs("permission" to p.id))
+        return if (r.ok) PermissionStatus.of(r.str("status")) else PermissionStatus.DENIED
+    }
+}
+
+// ---------------------------------------------------------------- 定位（KRLocationModule，异步）
+
+class NativeLocationProvider(private val channel: NativeChannel) : LocationProvider {
+    override suspend fun current(options: LocationOptions): Location {
+        val params = nativeArgs("accuracy" to options.accuracy.id, "timeoutMs" to options.timeoutMs, "maxCacheAgeMs" to options.maxCacheAgeMs)
+        val r = withTimeoutOrNull(options.timeoutMs + 3000) { channel.await(M.LOCATION, "current", params) }
+            ?: throw LocationException("timeout", "定位超时")
+        if (!r.ok) throw LocationException(r.code, r.message)
+        return Location(
+            latitude = r.double("latitude"),
+            longitude = r.double("longitude"),
+            accuracy = r.double("accuracy", -1.0),
+            altitude = r.double("altitude"),
+            speed = r.double("speed"),
+            timeMillis = r.long("time"),
+            coordType = CoordType.WGS84,
+        )
+    }
+}
+
+// ---------------------------------------------------------------- 加解密（KRCryptoModule，同步）
+
+class NativeCipherService(private val channel: NativeChannel) : CipherService {
+    private fun call(method: String, vararg p: Pair<String, Any?>): ByteArray {
+        val r = NativeResult(parseNativeObject(channel.callSync(M.CRYPTO, method, nativeArgs(*p))))
+        if (!r.ok) throw CryptoException(r.str("message").ifBlank { "加解密失败" })
+        return Codec.base64Decode(r.str("data"))
+    }
+
+    private fun b64(b: ByteArray) = Codec.base64Encode(b)
+
+    override fun aesEncrypt(mode: AesMode, key: ByteArray, iv: ByteArray, plain: ByteArray) =
+        call("aesEncrypt", "mode" to mode.id, "key" to b64(key), "iv" to b64(iv), "data" to b64(plain))
+    override fun aesDecrypt(mode: AesMode, key: ByteArray, iv: ByteArray, cipher: ByteArray) =
+        call("aesDecrypt", "mode" to mode.id, "key" to b64(key), "iv" to b64(iv), "data" to b64(cipher))
+    override fun rsaEncrypt(publicKey: ByteArray, plain: ByteArray) =
+        call("rsaEncrypt", "spki" to b64(publicKey), "pkcs1" to b64(Pem.spkiToPkcs1(publicKey)), "data" to b64(plain))
+    override fun randomBytes(size: Int) = call("randomBytes", "size" to size)
+}
+
+// ---------------------------------------------------------------- 系统（KRSystemModule，只发不收）
+
+class NativeSystemService(private val channel: NativeChannel) : SystemService {
+    private fun post(method: String, vararg p: Pair<String, Any?>) {
+        runCatching { channel.post(M.SYSTEM, method, nativeArgs(*p)) }
+    }
+    override fun setStatusBarDarkContent(darkContent: Boolean) = post("setStatusBarStyle", "darkContent" to darkContent)
+    override fun openAppSettings() = post("openAppSettings")
+    override fun copyToClipboard(text: String) = post("copyToClipboard", "text" to text)
+}
+
+/** 路由落地：KRSystemModule.openPage / closePage → 宿主的路由适配（`native/` 前缀开原生页，其余开 Kuikly 容器） */
+class ChannelNavigator(private val channel: NativeChannel) : Navigator {
+    override fun open(page: String, params: Map<String, Any?>) =
+        channel.post(M.SYSTEM, "openPage", nativeArgs("page" to page, "params" to params))
+    override fun back() = channel.post(M.SYSTEM, "closePage")
+}
+
+/** 日志 → KRSystemModule.log → Logcat / NSLog / hilog */
+class ChannelLogSink(private val channel: NativeChannel) : LogSink {
+    override fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?) {
+        val msg = if (throwable != null) "$message\n${throwable.stackTraceToString()}" else message
+        runCatching { channel.post(M.SYSTEM, "log", nativeArgs("level" to level.name.lowercase(), "tag" to tag, "message" to msg)) }
+    }
+}

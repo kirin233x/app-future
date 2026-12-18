@@ -38,7 +38,7 @@ interface HttpEvent {
 }
 
 /**
- * 网络 Module（鸿蒙 @kit.NetworkKit http）。协议见 shared-uikit/.../bridge/HttpBridge.kt：
+ * 网络 Module（鸿蒙 @kit.NetworkKit http）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）：
  * - request：普通请求 request()；上传 multiFormDataList + dataSendProgress；下载 requestInStream 流式写文件
  * - cancel：destroy 对应请求
  * syncMode = false：运行在 UI 线程，结果通过回调（可多次：progress / complete / error）

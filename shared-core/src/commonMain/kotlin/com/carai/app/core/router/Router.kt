@@ -61,10 +61,12 @@ class AppRouter(
     val scheme: String = "carai",
 ) {
     private val log = Logger("Router")
-    private val metas = LinkedHashMap<String, RouteMeta>()
+    private var metas: Map<String, RouteMeta> = emptyMap()
     private var interceptors: List<RouteInterceptor> = emptyList()
 
-    fun register(vararg routes: RouteMeta) = routes.forEach { metas[it.page] = it }
+    fun register(vararg routes: RouteMeta) {
+        metas = metas + routes.associateBy { it.page }
+    }
     fun meta(page: String): RouteMeta? = metas[page]
     val routes: Collection<RouteMeta> get() = metas.values
 

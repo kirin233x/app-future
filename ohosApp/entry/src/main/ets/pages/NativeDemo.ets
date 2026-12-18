@@ -1,27 +1,131 @@
 import router from '@ohos.router';
+import { AppHost, ApiResult } from '../kuikly/host/AppHost';
 
-/** 原生页面示例：Kuikly 里 Router.openNative("demo") 打开（页面名 native/demo） */
+interface SessionView {
+  nickname?: string;
+  phone?: string;
+}
+
+interface EnvView {
+  name?: string;
+  apiBaseUrl?: string;
+}
+
+interface ThemeView {
+  mode?: string;
+  dark?: boolean;
+}
+
+/**
+ * 原生页面 + 共享逻辑示例（「逻辑跨端、页面原生」，见 docs/guide/native-page.md）。
+ * Kuikly 里 Router.open(Pages.NATIVE_PROFILE) / Router.openNative("demo") 打开（页面名 native/xxx）。
+ * 页面是 ArkUI，登录态 / 环境 / 主题 / 埋点 / 路由全部走共享层 AppHost，与 Kuikly 页面是同一份数据。
+ */
 @Entry
 @Component
 struct NativeDemo {
   @State name: string = '';
   @State params: string = '';
+  @State status: string = '';
+  @State output: string = '';
+  private session: SessionView | null = null;
+  private env: EnvView | null = null;
+  private theme: ThemeView | null = null;
+  private subscriptions: number[] = [];
+  private enterTime: number = 0;
 
   aboutToAppear(): void {
     const p = router.getParams() as Record<string, string> | undefined;
     this.name = p?.name ?? '';
     this.params = p?.pageData ?? '';
+    // 订阅共享状态：Kuikly 页面里登录 / 退出 / 切主题，这里同步刷新
+    this.subscriptions.push(AppHost.subscribe('session', (r: ApiResult) => {
+      this.session = r.data ? r.data as SessionView : null;
+      this.refresh();
+    }));
+    this.subscriptions.push(AppHost.subscribe('env', (r: ApiResult) => {
+      this.env = r.data ? r.data as EnvView : null;
+      this.refresh();
+    }));
+    this.subscriptions.push(AppHost.subscribe('theme', (r: ApiResult) => {
+      this.theme = r.data ? r.data as ThemeView : null;
+      this.refresh();
+    }));
+  }
+
+  aboutToDisappear(): void {
+    this.subscriptions.forEach((id) => AppHost.cancel(id));
+    this.subscriptions = [];
+  }
+
+  onPageShow(): void {
+    this.enterTime = Date.now();
+    AppHost.call('tracker.pageView', { page: this.pageName() });
+  }
+
+  onPageHide(): void {
+    AppHost.call('tracker.pageLeave', { page: this.pageName(), durationMs: Date.now() - this.enterTime });
+  }
+
+  private pageName(): string {
+    return `native/${this.name}`;
+  }
+
+  private refresh(): void {
+    const user = this.session ? `${this.session.nickname}（${this.session.phone}）` : '未登录';
+    const envText = this.env ? `${this.env.name}  ${this.env.apiBaseUrl}` : '-';
+    const themeText = this.theme?.dark ? '深色' : '浅色';
+    this.status = `登录态：${user}\n环境：${envText}\n主题：${themeText}`;
+  }
+
+  private show(r: ApiResult): void {
+    this.output = r.ok ? JSON.stringify(r.data ?? null) : `失败：${r.message}（${r.code}）`;
   }
 
   build() {
-    Column({ space: 20 }) {
-      Text(`这是鸿蒙 ArkUI 原生页面\nnative/${this.name}\n参数：${this.params}`)
-        .fontSize(16)
-        .textAlign(TextAlign.Center)
-      Button('返回').onClick(() => router.back())
+    Scroll() {
+      Column({ space: 12 }) {
+        Text('鸿蒙 ArkUI 原生页面 · 共享逻辑')
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+        Text(`${this.pageName()}\n参数：${this.params}`)
+          .fontSize(13)
+          .fontColor('#888888')
+        Text(this.status)
+          .fontSize(15)
+          .width('100%')
+          .padding(12)
+          .backgroundColor('#F2F3F5')
+          .borderRadius(8)
+        Button('登录（mock：13812345678 / 123456）').width('100%').onClick(() => {
+          AppHost.call('auth.login', { phone: '13812345678', code: '123456' }).then((r) => this.show(r));
+        })
+        Button('退出登录').width('100%').onClick(() => {
+          AppHost.call('auth.logout').then((r) => this.show(r));
+        })
+        Button('切换深色 / 浅色').width('100%').onClick(() => {
+          AppHost.call('theme.set', { mode: this.theme?.dark ? 'light' : 'dark' });
+        })
+        Button('上报点击埋点').width('100%').onClick(() => {
+          AppHost.call('tracker.click', { id: 'native_demo_btn', params: { page: this.pageName() } })
+            .then((r) => this.show(r));
+        })
+        // 经共享层路由：requireLogin 的页面未登录会先跳登录页（与 Kuikly 页面同一套拦截器）
+        Button('打开「我的」（需登录）').width('100%').onClick(() => {
+          AppHost.call('router.open', { page: 'profile' });
+        })
+        Button('app.info').width('100%').onClick(() => {
+          AppHost.call('app.info').then((r) => this.show(r));
+        })
+        Text(this.output)
+          .fontSize(13)
+          .width('100%')
+        Button('返回').width('100%').onClick(() => router.back())
+      }
+      .padding(20)
+      .width('100%')
     }
     .width('100%')
     .height('100%')
-    .justifyContent(FlexAlign.Center)
   }
 }

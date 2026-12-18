@@ -25,7 +25,7 @@ Log.sinks = Log.sinks + FileLogSink(core.files, logPath)
 ```
 
 ## 原生实现
-`uikit/bridge/KuiklyPlatformServices.kt` 的 `KuiklyLogSink` → Kuikly `KLog` → 宿主 `KRLogAdapter`（Android `adapter/Adapters.kt`、iOS 默认 NSLog、鸿蒙 `AppKRLogAdapter.ets`）。
+`uikit/bridge/KuiklyPlatformServices.kt` 的 `RoutingLogSink`：Kuikly 线程上 → Kuikly `KLog` → 宿主 `KRLogAdapter`（Android `adapter/Adapters.kt`、iOS 默认 NSLog、鸿蒙 `AppKRLogAdapter.ets`）；其它线程（原生页面调共享逻辑时）→ `KRSystemModule.log`（Logcat / NSLog / hilog）。
 
 ## 注意
 - 不要用 `println`。

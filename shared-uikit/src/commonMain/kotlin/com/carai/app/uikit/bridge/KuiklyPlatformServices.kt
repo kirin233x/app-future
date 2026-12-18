@@ -1,36 +1,77 @@
 package com.carai.app.uikit.bridge
 
-import com.carai.app.core.crypto.CipherService
-import com.carai.app.core.location.LocationProvider
+import com.carai.app.core.bridge.ChannelLogSink
+import com.carai.app.core.bridge.ChannelNavigator
+import com.carai.app.core.bridge.ChannelPlatformServices
+import com.carai.app.core.log.ConsoleLogSink
 import com.carai.app.core.log.LogLevel
 import com.carai.app.core.log.LogSink
-import com.carai.app.core.net.HttpEngine
-import com.carai.app.core.permission.PermissionService
 import com.carai.app.core.platform.DeviceInfo
-import com.carai.app.core.platform.PlatformServices
 import com.carai.app.core.platform.PlatformType
-import com.carai.app.core.platform.SystemService
 import com.carai.app.core.router.Navigator
-import com.carai.app.core.storage.FileSystem
-import com.carai.app.core.storage.KeyValueStoreFactory
-import com.carai.app.core.time.AppClock
-import com.carai.app.core.time.SystemClock
-import com.carai.app.core.tracker.TrackerProvider
 import com.tencent.kuikly.core.log.KLog
-import com.tencent.kuikly.core.module.Module
+import com.tencent.kuikly.core.module.RouterModule
+import com.tencent.kuikly.core.nvi.serialization.json.JSONObject
 import com.tencent.kuikly.core.pager.PageData
 
-/** 日志 → Kuikly KLog → 各端宿主的 KRLogAdapter（Logcat / NSLog / hilog） */
-object KuiklyLogSink : LogSink {
+/**
+ * 生产环境的平台能力：core 的 [ChannelPlatformServices] + 按线程选路的 [RoutingChannel]，
+ * 日志与路由在 Kuikly 线程上走 Kuikly 自带能力（KLog / RouterModule），其它线程走宿主通道。
+ */
+fun kuiklyPlatformServices(deviceInfo: DeviceInfo) = ChannelPlatformServices(
+    channel = RoutingChannel,
+    deviceInfo = deviceInfo,
+    logSink = RoutingLogSink,
+    navigator = RoutingNavigator,
+)
+
+/** 日志：Kuikly 线程 → KLog；其它线程 → 宿主通道（KRSystemModule.log）；都没有时打印到控制台 */
+object RoutingLogSink : LogSink {
     override fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?) {
-        val msg = if (throwable != null) "$message\n${throwable.stackTraceToString()}" else message
-        when (level) {
-            LogLevel.ERROR -> KLog.e(tag, msg)
-            LogLevel.WARN -> KLog.e(tag, "[W] $msg")
-            LogLevel.INFO -> KLog.i(tag, msg)
-            else -> KLog.d(tag, msg)
+        if (KuiklyPlatform.isOnKuiklyThread()) {
+            val msg = if (throwable != null) "$message\n${throwable.stackTraceToString()}" else message
+            when (level) {
+                LogLevel.ERROR -> KLog.e(tag, msg)
+                LogLevel.WARN -> KLog.e(tag, "[W] $msg")
+                LogLevel.INFO -> KLog.i(tag, msg)
+                else -> KLog.d(tag, msg)
+            }
+            return
         }
+        val host = RoutingChannel.hostChannel
+        if (host != null) ChannelLogSink(host).log(level, tag, message, throwable)
+        else ConsoleLogSink.log(level, tag, message, throwable)
     }
+}
+
+/**
+ * 路由落地：Kuikly 线程 → Kuikly 自带 RouterModule；其它线程（原生页面发起）→ 宿主通道 KRSystemModule.openPage。
+ * 两条路最终都到宿主的路由适配：`native/` 前缀开原生页面，其余新开一个 Kuikly 容器。
+ */
+object RoutingNavigator : Navigator {
+    override fun open(page: String, params: Map<String, Any?>) {
+        val host = RoutingChannel.hostChannel
+        if (!KuiklyPlatform.isOnKuiklyThread() && host != null) {
+            ChannelNavigator(host).open(page, params)
+            return
+        }
+        val data = JSONObject()
+        params.forEach { (k, v) ->
+            when (v) {
+                null -> Unit
+                is String, is Int, is Long, is Double, is Boolean -> data.put(k, v)
+                else -> data.put(k, v.toString())
+            }
+        }
+        router().openPage(page, data)
+    }
+
+    override fun back() {
+        val host = RoutingChannel.hostChannel
+        if (!KuiklyPlatform.isOnKuiklyThread() && host != null) ChannelNavigator(host).back() else router().closePage()
+    }
+
+    private fun router(): RouterModule = KuiklyPlatform.module(RouterModule.MODULE_NAME)
 }
 
 fun PageData.toDeviceInfo(): DeviceInfo = DeviceInfo(
@@ -47,36 +88,3 @@ fun PageData.toDeviceInfo(): DeviceInfo = DeviceInfo(
     screenHeight = deviceHeight,
     systemDarkMode = params.optString("isDarkMode").let { it == "1" || it == "true" },
 )
-
-/**
- * 生产环境的平台能力：全部桥接到三端原生 Module。
- * 想替换某项实现（例如埋点直接走 HTTP 上报）时，构造时传入自定义实现即可。
- */
-class KuiklyPlatformServices(
-    override val deviceInfo: DeviceInfo,
-    override val httpEngine: HttpEngine = NativeHttpEngine(),
-    override val kvFactory: KeyValueStoreFactory = KuiklyKeyValueStoreFactory(),
-    override val fileSystem: FileSystem = NativeFileSystem(),
-    override val logSink: LogSink? = KuiklyLogSink,
-    override val clock: AppClock = SystemClock,
-    override val navigator: Navigator = KuiklyNavigator(),
-    override val trackerProvider: TrackerProvider? = NativeTrackerProvider(),
-    override val permissionService: PermissionService = NativePermissionService(),
-    override val locationProvider: LocationProvider = NativeLocationProvider(),
-    override val cipherService: CipherService = NativeCipherService(),
-    override val systemService: SystemService = NativeSystemService(),
-) : PlatformServices
-
-/** 页面需要注册的全部自定义 Module（BasePage.createExternalModules 使用） */
-object NativeModules {
-    fun create(): Map<String, Module> = mapOf(
-        KvModule.MODULE_NAME to KvModule(),
-        HttpModule.MODULE_NAME to HttpModule(),
-        FileModule.MODULE_NAME to FileModule(),
-        TrackerModule.MODULE_NAME to TrackerModule(),
-        PermissionModule.MODULE_NAME to PermissionModule(),
-        LocationModule.MODULE_NAME to LocationModule(),
-        CryptoModule.MODULE_NAME to CryptoModule(),
-        SystemModule.MODULE_NAME to SystemModule(),
-    )
-}

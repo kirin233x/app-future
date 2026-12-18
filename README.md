@@ -2,12 +2,12 @@
 
 一份 Kotlin 代码跑 **Android / iOS / 鸿蒙**：页面用 [Kuikly](https://github.com/Tencent-TDS/KuiklyUI) Compose DSL 编写。
 工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、JSON、节流防抖）和通用组件（TabBar、日期 / 城市选择、Toast / Loading / 确认框），
-业务只需在这些通道上构建。内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
+业务只需在这些通道上构建。也支持「逻辑跨端、页面原生」：原生页面通过 `AppHost` 调用同一份共享逻辑。内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
 
 - 开发规范：[CLAUDE.md](CLAUDE.md)
 - 架构说明：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 模块接口文档：[docs/modules/](docs/modules/README.md)
-- 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md)
+- 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md) · [原生页面调共享逻辑](docs/guide/native-page.md)
 - Kuikly 开发 skills：`.claude/skills/`
 
 ## 工程结构
@@ -15,10 +15,10 @@
 ```
 shared-core/        能力层（纯 Kotlin）：每个能力的 SPI 接口 + 门面 + Fake，CoreGraph 容器
 shared-domain/      业务域（纯 Kotlin）：AppGraph、登录态、环境列表、Repository/UseCase、MockApi、GenUI 引擎
-shared-uikit/       Kuikly 底座：原生桥接（bridge/）、BasePage、路由门面、深浅色主题、通用组件
+shared-uikit/       Kuikly 底座：Kuikly 通道（bridge/）、BasePage、路由门面、深浅色主题、通用组件
 shared-ui-kuikly/   页面：主 Tab、工具箱（每项能力的演示）、调试面板、登录、GenUI
-shared-umbrella/    伞形导出模块：iOS shared.framework / 鸿蒙 libshared.so
-androidApp/ iosApp/ ohosApp/   三端宿主：8 个原生 KR*Module + 路由适配 + 配置注入
+shared-umbrella/    伞形导出模块：iOS shared.framework / 鸿蒙 libshared.so；宿主入口 AppHost
+androidApp/ iosApp/ ohosApp/   三端宿主：8 个原生 KR*Module + 宿主通道 + 路由适配 + 配置注入 + 原生页面示例
 ```
 
 | 能力 | 共享层入口 | Android | iOS | 鸿蒙 |

@@ -14,7 +14,7 @@ import androidx.core.content.ContextCompat
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
 
 /**
- * 权限 Module。协议见 shared-uikit/.../bridge/PermissionBridge.kt。
+ * 权限 Module。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
  * 申请结果由 KuiklyRenderActivity.onRequestPermissionsResult 转发到 [PermissionDispatcher]。
  */
 class KRPermissionModule : KuiklyRenderBaseModule() {
@@ -23,7 +23,7 @@ class KRPermissionModule : KuiklyRenderBaseModule() {
         when (method) {
             "status" -> ModuleSupport.reply(callback, ModuleSupport.ok("status" to status(permission)))
             "request" -> request(permission, callback)
-            "openSettings" -> openAppSettings(activity ?: context!!)
+            "openSettings" -> openAppSettings(hostActivity ?: appContext)
             else -> return super.call(method, params, callback)
         }
         return null
@@ -39,7 +39,7 @@ class KRPermissionModule : KuiklyRenderBaseModule() {
     }
 
     private fun status(p: String): String {
-        val ctx = context ?: return "denied"
+        val ctx = appContext
         if (p == "notifications" && Build.VERSION.SDK_INT < 33) {
             return if (NotificationManagerCompat.from(ctx).areNotificationsEnabled()) "granted" else "denied"
         }
@@ -50,13 +50,13 @@ class KRPermissionModule : KuiklyRenderBaseModule() {
         else perms.all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }
         if (granted) return "granted"
         return if (PermissionDispatcher.wasRequested(ctx, p)) {
-            val act = activity
+            val act = hostActivity
             if (act != null && perms.none { ActivityCompat.shouldShowRequestPermissionRationale(act, it) }) "permanently_denied" else "denied"
         } else "not_determined"
     }
 
     private fun request(p: String, callback: ((Any?) -> Unit)?) {
-        val act = activity
+        val act = hostActivity
         val perms = systemPermissions(p)
         if (status(p) == "granted" || act == null || perms.isEmpty()) {
             ModuleSupport.reply(callback, ModuleSupport.ok("status" to status(p)))

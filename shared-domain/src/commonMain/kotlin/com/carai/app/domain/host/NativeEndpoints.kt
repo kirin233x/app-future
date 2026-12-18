@@ -1,0 +1,89 @@
+package com.carai.app.domain.host
+
+import com.carai.app.core.bridge.NativeApi
+import com.carai.app.core.bridge.NativeApiException
+import com.carai.app.core.env.AppEnvironment
+import com.carai.app.core.mask.Masker
+import com.carai.app.core.result.map
+import com.carai.app.core.storage.KvIds
+import com.carai.app.core.theme.ThemeMode
+import com.carai.app.domain.AppGraph
+import com.carai.app.domain.session.Session
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+
+/**
+ * 原生页面可调用的共享逻辑接口（[NativeApi] 的默认登记表）。接口清单与返回结构见 docs/modules/native-api.md。
+ *
+ * 新增接口：在这里 `api.register("vehicle.list") { graph.vehicleRepository.list() }`，三端原生页面立刻可用，
+ * 宿主侧不需要改任何胶水代码。返回值不要包含 token 等敏感信息。
+ */
+object NativeEndpoints {
+    fun register(api: NativeApi, graph: AppGraph) {
+        val core = graph.core
+
+        // ---- App
+        api.register("app.info") {
+            val d = core.device
+            mapOf(
+                "platform" to d.platformName, "osVersion" to d.osVersion, "appVersion" to d.appVersion,
+                "deviceModel" to d.deviceModel, "debug" to graph.config.debug,
+                "apis" to api.apis.sorted(), "topics" to api.topicNames.sorted(),
+            )
+        }
+
+        // ---- 登录态（单一数据源：SessionManager）
+        api.register("session.get") { sessionJson(graph.sessionManager.current) }
+        api.topic("session") { graph.sessionManager.state.map { s -> sessionJson(s?.takeIf { graph.sessionManager.isLoggedIn }) } }
+        api.register("auth.sendCode") { p -> graph.sendSmsCode(p.str("phone")) }
+        api.register("auth.login") { p -> graph.login(p.str("phone"), p.str("code")).map { sessionJson(it) } }
+        api.register("auth.logout") { graph.logout() }
+
+        // ---- 环境
+        api.register("env.get") { envJson(graph) }
+        api.topic("env") { graph.env.current.map { envJson(graph) } }
+        api.register("env.switch") { p ->
+            if (!graph.env.switchTo(p.str("id"))) throw NativeApiException("env_locked", "当前包不允许切换环境")
+            envJson(graph)
+        }
+
+        // ---- 主题
+        api.register("theme.get") { themeJson(core.theme.mode.value, core.theme.isDark.value) }
+        api.topic("theme") { combine(core.theme.mode, core.theme.isDark) { m, d -> themeJson(m, d) } }
+        api.register("theme.set") { p -> core.theme.setMode(ThemeMode.of(p.str("mode"))) }
+
+        // ---- 埋点（与 Kuikly 页面同一个 Tracker：公共参数、userId 自动带上）
+        api.register("tracker.track") { p -> core.tracker.track(p.str("name"), p.map("params")) }
+        api.register("tracker.click") { p -> core.tracker.click(p.str("id"), p.map("params")) }
+        api.register("tracker.pageView") { p -> core.tracker.pageView(p.str("page")) }
+        api.register("tracker.pageLeave") { p -> core.tracker.pageLeave(p.str("page"), p.long("durationMs")) }
+
+        // ---- 路由（经过同一套拦截器：requireLogin 未登录会跳登录页）
+        api.register("router.open") { p -> core.router.open(p.str("page"), p.map("params")) }
+        api.register("router.openUrl") { p -> core.router.openUrl(p.str("url")) }
+
+        // ---- KV（与 Kuikly 页面共用 MMKV 实例）
+        api.register("kv.get") { p -> core.kv(p.strOrNull("id") ?: KvIds.DEFAULT).getString(p.str("key")) }
+        api.register("kv.put") { p -> core.kv(p.strOrNull("id") ?: KvIds.DEFAULT).putString(p.str("key"), p.str("value")) }
+        api.register("kv.remove") { p -> core.kv(p.strOrNull("id") ?: KvIds.DEFAULT).remove(p.str("key")) }
+    }
+
+    /** 不含 token；手机号脱敏 */
+    private fun sessionJson(s: Session?): Map<String, Any?>? = s?.let {
+        mapOf(
+            "userId" to it.user.id,
+            "nickname" to it.user.nickname,
+            "phone" to Masker.phone(it.user.phone),
+            "avatar" to it.user.avatar,
+            "expiresAtMillis" to it.expiresAtMillis,
+        )
+    }
+
+    private fun envJson(graph: AppGraph): Map<String, Any?> {
+        val env = graph.env
+        fun AppEnvironment.json() = mapOf("id" to id, "name" to name, "apiBaseUrl" to apiBaseUrl)
+        return env.current.value.json() + mapOf("switchable" to env.switchable, "all" to env.environments.map { it.json() })
+    }
+
+    private fun themeJson(mode: ThemeMode, dark: Boolean) = mapOf("mode" to mode.id, "dark" to dark)
+}

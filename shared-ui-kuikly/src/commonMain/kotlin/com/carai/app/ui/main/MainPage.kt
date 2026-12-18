@@ -84,7 +84,7 @@ private fun ToolboxTab(topInset: Float) {
             ListItem("组件：TabBar / 日期 / 城市 / 弹窗 / 防抖", onClick = { Router.open(Pages.DEMO_COMPONENTS) })
         }
         section("路由") {
-            ListItem("打开原生页面（native/demo）", onClick = { Router.openNative("demo") })
+            ListItem("原生页面 + 共享逻辑（native/profile）", onClick = { Router.open(Pages.NATIVE_PROFILE, mapOf("from" to "toolbox")) })
             AppDivider()
             ListItem("URL 跳转 carai://demo_network?from=url", onClick = { Router.openUrl("carai://demo_network?from=url") })
         }

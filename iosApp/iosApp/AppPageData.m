@@ -37,4 +37,16 @@ static NSString *DeviceModel(void) {
     return data;
 }
 
++ (NSString *)runtimeConfigJSON {
+    NSMutableDictionary *conf = [NSMutableDictionary dictionaryWithDictionary:[self withGlobalConfig:@{}]];
+    conf[@"platform"] = @"ios";
+    conf[@"osVersion"] = UIDevice.currentDevice.systemVersion ?: @"";
+    conf[@"appVersion"] = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
+    CGSize size = UIScreen.mainScreen.bounds.size;
+    conf[@"screenWidth"] = [NSString stringWithFormat:@"%.0f", size.width];
+    conf[@"screenHeight"] = [NSString stringWithFormat:@"%.0f", size.height];
+    NSData *json = [NSJSONSerialization dataWithJSONObject:conf options:0 error:nil];
+    return json ? [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] : @"{}";
+}
+
 @end

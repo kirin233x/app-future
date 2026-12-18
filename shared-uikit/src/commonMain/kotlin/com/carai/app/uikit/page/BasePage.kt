@@ -5,8 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.log.Logger
 import com.carai.app.uikit.bridge.KuiklyPlatform
-import com.carai.app.uikit.bridge.KuiklyPlatformServices
 import com.carai.app.uikit.bridge.NativeModules
+import com.carai.app.uikit.bridge.kuiklyPlatformServices
 import com.carai.app.uikit.bridge.toDeviceInfo
 import com.carai.app.uikit.components.OverlayHost
 import com.carai.app.uikit.theme.AppTheme
@@ -17,7 +17,7 @@ import com.tencent.kuikly.core.nvi.serialization.json.JSONObject
 
 /**
  * 所有 Kuikly 页面的基类（底座层，不含业务）。负责：
- * 1. 首个页面创建时安装底座 [Kit]（CoreGraph + 三端原生能力）
+ * 1. 宿主没有在启动时安装底座（ui 模块的 AppRuntime.start）时，由首个页面安装 [Kit]（只支持 Kuikly 页面）
  * 2. 注册全部自定义原生 Module，把页面登记到 [KuiklyPlatform]（进程级服务取栈顶页面调原生）
  * 3. 包裹 [AppTheme]（深浅色）+ [OverlayHost]（Toast / Dialog / Loading）
  * 4. 自动上报 page_view / page_leave 埋点（页面名取 [trackPageName]）
@@ -43,7 +43,7 @@ abstract class BasePage : ComposeContainer() {
     @Composable
     protected abstract fun Content()
 
-    /** Kit 安装完成、setContent 之前调用（只做内存里的初始化，不能调原生 Module） */
+    /** setContent 之前调用（只做内存里的初始化，不能调原生 Module）。此时 Kit 已安装 */
     protected open fun onSetup() {}
 
     /** 首帧组合后调用（每个页面一次）：此时原生 Module 已可用，可以读 KV、发请求、上报埋点 */
@@ -53,7 +53,7 @@ abstract class BasePage : ComposeContainer() {
         super.willInit()
         KuiklyPlatform.register(this)
         if (!Kit.isInstalled) {
-            Kit.install(CoreGraph(KuiklyPlatformServices(pageData.toDeviceInfo())))
+            Kit.install(CoreGraph(kuiklyPlatformServices(pageData.toDeviceInfo())))
         }
         onSetup()
         setContent {

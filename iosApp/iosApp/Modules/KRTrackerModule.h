@@ -12,7 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)flush;
 @end
 
-/// 类名必须等于共享层 TrackerModule.MODULE_NAME（"KRTrackerModule"）。协议见 shared-uikit/.../bridge/TrackerBridge.kt
+/// 类名必须等于共享层 TrackerModule.MODULE_NAME（"KRTrackerModule"）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）
 @interface KRTrackerModule : KRBaseModule
 @property (class, nonatomic, strong) id<KRTrackerAdapter> adapter;
 @end

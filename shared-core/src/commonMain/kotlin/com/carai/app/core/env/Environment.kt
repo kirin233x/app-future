@@ -47,7 +47,7 @@ class EnvironmentManager(
     val switchable: Boolean,
 ) {
     private val log = Logger("Env")
-    private val listeners = mutableListOf<(old: AppEnvironment, new: AppEnvironment) -> Unit>()
+    private var listeners: List<(old: AppEnvironment, new: AppEnvironment) -> Unit> = emptyList()
 
     init {
         require(environments.isNotEmpty()) { "environments 不能为空" }
@@ -73,7 +73,7 @@ class EnvironmentManager(
         kv.putString(KEY, target.id)
         _current.value = target
         log.i("环境切换：${old.name} → ${target.name}")
-        listeners.toList().forEach { it(old, target) }
+        listeners.forEach { it(old, target) }
         return true
     }
 
@@ -84,7 +84,7 @@ class EnvironmentManager(
     }
 
     fun addListener(listener: (old: AppEnvironment, new: AppEnvironment) -> Unit) {
-        listeners += listener
+        listeners = listeners + listener
     }
 
     private fun resolveInitial(): AppEnvironment {

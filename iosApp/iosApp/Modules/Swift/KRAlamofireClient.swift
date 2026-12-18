@@ -2,7 +2,7 @@ import Alamofire
 import Foundation
 
 /// KRHttpModule 的网络实现（Alamofire）。ObjC 的 KRHttpModule 负责参数 / 回调，这里只管请求。
-/// 事件以 JSON 字符串回传：progress / complete / error（协议见 shared-uikit/.../bridge/HttpBridge.kt）。
+/// 事件以 JSON 字符串回传：progress / complete / error（协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt））。
 @objcMembers
 final class KRAlamofireClient: NSObject {
     static let shared = KRAlamofireClient()

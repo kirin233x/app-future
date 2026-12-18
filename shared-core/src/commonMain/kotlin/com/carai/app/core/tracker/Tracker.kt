@@ -43,14 +43,14 @@ class Tracker(
 ) {
     private val log = Logger("Tracker")
     private var providers: List<TrackerProvider> = providers
-    private val commonParams = LinkedHashMap<String, Any?>()
+    private var commonParams: Map<String, Any?> = emptyMap()
 
     /** 关闭后所有事件丢弃（如用户未同意隐私协议） */
     var enabled: Boolean = true
 
     fun addProvider(provider: TrackerProvider) {
         providers = providers + provider
-        provider.setCommonParams(commonParams.toMap())
+        provider.setCommonParams(commonParams)
     }
 
     fun removeProvider(name: String) {
@@ -86,8 +86,8 @@ class Tracker(
 
     /** 公共参数：每个 Provider 自己负责把它合并进每条事件 */
     fun putCommonParams(params: Map<String, Any?>) {
-        commonParams.putAll(params)
-        val snapshot = commonParams.toMap()
+        commonParams = commonParams + params
+        val snapshot = commonParams
         providers.forEach { it.setCommonParams(snapshot) }
     }
 

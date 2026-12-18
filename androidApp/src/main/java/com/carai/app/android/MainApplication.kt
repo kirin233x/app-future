@@ -6,6 +6,7 @@ import com.carai.app.android.adapter.KRLogAdapter
 import com.carai.app.android.adapter.KRRouterAdapter
 import com.carai.app.android.adapter.KRThreadAdapter
 import com.carai.app.android.adapter.KRUncaughtExceptionHandlerAdapter
+import com.carai.app.android.host.HostRuntime
 import com.tencent.kuikly.core.render.android.adapter.KuiklyRenderAdapterManager
 import com.tencent.mmkv.MMKV
 
@@ -22,5 +23,7 @@ class MainApplication : Application() {
             krRouterAdapter = KRRouterAdapter
             krThreadAdapter = KRThreadAdapter
         }
+        // 共享层运行时：登录态 / 环境 / 埋点等在这里初始化一次，Kuikly 页面与原生页面共用（docs/guide/native-page.md）
+        HostRuntime.start(this)
     }
 }

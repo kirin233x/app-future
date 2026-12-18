@@ -15,6 +15,12 @@ object Pages {
     const val DEMO_DEVICE = "demo_device"
     const val DEMO_COMPONENTS = "demo_components"
     const val PROFILE = "profile"    // 需要登录的页面示例
+
+    /**
+     * 原生页面也登记在这里（`native/` 前缀），和 Kuikly 页面一样走 Router.open + 拦截器。
+     * 宿主的路由适配按前缀分流：Android KRRouterAdapter / iOS KRRouterHandler / 鸿蒙 AppKRRouterAdapter。
+     */
+    const val NATIVE_PROFILE = "native/profile"   // 原生页面 + 共享逻辑示例（NativeDemo 页）
 }
 
 /** 路由表：页面元信息（标题、是否需要登录）。新增页面时在这里登记 */
@@ -30,5 +36,6 @@ object AppRoutes {
         RouteMeta(Pages.DEMO_DEVICE, "权限 / 定位 / 埋点"),
         RouteMeta(Pages.DEMO_COMPONENTS, "通用组件"),
         RouteMeta(Pages.PROFILE, "个人资料", requireLogin = true),
+        RouteMeta(Pages.NATIVE_PROFILE, "原生页面（共享逻辑）", extras = mapOf("native" to "1")),
     )
 }

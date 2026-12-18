@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /**
  * 共享层 KeyValueStore 的原生实现（MMKV）。
- * 协议见 shared-uikit/.../bridge/KvBridge.kt，三端必须保持一致：
+ * 协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt），三端必须保持一致：
  * 参数 JSON `{id, key, type, value, default}`，返回值一律为 String。
  */
 class KRKVModule : KuiklyRenderBaseModule() {
