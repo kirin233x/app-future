@@ -31,7 +31,7 @@ rootProject.name = "app-future-ohos"
 val ohosBuildFile = "build.ohos.gradle.kts"
 rootProject.buildFileName = ohosBuildFile
 
-listOf(":shared-core", ":shared-domain", ":shared-ui-kuikly", ":shared-umbrella").forEach {
+listOf(":shared-core", ":shared-domain", ":shared-uikit", ":shared-ui-kuikly", ":shared-umbrella").forEach {
     include(it)
     project(it).buildFileName = ohosBuildFile
 }

@@ -7,6 +7,8 @@ target 'iosApp' do
   pod 'OpenKuiklyIOSRender', '2.32.0'
   # 原生 KV（共享层 KeyValueStore 的实现，见 iosApp/Modules/KRKVModule.m）
   pod 'MMKV', '2.4.3'
+  # 原生网络（共享层 HttpEngine 的实现，见 iosApp/Modules/KRHttpModule.m + Swift/KRAlamofireClient.swift）
+  pod 'Alamofire', '~> 5.9'
   # Kotlin 共享层：只需引入伞形模块（kotlin("native.cocoapods") 生成 shared-umbrella/shared.podspec）
   pod 'shared', :path => '../shared-umbrella'
 end

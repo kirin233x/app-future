@@ -1,0 +1,97 @@
+package com.carai.app.ui.demo
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.carai.app.core.json.PrettyJson
+import com.carai.app.core.json.parseJsonOrNull
+import com.carai.app.core.json.toJsonElement
+import com.carai.app.core.net.HttpConfig
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.MultipartPart
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.storage.Paths
+import com.carai.app.core.util.Ids
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.InfoRow
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
+
+/** 网络演示：原生网络栈（OkHttp / Alamofire / 鸿蒙 http）+ Mock 业务接口 */
+@Page(Pages.DEMO_NETWORK)
+internal class NetworkDemoPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val scope = rememberCoroutineScope()
+        var out by remember { mutableStateOf("") }
+        var busy by remember { mutableStateOf(false) }
+        var progress by remember { mutableStateOf("") }
+        val httpbin = remember { graph.core.httpClient(HttpConfig(baseUrl = "https://httpbin.org", timeoutSeconds = 20)) }
+
+        fun run(block: suspend () -> String) {
+            scope.launch {
+                busy = true
+                out = block()
+                busy = false
+            }
+        }
+
+        fun <T> AppResult<T>.show(f: (T) -> String = { it.toString() }) = when (this) {
+            is AppResult.Success -> f(value)
+            is AppResult.Failure -> "失败：${error.userMessage}"
+        }
+
+        fun pretty(text: String) = parseJsonOrNull(text)?.let { PrettyJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), it) }?.take(600) ?: text.take(600)
+
+        DemoScaffold("网络", topInset, bottomInset) {
+            section("说明") {
+                InfoRow("来源参数", params.optString("from").ifBlank { "-" })
+                InfoRow("业务环境", graph.env.current.value.name + " " + graph.env.current.value.apiBaseUrl)
+            }
+            section("真实请求（httpbin.org）") {
+                AppButton("GET /get", Modifier.fillMaxWidth(), loading = busy) {
+                    run { httpbin.requestText(HttpMethod.GET, "/get", mapOf("q" to "kuikly")).show(::pretty) }
+                }
+                AppButton("POST JSON /post", Modifier.fillMaxWidth(), loading = busy, secondary = true) {
+                    run {
+                        httpbin.requestText(HttpMethod.POST, "/post", body = mapOf("vin" to "LSVAB1234", "cmd" to "unlock").toJsonElement())
+                            .show(::pretty)
+                    }
+                }
+                AppButton("上传文件（multipart）", Modifier.fillMaxWidth(), loading = busy, secondary = true) {
+                    run {
+                        val files = graph.core.files
+                        val path = Paths.join(files.cacheDir, "upload_demo.txt")
+                        files.writeText(path, "hello kuikly ".repeat(2000))
+                        httpbin.upload(
+                            "/post",
+                            listOf(MultipartPart.field("desc", "demo"), MultipartPart.file("file", path, contentType = "text/plain")),
+                            onProgress = { progress = "上传 ${(it.fraction * 100).toInt()}%" },
+                        ).show { "status=${it.status}\n" + pretty(it.body.decodeToString()) }
+                    }
+                }
+                AppButton("下载 100KB", Modifier.fillMaxWidth(), loading = busy, secondary = true) {
+                    run {
+                        val save = Paths.join(graph.core.files.cacheDir, "download_${Ids.short()}.bin")
+                        httpbin.download("https://httpbin.org/bytes/102400", save, onProgress = { progress = "下载 ${it.bytes / 1024}KB / ${it.total / 1024}KB" })
+                            .show { "已保存：$it\n大小：${graph.core.files.size(it)} 字节" }
+                    }
+                }
+                if (progress.isNotEmpty()) InfoRow("进度", progress)
+            }
+            section("业务接口（AppGraph.apiClient，Mock 时走 MockApi）") {
+                AppButton("GET /app/echo", Modifier.fillMaxWidth(), loading = busy) {
+                    run { graph.apiClient.requestText(HttpMethod.GET, "/app/echo", mapOf("t" to Ids.short())).show { it.take(300) } }
+                }
+            }
+            section("结果") { Output(out) }
+        }
+    }
+}

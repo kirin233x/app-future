@@ -1,30 +1,39 @@
 # CarAI —— Kuikly 跨端 App 框架
 
-一份 Kotlin 代码跑 **Android / iOS / 鸿蒙**：页面用 [Kuikly](https://github.com/Tencent-TDS/KuiklyUI) Compose DSL 编写，
-基建（网络、序列化、MMKV 存储、日志、日期、工具）和业务域（登录态、Repository、UseCase）在共享层写一次，三端复用。
-内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
+一份 Kotlin 代码跑 **Android / iOS / 鸿蒙**：页面用 [Kuikly](https://github.com/Tencent-TDS/KuiklyUI) Compose DSL 编写。
+工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、JSON、节流防抖）和通用组件（TabBar、日期 / 城市选择、Toast / Loading / 确认框），
+业务只需在这些通道上构建。内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
 
-**开发规范见 [CLAUDE.md](CLAUDE.md)**；Kuikly 开发 skills 在 `.claude/skills/`。
+- 开发规范：[CLAUDE.md](CLAUDE.md)
+- 架构说明：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- 模块接口文档：[docs/modules/](docs/modules/README.md)
+- 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md)
+- Kuikly 开发 skills：`.claude/skills/`
 
 ## 工程结构
 
 ```
-shared-core/        基建（纯 Kotlin）：HttpClient + 拦截器、AppJson、KeyValueStore、Log、DateTimes、util、PlatformServices
-shared-domain/      业务域（纯 Kotlin）：AppGraph（DI）、SessionManager、Auth、Settings、MockApi、GenUI 引擎
-shared-ui-kuikly/   Kuikly 页面：BasePage、Router、主题与组件、Home / Login / GenUI 页面、Kuikly 平台实现
+shared-core/        能力层（纯 Kotlin）：每个能力的 SPI 接口 + 门面 + Fake，CoreGraph 容器
+shared-domain/      业务域（纯 Kotlin）：AppGraph、登录态、环境列表、Repository/UseCase、MockApi、GenUI 引擎
+shared-uikit/       Kuikly 底座：原生桥接（bridge/）、BasePage、路由门面、深浅色主题、通用组件
+shared-ui-kuikly/   页面：主 Tab、工具箱（每项能力的演示）、调试面板、登录、GenUI
 shared-umbrella/    伞形导出模块：iOS shared.framework / 鸿蒙 libshared.so
-androidApp/         Android 宿主（MMKV Module、适配器、配置注入）
-iosApp/             iOS 宿主（CocoaPods，MMKV Module）
-ohosApp/            鸿蒙宿主（ArkTS，MMKV Module）
+androidApp/ iosApp/ ohosApp/   三端宿主：8 个原生 KR*Module + 路由适配 + 配置注入
 ```
 
-| 能力 | 共享层接口 | Android | iOS | 鸿蒙 |
+| 能力 | 共享层入口 | Android | iOS | 鸿蒙 |
 |---|---|---|---|---|
-| 网络 | `HttpClient` / `HttpEngine` | Kuikly NetworkModule | Kuikly NetworkModule | Kuikly NetworkModule |
-| 存储 | `KeyValueStore` | MMKV 2.4.3 | MMKV 2.4.3 | @tencent/mmkv 2.4.3 |
+| 网络（GET/POST/上传/下载） | `HttpClient` | OkHttp 4.12 | Alamofire 5.9 | NetworkKit http |
+| KV 存储 | `KeyValueStore` | MMKV 2.4.3 | MMKV 2.4.3 | @tencent/mmkv 2.4.3 |
+| 文件 | `FileSystem` | java.io | NSFileManager | CoreFileKit fileIo |
 | 日志 | `Log` | Logcat | NSLog | hilog |
-| 序列化 | kotlinx.serialization（`AppJson`） | ✓ | ✓ | ✓（KBA 版） |
-| 日期 | kotlinx-datetime（`DateTimes`） | ✓ | ✓ | ✓（KBA 版） |
+| 埋点 | `Tracker` | `TrackerAdapter` | `KRTrackerAdapter` | `TrackerAdapter` |
+| 权限 | `PermissionManager` | 运行时权限 | AVFoundation / CoreLocation / Photos / UserNotifications | abilityAccessCtrl |
+| 定位 | `LocationService` | LocationManager | CoreLocation | LocationKit |
+| 加解密 | `Crypto` / `Digest` | javax.crypto | CryptoKit / CommonCrypto / SecKey | CryptoArchitectureKit |
+| 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 | 纯 Kotlin | ✓ | ✓ | ✓ |
+
+App 启动后底部三个 Tab：**首页**（AI 助手入口）、**工具箱**（每项能力一个演示页）、**我的**（主题切换、登录态、调试面板：切环境、看日志和埋点）。
 
 ## 快速开始
 
@@ -40,20 +49,20 @@ ohosApp/            鸿蒙宿主（ArkTS，MMKV Module）
 
 1. `cp local.properties.example local.properties`，填写 `sdk.dir`（Android Studio 打开工程时也会自动生成）。接口地址和大模型配置可选。
 2. Android Studio 打开仓库根目录，运行 `androidApp`；或 `./gradlew :androidApp:installDebug`。
-3. 启动后进入首页（基建自检页）：登录（Mock 验证码 `123456`）、MMKV 计数、网络请求、日期、设备信息，以及 AI 助手入口。
+3. 启动后进入主页；登录用 Mock 验证码 `123456`。
 
 ### iOS（需要 macOS + Xcode 15+ + CocoaPods）
 
 ```bash
 ./gradlew :shared-umbrella:generateDummyFramework   # 生成占位 framework，pod install 需要
-cd iosApp && pod install                            # 生成 iosApp.xcworkspace
+cd iosApp && pod install                            # 生成 iosApp.xcworkspace（含 MMKV、Alamofire）
 open iosApp.xcworkspace                             # 打开 workspace，不是 xcodeproj
 ```
 
 Xcode 选 `iosApp` scheme 运行，编译时会自动调用 `./gradlew :shared-umbrella:syncFramework` 编 Kotlin framework（首次较慢）。
 
 - 配置：`iosApp/iosApp/AppConfig.example.plist` 复制为 `AppConfig.plist` 并填写（已 gitignore，可选）。
-- 新增 / 删除 .m 文件后：`ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)`（需 `gem install xcodeproj`）。
+- 新增 / 删除 .m / .swift 文件后：`ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)`（需 `gem install xcodeproj`）。
 - 真机运行需在 Signing & Capabilities 里选 Team。日志：Xcode 控制台搜 `[CarAI]`。
 
 ### 鸿蒙 HarmonyOS（需要 DevEco Studio 5.0+）

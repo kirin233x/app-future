@@ -1,5 +1,8 @@
 package com.carai.app.core.log
 
+import com.carai.app.core.mask.Masker
+import kotlinx.datetime.Clock
+
 /** 日志级别，数值与 Android Log 对齐 */
 enum class LogLevel(val priority: Int, val label: String) {
     VERBOSE(2, "V"), DEBUG(3, "D"), INFO(4, "I"), WARN(5, "W"), ERROR(6, "E");
@@ -34,13 +37,17 @@ object Log {
     /** 整体替换（不可变列表），避免多线程下边遍历边修改 */
     var sinks: List<LogSink> = listOf(ConsoleLogSink)
 
+    /** 自动脱敏（手机号 / 身份证 / 银行卡 / 邮箱），见 [com.carai.app.core.mask.Masker.maskText]。默认开启 */
+    var maskSensitive: Boolean = true
+
     fun isLoggable(level: LogLevel): Boolean = level.priority >= minLevel.priority
 
     fun log(level: LogLevel, tag: String, message: String, throwable: Throwable? = null) {
         if (!isLoggable(level)) return
+        val text = if (maskSensitive) Masker.maskText(message) else message
         for (sink in sinks) {
             try {
-                sink.log(level, tag, message, throwable)
+                sink.log(level, tag, text, throwable)
             } catch (_: Throwable) {
                 // 日志不能影响业务
             }
@@ -65,4 +72,30 @@ class Logger(val tag: String) {
     inline fun d(message: () -> String) {
         if (Log.isLoggable(LogLevel.DEBUG)) Log.d(tag, message())
     }
+}
+
+/** 一条日志（内存日志用） */
+data class LogEntry(val timeMillis: Long, val level: LogLevel, val tag: String, val message: String)
+
+/**
+ * 内存环形日志：保留最近 [capacity] 条，给调试面板 / 问题反馈上传用。
+ * CoreGraph 默认挂一个，通过 `core.memoryLog.entries()` 读取。
+ */
+class MemoryLogSink(private val capacity: Int = 500, private val minLevel: LogLevel = LogLevel.DEBUG) : LogSink {
+    private val buffer = ArrayDeque<LogEntry>()
+
+    override fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?) {
+        if (level.priority < minLevel.priority) return
+        val text = if (throwable != null) "$message | ${throwable.message}" else message
+        buffer.addLast(LogEntry(Clock.System.now().toEpochMilliseconds(), level, tag, text))
+        while (buffer.size > capacity) buffer.removeFirst()
+    }
+
+    /** 最新的在最后 */
+    fun entries(): List<LogEntry> = buffer.toList()
+
+    fun clear() = buffer.clear()
+
+    /** 导出为纯文本（反馈上传） */
+    fun dump(): String = buffer.joinToString("\n") { "${it.timeMillis} ${it.level.label}/${it.tag}: ${it.message}" }
 }

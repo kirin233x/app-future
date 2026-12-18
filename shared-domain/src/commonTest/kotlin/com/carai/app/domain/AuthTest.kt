@@ -1,7 +1,7 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
-import com.carai.app.core.kv.InMemoryKeyValueStoreFactory
+import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult

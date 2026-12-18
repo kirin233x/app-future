@@ -1,0 +1,90 @@
+package com.carai.app.ui.debug
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.carai.app.core.time.DateTimes
+import com.carai.app.core.tracker.MemoryTrackerProvider
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.demo.DemoScaffold
+import com.carai.app.ui.demo.Output
+import com.carai.app.ui.demo.section
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppDivider
+import com.carai.app.uikit.components.InfoRow
+import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.theme.AppColors
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+import kotlinx.datetime.Instant
+import kotlinx.coroutines.launch
+
+/** 调试面板（仅调试包入口可见）：环境切换 / 内存日志 / 埋点事件 */
+@Page(Pages.DEBUG)
+internal class DebugPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val core = graph.core
+        val env by graph.env.current.collectAsState()
+        val overlay = LocalOverlay.current
+        val scope = rememberCoroutineScope()
+        var out by remember { mutableStateOf("") }
+        val trackerMemory = remember {
+            DebugTrackerMemory.provider.also { if (DebugTrackerMemory.attached.not()) { core.tracker.addProvider(it); DebugTrackerMemory.attached = true } }
+        }
+
+        DemoScaffold("调试面板", topInset, bottomInset) {
+            section("环境（EnvironmentManager）") {
+                InfoRow("当前", "${env.name}  ${env.apiBaseUrl}", AppColors.brand)
+                InfoRow("可切换", if (graph.env.switchable) "是（调试包）" else "否（正式包）")
+                graph.env.environments.forEachIndexed { i, e ->
+                    if (i > 0) AppDivider()
+                    ListItem(e.name, if (e.id == env.id) "当前" else e.apiBaseUrl, showArrow = e.id != env.id, onClick = {
+                        if (e.id != env.id) scope.launch {
+                            if (overlay.confirm("切换到「${e.name}」？", "切换后会退出登录")) {
+                                if (graph.env.switchTo(e.id)) overlay.toast("已切换到${e.name}") else overlay.toast("当前包不允许切换")
+                            }
+                        }
+                    })
+                }
+            }
+            section("日志（最近 500 条，已脱敏）") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton("查看", Modifier.weight(1f), secondary = true) {
+                        out = core.memoryLog.entries().takeLast(60).joinToString("\n") {
+                            "${DateTimes.format(Instant.fromEpochMilliseconds(it.timeMillis), "HH:mm:ss")} ${it.level.name.first()}/${it.tag}: ${it.message.take(200)}"
+                        }
+                    }
+                    AppButton("复制全部", Modifier.weight(1f), secondary = true) {
+                        core.system.copyToClipboard(core.memoryLog.dump())
+                        overlay.toast("已复制")
+                    }
+                    AppButton("清空", Modifier.weight(1f), secondary = true) { core.memoryLog.clear(); out = "" }
+                }
+            }
+            section("埋点（进入本页后的事件）") {
+                AppButton("查看事件", Modifier.fillMaxWidth(), secondary = true) {
+                    out = trackerMemory.events.toList().takeLast(50).joinToString("\n") { "${it.type} ${it.name} ${it.params}" }
+                        .ifEmpty { "（暂无，去别的页面点点再回来）" } + "\n\n公共参数：${trackerMemory.commonParams}"
+                }
+            }
+            section("输出") { Output(out) }
+        }
+    }
+}
+
+/** 调试面板打开后挂上一个内存埋点通道，便于查看事件 */
+private object DebugTrackerMemory {
+    val provider = MemoryTrackerProvider()
+    var attached = false
+}

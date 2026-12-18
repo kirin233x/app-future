@@ -1,12 +1,43 @@
 package com.carai.app.core.net
 
-/**
- * HTTP 方法。
- * ⚠️ 当前生产引擎（KuiklyHttpEngine → Kuikly NetworkModule）只支持 GET / POST；
- * PUT / DELETE / PATCH 会以 POST 发送，并带上 `X-HTTP-Method-Override: <方法>` 头（服务端需支持）。
- */
-enum class HttpMethod { GET, POST, PUT, DELETE, PATCH }
+import com.carai.app.core.util.Ids
 
+/** HTTP 方法。原生引擎（OkHttp / Alamofire / 鸿蒙 http）全部支持 */
+enum class HttpMethod { GET, POST, PUT, DELETE, PATCH, HEAD }
+
+/** 上传 / 下载进度。total 未知时为 -1 */
+data class TransferProgress(val bytes: Long, val total: Long) {
+    val fraction: Float get() = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else 0f
+}
+
+/** multipart/form-data 的一个部分：普通字段或本地文件 */
+class MultipartPart private constructor(
+    val name: String,
+    val value: String?,
+    val filePath: String?,
+    val fileName: String?,
+    val contentType: String?,
+) {
+    val isFile: Boolean get() = filePath != null
+
+    companion object {
+        fun field(name: String, value: String) = MultipartPart(name, value, null, null, null)
+
+        fun file(
+            name: String,
+            filePath: String,
+            fileName: String = filePath.substringAfterLast('/'),
+            contentType: String = "application/octet-stream",
+        ) = MultipartPart(name, null, filePath, fileName, contentType)
+    }
+}
+
+/**
+ * 一次 HTTP 请求。三种形态共用同一条拦截器链：
+ * - 普通请求：[body]
+ * - 上传：[multipart] 非空（multipart/form-data，文件从本地路径读取）
+ * - 下载：[downloadTo] 非空（响应体直接写入该文件，响应的 body 为空，[HttpResponse.savedPath] 为文件路径）
+ */
 class HttpRequest(
     val method: HttpMethod,
     val url: String,
@@ -14,22 +45,36 @@ class HttpRequest(
     /** 原始请求体；GET 时忽略 */
     val body: ByteArray? = null,
     val timeoutSeconds: Int = DEFAULT_TIMEOUT_SECONDS,
+    val multipart: List<MultipartPart>? = null,
+    val downloadTo: String? = null,
+    /** 上传 / 下载进度回调（在 Kuikly 线程回调） */
+    val onProgress: ((TransferProgress) -> Unit)? = null,
+    /** 请求 ID：日志关联、取消原生请求用 */
+    val id: String = Ids.short(),
 ) {
-    fun newBuilder(): Builder = Builder(method, url, headers.toMutableMap(), body, timeoutSeconds)
+    val isUpload: Boolean get() = multipart != null
+    val isDownload: Boolean get() = downloadTo != null
 
-    class Builder internal constructor(
-        var method: HttpMethod,
-        var url: String,
-        val headers: MutableMap<String, String>,
-        var body: ByteArray?,
-        var timeoutSeconds: Int,
-    ) {
+    fun newBuilder(): Builder = Builder(this)
+
+    class Builder internal constructor(private val src: HttpRequest) {
+        var method: HttpMethod = src.method
+        var url: String = src.url
+        val headers: MutableMap<String, String> = src.headers.toMutableMap()
+        var body: ByteArray? = src.body
+        var timeoutSeconds: Int = src.timeoutSeconds
+
         fun header(name: String, value: String) = apply { headers[name] = value }
         fun removeHeader(name: String) = apply { headers.remove(name) }
-        fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds)
+        fun url(value: String) = apply { url = value }
+        fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds, src.multipart, src.downloadTo, src.onProgress, src.id)
     }
 
-    override fun toString(): String = "$method $url"
+    override fun toString(): String = "$method $url" + when {
+        isUpload -> " [upload ${multipart!!.size} parts]"
+        isDownload -> " [download → $downloadTo]"
+        else -> ""
+    }
 
     companion object {
         const val DEFAULT_TIMEOUT_SECONDS = 30
@@ -40,6 +85,8 @@ class HttpResponse(
     val status: Int,
     val headers: Map<String, String>,
     val body: ByteArray,
+    /** 下载请求：文件保存路径 */
+    val savedPath: String? = null,
 ) {
     val isSuccessful: Boolean get() = status in 200..299
 
@@ -48,18 +95,21 @@ class HttpResponse(
     /** header 名大小写不敏感 */
     fun header(name: String): String? = headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
 
-    override fun toString(): String = "HTTP $status (${body.size} bytes)"
+    override fun toString(): String = "HTTP $status (${body.size} bytes${savedPath?.let { ", saved $it" } ?: ""})"
 }
 
-/** 传输层失败（连不上、超时、证书等），HTTP 非 2xx 不属于此类 */
+/** 传输层失败（连不上、超时、证书、文件读写失败等），HTTP 非 2xx 不属于此类 */
 class NetworkException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * 平台网络引擎（SPI）。shared-core 不关心底层实现：
- * - 生产：shared-ui-kuikly 的 KuiklyHttpEngine（各端由 Kuikly 渲染层的 NetworkModule 发请求）
+ * 网络引擎（SPI）。shared-core 不关心底层实现：
+ * - 生产：uikit 的 NativeHttpEngine → 原生 KRHttpModule（Android OkHttp / iOS Alamofire / 鸿蒙 @kit.NetworkKit）
  * - 单测 / 离线：[MockHttpEngine]
  *
- * 约定：传输失败抛 [NetworkException]；只要拿到 HTTP 响应（包括 4xx/5xx）就正常返回。
+ * 约定：
+ * - 传输失败抛 [NetworkException]；只要拿到 HTTP 响应（包括 4xx/5xx）就正常返回
+ * - 根据 [HttpRequest.isUpload] / [HttpRequest.isDownload] 走对应通道
+ * - 协程取消时必须取消底层请求
  */
 interface HttpEngine {
     suspend fun execute(request: HttpRequest): HttpResponse

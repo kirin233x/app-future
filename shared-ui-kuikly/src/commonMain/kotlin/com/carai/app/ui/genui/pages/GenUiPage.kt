@@ -3,7 +3,7 @@ package com.carai.app.ui.genui.pages
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import com.carai.app.ui.base.BasePage
+import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.genui.chat.ChatController
 import com.carai.app.ui.genui.ui.DemoScreen
 import com.carai.app.ui.router.Pages
@@ -14,7 +14,7 @@ import com.tencent.kuikly.core.annotations.Page
  * 调试 / 截图用：pageData 可带 presetScenario=TIRE_LOW、presetQuestions="问题1|问题2"。
  */
 @Page(Pages.GENUI)
-internal class GenUiPage : BasePage() {
+internal class GenUiPage : AppPage() {
     @Composable
     override fun Content() {
         val scope = rememberCoroutineScope()

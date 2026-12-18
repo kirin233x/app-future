@@ -1,10 +1,10 @@
 package com.carai.app.core
 
-import com.carai.app.core.kv.InMemoryKeyValueStore
-import com.carai.app.core.kv.boolean
-import com.carai.app.core.kv.getObject
-import com.carai.app.core.kv.int
-import com.carai.app.core.kv.putObject
+import com.carai.app.core.storage.InMemoryKeyValueStore
+import com.carai.app.core.storage.boolean
+import com.carai.app.core.storage.getObject
+import com.carai.app.core.storage.int
+import com.carai.app.core.storage.putObject
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Ids
 import com.carai.app.core.util.Validators
@@ -27,7 +27,7 @@ class KvTimeUtilTest {
     @Serializable
     data class Profile(val name: String, val age: Int)
 
-    class Prefs(kv: com.carai.app.core.kv.KeyValueStore) {
+    class Prefs(kv: com.carai.app.core.storage.KeyValueStore) {
         var dark by kv.boolean("dark")
         var tab by kv.int("tab", 1)
     }

@@ -2,6 +2,9 @@
   "string": [
     { "name": "module_desc", "value": "CarAI" },
     { "name": "EntryAbility_desc", "value": "CarAI" },
-    { "name": "EntryAbility_label", "value": "CarAI" }
+    { "name": "EntryAbility_label", "value": "CarAI" },
+    { "name": "perm_camera", "value": "用于扫码与拍照" },
+    { "name": "perm_microphone", "value": "用于语音输入" },
+    { "name": "perm_location", "value": "用于获取当前位置，查找附近的车辆与服务" }
   ]
 }

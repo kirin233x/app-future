@@ -37,6 +37,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":shared-core"))
             api(project(":shared-domain"))
+            api(project(":shared-uikit"))
             api(project(":shared-ui-kuikly"))
             implementation(libs.kuikly.core)
             implementation(libs.kuikly.annotations)

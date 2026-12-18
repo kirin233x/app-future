@@ -1,0 +1,91 @@
+package com.carai.app.uikit.page
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.carai.app.core.CoreGraph
+import com.carai.app.core.log.Logger
+import com.carai.app.uikit.bridge.KuiklyPlatform
+import com.carai.app.uikit.bridge.KuiklyPlatformServices
+import com.carai.app.uikit.bridge.NativeModules
+import com.carai.app.uikit.bridge.toDeviceInfo
+import com.carai.app.uikit.components.OverlayHost
+import com.carai.app.uikit.theme.AppTheme
+import com.tencent.kuikly.compose.ComposeContainer
+import com.tencent.kuikly.compose.setContent
+import com.tencent.kuikly.core.module.Module
+import com.tencent.kuikly.core.nvi.serialization.json.JSONObject
+
+/**
+ * 所有 Kuikly 页面的基类（底座层，不含业务）。负责：
+ * 1. 首个页面创建时安装底座 [Kit]（CoreGraph + 三端原生能力）
+ * 2. 注册全部自定义原生 Module，把页面登记到 [KuiklyPlatform]（进程级服务取栈顶页面调原生）
+ * 3. 包裹 [AppTheme]（深浅色）+ [OverlayHost]（Toast / Dialog / Loading）
+ * 4. 自动上报 page_view / page_leave 埋点（页面名取 [trackPageName]）
+ *
+ * 业务层再继承一层（shared-ui-kuikly 的 AppPage）安装 AppGraph，并在 [onSetup] 里做业务初始化。
+ *
+ * 注意：willInit 阶段 Module 还没初始化，不要在这里读写 KV / 发请求；放到 Compose 的 LaunchedEffect / 点击回调里。
+ */
+abstract class BasePage : ComposeContainer() {
+    protected val log by lazy { Logger(this::class.simpleName ?: "Page") }
+    protected val core: CoreGraph get() = Kit.core
+    protected val params: JSONObject get() = pageData.params
+
+    /** 埋点用的页面名，默认取 @Page 注册名 */
+    protected open val trackPageName: String get() = pageName
+
+    /** 顶部安全区（状态栏 / 刘海），单位 dp */
+    protected val topInset: Float get() = maxOf(pageData.safeAreaInsets.top, pageData.statusBarHeight)
+    protected val bottomInset: Float get() = pageData.safeAreaInsets.bottom
+
+    private var enterTime = 0L
+
+    @Composable
+    protected abstract fun Content()
+
+    /** Kit 安装完成、setContent 之前调用（只做内存里的初始化，不能调原生 Module） */
+    protected open fun onSetup() {}
+
+    /** 首帧组合后调用（每个页面一次）：此时原生 Module 已可用，可以读 KV、发请求、上报埋点 */
+    protected open fun onReady() {}
+
+    override fun willInit() {
+        super.willInit()
+        KuiklyPlatform.register(this)
+        if (!Kit.isInstalled) {
+            Kit.install(CoreGraph(KuiklyPlatformServices(pageData.toDeviceInfo())))
+        }
+        onSetup()
+        setContent {
+            LaunchedEffect(Unit) { onReady() }
+            AppTheme {
+                OverlayHost(bottomInset) { Content() }
+            }
+        }
+    }
+
+    override fun pageDidAppear() {
+        super.pageDidAppear()
+        // 返回到本页时让它重新成为栈顶，原生 Module 调用走当前可见页
+        KuiklyPlatform.register(this)
+        enterTime = core.clock.nowMillis()
+        core.tracker.pageView(trackPageName)
+    }
+
+    override fun pageDidDisappear() {
+        super.pageDidDisappear()
+        if (enterTime > 0) core.tracker.pageLeave(trackPageName, core.clock.nowMillis() - enterTime)
+    }
+
+    override fun pageWillDestroy() {
+        KuiklyPlatform.unregister(this)
+        super.pageWillDestroy()
+    }
+
+    override fun createExternalModules(): Map<String, Module>? {
+        val modules = HashMap<String, Module>()
+        super.createExternalModules()?.let { modules.putAll(it) }
+        modules.putAll(NativeModules.create())
+        return modules
+    }
+}

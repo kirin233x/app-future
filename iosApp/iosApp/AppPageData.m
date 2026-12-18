@@ -32,6 +32,8 @@ static NSString *DeviceModel(void) {
     data[@"debug"] = @"false";
 #endif
     data[@"deviceModel"] = DeviceModel();
+    // 系统深色模式（共享层 ThemeManager「跟随系统」用）
+    data[@"isDarkMode"] = UIScreen.mainScreen.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? @"1" : @"0";
     return data;
 }
 

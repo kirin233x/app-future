@@ -1,0 +1,175 @@
+package com.carai.app.android.module
+
+import android.util.Base64
+import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Headers
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okio.Buffer
+import okio.BufferedSink
+import okio.ForwardingSink
+import okio.buffer
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+
+/**
+ * 网络 Module（OkHttp）。协议见 shared-uikit/.../bridge/HttpBridge.kt：
+ * - request：{id, method, url, headers, timeout, bodyBase64?, multipart?, downloadTo?, progress}
+ *   回调多次：progress / complete / error
+ * - cancel：{id}
+ */
+class KRHttpModule : KuiklyRenderBaseModule() {
+
+    override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
+        val args = ModuleSupport.args(params)
+        return when (method) {
+            "request" -> { request(args, callback); null }
+            "cancel" -> { calls.remove(args.optString("id"))?.cancel(); null }
+            else -> super.call(method, params, callback)
+        }
+    }
+
+    private fun request(args: JSONObject, callback: ((Any?) -> Unit)?) {
+        val id = args.optString("id")
+        val timeout = args.optLong("timeout", 30)
+        val wantProgress = args.optBoolean("progress")
+        val downloadTo = args.optString("downloadTo").ifEmpty { null }
+        val method = args.optString("method", "GET").uppercase()
+
+        fun emit(event: String, vararg pairs: Pair<String, Any?>) = ModuleSupport.reply(callback, JSONObject().apply {
+            put("event", event)
+            pairs.forEach { (k, v) -> put(k, v) }
+        })
+
+        val call = try {
+            val headers = Headers.Builder().apply {
+                args.optJSONObject("headers")?.let { h -> h.keys().forEach { add(it, h.optString(it)) } }
+            }.build()
+            val contentType = headers["Content-Type"]?.toMediaTypeOrNull()
+            var body: RequestBody? = when {
+                args.has("multipart") -> buildMultipart(args)
+                args.has("bodyBase64") -> Base64.decode(args.optString("bodyBase64"), Base64.NO_WRAP).toRequestBody(contentType)
+                method in setOf("POST", "PUT", "PATCH") -> ByteArray(0).toRequestBody(contentType)
+                else -> null
+            }
+            if (body != null && wantProgress && args.has("multipart")) {
+                body = ProgressBody(body) { sent, total -> emit("progress", "bytes" to sent, "total" to total) }
+            }
+            val request = Request.Builder().url(args.optString("url")).headers(headers).method(method, body).build()
+            client.newBuilder().callTimeout(timeout, TimeUnit.SECONDS).readTimeout(timeout, TimeUnit.SECONDS).build().newCall(request)
+        } catch (e: Exception) {
+            emit("error", "code" to "invalid", "message" to (e.message ?: "请求参数错误"))
+            return
+        }
+        calls[id] = call
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                calls.remove(id)
+                val code = when {
+                    call.isCanceled() -> "cancelled"
+                    e is InterruptedIOException -> "timeout"
+                    else -> "network"
+                }
+                emit("error", "code" to code, "message" to (e.message ?: code))
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                calls.remove(id)
+                response.use { r ->
+                    val headers = JSONObject().apply { r.headers.names().forEach { put(it, r.header(it)) } }
+                    try {
+                        if (downloadTo != null && r.isSuccessful) {
+                            val file = File(downloadTo).apply { parentFile?.mkdirs() }
+                            val total = r.body?.contentLength() ?: -1L
+                            var read = 0L
+                            var lastEmit = 0L
+                            r.body?.byteStream()?.use { input ->
+                                file.outputStream().use { out ->
+                                    val buf = ByteArray(16 * 1024)
+                                    while (true) {
+                                        val n = input.read(buf)
+                                        if (n < 0) break
+                                        out.write(buf, 0, n)
+                                        read += n
+                                        if (wantProgress && (read - lastEmit > 64 * 1024 || read == total)) {
+                                            lastEmit = read
+                                            emit("progress", "bytes" to read, "total" to total)
+                                        }
+                                    }
+                                }
+                            }
+                            emit("complete", "status" to r.code, "headers" to headers, "bodyBase64" to "", "savedPath" to file.absolutePath)
+                        } else {
+                            val bytes = r.body?.bytes() ?: ByteArray(0)
+                            emit("complete", "status" to r.code, "headers" to headers, "bodyBase64" to Base64.encodeToString(bytes, Base64.NO_WRAP))
+                        }
+                    } catch (e: IOException) {
+                        emit("error", "code" to if (call.isCanceled()) "cancelled" else "io", "message" to (e.message ?: "io"))
+                    }
+                }
+            }
+        })
+    }
+
+    private fun buildMultipart(args: JSONObject): RequestBody {
+        val parts = args.optJSONArray("multipart")
+        val builder = MultipartBody.Builder().setType(MultipartBody.FORM)
+        for (i in 0 until (parts?.length() ?: 0)) {
+            val p = parts!!.getJSONObject(i)
+            val name = p.optString("name")
+            if (p.has("filePath")) {
+                val file = File(p.optString("filePath"))
+                val type = p.optString("contentType", "application/octet-stream").toMediaTypeOrNull()
+                builder.addFormDataPart(name, p.optString("fileName", file.name), file.asRequestBody(type))
+            } else {
+                builder.addFormDataPart(name, p.optString("value"))
+            }
+        }
+        return builder.build()
+    }
+
+    /** 统计上传字节数 */
+    private class ProgressBody(private val delegate: RequestBody, private val onProgress: (Long, Long) -> Unit) : RequestBody() {
+        override fun contentType() = delegate.contentType()
+        override fun contentLength() = delegate.contentLength()
+        override fun writeTo(sink: BufferedSink) {
+            val total = contentLength()
+            var written = 0L
+            var lastEmit = 0L
+            val counting = object : ForwardingSink(sink) {
+                override fun write(source: Buffer, byteCount: Long) {
+                    super.write(source, byteCount)
+                    written += byteCount
+                    if (written - lastEmit > 32 * 1024 || written == total) {
+                        lastEmit = written
+                        onProgress(written, total)
+                    }
+                }
+            }.buffer()
+            delegate.writeTo(counting)
+            counting.flush()
+        }
+    }
+
+    companion object {
+        const val MODULE_NAME = "KRHttpModule"
+
+        /** 全局共享连接池；需要证书校验 / 抓包代理等在这里配置 */
+        val client: OkHttpClient by lazy {
+            OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
+        }
+        private val calls = ConcurrentHashMap<String, Call>()
+    }
+}

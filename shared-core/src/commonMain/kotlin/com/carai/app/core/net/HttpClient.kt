@@ -12,9 +12,13 @@ import kotlin.coroutines.cancellation.CancellationException
 data class HttpConfig(
     /** 接口根地址，如 https://api.example.com/v1 */
     val baseUrl: String = "",
+    /** 动态根地址（环境切换用，优先于 [baseUrl]），每次请求时求值 */
+    val baseUrlProvider: (() -> String)? = null,
     val defaultHeaders: Map<String, String> = emptyMap(),
     val timeoutSeconds: Int = HttpRequest.DEFAULT_TIMEOUT_SECONDS,
-)
+) {
+    fun resolveBaseUrl(): String = baseUrlProvider?.invoke() ?: baseUrl
+}
 
 /**
  * 业务层使用的 HTTP 客户端：拼 URL、JSON 编解码、拦截器链、错误归一化为 [AppResult]。
@@ -23,6 +27,7 @@ data class HttpConfig(
  * val user: AppResult<User> = http.get("/user/profile", query = mapOf("id" to 1))
  * val resp: AppResult<LoginResp> = http.post("/auth/login", jsonBody(LoginReq(phone, code)))
  * ```
+ * 上传 / 下载：[upload] / [download]，同样经过拦截器链（鉴权头、日志对它们同样生效）。
  * 所有方法都是 suspend；在 Kuikly 页面里从 Compose 的协程作用域（LaunchedEffect / rememberCoroutineScope）调用，
  * 回调会回到 Kuikly 线程，可以直接更新 State。
  */
@@ -50,16 +55,23 @@ class HttpClient(
         headers: Map<String, String> = emptyMap(),
         body: ByteArray? = null,
         contentType: String? = null,
+        multipart: List<MultipartPart>? = null,
+        downloadTo: String? = null,
+        timeoutSeconds: Int = config.timeoutSeconds,
+        onProgress: ((TransferProgress) -> Unit)? = null,
     ): AppResult<HttpResponse> {
         val allHeaders = LinkedHashMap(config.defaultHeaders)
         if (contentType != null) allHeaders["Content-Type"] = contentType
         allHeaders.putAll(headers)
         val request = HttpRequest(
             method = method,
-            url = Url.build(config.baseUrl, path, query),
+            url = Url.build(config.resolveBaseUrl(), path, query),
             headers = allHeaders,
             body = body,
-            timeoutSeconds = config.timeoutSeconds,
+            timeoutSeconds = timeoutSeconds,
+            multipart = multipart,
+            downloadTo = downloadTo,
+            onProgress = onProgress,
         )
         return try {
             val response = execute(request)
@@ -106,6 +118,54 @@ class HttpClient(
             is AppResult.Failure -> res
             is AppResult.Success -> AppResult.Success(res.value.bodyAsText())
         }
+    }
+
+    /**
+     * 上传文件（multipart/form-data）。
+     * ```
+     * http.upload("/file/upload", listOf(MultipartPart.file("file", path), MultipartPart.field("type", "avatar"))) { p ->
+     *     progress = p.fraction
+     * }
+     * ```
+     * 返回原始响应；需要解析 JSON 时再 `http.decode(resp, Serializer)` 或用 [uploadFor]。
+     */
+    suspend fun upload(
+        path: String,
+        parts: List<MultipartPart>,
+        headers: Map<String, String> = emptyMap(),
+        timeoutSeconds: Int = maxOf(config.timeoutSeconds, 120),
+        onProgress: ((TransferProgress) -> Unit)? = null,
+    ): AppResult<HttpResponse> = send(
+        HttpMethod.POST, path, headers = headers, multipart = parts,
+        timeoutSeconds = timeoutSeconds, onProgress = onProgress,
+    )
+
+    suspend inline fun <reified T> uploadFor(
+        path: String,
+        parts: List<MultipartPart>,
+        headers: Map<String, String> = emptyMap(),
+        noinline onProgress: ((TransferProgress) -> Unit)? = null,
+    ): AppResult<T> = when (val r = upload(path, parts, headers, onProgress = onProgress)) {
+        is AppResult.Failure -> r
+        is AppResult.Success -> decode(r.value, serializer<T>())
+    }
+
+    /**
+     * 下载文件到 [savePath]（父目录自动创建，已存在会覆盖），成功返回文件路径。
+     * [url] 可以是完整 URL（CDN）或相对 baseUrl 的路径。
+     */
+    suspend fun download(
+        url: String,
+        savePath: String,
+        headers: Map<String, String> = emptyMap(),
+        timeoutSeconds: Int = maxOf(config.timeoutSeconds, 300),
+        onProgress: ((TransferProgress) -> Unit)? = null,
+    ): AppResult<String> = when (val r = send(
+        HttpMethod.GET, url, headers = headers, downloadTo = savePath,
+        timeoutSeconds = timeoutSeconds, onProgress = onProgress,
+    )) {
+        is AppResult.Failure -> r
+        is AppResult.Success -> AppResult.Success(r.value.savedPath ?: savePath)
     }
 
     fun <T> decode(response: HttpResponse, deserializer: DeserializationStrategy<T>): AppResult<T> =

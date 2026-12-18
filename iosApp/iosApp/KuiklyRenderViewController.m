@@ -1,5 +1,6 @@
 #import "KuiklyRenderViewController.h"
 #import "AppPageData.h"
+#import "KRSystemModule.h"
 #import <OpenKuiklyIOSRender/KuiklyRenderViewControllerBaseDelegator.h>
 #import <OpenKuiklyIOSRender/KuiklyRenderContextProtocol.h>
 
@@ -49,6 +50,11 @@
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
     [self.delegator viewDidDisappear];
+}
+
+/// 状态栏文字颜色由共享层主题决定（KRSystemModule.setStatusBarStyle）
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return KRSystemModule.statusBarDarkContent ? UIStatusBarStyleDarkContent : UIStatusBarStyleLightContent;
 }
 
 #pragma mark - KuiklyRenderViewControllerBaseDelegatorDelegate

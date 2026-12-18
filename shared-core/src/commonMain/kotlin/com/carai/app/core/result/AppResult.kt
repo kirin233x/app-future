@@ -24,6 +24,16 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
     /** 参数校验失败（本地） */
     data class Validation(override val message: String) : AppError(message)
 
+    /** 系统权限未授予（定位、相机等）；permanent = 用户选了"不再询问"，只能去系统设置打开 */
+    data class PermissionDenied(val permission: String, val permanent: Boolean = false) :
+        AppError("permission denied: $permission")
+
+    /** 原生能力调用失败（定位超时、设备不支持、加解密失败等），code 由各能力定义 */
+    data class Platform(val code: String, override val message: String) : AppError(message)
+
+    /** 操作被取消（如用户关闭选择器）。注意：协程取消仍然抛 CancellationException，不会变成它 */
+    data class Cancelled(override val message: String = "已取消") : AppError(message)
+
     data class Unknown(override val message: String, override val cause: Throwable? = null) : AppError(message, cause)
 
     /** 给用户看的文案 */
@@ -35,6 +45,9 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
             is Unauthorized -> message
             is Parse -> "数据异常，请稍后重试"
             is Validation -> message
+            is PermissionDenied -> if (permanent) "权限已关闭，请在系统设置中开启" else "需要授权后才能使用该功能"
+            is Platform -> message
+            is Cancelled -> message
             is Unknown -> "出错了，请稍后重试"
         }
 }

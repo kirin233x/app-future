@@ -5,23 +5,27 @@ Kuikly（Kotlin Multiplatform）跨端 App：一份 Kotlin 代码跑在 **Androi
 
 ## 1. 模块与依赖方向
 
+架构总览见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，每个能力的对外接口见 [docs/modules/](docs/modules/README.md)。
+
 ```
-shared-core/        基建（纯 Kotlin，不依赖 Kuikly）：网络、JSON、KV、日志、日期、工具、平台 SPI
-   ↑
-shared-domain/      业务域（纯 Kotlin）：Model、Repository、UseCase、登录态、设置、AppGraph（DI）、GenUI 引擎
-   ↑
-shared-ui-kuikly/   Kuikly 页面与组件；platform/ 里是 Kuikly 版平台实现（网络=NetworkModule，KV=原生 MMKV，日志=KLog）
+shared-core/        能力层（纯 Kotlin，不依赖 Kuikly）：每个能力 = SPI 接口 + 门面 + Fake；CoreGraph 容器
+   ↑                  net storage log mask env tracker permission location crypto router theme json region time util
+   ├──────────────┐
+shared-domain/    shared-uikit/      domain：业务（Model/Repository/UseCase、登录态、环境列表、AppGraph、GenUI 引擎）
+   ↑              ↑                  uikit：Kuikly 底座（bridge/ 原生桥接、BasePage、Kit、Router、主题、通用组件）
+   └──────┬───────┘
+shared-ui-kuikly/   页面（AppPage、主 Tab、工具箱演示、调试面板、登录、GenUI）
    ↑
 shared-umbrella/    伞形模块：KSP 主模块，打包成 iOS shared.framework / 鸿蒙 libshared.so；没有业务代码
    ↑
-androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 原生 Module（MMKV 等）+ 原生 SDK 初始化 + 路由适配
+androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 8 个原生 KR*Module + 原生 SDK 初始化 + 路由适配
 ```
 
 **硬性规则**
-- 依赖只能向上指：core 不能引用 domain，domain 不能引用 Kuikly（`com.tencent.kuikly.*`）。这样 core / domain 能在 JVM 上跑单测。
-- 平台能力通过 `shared-core/platform/PlatformServices`（SPI）注入，不要在 core / domain 里 `expect/actual` 平台 API；确需平台代码时优先加到 `PlatformServices` 并由 `shared-ui-kuikly/platform/KuiklyPlatformServices` 实现。
+- 依赖只能向上指：core 不能引用 domain / uikit；domain 不能引用 Kuikly（`com.tencent.kuikly.*`）；**uikit 不能引用 domain**（底座不认识业务）。core / domain 能在 JVM 上跑单测。
+- 平台能力一律走「core SPI 接口 → uikit/bridge 桥接 → 三端 KR*Module」，接口放进 `PlatformServices`，由 `uikit/bridge/KuiklyPlatformServices` 实现；不要在 core / domain 里 `expect/actual` 平台 API。流程见 [docs/guide/add-native-capability.md](docs/guide/add-native-capability.md)。
 - 宿主只引 `shared-umbrella`（Android `implementation(project(":shared-umbrella"))`，iOS `pod 'shared'`，鸿蒙 `libshared.so`）。
-- 包名：`com.carai.app.core.*` / `com.carai.app.domain.*` / `com.carai.app.ui.*`；Android 宿主 `com.carai.app.android`。
+- 包名：`com.carai.app.core.*` / `com.carai.app.domain.*` / `com.carai.app.uikit.*` / `com.carai.app.ui.*`；Android 宿主 `com.carai.app.android`。
 
 ## 2. 两套工具链（最容易踩坑）
 
@@ -61,43 +65,55 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 
 提交前至少跑：单测 + `:androidApp:assembleDebug` + 鸿蒙 `compileKotlinOhosArm64`（三者在 Linux 上都能跑）。iOS 只能在 macOS 上编译，用 `./gradlew -Pkuikly.ios=true ...` 可在非 Mac 上检查 iOS 依赖解析。
 
-## 4. 基建 API 速查（shared-core）
+## 4. 能力 API 速查（`Kit.core` = `CoreGraph`，页面里是 `core` / `graph.core`）
 
-| 能力 | 入口 | 说明 |
+| 能力 | 入口 | 文档 |
 |---|---|---|
-| 网络 | `HttpClient` (`net/`) | suspend；`get/post/put/delete<T>` 返回 `AppResult<T>`；拦截器链（Headers / Auth / Logging / Retry）；`ApiEnvelope<T>.unwrap()` 处理 `{code,message,data}` |
-| 错误 | `AppResult` / `AppError` (`result/`) | 不抛业务异常；`AppError.userMessage` 给 UI 展示；`appCatching {}` 包裹可能抛异常的代码 |
-| JSON | `AppJson` (`json/`) | 全局统一 Json 配置（忽略未知字段、宽松）；`jsonBody(obj)` 生成请求体 |
-| KV | `KeyValueStore` (`kv/`) | 原生 MMKV；`by kv.boolean("key")` 属性委托、`getObject/putObject` 存对象；按 `KvIds` 分实例 |
-| 日志 | `Log` / `Logger("Tag")` (`log/`) | 输出到 Logcat / NSLog / hilog；不要用 `println` |
-| 时间 | `AppClock` / `DateTimes` (`time/`) | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative/formatDuration` |
-| 工具 | `util/` | `maskPhone`、`ellipsize`、`Double.format(2)`、`withThousands`、`Validators`、`Ids.uuid()`、`Codec.base64/hex`、`Debouncer/Throttler` |
-| 测试 | `MockHttpEngine`、`InMemoryKeyValueStore`、`FixedClock`、`CoreGraph.forTest()` | 单测不依赖任何平台 |
+| 网络 | `graph.apiClient`（`HttpClient`）：`get/post/put/delete<T>`、`upload`、`download`，返回 `AppResult<T>`；拦截器链；`ApiEnvelope.unwrap()`；三端 OkHttp / Alamofire / NetworkKit http | [network](docs/modules/network.md) |
+| 存储 | `core.kv(KvIds.X)`（MMKV，`by kv.boolean("k")` 委托、`getObject/putObject`）；`core.files`（`Paths`） | [storage](docs/modules/storage.md) |
+| 日志 | `Logger("Tag")`，自动脱敏；`core.memoryLog` 供调试面板 | [log](docs/modules/log.md) |
+| 脱敏 | `Masker.phone/idCard/vin/plate/...`、`maskText`、`maskJson` | [mask](docs/modules/mask.md) |
+| 环境 | `graph.env`：`current: StateFlow`、`switchTo(id)`（现网 / 镜像 / 预发布，仅 debug 包可切，切换后登出） | [env](docs/modules/env.md) |
+| 埋点 | `core.tracker.track/click/exposure`，原生 `TrackerAdapter` 接 SDK；页面 PV 由 BasePage 自动上报 | [tracker](docs/modules/tracker.md) |
+| 权限 | `core.permissions.require(Permission.CAMERA)` | [permission](docs/modules/permission.md) |
+| 定位 | `core.location.current()`，`CoordinateConverter` WGS84/GCJ02/BD09 | [location](docs/modules/location.md) |
+| 加解密 | `core.crypto`：AES-GCM/CBC、RSA（原生）；`Digest` MD5/SHA/HMAC、`Codec`（纯 Kotlin） | [crypto](docs/modules/crypto.md) |
+| 路由 | `Router.open(Pages.X, params)` / `openUrl` / `openNative` / `back`；`RouteMeta(requireLogin)` + 拦截器 | [router](docs/modules/router.md) |
+| 主题 | `core.theme.setMode(ThemeMode.DARK)`；UI 用 `AppColors.xxx`（@Composable，随主题变） | [theme](docs/modules/theme.md) |
+| JSON | `AppJson`、`jsonBody(obj)`、`JsonExt`（`path("a.b[0]")`、`asString/asInt` 安全取值） | [json](docs/modules/json.md) |
+| 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](docs/modules/util.md) |
+| 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](docs/modules/util.md) |
+| 组件 | `AppTopBar/AppCard/AppButton/...`、`TabScaffold`、`DatePickerSheet`、`CityPickerSheet`、`LocalOverlay`（toast / loading / confirm） | [components](docs/modules/components.md) |
+| 原生协议 | 8 个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
+| 测试 | `CoreGraph.forTest()`、`MockHttpEngine`、`InMemoryKeyValueStore`、`FixedClock`、各能力 `Fake*` | |
 
 ## 5. 业务开发流程（shared-domain）
 
-新增一个业务（例：车辆列表）：
-1. `shared-domain/.../vehicle/`：`@Serializable` Model → `VehicleRepository` 接口 + `RemoteVehicleRepository(http: HttpClient)` → `GetVehiclesUseCase`。
+完整示例见 [docs/guide/add-business-feature.md](docs/guide/add-business-feature.md)。
+1. `shared-domain/.../vehicle/`：`@Serializable` Model → `VehicleRepository` 接口 + `RemoteVehicleRepository(http: HttpClient)` → UseCase。
 2. 后端未就绪：在 `api/MockApi.kt` 加一条 `on(HttpMethod.GET, "/vehicles") { ... }`，`AppConfig.useMockApi = true` 时生效。
 3. 在 `AppGraph` 里 `val vehicleRepository by lazy { RemoteVehicleRepository(apiClient) }`。
-4. `commonTest` 用 `CoreGraph.forTest()` + `MockHttpEngine` 写单测（参考 `AuthTest`）。
+4. `commonTest` 用 `CoreGraph.forTest()` + `MockHttpEngine` 写单测（参考 `AuthTest`、`AppGraphTest`）。
 5. 页面里 `graph.vehicleRepository` 调用。
 
 约定：
-- 全局状态（登录态、设置）用 `StateFlow` 暴露，UI 里 `collectAsState()`；单一数据源在 domain，不在页面里复制一份。
-- 登录态：`SessionManager`（持久化在 `KvIds.SESSION`）；`AuthInterceptor` 自动加 `Authorization`，收到 401 自动登出。
-- 依赖注入是手写的 `AppGraph`（不用 Koin，鸿蒙不支持）。页面通过 `BasePage.graph` 取；单测里直接 `AppGraph(CoreGraph.forTest(), AppConfig())`，不要用全局 `App`。
+- 全局状态（登录态、设置、环境、主题）用 `StateFlow` 暴露，UI 里 `collectAsState()`；单一数据源在 domain / core，不在页面里复制一份。
+- 登录态：`SessionManager`（持久化在 `KvIds.SESSION`）；`AuthInterceptor` 自动加 `Authorization`，收到 401 自动登出；`requireLogin` 的路由未登录时跳登录页，登录后回跳。
+- 依赖注入是手写的 `CoreGraph`（平台能力）+ `AppGraph`（业务），不用 Koin（鸿蒙不支持）。页面通过 `AppPage.graph` 取；单测里直接 `AppGraph(CoreGraph.forTest(), AppConfig())`，不要用全局 `App` / `Kit`。
 
 ## 6. 页面开发（shared-ui-kuikly）
 
 ```kotlin
-@Page(Pages.ORDER)                         // 页面名在 router/Router.kt 的 Pages 里登记
-internal class OrderPage : BasePage() {
+@Page(Pages.ORDER)                         // 页面名在 router/Pages.kt 的 Pages 登记，AppRoutes 里加 RouteMeta
+internal class OrderPage : AppPage() {
     @Composable
     override fun Content() {
-        val scope = rememberCoroutineScope()
+        val overlay = LocalOverlay.current
         var state by remember { mutableStateOf<List<Order>>(emptyList()) }
-        LaunchedEffect(Unit) { graph.orderRepository.list().onSuccess { state = it } }
+        LaunchedEffect(Unit) {
+            overlay.withLoading { graph.orderRepository.list() }
+                .onSuccess { state = it }.onFailure { overlay.toast(it.userMessage) }
+        }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("订单", topInset)
             ...
@@ -106,11 +122,13 @@ internal class OrderPage : BasePage() {
 }
 ```
 
-- 所有页面继承 `BasePage`（负责初始化 AppGraph、注册自定义 Module、登记页面栈、提供 `topInset/bottomInset/params`）。
+- 业务页面继承 `AppPage`（ui 模块，提供 `graph`）；`AppPage` 继承 uikit 的 `BasePage`（安装 CoreGraph、注册原生 Module、页面栈、PV 埋点、主题与浮层、`topInset/bottomInset/params`）。
 - Compose 一律 import `com.tencent.kuikly.compose.*`（不是 `androidx.compose.ui/foundation`）；`androidx.compose.runtime.*` 照常用。
-- 颜色 / 字号 / 圆角从 `theme/AppTheme.kt` 取；通用组件在 `components/`（`AppTopBar`、`AppCard`、`AppButton`、`AppTextField`、`InfoRow`），新组件也放这里。
-- 跳转：`Router.open(Pages.XXX, mapOf("id" to 1))`、`Router.back()`；参数在目标页 `params.optString("id")`。
-- 参考实现：`pages/HomePage.kt`（各项基建用法）、`pages/LoginPage.kt`（表单 + UseCase）、`genui/`（复杂页面 + 状态管理）。
+- 底座 import `com.carai.app.uikit.*`：颜色 / 字号 / 圆角从 `uikit.theme`（`AppColors` 是 @Composable getter，只能在 Composable 里读）；组件在 `uikit.components`，新的通用组件也放这里（不能依赖 domain）。
+- 提示用 `LocalOverlay.current`（`toast` / `withLoading` / `confirm`），不要每个页面自己写弹窗。
+- 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
+- 跳转：`Router.open(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。
+- 参考实现：`main/MainPage.kt`（Tab 主页）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（复杂页面）。
 
 ### 线程与生命周期（必须遵守）
 - Kuikly Module 调用（网络、KV、路由）**只能在 Kuikly 线程**。Compose 的 `LaunchedEffect`、`rememberCoroutineScope` 默认就在 Kuikly 线程，直接用。
@@ -125,29 +143,30 @@ internal class OrderPage : BasePage() {
 
 ## 7. 新增原生能力（三端 Module）
 
-共享层调原生（例：扫码、定位、原生 SDK）= Kuikly 自定义 Module，三端都要实现。参考现成的 KV Module：
+完整步骤见 [docs/guide/add-native-capability.md](docs/guide/add-native-capability.md)，现有协议见 [docs/modules/bridge.md](docs/modules/bridge.md)。
 
-| 端 | 文件 | 注册 |
+| 端 | 位置 | 注册 |
 |---|---|---|
-| 共享层 | `shared-ui-kuikly/.../platform/KuiklyKeyValueStore.kt`（`KvModule : Module`） | `BasePage.createExternalModules()` |
-| Android | `androidApp/.../module/KRKVModule.kt`（`KuiklyRenderBaseModule`，`call(method, params: String?, callback)`） | `KuiklyRenderActivity.registerExternalModule` |
-| iOS | `iosApp/iosApp/Modules/KRKVModule.m`（`KRBaseModule`，**类名 = moduleName**，方法 `-(id)method:(NSDictionary*)args`） | 自动发现；新增 .m 后跑 `gen_xcodeproj.rb` |
-| 鸿蒙 | `ohosApp/entry/src/main/ets/kuikly/modules/KRKVModule.ets`（`KuiklyRenderBaseModule`，`syncMode()`） | `KuiklyViewDelegate.getCustomRenderModuleCreatorRegisterMap` |
+| 共享层 | `shared-uikit/.../bridge/XxxBridge.kt`（`XxxModule : BridgeModule` + `NativeXxx` 实现 core SPI） | `NativeModules.create()` + `KuiklyPlatformServices` |
+| Android | `androidApp/.../module/KRXxxModule.kt`（`KuiklyRenderBaseModule`，`call(method, params: String?, callback)`；工具 `ModuleSupport`） | `KuiklyRenderActivity.registerExternalModule` |
+| iOS | `iosApp/iosApp/Modules/KRXxxModule.m`（`KRBaseModule`，**类名 = moduleName**，方法 `-(id)method:(NSDictionary*)args`；工具 `KRModuleSupport.h`；Swift 写在 `Modules/Swift/` 并 `@objcMembers`） | 自动发现；新增文件后跑 `gen_xcodeproj.rb` |
+| 鸿蒙 | `ohosApp/entry/src/main/ets/kuikly/modules/KRXxxModule.ets`（`KuiklyRenderBaseModule`，`syncMode()`；工具 `ModuleSupport.ets`，Context 取 `AppGlobal`） | `KuiklyViewDelegate.getCustomRenderModuleCreatorRegisterMap` |
 
-约定：参数用 JSON 字符串，返回值统一字符串；同步调用（`syncToNativeMethod`）用于快速操作，耗时操作用 `asyncToNativeMethod` + 回调并包成 suspend（参考 `KuiklyHttpEngine`）。协议写在共享层 Module 的 KDoc 里，三端同步修改。
-原生 SDK 的初始化放宿主：Android `MainApplication`、iOS `AppDelegate`、鸿蒙 `EntryAbility`。详见 skill `kuikly-expand-api` / `kuikly-expand-view`。
+约定：参数用 JSON 字符串，返回值统一字符串；同步（`callSync`）用于快速操作，耗时操作用 `call`（单次回调 `{ok,code,message}`）或 `stream`（多次事件，参考 `HttpBridge`）。协议写在桥接类的 KDoc 和 `docs/modules/bridge.md`，三端同步修改。
+原生 SDK 的初始化放宿主：Android `MainApplication`、iOS `AppDelegate`、鸿蒙 `EntryAbility`；埋点 SDK 接 `KRTrackerModule.adapter`。详见 skill `kuikly-expand-api` / `kuikly-expand-view`。
 
 ## 8. 新增 Kuikly 子模块（业务很大时拆分）
 
 1. 新建模块（复制 `shared-ui-kuikly` 的两个构建文件），KSP 参数 `moduleId=<合法标识符>`、`isMainModule=false`。
-2. `shared-umbrella` 两个构建文件：`api(project(":新模块"))`，KSP `subModules` 追加（`&` 分隔，如 `"ui&order"`）。
+2. 新模块依赖 `shared-domain` + `shared-uikit`；`shared-umbrella` 两个构建文件：`api(project(":新模块"))`，KSP `subModules` 追加（`&` 分隔，如 `"ui&order"`）。
 3. `settings.gradle.kts` 与 `settings.ohos.gradle.kts` 都 include，ohos 侧设置 `buildFileName`。
 详见 skill `kuikly-multi-module-config`。
 
 ## 9. 配置与密钥
 
 - 本地配置全部不入库：`local.properties`（Android：`sdk.dir`、`app.apiBaseUrl`、`app.useMockApi`、`llm.*`）、`iosApp/iosApp/AppConfig.plist`、`ohosApp/entry/src/main/resources/rawfile/app_config.json`。各有 `*.example` 模板。
-- 宿主把配置放进每个页面的 pageData，`BasePage` 解析成 `AppConfig`；新增全局配置项：三端宿主 + `BasePage.appConfigFrom` + `AppConfig` 一起改。
+- 宿主把配置放进每个页面的 pageData，`AppPage.appConfigFrom` 解析成 `AppConfig`；新增全局配置项：三端宿主 + `AppPage.appConfigFrom` + `AppConfig` 一起改。
+- 环境地址在 `shared-domain/.../env/AppEnvironments.kt`（当前是 example.com 占位，接入前替换）；`app.apiBaseUrl` 只覆盖现网。
 - **永远不要提交 `local.properties`、API Key、签名文件**；日志里不要打印 token / key（`LoggingInterceptor` 对大模型请求关闭了 body 日志）。
 
 ## 10. Git 约定

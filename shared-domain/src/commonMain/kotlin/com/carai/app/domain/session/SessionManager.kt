@@ -1,8 +1,8 @@
 package com.carai.app.domain.session
 
-import com.carai.app.core.kv.KeyValueStore
-import com.carai.app.core.kv.getObject
-import com.carai.app.core.kv.putObject
+import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.getObject
+import com.carai.app.core.storage.putObject
 import com.carai.app.core.log.Logger
 import com.carai.app.core.time.AppClock
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +21,7 @@ class SessionStore(private val kv: KeyValueStore) {
 }
 
 /** 登出原因，UI 可据此决定是否弹 "登录已过期" */
-enum class LogoutReason { USER, EXPIRED, UNAUTHORIZED }
+enum class LogoutReason { USER, EXPIRED, UNAUTHORIZED, ENV_CHANGED }
 
 /**
  * 全局登录态（单一数据源）。
@@ -43,11 +43,17 @@ class SessionManager(
     val isLoggedIn: Boolean get() = current != null
     val token: String? get() = current?.token
 
+    private val listeners = mutableListOf<(Session?) -> Unit>()
+
+    /** 登录 / 登出回调（埋点 userId 同步等非 UI 场景；UI 请用 [state]） */
+    fun addListener(listener: (Session?) -> Unit) { listeners += listener }
+
     fun login(session: Session) {
         store.save(session)
         _state.value = session
         _lastLogoutReason.value = null
         log.i("login: uid=${session.user.id}")
+        listeners.toList().forEach { it(session) }
     }
 
     fun updateUser(user: User) {
@@ -61,6 +67,7 @@ class SessionManager(
         _state.value = null
         _lastLogoutReason.value = reason
         log.i("logout: $reason")
+        listeners.toList().forEach { it(null) }
     }
 
     private fun restore(): Session? {

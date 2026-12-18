@@ -1,0 +1,58 @@
+# 新增一个业务模块（以「车辆列表」为例）
+
+## 1. domain：Model / Repository / UseCase
+`shared-domain/.../vehicle/`
+```kotlin
+@Serializable data class Vehicle(val vin: String, val name: String, val plate: String)
+
+interface VehicleRepository { suspend fun list(): AppResult<List<Vehicle>> }
+
+class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository {
+    override suspend fun list() = http.get<ApiEnvelope<List<Vehicle>>>("/vehicles").flatMap { it.unwrap() }
+}
+```
+后端未就绪：`domain/api/MockApi.kt` 加 `on(HttpMethod.GET, "/vehicles") { ... }`（`useMockApi = true` 时生效）。
+
+## 2. 接入 AppGraph
+```kotlin
+val vehicleRepository: VehicleRepository by lazy { RemoteVehicleRepository(apiClient) }
+```
+
+## 3. 单测
+```kotlin
+val g = AppGraph(CoreGraph.forTest(httpEngine = MockHttpEngine().on(HttpMethod.GET, "/vehicles") { MockHttpEngine.json(200, """{"code":0,"data":[]}""") }), AppConfig(useMockApi = false))
+assertTrue(g.vehicleRepository.list() is AppResult.Success)
+```
+
+## 4. 页面
+```kotlin
+// ui/router/Pages.kt
+const val VEHICLES = "vehicles"
+RouteMeta(Pages.VEHICLES, "我的车辆", requireLogin = true)
+
+// ui/vehicle/VehicleListPage.kt
+@Page(Pages.VEHICLES)
+internal class VehicleListPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val overlay = LocalOverlay.current
+        var list by remember { mutableStateOf<List<Vehicle>>(emptyList()) }
+        LaunchedEffect(Unit) {
+            overlay.withLoading { graph.vehicleRepository.list() }
+                .onSuccess { list = it }.onFailure { overlay.toast(it.userMessage) }
+        }
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            AppTopBar("我的车辆", topInset)
+            list.forEach { v -> ListItem(v.name, Masker.plate(v.plate)) { graph.core.tracker.click("vehicle_item"); Router.open(Pages.VEHICLE_DETAIL, mapOf("vin" to v.vin)) } }
+        }
+    }
+}
+```
+
+## 检查清单
+- [ ] 颜色 / 字号来自 `AppColors` / `AppFonts`
+- [ ] 网络走 `graph.apiClient`，错误用 `userMessage` 提示
+- [ ] 敏感字段展示用 `Masker`
+- [ ] 关键操作埋点（`tracker.click / track`）
+- [ ] 需要登录的页面在路由表标 `requireLogin = true`
+- [ ] 单测覆盖 Repository / UseCase

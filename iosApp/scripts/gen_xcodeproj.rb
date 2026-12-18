@@ -1,6 +1,6 @@
-# 重新生成 iosApp.xcodeproj（新增 / 删除 .m 文件后运行，避免手改 pbxproj）
+# 重新生成 iosApp.xcodeproj（新增 / 删除 .m / .swift 文件后运行，避免手改 pbxproj）
 #   gem install xcodeproj && ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
-# 规则：iosApp/iosApp 下所有 .m 进编译，.h / .plist 作为引用；子目录（如 Modules/）自动建组。
+# 规则：iosApp/iosApp 下所有 .m / .swift 进编译，.h / .plist 作为引用；子目录（如 Modules/）自动建组。
 require 'xcodeproj'
 
 root = File.expand_path('..', __dir__)
@@ -39,6 +39,11 @@ target.build_configurations.each do |c|
   s['CLANG_ENABLE_OBJC_ARC'] = 'YES'
   s['ENABLE_BITCODE'] = 'NO'
   s['OTHER_LDFLAGS'] = ['$(inherited)', '-ObjC']
+  # ObjC + Swift 混编：Swift 写在 iosApp/Modules/Swift，ObjC 通过生成的 iosApp-Swift.h 调用
+  s['SWIFT_VERSION'] = '5.0'
+  s['CLANG_ENABLE_MODULES'] = 'YES'
+  s['SWIFT_OBJC_INTERFACE_HEADER_NAME'] = 'iosApp-Swift.h'
+  s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks']
   s.delete('ASSETCATALOG_COMPILER_APPICON_NAME')
 end
 

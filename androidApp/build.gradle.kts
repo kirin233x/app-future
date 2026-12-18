@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.kuikly.core)
     // 原生 KV：MMKV（通过 Kuikly 自定义 Module「KRKVModule」暴露给共享层）
     implementation(libs.mmkv)
+    implementation(libs.okhttp)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     // core-render-android 运行时用到但 POM 里没有声明的依赖（缺了会在列表/动画处崩溃）

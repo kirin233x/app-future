@@ -18,6 +18,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":shared-domain"))
+            api(project(":shared-uikit"))
             implementation(libs.kuikly.core)
             implementation(libs.kuikly.annotations)
             implementation(libs.kuikly.compose)

@@ -1,0 +1,216 @@
+import { KRAny, KuiklyRenderBaseModule, KuiklyRenderCallback } from '@kuikly-open/render';
+import { http } from '@kit.NetworkKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { util } from '@kit.ArkTS';
+import { fileIo as fs } from '@kit.CoreFileKit';
+import { ModuleSupport } from './ModuleSupport';
+
+interface MultipartArg {
+  name: string;
+  value?: string;
+  filePath?: string;
+  fileName?: string;
+  contentType?: string;
+}
+
+interface RequestArgs {
+  id?: string;
+  method?: string;
+  url?: string;
+  headers?: Record<string, string>;
+  timeout?: number;
+  bodyBase64?: string;
+  multipart?: MultipartArg[];
+  downloadTo?: string;
+  progress?: boolean;
+}
+
+interface HttpEvent {
+  event: string;
+  status?: number;
+  headers?: Object;
+  bodyBase64?: string;
+  savedPath?: string;
+  bytes?: number;
+  total?: number;
+  code?: string;
+  message?: string;
+}
+
+/**
+ * 网络 Module（鸿蒙 @kit.NetworkKit http）。协议见 shared-uikit/.../bridge/HttpBridge.kt：
+ * - request：普通请求 request()；上传 multiFormDataList + dataSendProgress；下载 requestInStream 流式写文件
+ * - cancel：destroy 对应请求
+ * syncMode = false：运行在 UI 线程，结果通过回调（可多次：progress / complete / error）
+ */
+export class KRHttpModule extends KuiklyRenderBaseModule {
+  static readonly MODULE_NAME = 'KRHttpModule';
+  private static readonly ERR_TIMEOUT = 2300028;
+  private requests: Map<string, http.HttpRequest> = new Map();
+  private cancelled: Set<string> = new Set();
+
+  syncMode(): boolean {
+    return false;
+  }
+
+  call(method: string, params: KRAny, callback: KuiklyRenderCallback | null): KRAny {
+    const args = ModuleSupport.parse<RequestArgs>(params);
+    switch (method) {
+      case 'request':
+        this.request(args, callback);
+        return null;
+      case 'cancel':
+        this.cancel(args.id ?? '');
+        return null;
+      default:
+        return null;
+    }
+  }
+
+  private cancel(id: string): void {
+    const req = this.requests.get(id);
+    if (req) {
+      this.cancelled.add(id);
+      this.requests.delete(id);
+      req.destroy();
+    }
+  }
+
+  private static method(m: string): http.RequestMethod {
+    switch (m.toUpperCase()) {
+      case 'POST': return http.RequestMethod.POST;
+      case 'PUT': return http.RequestMethod.PUT;
+      case 'DELETE': return http.RequestMethod.DELETE;
+      case 'HEAD': return http.RequestMethod.HEAD;
+      case 'OPTIONS': return http.RequestMethod.OPTIONS;
+      default: return http.RequestMethod.GET;
+    }
+  }
+
+  private request(args: RequestArgs, callback: KuiklyRenderCallback | null): void {
+    const id = args.id ?? '';
+    const url = args.url ?? '';
+    const timeoutMs = (args.timeout ?? 30) * 1000;
+    const wantProgress = args.progress === true;
+    const headers: Record<string, string> = args.headers ?? {};
+    const emit = (e: HttpEvent) => ModuleSupport.reply(callback, e);
+    const onError = (err: BusinessError) => {
+      this.requests.delete(id);
+      let code = 'network';
+      if (this.cancelled.has(id)) {
+        code = 'cancelled';
+        this.cancelled.delete(id);
+      } else if (err.code === KRHttpModule.ERR_TIMEOUT) {
+        code = 'timeout';
+      }
+      const e: HttpEvent = { event: 'error', code: code, message: err.message ?? code };
+      emit(e);
+    };
+
+    const httpRequest = http.createHttp();
+    this.requests.set(id, httpRequest);
+    // PATCH 不在 RequestMethod 中：以 POST 发送并带 X-HTTP-Method-Override
+    if ((args.method ?? '').toUpperCase() === 'PATCH') {
+      headers['X-HTTP-Method-Override'] = 'PATCH';
+    }
+    const options: http.HttpRequestOptions = {
+      method: (args.method ?? '').toUpperCase() === 'PATCH' ? http.RequestMethod.POST : KRHttpModule.method(args.method ?? 'GET'),
+      header: headers,
+      connectTimeout: Math.min(timeoutMs, 60000),
+      readTimeout: timeoutMs,
+      expectDataType: http.HttpDataType.ARRAY_BUFFER,
+    };
+
+    if (args.multipart && args.multipart.length > 0) {
+      // 上传
+      headers['content-type'] = 'multipart/form-data';
+      options.multiFormDataList = args.multipart.map((p: MultipartArg) => {
+        const item: http.MultiFormData = { name: p.name, contentType: p.contentType ?? 'text/plain' };
+        if (p.filePath) {
+          item.filePath = p.filePath;
+          item.remoteFileName = p.fileName ?? p.filePath.substring(p.filePath.lastIndexOf('/') + 1);
+          item.contentType = p.contentType ?? 'application/octet-stream';
+        } else {
+          item.data = p.value ?? '';
+        }
+        return item;
+      });
+      if (wantProgress) {
+        httpRequest.on('dataSendProgress', (info: http.DataSendProgressInfo) => {
+          const e: HttpEvent = { event: 'progress', bytes: info.sendSize, total: info.totalSize };
+          emit(e);
+        });
+      }
+    } else if (args.bodyBase64) {
+      options.extraData = new util.Base64Helper().decodeSync(args.bodyBase64).buffer;
+    }
+
+    if (args.downloadTo) {
+      this.download(id, httpRequest, url, options, args.downloadTo, wantProgress, emit, onError);
+      return;
+    }
+
+    httpRequest.request(url, options).then((resp: http.HttpResponse) => {
+      this.requests.delete(id);
+      httpRequest.destroy();
+      const buf = resp.result instanceof ArrayBuffer ? resp.result as ArrayBuffer : new ArrayBuffer(0);
+      const e: HttpEvent = {
+        event: 'complete',
+        status: resp.responseCode,
+        headers: resp.header,
+        bodyBase64: new util.Base64Helper().encodeToStringSync(new Uint8Array(buf)),
+      };
+      emit(e);
+    }).catch((err: BusinessError) => {
+      httpRequest.destroy();
+      onError(err);
+    });
+  }
+
+  private download(id: string, httpRequest: http.HttpRequest, url: string, options: http.HttpRequestOptions,
+    savePath: string, wantProgress: boolean, emit: (e: HttpEvent) => void, onError: (err: BusinessError) => void): void {
+    let file: fs.File | null = null;
+    let responseHeaders: Object = new Object();
+    try {
+      const dir = savePath.substring(0, savePath.lastIndexOf('/'));
+      if (dir.length > 0 && !fs.accessSync(dir)) {
+        fs.mkdirSync(dir, true);
+      }
+      file = fs.openSync(savePath, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+    } catch (e) {
+      const ev: HttpEvent = { event: 'error', code: 'io', message: `无法写入 ${savePath}` };
+      emit(ev);
+      return;
+    }
+    const fd = file.fd;
+    httpRequest.on('headersReceive', (header: Object) => {
+      responseHeaders = header;
+    });
+    httpRequest.on('dataReceive', (data: ArrayBuffer) => {
+      fs.writeSync(fd, data);
+    });
+    if (wantProgress) {
+      httpRequest.on('dataReceiveProgress', (info: http.DataReceiveProgressInfo) => {
+        const e: HttpEvent = { event: 'progress', bytes: info.receiveSize, total: info.totalSize };
+        emit(e);
+      });
+    }
+    const closeFile = () => {
+      if (file) {
+        fs.closeSync(file);
+        file = null;
+      }
+    };
+    httpRequest.requestInStream(url, options).then((code: number) => {
+      this.requests.delete(id);
+      closeFile();
+      httpRequest.destroy();
+      const e: HttpEvent = { event: 'complete', status: code, headers: responseHeaders, bodyBase64: '', savedPath: savePath };
+      emit(e);
+    }).catch((err: BusinessError) => {
+      closeFile();
+      httpRequest.destroy();
+      onError(err);
+    });
+  }
+}

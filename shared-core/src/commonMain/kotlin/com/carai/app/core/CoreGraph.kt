@@ -1,38 +1,77 @@
 package com.carai.app.core
 
+import com.carai.app.core.crypto.CipherService
+import com.carai.app.core.crypto.Crypto
+import com.carai.app.core.crypto.UnsupportedCipherService
 import com.carai.app.core.json.AppJson
-import com.carai.app.core.kv.InMemoryKeyValueStoreFactory
-import com.carai.app.core.kv.KeyValueStore
-import com.carai.app.core.kv.KeyValueStoreFactory
-import com.carai.app.core.kv.KvIds
+import com.carai.app.core.location.FakeLocationProvider
+import com.carai.app.core.location.LocationProvider
+import com.carai.app.core.location.LocationService
 import com.carai.app.core.log.ConsoleLogSink
 import com.carai.app.core.log.Log
 import com.carai.app.core.log.LogSink
+import com.carai.app.core.log.MemoryLogSink
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.Interceptor
 import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.permission.FakePermissionService
+import com.carai.app.core.permission.PermissionManager
+import com.carai.app.core.permission.PermissionService
 import com.carai.app.core.platform.DeviceInfo
+import com.carai.app.core.platform.FakeSystemService
 import com.carai.app.core.platform.PlatformServices
+import com.carai.app.core.platform.SystemService
+import com.carai.app.core.router.AppRouter
+import com.carai.app.core.router.Navigator
+import com.carai.app.core.router.RecordingNavigator
+import com.carai.app.core.storage.FileSystem
+import com.carai.app.core.storage.InMemoryFileSystem
+import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
+import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.KeyValueStoreFactory
+import com.carai.app.core.storage.KvIds
+import com.carai.app.core.theme.ThemeManager
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.SystemClock
+import com.carai.app.core.tracker.LogTrackerProvider
+import com.carai.app.core.tracker.Tracker
+import com.carai.app.core.tracker.TrackerProvider
 import kotlinx.serialization.json.Json
 
 /**
- * 基建层的依赖容器（手写 DI，不引入框架：三端 + 鸿蒙都能用、零反射）。
- * 由 shared-domain 的 AppGraph 持有；业务代码通过构造函数注入拿到需要的对象，不要到处访问全局单例。
+ * 底座能力容器（手写 DI，零反射，三端 + 鸿蒙通用）。每项能力都是「接口 + 门面」：
+ *
+ * | 属性 | 能力 |
+ * |---|---|
+ * | [log] / [memoryLog] | 日志（自动脱敏）、内存日志 |
+ * | [kv] / [files] | MMKV 键值存储、沙盒文件 |
+ * | [httpClient] | 网络（GET/POST/上传/下载，原生 OkHttp / Alamofire / 鸿蒙 http） |
+ * | [router] | 路由（拦截器、URL 跳转、原生页） |
+ * | [tracker] | 埋点（多通道，原生 SDK 预留） |
+ * | [permissions] / [location] | 权限、定位 |
+ * | [crypto] | 加解密（摘要见 Digest） |
+ * | [theme] | 深浅色 |
+ * | [system] | 状态栏、系统设置、剪贴板 |
+ *
+ * 由 uikit 在首个页面创建时初始化；业务层的 AppGraph 持有它。
  */
 class CoreGraph(private val platform: PlatformServices) {
     val json: Json = AppJson
     val clock: AppClock get() = platform.clock
     val device: DeviceInfo get() = platform.deviceInfo
     val httpEngine: HttpEngine get() = platform.httpEngine
+    val files: FileSystem get() = platform.fileSystem
+    val system: SystemService get() = platform.systemService
+
+    /** 最近 500 条日志（调试面板 / 问题反馈） */
+    val memoryLog = MemoryLogSink()
 
     private val kvCache = HashMap<String, KeyValueStore>()
 
     init {
-        Log.sinks = listOfNotNull(platform.logSink ?: ConsoleLogSink)
+        Log.sinks = listOfNotNull(platform.logSink ?: ConsoleLogSink, memoryLog)
     }
 
     /** 打开（并缓存）KV 存储实例 */
@@ -42,20 +81,48 @@ class CoreGraph(private val platform: PlatformServices) {
     fun httpClient(config: HttpConfig, interceptors: List<Interceptor> = emptyList()): HttpClient =
         HttpClient(httpEngine, config, interceptors, json)
 
+    val router: AppRouter by lazy { AppRouter(platform.navigator) }
+
+    val tracker: Tracker by lazy {
+        Tracker(clock, listOfNotNull(platform.trackerProvider, if (Log.isLoggable(com.carai.app.core.log.LogLevel.DEBUG)) LogTrackerProvider() else null))
+    }
+
+    val permissions: PermissionManager by lazy { PermissionManager(platform.permissionService) }
+
+    val location: LocationService by lazy { LocationService(platform.locationProvider, permissions) }
+
+    val crypto: Crypto by lazy { Crypto(platform.cipherService) }
+
+    val theme: ThemeManager by lazy { ThemeManager(kv(KvIds.SETTINGS), device.systemDarkMode) }
+
     companion object {
-        /** 单测 / 预览用：内存 KV + Mock 网络 */
+        /** 单测 / 预览用：内存 KV、Mock 网络、假权限 / 定位 */
         fun forTest(
             httpEngine: HttpEngine = MockHttpEngine(),
             kvFactory: KeyValueStoreFactory = InMemoryKeyValueStoreFactory(),
             clock: AppClock = SystemClock,
             deviceInfo: DeviceInfo = DeviceInfo(),
             logSink: LogSink? = ConsoleLogSink,
+            fileSystem: FileSystem = InMemoryFileSystem(),
+            navigator: Navigator = RecordingNavigator(),
+            trackerProvider: TrackerProvider? = null,
+            permissionService: PermissionService = FakePermissionService(),
+            locationProvider: LocationProvider = FakeLocationProvider(),
+            cipherService: CipherService = UnsupportedCipherService,
+            systemService: SystemService = FakeSystemService(),
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
+            override val fileSystem = fileSystem
             override val logSink = logSink
             override val deviceInfo = deviceInfo
             override val clock = clock
+            override val navigator = navigator
+            override val trackerProvider = trackerProvider
+            override val permissionService = permissionService
+            override val locationProvider = locationProvider
+            override val cipherService = cipherService
+            override val systemService = systemService
         })
     }
 }

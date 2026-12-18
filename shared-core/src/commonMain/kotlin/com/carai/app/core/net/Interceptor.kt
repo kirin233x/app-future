@@ -2,6 +2,7 @@ package com.carai.app.core.net
 
 import com.carai.app.core.log.Log
 import com.carai.app.core.log.LogLevel
+import com.carai.app.core.mask.Masker
 import kotlinx.coroutines.delay
 
 /**
@@ -39,7 +40,7 @@ class HeadersInterceptor(private val provider: () -> Map<String, String>) : Inte
     }
 }
 
-/** 请求日志。默认不打印 header（可能含 token），body 截断。 */
+/** 请求日志。默认不打印 header（可能含 token），body 截断并自动脱敏（见 Masker）。 */
 class LoggingInterceptor(
     private val level: LogLevel = LogLevel.DEBUG,
     private val logBody: Boolean = true,
@@ -60,8 +61,14 @@ class LoggingInterceptor(
 
     private fun bodyPreview(body: ByteArray?): String {
         if (!logBody || body == null || body.isEmpty()) return ""
-        val text = body.decodeToString()
+        val text = Masker.maskText(maskJsonFields(body.decodeToString()))
         return "\n" + if (text.length > maxBodyChars) text.take(maxBodyChars) + "…(${text.length} chars)" else text
+    }
+
+    private fun maskJsonFields(text: String): String {
+        val t = text.trimStart()
+        if (!t.startsWith("{") && !t.startsWith("[")) return text
+        return runCatching { Masker.maskJson(com.carai.app.core.json.AppJson.parseToJsonElement(text)).toString() }.getOrDefault(text)
     }
 
     private companion object {
@@ -79,7 +86,8 @@ class RetryInterceptor(
 ) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
         val req = chain.request
-        val retryable = req.method == HttpMethod.GET || retryPost
+        // 上传不重试（文件可能很大）；下载是 GET，可以重试
+        val retryable = !req.isUpload && (req.method == HttpMethod.GET || retryPost)
         var attempt = 0
         var wait = initialDelayMs
         while (true) {

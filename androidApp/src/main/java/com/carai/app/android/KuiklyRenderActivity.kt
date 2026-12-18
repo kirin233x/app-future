@@ -9,7 +9,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.os.Build
 import androidx.appcompat.app.AppCompatActivity
+import android.content.res.Configuration
+import com.carai.app.android.module.KRCryptoModule
+import com.carai.app.android.module.KRFileModule
+import com.carai.app.android.module.KRHttpModule
 import com.carai.app.android.module.KRKVModule
+import com.carai.app.android.module.KRLocationModule
+import com.carai.app.android.module.KRPermissionModule
+import com.carai.app.android.module.KRSystemModule
+import com.carai.app.android.module.KRTrackerModule
+import com.carai.app.android.module.PermissionDispatcher
 import com.tencent.kuikly.core.render.android.IKuiklyRenderExport
 import com.tencent.kuikly.core.render.android.adapter.KuiklyRenderLog
 import com.tencent.kuikly.core.render.android.context.KuiklyRenderCoreExecuteModeBase
@@ -21,7 +30,7 @@ import org.json.JSONObject
 
 /**
  * Kuikly 页面容器。默认打开首页 "home"。
- * 每个页面都会带上全局配置（接口地址、大模型配置、机型），共享层的 BasePage 用它初始化 AppGraph。
+ * 每个页面都会带上全局配置（接口地址、大模型配置、机型、深色模式），共享层的 BasePage / AppPage 用它初始化底座与 AppGraph。
  */
 class KuiklyRenderActivity : AppCompatActivity() {
 
@@ -47,6 +56,13 @@ class KuiklyRenderActivity : AppCompatActivity() {
             override fun registerExternalModule(kuiklyRenderExport: IKuiklyRenderExport) {
                 super.registerExternalModule(kuiklyRenderExport)
                 kuiklyRenderExport.moduleExport(KRKVModule.MODULE_NAME) { KRKVModule() }
+                kuiklyRenderExport.moduleExport(KRHttpModule.MODULE_NAME) { KRHttpModule() }
+                kuiklyRenderExport.moduleExport(KRFileModule.MODULE_NAME) { KRFileModule() }
+                kuiklyRenderExport.moduleExport(KRTrackerModule.MODULE_NAME) { KRTrackerModule() }
+                kuiklyRenderExport.moduleExport(KRPermissionModule.MODULE_NAME) { KRPermissionModule() }
+                kuiklyRenderExport.moduleExport(KRLocationModule.MODULE_NAME) { KRLocationModule() }
+                kuiklyRenderExport.moduleExport(KRCryptoModule.MODULE_NAME) { KRCryptoModule() }
+                kuiklyRenderExport.moduleExport(KRSystemModule.MODULE_NAME) { KRSystemModule() }
             }
         })
         setContentView(R.layout.activity_kuikly)
@@ -64,6 +80,8 @@ class KuiklyRenderActivity : AppCompatActivity() {
         data["llmBaseUrl"] = BuildConfig.LLM_BASE_URL
         data["llmApiKey"] = BuildConfig.LLM_API_KEY
         data["llmModel"] = BuildConfig.LLM_MODEL
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        data["isDarkMode"] = if (night == Configuration.UI_MODE_NIGHT_YES) "1" else "0"
         return data
     }
 
@@ -72,6 +90,11 @@ class KuiklyRenderActivity : AppCompatActivity() {
         window.statusBarColor = Color.TRANSPARENT
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        PermissionDispatcher.onResult(requestCode)
     }
 
     override fun onResume() {

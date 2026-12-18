@@ -1,7 +1,7 @@
 #import "KRKVModule.h"
 #import <MMKV/MMKV.h>
 
-/// 协议见 shared-ui-kuikly/.../platform/KuiklyKeyValueStore.kt，三端必须保持一致：
+/// 协议见 shared-uikit/.../bridge/KvBridge.kt，三端必须保持一致：
 /// 参数 JSON `{id, key, type, value, default}`，返回值一律为 NSString。
 @implementation KRKVModule
 

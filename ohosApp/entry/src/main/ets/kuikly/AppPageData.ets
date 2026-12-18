@@ -2,9 +2,10 @@ import { KRRecord } from '@kuikly-open/render';
 import { util } from '@kit.ArkTS';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { resourceManager } from '@kit.LocalizationKit';
 
 /**
- * 每个 Kuikly 页面都要带的全局配置（接口地址、大模型配置、机型），共享层 BasePage 用它初始化 AppGraph。
+ * 每个 Kuikly 页面都要带的全局配置（接口地址、大模型配置、机型、深色模式），共享层 BasePage / AppPage 用它初始化。
  * 配置来自 resources/rawfile/app_config.json（本地文件，已 gitignore；参考 app_config.example.json）。
  * key 与 Android local.properties / iOS AppConfig.plist 一致。
  */
@@ -38,5 +39,7 @@ export function withGlobalConfig(context: Context, pageData: KRRecord | null): K
     });
   }
   data['deviceModel'] = `${deviceInfo.manufacture} ${deviceInfo.productModel}`;
+  // 系统深色模式（共享层 ThemeManager「跟随系统」用）
+  data['isDarkMode'] = context.resourceManager.getConfigurationSync().colorMode === resourceManager.ColorMode.DARK ? '1' : '0';
   return data;
 }

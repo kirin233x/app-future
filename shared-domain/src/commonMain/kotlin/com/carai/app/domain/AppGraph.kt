@@ -1,7 +1,9 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
-import com.carai.app.core.kv.KvIds
+import com.carai.app.core.env.EnvIds
+import com.carai.app.core.env.EnvironmentManager
+import com.carai.app.core.storage.KvIds
 import com.carai.app.core.log.LogLevel
 import com.carai.app.core.net.HeadersInterceptor
 import com.carai.app.core.net.HttpClient
@@ -12,21 +14,26 @@ import com.carai.app.core.net.RetryInterceptor
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.auth.AuthInterceptor
 import com.carai.app.domain.auth.AuthRepository
+import com.carai.app.domain.auth.LoginRequiredInterceptor
 import com.carai.app.domain.auth.LoginUseCase
 import com.carai.app.domain.auth.LogoutUseCase
 import com.carai.app.domain.auth.RemoteAuthRepository
 import com.carai.app.domain.auth.SendSmsCodeUseCase
+import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmConfig
+import com.carai.app.domain.session.LogoutReason
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.session.SessionStore
 import com.carai.app.domain.settings.SettingsRepository
 
 /** App 级配置：由宿主（pageData / BuildConfig / plist / rawfile）传入 */
 data class AppConfig(
-    val apiBaseUrl: String = "https://api.example.com/v1",
+    /** 覆盖「现网」环境的接口地址；空 = 用 [AppEnvironments] 里的默认值 */
+    val apiBaseUrl: String = "",
     /** 后端未就绪时用 [MockApi] 本地模拟接口 */
     val useMockApi: Boolean = true,
     val llm: LlmConfig = LlmConfig("", "", ""),
+    /** 调试包：可切环境、打 body 日志、显示调试面板 */
     val debug: Boolean = true,
 )
 
@@ -45,13 +52,23 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val sessionManager by lazy { SessionManager(SessionStore(core.kv(KvIds.SESSION)), core.clock) }
     val settings by lazy { SettingsRepository(core.kv(KvIds.SETTINGS)) }
 
+    /** 环境管理（现网 / 镜像 / 预发布）；切换后接口地址立即生效，并清理登录态 */
+    val env: EnvironmentManager by lazy {
+        EnvironmentManager(core.kv(KvIds.SETTINGS), AppEnvironments.all(config.apiBaseUrl), EnvIds.PROD, switchable = config.debug).also {
+            it.addListener { _, new ->
+                sessionManager.logout(LogoutReason.ENV_CHANGED)
+                core.tracker.putCommonParams(mapOf("env" to new.id))
+            }
+        }
+    }
+
     // ---- 网络 ----
     /** 业务接口客户端：公共头 → 登录态 → 日志 → 重试 */
     val apiClient: HttpClient by lazy {
         val engine = if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300)) else core.httpEngine
         HttpClient(
             engine = engine,
-            config = HttpConfig(baseUrl = config.apiBaseUrl),
+            config = HttpConfig(baseUrlProvider = { env.current.value.apiBaseUrl }),
             interceptors = listOf(
                 HeadersInterceptor { commonHeaders() },
                 AuthInterceptor(sessionManager),
@@ -74,6 +91,25 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val sendSmsCode get() = SendSmsCodeUseCase(authRepository)
     val login get() = LoginUseCase(authRepository, sessionManager)
     val logout get() = LogoutUseCase(sessionManager)
+
+    private var started = false
+
+    /**
+     * App 启动后（首个页面渲染完成、原生 Module 可用时）调用一次：
+     * 埋点公共参数、用户 ID 同步、路由登录拦截。由 shared-ui-kuikly 的 AppPage 自动调用。
+     */
+    fun onAppStart(loginPage: String) {
+        if (started) return
+        started = true
+        core.router.addInterceptor(LoginRequiredInterceptor(sessionManager, loginPage))
+        val d = core.device
+        core.tracker.putCommonParams(
+            mapOf("platform" to d.platformName, "os" to d.osVersion, "app_version" to d.appVersion, "env" to env.current.value.id),
+        )
+        core.tracker.setUserId(sessionManager.current?.user?.id)
+        sessionManager.addListener { core.tracker.setUserId(it?.user?.id) }
+        settings.recordLaunch()
+    }
 
     private fun commonHeaders(): Map<String, String> {
         val d = core.device

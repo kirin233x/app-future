@@ -29,7 +29,17 @@ class MockHttpEngine(private val latencyMs: Long = 0) : HttpEngine {
         if (latencyMs > 0) delay(latencyMs)
         val route = routes.firstOrNull { (it.method == null || it.method == request.method) && request.url.contains(it.pathFragment) }
             ?: return text(404, "no mock route for $request")
-        return route.handler(request)
+        val response = route.handler(request)
+        // 模拟上传 / 下载进度
+        request.onProgress?.let { cb ->
+            val total = if (request.isDownload) response.body.size.toLong() else 100L
+            cb(TransferProgress(total / 2, total))
+            cb(TransferProgress(total, total))
+        }
+        if (request.isDownload) {
+            return HttpResponse(response.status, response.headers, ByteArray(0), savedPath = request.downloadTo)
+        }
+        return response
     }
 
     companion object {

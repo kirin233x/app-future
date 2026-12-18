@@ -1,9 +1,9 @@
 package com.carai.app.domain.settings
 
-import com.carai.app.core.kv.KeyValueStore
-import com.carai.app.core.kv.boolean
-import com.carai.app.core.kv.int
-import com.carai.app.core.kv.nullableString
+import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.boolean
+import com.carai.app.core.storage.int
+import com.carai.app.core.storage.nullableString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
