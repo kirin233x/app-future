@@ -8,6 +8,7 @@ import com.carai.app.uikit.bridge.KuiklyPlatform
 import com.carai.app.uikit.bridge.NativeModules
 import com.carai.app.uikit.bridge.kuiklyPlatformServices
 import com.carai.app.uikit.bridge.toDeviceInfo
+import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.OverlayHost
 import com.carai.app.uikit.theme.AppTheme
 import com.tencent.kuikly.compose.ComposeContainer
@@ -59,7 +60,24 @@ abstract class BasePage : ComposeContainer() {
         setContent {
             LaunchedEffect(Unit) { onReady() }
             AppTheme {
-                OverlayHost(bottomInset) { Content() }
+                OverlayHost(bottomInset) {
+                    RouteRejectionToast()
+                    Content()
+                }
+            }
+        }
+    }
+
+    /** 登录 / 协议 / 绑车等「前置条件页」完成后调用：继续打开原目标页，没有则返回上一页 */
+    protected fun finishAndResume() = core.router.finishAndResume { params.optString(it) }
+
+    /** 跳转被拦截器拒绝且带用户文案时，由当前可见页提示 */
+    @Composable
+    private fun RouteRejectionToast() {
+        val overlay = LocalOverlay.current
+        LaunchedEffect(Unit) {
+            core.router.rejections.collect { r ->
+                if (KuiklyPlatform.currentPager === this@BasePage) r.userMessage?.let { overlay.toast(it) }
             }
         }
     }

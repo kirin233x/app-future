@@ -1,0 +1,86 @@
+package com.carai.app.ui.mall
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.carai.app.domain.router.LoginRequired
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.Banner
+import com.carai.app.uikit.components.BannerItem
+import com.carai.app.uikit.components.BottomActionBar
+import com.carai.app.uikit.components.ChipGroup
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.PriceText
+import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.Stepper
+import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.theme.AppColors
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+
+/** 商品详情。参数：id */
+@Page(Pages.PRODUCT_DETAIL)
+internal class ProductDetailPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val id = params.optString("id")
+        val overlay = LocalOverlay.current
+        val product = rememberResource(id) { graph.mallRepository.product(id) }
+        var spec by remember { mutableStateOf(setOf(0)) }
+        var count by remember { mutableStateOf(1.0) }
+
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            AppTopBar("商品详情", topInset)
+            Box(Modifier.weight(1f)) {
+                StateView(product.loadState, onRetry = product::reload) {
+                    val p = product.value ?: return@StateView
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        item { Banner(p.images.map { BannerItem(it) }, aspectRatio = 1f, autoPlayMs = 0) { overlay.previewImages(p.images, p.images.indexOf(it.imageUrl)) } }
+                        item {
+                            AppCard {
+                                PriceText(p.priceCents, originalCents = p.originalCents, points = p.points)
+                                TitleText(p.title)
+                                HintText(p.description)
+                            }
+                        }
+                        item {
+                            AppCard("规格") {
+                                ChipGroup(p.specs, spec, { spec = it })
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    BodyText("数量", Modifier.weight(1f))
+                                    Stepper(count, { count = it }, min = 1.0, max = 99.0)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            BottomActionBar(bottomInset) {
+                AppButton("立即购买", Modifier.fillMaxWidth(), enabled = product.value != null) {
+                    if (Router.ensure(LoginRequired)) overlay.toast("下单与支付开发中")
+                }
+            }
+        }
+    }
+}

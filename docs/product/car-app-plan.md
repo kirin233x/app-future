@@ -110,6 +110,6 @@
 ## 5. 路线
 
 1. **第一步（已完成）**：补齐第 2、3 节标「本次」的能力和组件；演示页：工具箱 →「车控 App 底座」（`WidgetsDemoPage` / `CapabilityDemoPage` / `PagingDemoPage`）。
-2. **第二步**：domain 建模（Vehicle / VehicleStatus / ControlCommand、Post / Comment、Product / Order、ServiceBooking），MockApi 补齐接口；五个 Tab 页面骨架替换现有主页。
-3. **第三步**：控车指令全链路（生物识别 → 下发 → 轮询 → 震动 + 结果）、发帖全链路（选图 → 压缩 → 上传 → 发布 → 事件刷新）。
+2. **第二步（已完成）**：domain 建模（车辆 / 社区 / 商城 / 服务 / 用户资产 / 协议）+ Mock 接口；五个 Tab 与二级页面（帖子详情、商品详情、控车、绑车、充电站、预约、设置、协议）；路由前置条件（登录 / 协议 / 绑车）。订单、发帖、评论、搜索仍是占位提示。接口见 [business.md](../modules/business.md)。
+3. **第三步**：控车指令全链路（第二步已有二次确认 → 下发 → 轮询 → 结果，补生物识别与震动）、发帖全链路（选图 → 压缩 → 上传 → 发布 → 事件刷新）。
 4. **后续**：地图 SDK、推送、支付、数字钥匙、3D 车模（都需要外部账号 / SDK，按自定义原生 View / Module 接入）。

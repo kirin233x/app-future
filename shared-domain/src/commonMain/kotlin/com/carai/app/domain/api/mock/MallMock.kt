@@ -1,0 +1,50 @@
+package com.carai.app.domain.api.mock
+
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.domain.api.fail
+import com.carai.app.domain.api.ok
+import com.carai.app.domain.api.pageOf
+import com.carai.app.domain.mall.MallBanner
+import com.carai.app.domain.mall.MallCategory
+import com.carai.app.domain.mall.MallHome
+import com.carai.app.domain.mall.Product
+
+/** 商城：首页配置 + 商品 */
+internal fun MockHttpEngine.installMall() {
+    val categories = listOf(
+        MallCategory("interior", "车内用品", "seat"), MallCategory("charge", "充电装备", "charge"),
+        MallCategory("camp", "露营", "heat"), MallCategory("care", "养护", "wrench"),
+        MallCategory("digital", "数码", "camera"), MallCategory("life", "生活", "heart"),
+        MallCategory("tire", "轮胎", "tire"), MallCategory("points", "积分兑换", "star"),
+    )
+    val names = listOf("磁吸车载手机支架", "便携交流充电枪 7kW", "车载冰箱 20L", "防晒遮阳帘套装", "四季通用脚垫", "户外电源 1000W", "车载香薰", "无线充电垫")
+    val products = List(48) { i ->
+        val price = 4_900L + (i * 7_310L) % 200_000
+        Product(
+            id = "p$i", title = names[i % names.size] + if (i >= names.size) " 第 ${i / names.size + 1} 代" else "",
+            imageUrl = "https://picsum.photos/seed/goods$i/600/600",
+            priceCents = price, originalCents = if (i % 3 == 0) price * 13 / 10 else null, points = if (i % 4 == 1) 500L * (i % 5 + 1) else null,
+            tags = listOfNotNull("官方".takeIf { i % 2 == 0 }, "新品".takeIf { i < 6 }),
+            categoryId = categories[i % categories.size].id,
+            description = "原厂适配，安装简单，支持 7 天无理由退换。（Mock 商品，图片为占位图）",
+            images = List(3) { n -> "https://picsum.photos/seed/goods$i-$n/800/800" },
+            specs = listOf("曜石黑", "冰川白", "星辰银").take(1 + i % 3),
+        )
+    }
+    route(HttpMethod.GET, "/mall/home") {
+        ok(MallHome(
+            banners = listOf(
+                MallBanner("https://picsum.photos/seed/banner1/960/400", "充电装备专场", "carai://product_detail?id=p1"),
+                MallBanner("https://picsum.photos/seed/banner2/960/400", "预约试驾有礼", "carai://booking?type=test_drive"),
+                MallBanner("https://picsum.photos/seed/banner3/960/400", "附近充电站", "carai://charging_stations"),
+            ),
+            categories = categories, notice = "下单满 199 元包邮，积分可抵现",
+        ))
+    }
+    route(HttpMethod.GET, "/products") { req ->
+        val category = req.query("category")
+        ok(products.filter { category == null || it.categoryId == category }.pageOf(req))
+    }
+    route(HttpMethod.GET, "/products/{id}") { req -> products.firstOrNull { it.id == req.path("id") }?.let { ok(it) } ?: fail(40401, "商品已下架") }
+}

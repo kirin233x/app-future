@@ -1,0 +1,159 @@
+package com.carai.app.ui.community
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.carai.app.core.paging.Paginator
+import com.carai.app.core.result.onFailure
+import com.carai.app.core.time.DateTimes
+import com.carai.app.core.util.Formats
+import com.carai.app.domain.AppGraph
+import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.community.FeedChannel
+import com.carai.app.domain.community.Post
+import com.carai.app.domain.community.PostChanged
+import com.carai.app.domain.router.AgreementRequired
+import com.carai.app.domain.router.LoginRequired
+import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.LoginPrompt
+import com.carai.app.ui.main.MainInsets
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppIcon
+import com.carai.app.uikit.components.AppIcons
+import com.carai.app.uikit.components.AppImage
+import com.carai.app.uikit.components.Avatar
+import com.carai.app.uikit.components.ImageGrid
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.PagingList
+import com.carai.app.uikit.components.PagingStaggeredGrid
+import com.carai.app.uikit.components.SearchBar
+import com.carai.app.uikit.components.TabPager
+import com.carai.app.uikit.components.Tag
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.throttleClick
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.aspectRatio
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
+import com.tencent.kuikly.compose.material3.Text
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.draw.clip
+import com.tencent.kuikly.compose.ui.text.TextStyle
+import com.tencent.kuikly.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+/** 社区：推荐（瀑布流）/ 关注 / 资讯（列表） */
+@Composable
+internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
+    val scope = rememberCoroutineScope()
+    val overlay = LocalOverlay.current
+    val session by graph.sessionManager.state.collectAsState()
+    val uid = session?.user?.id
+    // 切换账号后点赞、关注状态都变了，重建分页
+    val feeds = remember(uid) {
+        FeedChannel.entries.map { ch -> Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.feed(ch, cursor, size) } }
+    }
+    LaunchedEffect(feeds) {
+        graph.core.events.events<PostChanged>().collect { e -> feeds.forEach { f -> f.updateItem({ it.id == e.post.id }) { e.post } } }
+    }
+    val onLike: (Post) -> Unit = { post ->
+        if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) {
+            scope.launch { graph.toggleLike(post).onFailure { overlay.toast(it.userMessage) } }
+        }
+    }
+    val padding = PaddingValues(12.dp)
+
+    Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { overlay.toast("敬请期待") })
+            AppIcon(AppIcons.ADD, Modifier.padding(start = 14.dp).throttleClick { if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("发帖功能开发中") }, size = 24.dp)
+        }
+        TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
+            val feed = feeds[index]
+            val channel = FeedChannel.entries[index]
+            if (channel == FeedChannel.FOLLOWING && session == null) {
+                LoginPrompt("登录后查看你关注的车主")
+                return@TabPager
+            }
+            LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
+            if (channel == FeedChannel.RECOMMEND) {
+                PagingStaggeredGrid(feed, key = { it.id }, contentPadding = padding) { PostCard(it) { onLike(it) } }
+            } else {
+                PagingList(feed, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp) { PostRow(it, graph) { onLike(it) } }
+            }
+        }
+    }
+}
+
+private fun openPost(post: Post) { Router.open(Pages.POST_DETAIL, mapOf("id" to post.id)) }
+
+/** 瀑布流卡片 */
+@Composable
+private fun PostCard(post: Post, onLike: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg).throttleClick { openPost(post) }) {
+        post.images.firstOrNull()?.let { AppImage(it, Modifier.fillMaxWidth().aspectRatio(1f)) }
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BodyText(post.content, maxLines = if (post.images.isEmpty()) 5 else 2)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(post.author.avatar, post.author.name, size = 20.dp)
+                HintText(post.author.name, Modifier.weight(1f).padding(start = 6.dp), maxLines = 1)
+                LikeButton(post, onLike)
+            }
+        }
+    }
+}
+
+/** 列表样式 */
+@Composable
+private fun PostRow(post: Post, graph: AppGraph, onLike: () -> Unit) {
+    AppCard(modifier = Modifier.throttleClick { openPost(post) }) { PostBody(post, graph, onLike, maxLines = 4) }
+}
+
+/** 作者 + 正文 + 九宫格 + 互动栏，列表与详情共用 */
+@Composable
+internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines: Int = Int.MAX_VALUE) {
+    val overlay = LocalOverlay.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Avatar(post.author.avatar, post.author.name, size = 36.dp)
+            Column(Modifier.weight(1f)) {
+                BodyText(post.author.name, maxLines = 1)
+                HintText(DateTimes.relative(DateTimes.fromMillis(post.createdAtMillis), graph.clock.now()))
+            }
+            if (post.author.badge.isNotEmpty()) Tag(post.author.badge)
+        }
+        BodyText(post.content, maxLines = maxLines)
+        ImageGrid(post.images) { overlay.previewImages(post.images, it) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.weight(1f)) { if (post.topic.isNotEmpty()) Tag("#${post.topic}") }
+            HintText("${AppIcons.COMMENT} ${Formats.count(post.comments)}")
+            LikeButton(post, onLike)
+        }
+    }
+}
+
+@Composable
+private fun LikeButton(post: Post, onLike: () -> Unit) {
+    val color = if (post.liked) AppColors.danger else AppColors.textSecondary
+    Row(Modifier.throttleClick(onClick = onLike), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        AppIcon(if (post.liked) AppIcons.HEART else AppIcons.HEART_EMPTY, size = 16.dp, tint = color)
+        Text(Formats.count(post.likes, zero = "赞"), style = TextStyle(fontSize = AppFonts.caption, color = color))
+    }
+}

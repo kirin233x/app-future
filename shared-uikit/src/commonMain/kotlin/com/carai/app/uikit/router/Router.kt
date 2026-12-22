@@ -2,6 +2,7 @@ package com.carai.app.uikit.router
 
 import com.carai.app.core.router.AppRouter
 import com.carai.app.core.router.NativePages
+import com.carai.app.core.router.RouteRequirement
 import com.carai.app.uikit.page.Kit
 
 /**
@@ -24,4 +25,7 @@ object Router {
     fun openNative(page: String, params: Map<String, Any?> = emptyMap()): Boolean =
         core.open(if (NativePages.isNative(page)) page else NativePages.PREFIX + page, params)
     fun back() = core.back()
+
+    /** 按钮级前置条件：`if (!Router.ensure(LoginRequired)) return`，见 [AppRouter.ensure] */
+    fun ensure(vararg required: RouteRequirement): Boolean = core.ensure(*required)
 }

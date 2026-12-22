@@ -1,0 +1,112 @@
+package com.carai.app.ui.service
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.carai.app.core.result.onFailure
+import com.carai.app.core.result.onSuccess
+import com.carai.app.core.time.DateTimes
+import com.carai.app.domain.service.BookingType
+import com.carai.app.domain.service.Store
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppDivider
+import com.carai.app.uikit.components.AppTextArea
+import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.BottomActionBar
+import com.carai.app.uikit.components.CityPickerSheet
+import com.carai.app.uikit.components.DatePickerSheet
+import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.SheetAction
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.theme.AppColors
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+
+/** 维保 / 试驾预约。参数：type=maintenance|test_drive */
+@Page(Pages.BOOKING)
+internal class BookingPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val type = BookingType.of(params.optString("type"))
+        val scope = rememberCoroutineScope()
+        val overlay = LocalOverlay.current
+        val garage by graph.vehicles.garage.collectAsState()
+        var city by remember { mutableStateOf("深圳市") }
+        var store by remember { mutableStateOf<Store?>(null) }
+        var date by remember { mutableStateOf<LocalDate?>(null) }
+        var remark by remember { mutableStateOf("") }
+        var submitting by remember { mutableStateOf(false) }
+        var showCity by remember { mutableStateOf(false) }
+        var showDate by remember { mutableStateOf(false) }
+        val tomorrow = remember { DateTimes.today(clock = graph.clock).plus(1, DateTimeUnit.DAY) }
+        LaunchedEffect(Unit) { if (type == BookingType.MAINTENANCE && !garage.loaded) graph.vehicles.refresh() }
+
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            AppTopBar(type.title, topInset)
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    AppCard {
+                        if (type == BookingType.MAINTENANCE) {
+                            ListItem("车辆", garage.current?.name ?: "去绑定", onClick = { if (garage.current == null) Router.open(Pages.BIND_VEHICLE) })
+                            AppDivider()
+                        }
+                        ListItem("城市", city, onClick = { showCity = true })
+                        AppDivider()
+                        ListItem("门店", store?.name ?: "请选择", onClick = {
+                            scope.launch {
+                                overlay.withLoading { graph.serviceRepository.stores(city) }
+                                    .onSuccess { list -> overlay.actionSheet(list.map { SheetAction(it.name) }, "选择门店")?.let { store = list[it] } }
+                                    .onFailure { overlay.toast(it.userMessage) }
+                            }
+                        })
+                        AppDivider()
+                        ListItem("日期", date?.let { DateTimes.format(it) } ?: "请选择", onClick = { showDate = true })
+                    }
+                }
+                item { AppCard("备注") { AppTextArea(remark, { remark = it }, "选填", maxLength = 100, minHeight = 80.dp) } }
+            }
+            BottomActionBar(bottomInset) {
+                AppButton("提交预约", Modifier.fillMaxWidth(), loading = submitting) {
+                    scope.launch {
+                        submitting = true
+                        val r = graph.createBooking(type, store, date, garage.current?.vin, remark)
+                        submitting = false
+                        r.onSuccess {
+                            overlay.confirm("预约已提交", "${it.storeName}\n${it.date} · ${it.status}", confirmText = "知道了", cancelText = null)
+                            Router.back()
+                        }.onFailure { overlay.toast(it.userMessage) }
+                    }
+                }
+            }
+        }
+        CityPickerSheet(showCity, onDismiss = { showCity = false }, bottomInset = bottomInset) { path ->
+            showCity = false
+            path.lastOrNull()?.name?.let { if (it != city) { city = it; store = null } }
+        }
+        DatePickerSheet(showDate, date ?: tomorrow, onDismiss = { showDate = false }, min = tomorrow, max = tomorrow.plus(60, DateTimeUnit.DAY), bottomInset = bottomInset) {
+            date = it
+            showDate = false
+        }
+    }
+}

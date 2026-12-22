@@ -2,7 +2,7 @@ package com.carai.app.ui.base
 
 import com.carai.app.domain.App
 import com.carai.app.domain.AppGraph
-import com.carai.app.ui.router.Pages
+import com.carai.app.ui.router.AppRoutes
 import com.carai.app.ui.runtime.AppRuntime
 import com.carai.app.uikit.bridge.toDeviceInfo
 import com.carai.app.uikit.page.BasePage
@@ -21,6 +21,6 @@ abstract class AppPage : BasePage() {
     }
 
     override fun onReady() {
-        graph.onAppStart(loginPage = Pages.LOGIN)
+        graph.onAppStart(AppRoutes.guardPages)
     }
 }

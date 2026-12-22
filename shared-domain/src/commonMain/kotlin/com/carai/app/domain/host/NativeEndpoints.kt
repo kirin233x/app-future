@@ -58,7 +58,7 @@ object NativeEndpoints {
         api.register("tracker.pageView") { p -> core.tracker.pageView(p.str("page")) }
         api.register("tracker.pageLeave") { p -> core.tracker.pageLeave(p.str("page"), p.long("durationMs")) }
 
-        // ---- 路由（经过同一套拦截器：requireLogin 未登录会跳登录页）
+        // ---- 路由（经过同一套拦截器与前置条件：登录 / 协议 / 绑车）
         api.register("router.open") { p -> core.router.open(p.str("page"), p.map("params")) }
         api.register("router.openUrl") { p -> core.router.openUrl(p.str("url")) }
 

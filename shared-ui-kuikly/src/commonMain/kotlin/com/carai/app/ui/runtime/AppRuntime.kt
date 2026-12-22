@@ -11,7 +11,6 @@ import com.carai.app.domain.AppGraph
 import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.host.NativeEndpoints
 import com.carai.app.ui.router.AppRoutes
-import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.bridge.RoutingChannel
 import com.carai.app.uikit.bridge.kuiklyPlatformServices
 import com.carai.app.uikit.page.Kit
@@ -68,7 +67,7 @@ object AppRuntime {
         install(deviceInfoFrom(conf), appConfigFrom { conf[it] })
         api.scope = _scope
         NativeEndpoints.register(api, graph)
-        graph.onAppStart(loginPage = Pages.LOGIN)
+        graph.onAppStart(AppRoutes.guardPages)
         log.i("started by host: ${graph.core.device.platformName} env=${graph.env.current.value.id}")
     }
 

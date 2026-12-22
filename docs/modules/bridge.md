@@ -103,7 +103,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | setStatusBarStyle | `{darkContent: bool}` |
 | openAppSettings | `{}` |
 | copyToClipboard | `{text}` |
-| openPage | `{page, params:{}}`：交给宿主路由适配（`native/` 前缀开原生页，其余开 Kuikly 容器）；宿主通道下的路由落地 |
+| openPage | `{page, params:{}}`：交给宿主路由适配（`native/` 前缀开原生页，其余开 Kuikly 容器）；宿主通道下的路由落地。`params._replace = 1` 表示用新页面替换当前页（登录 / 协议 / 绑车完成后继续打开原目标页时使用），三端路由适配都要支持 |
 | closePage | `{}`：关闭当前页 |
 | log | `{level: verbose\|debug\|info\|warn\|error, tag, message}`：宿主通道下的日志落地（Logcat / NSLog / hilog），message 已脱敏 |
 | dial | `{phone}`：打开拨号盘（不直接拨出，无需权限） |

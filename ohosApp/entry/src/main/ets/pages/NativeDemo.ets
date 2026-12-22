@@ -110,7 +110,7 @@ struct NativeDemo {
           AppHost.call('tracker.click', { id: 'native_demo_btn', params: { page: this.pageName() } })
             .then((r) => this.show(r));
         })
-        // 经共享层路由：requireLogin 的页面未登录会先跳登录页（与 Kuikly 页面同一套拦截器）
+        // 经共享层路由：有前置条件（登录 / 协议 / 绑车）的页面会先跳引导页（与 Kuikly 页面同一套规则）
         Button('打开「我的」（需登录）').width('100%').onClick(() => {
           AppHost.call('router.open', { page: 'profile' });
         })

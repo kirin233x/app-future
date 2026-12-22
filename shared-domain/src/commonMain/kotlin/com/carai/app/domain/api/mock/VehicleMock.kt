@@ -1,0 +1,76 @@
+package com.carai.app.domain.api.mock
+
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.time.AppClock
+import com.carai.app.domain.api.authed
+import com.carai.app.domain.api.body
+import com.carai.app.domain.api.fail
+import com.carai.app.domain.api.ok
+import com.carai.app.domain.vehicle.BindVehicleRequest
+import com.carai.app.domain.vehicle.CommandState
+import com.carai.app.domain.vehicle.CommandTicket
+import com.carai.app.domain.vehicle.ControlCommand
+import com.carai.app.domain.vehicle.ControlRequest
+import com.carai.app.domain.vehicle.TirePressure
+import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.domain.vehicle.VehicleStatus
+
+/** 车辆：内存中保存车库与车况，指令第 2 次查询时执行成功并改变车况 */
+internal fun MockHttpEngine.installVehicle(clock: AppClock) {
+    val garage = mutableListOf(
+        Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345", "https://picsum.photos/seed/carai-s1/800/450"),
+    )
+    val status = HashMap<String, VehicleStatus>()
+    val pending = HashMap<String, Pair<ControlRequest, Int>>()
+    var seq = 0
+
+    fun statusOf(vin: String) = status.getOrPut(vin) {
+        VehicleStatus(
+            vin = vin, batteryPercent = 72, rangeKm = 486.0, odometerKm = 12_890.0, cabinCelsius = 31.0,
+            tires = listOf(TirePressure("左前", 251), TirePressure("右前", 249), TirePressure("左后", 248), TirePressure("右后", 212, normal = false)),
+            latitude = 22.5405, longitude = 113.9345, address = "深圳市南山区科技园地下停车场 B2",
+        )
+    }.copy(updatedAtMillis = clock.nowMillis())
+
+    route(HttpMethod.GET, "/vehicles") { req -> req.authed { ok(garage.toList()) } }
+    route(HttpMethod.POST, "/vehicles") { req ->
+        req.authed {
+            val vin = req.body<BindVehicleRequest>().vin
+            if (garage.any { it.vin == vin }) fail(40901, "该车辆已绑定")
+            else ok(Vehicle(vin, "新车 ${vin.takeLast(4)}", "CarAI X1", imageUrl = "https://picsum.photos/seed/$vin/800/450").also { garage += it })
+        }
+    }
+    route(HttpMethod.DELETE, "/vehicles/{vin}") { req -> req.authed { ok(garage.removeAll { it.vin == req.path("vin") }) } }
+    route(HttpMethod.GET, "/vehicles/{vin}/status") { req -> req.authed { ok(statusOf(req.path("vin"))) } }
+    route(HttpMethod.POST, "/vehicles/{vin}/commands") { req ->
+        req.authed {
+            val id = "cmd_${++seq}"
+            pending[id] = req.body<ControlRequest>() to 0
+            ok(CommandTicket(id))
+        }
+    }
+    route(HttpMethod.GET, "/vehicles/{vin}/commands/{id}") { req ->
+        req.authed {
+            val id = req.path("id")
+            val vin = req.path("vin")
+            val (command, queried) = pending[id] ?: return@authed fail(40401, "指令不存在")
+            pending[id] = command to queried + 1
+            if (queried < 1) return@authed ok(CommandTicket(id))
+            status[vin] = statusOf(vin).apply(command)
+            ok(CommandTicket(id, CommandState.SUCCESS))
+        }
+    }
+}
+
+private fun VehicleStatus.apply(r: ControlRequest): VehicleStatus = when (r.command) {
+    ControlCommand.LOCK -> copy(locked = true)
+    ControlCommand.UNLOCK -> copy(locked = false)
+    ControlCommand.AC_ON -> copy(acOn = true, acTargetCelsius = r.temperature ?: acTargetCelsius)
+    ControlCommand.AC_OFF -> copy(acOn = false)
+    ControlCommand.WINDOW_OPEN -> copy(windowsOpen = true)
+    ControlCommand.WINDOW_CLOSE -> copy(windowsOpen = false)
+    ControlCommand.TRUNK_OPEN -> copy(trunkOpen = true)
+    ControlCommand.TRUNK_CLOSE -> copy(trunkOpen = false)
+    ControlCommand.FIND -> this
+}

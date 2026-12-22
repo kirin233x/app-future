@@ -1,0 +1,57 @@
+package com.carai.app.ui.car
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.carai.app.core.result.onFailure
+import com.carai.app.core.result.onSuccess
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.HintText
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppTextField
+import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.theme.AppColors
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
+
+/** 绑定车辆，同时是 VehicleRequired 的「前置条件页」：绑定成功后继续打开原目标页 */
+@Page(Pages.BIND_VEHICLE)
+internal class BindVehiclePage : AppPage() {
+    @Composable
+    override fun Content() {
+        val scope = rememberCoroutineScope()
+        val overlay = LocalOverlay.current
+        var vin by remember { mutableStateOf("") }
+        var submitting by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            AppTopBar("绑定车辆", topInset)
+            Column(Modifier.padding(16.dp)) {
+                AppCard("车架号（VIN）") {
+                    AppTextField(vin, { vin = it }, "17 位字母与数字", Modifier.fillMaxWidth(), maxLength = 17)
+                    HintText("可在行驶证或前挡风玻璃左下角查看" + if (graph.config.useMockApi) "\nMock 环境可用：LCARA100000000009" else "")
+                    AppButton("绑定", Modifier.fillMaxWidth(), enabled = vin.length == 17, loading = submitting) {
+                        scope.launch {
+                            submitting = true
+                            val r = graph.vehicles.bind(vin)
+                            submitting = false
+                            r.onSuccess { finishAndResume() }.onFailure { overlay.toast(it.userMessage) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

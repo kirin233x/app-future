@@ -11,14 +11,10 @@ import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.api.MockApi
 import com.carai.app.ui.base.AppPage
-import com.carai.app.core.json.parseJsonOrNull
-import com.carai.app.core.json.toKotlin
-import kotlinx.serialization.json.JsonObject
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppTextField
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.ui.router.Pages
-import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.background
@@ -39,22 +35,13 @@ import kotlinx.coroutines.launch
 
 /**
  * 短信验证码登录：演示 UseCase + 表单校验 + 倒计时 + 错误提示。
- * 由登录拦截器跳来时带 `redirect` / `redirectParams`，登录成功后关闭本页并打开原目标页。
+ * 作为 LoginRequired 的「前置条件页」：登录成功后 [finishAndResume] 继续打开原目标页。
  */
 @Page(Pages.LOGIN)
 internal class LoginPage : AppPage() {
     @Composable
     override fun Content() {
-        val redirect = params.optString("redirect")
-        val redirectParams = params.optString("redirectParams")
-        LoginScreen(graph, topInset) {
-            Router.back()
-            if (redirect.isNotBlank()) {
-                @Suppress("UNCHECKED_CAST")
-                val p = (parseJsonOrNull(redirectParams) as? JsonObject)?.toKotlin() as? Map<String, Any?> ?: emptyMap()
-                Router.open(redirect, p)
-            }
-        }
+        LoginScreen(graph, topInset) { finishAndResume() }
     }
 }
 

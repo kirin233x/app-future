@@ -10,10 +10,10 @@ import kotlinx.coroutines.delay
  *     on(HttpMethod.POST, "/auth/login") { req -> MockHttpEngine.json(200, """{"token":"t"}""") }
  * }
  * ```
- * 路由按注册顺序匹配：url 包含 pathFragment 且方法相同。未匹配返回 404。
+ * 路由按注册顺序匹配；未匹配返回 404。
  */
 class MockHttpEngine(private val latencyMs: Long = 0) : HttpEngine {
-    private class Route(val method: HttpMethod?, val pathFragment: String, val handler: suspend (HttpRequest) -> HttpResponse)
+    private class Route(val method: HttpMethod?, val matches: (url: String) -> Boolean, val handler: suspend (HttpRequest) -> HttpResponse)
 
     private val routes = mutableListOf<Route>()
 
@@ -21,13 +21,31 @@ class MockHttpEngine(private val latencyMs: Long = 0) : HttpEngine {
     val requests = mutableListOf<HttpRequest>()
 
     fun on(method: HttpMethod?, pathFragment: String, handler: suspend (HttpRequest) -> HttpResponse) = apply {
-        routes += Route(method, pathFragment, handler)
+        routes += Route(method, { it.contains(pathFragment) }, handler)
+    }
+
+    /**
+     * 按路径模板匹配（推荐，互不包含、与登记顺序无关）：`route(GET, "/posts/{id}") { it.path("id") }`。
+     * 模板与 URL 路径的**末尾若干段**逐段比较，`{x}` 匹配任意一段，所以 baseUrl 里可以带前缀。
+     */
+    fun route(method: HttpMethod, template: String, handler: suspend (MockRequest) -> HttpResponse) = apply {
+        val t = template.trim('/').split('/')
+        fun match(url: String): Map<String, String>? {
+            val segments = url.substringBefore('?').substringAfter("://").split('/').drop(1).filter { it.isNotEmpty() }
+            if (segments.size < t.size) return null
+            val params = HashMap<String, String>()
+            t.zip(segments.takeLast(t.size)).forEach { (expect, actual) ->
+                if (expect.startsWith("{")) params[expect.trim('{', '}')] = Url.decode(actual) else if (expect != actual) return null
+            }
+            return params
+        }
+        routes += Route(method, { match(it) != null }) { handler(MockRequest(it, match(it.url).orEmpty())) }
     }
 
     override suspend fun execute(request: HttpRequest): HttpResponse {
         requests += request
         if (latencyMs > 0) delay(latencyMs)
-        val route = routes.firstOrNull { (it.method == null || it.method == request.method) && request.url.contains(it.pathFragment) }
+        val route = routes.firstOrNull { (it.method == null || it.method == request.method) && it.matches(request.url) }
             ?: return text(404, "no mock route for $request")
         val response = route.handler(request)
         // 模拟上传 / 下载进度
@@ -52,4 +70,16 @@ class MockHttpEngine(private val latencyMs: Long = 0) : HttpEngine {
         /** 模拟断网 */
         fun networkError(message: String = "mock network error"): Nothing = throw NetworkException(message)
     }
+}
+
+/** [MockHttpEngine.route] 的请求：路径参数、查询参数、Header、JSON body */
+class MockRequest(val raw: HttpRequest, private val pathParams: Map<String, String>) {
+    private val queryParams: Map<String, String> =
+        raw.url.substringAfter('?', "").split('&').filter { '=' in it }
+            .associate { Url.decode(it.substringBefore('=')) to Url.decode(it.substringAfter('=')) }
+
+    fun path(name: String): String = pathParams.getValue(name)
+    fun query(name: String): String? = queryParams[name]
+    fun header(name: String): String? = raw.headers[name]
+    val bodyText: String get() = raw.body?.decodeToString().orEmpty()
 }

@@ -9,19 +9,32 @@ import { AppGlobal } from './AppGlobal';
  */
 export class AppKRRouterAdapter implements IKRRouterAdapter {
   openPage(context: common.UIAbilityContext, pageName: string, pageData: KRRecord): void {
+    // 共享层 RouteParams.REPLACE：用新页面替换当前页（登录 / 协议页完成后回到目标页）
+    const replace = `${pageData['_replace'] ?? ''}` === '1';
     if (pageName.startsWith('native/')) {
-      this.openNative(pageName.substring('native/'.length), pageData);
+      this.openNative(pageName.substring('native/'.length), pageData, replace);
       return;
     }
-    router.pushUrl({ url: 'pages/Index', params: { pageName, pageData } });
+    this.go({ url: 'pages/Index', params: { pageName, pageData } }, replace);
   }
 
-  private openNative(name: string, pageData: KRRecord): void {
+  private openNative(name: string, pageData: KRRecord, replace: boolean): void {
     if (name === 'app_settings') {
       AppGlobal.openAppSettings();
+      if (replace) {
+        router.back();
+      }
       return;
     }
-    router.pushUrl({ url: 'pages/NativeDemo', params: { name: name, pageData: JSON.stringify(pageData) } });
+    this.go({ url: 'pages/NativeDemo', params: { name: name, pageData: JSON.stringify(pageData) } }, replace);
+  }
+
+  private go(options: router.RouterOptions, replace: boolean): void {
+    if (replace) {
+      router.replaceUrl(options);
+    } else {
+      router.pushUrl(options);
+    }
   }
 
   closePage(context: common.UIAbilityContext): void {

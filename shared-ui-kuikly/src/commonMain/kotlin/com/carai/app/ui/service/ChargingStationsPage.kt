@@ -1,0 +1,84 @@
+package com.carai.app.ui.service
+
+import androidx.compose.runtime.Composable
+import com.carai.app.core.location.Geo
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.map
+import com.carai.app.core.util.Formats
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.common.rememberMapLauncher
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.Tag
+import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.theme.AppColors
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.foundation.lazy.items
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+
+/** 附近充电站列表（地图 SDK 接入后在顶部嵌入地图） */
+@Page(Pages.CHARGING_STATIONS)
+internal class ChargingStationsPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val navigateTo = rememberMapLauncher(graph)
+        val overlay = LocalOverlay.current
+        // 没有定位权限时用默认位置，仍可浏览
+        val stations = rememberResource {
+            val here = when (val r = graph.core.location.current()) {
+                is AppResult.Success -> r.value
+                is AppResult.Failure -> { overlay.toast("${r.error.userMessage}，已显示默认位置附近"); null }
+            }
+            val lat = here?.latitude ?: DEFAULT_LAT
+            val lng = here?.longitude ?: DEFAULT_LNG
+            graph.serviceRepository.chargingStations(lat, lng).map { list ->
+                list.map { it to Geo.distanceMeters(lat, lng, it.latitude, it.longitude) }.sortedBy { it.second }
+            }
+        }
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            AppTopBar("附近充电站", topInset)
+            StateView(stations.loadState, onRetry = stations::reload) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = (bottomInset + 16).dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(stations.value.orEmpty(), key = { it.first.id }) { (s, distance) ->
+                        AppCard {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TitleText(s.name, Modifier.weight(1f))
+                                Tag(if (s.fast) "快充" else "慢充")
+                            }
+                            HintText("${s.address} · ${Formats.distance(distance)}")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                BodyText("空闲 ${s.freePiles}/${s.totalPiles} · ${Formats.price(s.centsPerKwh)}/度", Modifier.weight(1f))
+                                AppButton("导航", secondary = true) { navigateTo(s.latitude, s.longitude, s.name) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_LAT = 22.5405
+        const val DEFAULT_LNG = 113.9345
+    }
+}

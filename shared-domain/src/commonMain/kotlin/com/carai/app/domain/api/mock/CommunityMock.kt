@@ -1,0 +1,63 @@
+package com.carai.app.domain.api.mock
+
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.time.AppClock
+import com.carai.app.domain.api.authed
+import com.carai.app.domain.api.body
+import com.carai.app.domain.api.fail
+import com.carai.app.domain.api.ok
+import com.carai.app.domain.api.pageOf
+import com.carai.app.domain.community.Author
+import com.carai.app.domain.community.Comment
+import com.carai.app.domain.community.FeedChannel
+import com.carai.app.domain.community.LikeRequest
+import com.carai.app.domain.community.Post
+
+/** 社区：每个频道一批固定帖子，点赞状态保存在内存 */
+internal fun MockHttpEngine.installCommunity(clock: AppClock) {
+    val texts = listOf(
+        "周末自驾去山里露营，一箱电来回完全够用，晚上还能给投影仪供电。",
+        "提车一个月用车报告：城市通勤百公里 13.2 度，比预期省。",
+        "新手第一次用自动泊车，侧方位一把进，太省心了！",
+        "分享一个车内收纳方案，后备箱空间利用率直接翻倍。",
+        "国庆高速 1200 公里，充电排队经验和沿途服务区整理。",
+    )
+    val topics = listOf("自驾游", "用车心得", "智能驾驶", "改装", "充电攻略")
+    val posts = HashMap<String, Post>()
+    val channels = FeedChannel.entries.associate { ch ->
+        val count = if (ch == FeedChannel.FOLLOWING) 6 else 45
+        ch.id to (0 until count).map { i ->
+            val id = "${ch.id}-$i"
+            posts[id] = Post(
+                id = id,
+                author = Author("a${i % 7}", if (ch == FeedChannel.NEWS) "CarAI 官方" else "车主${1001 + i % 7}", badge = if (ch == FeedChannel.NEWS) "官方" else ""),
+                content = texts[i % texts.size],
+                images = List(listOf(1, 3, 0, 4, 2)[i % 5]) { n -> "https://picsum.photos/seed/$id-$n/600/${if (i % 2 == 0) 600 else 800}" },
+                topic = topics[i % topics.size],
+                likes = (i * 379) % 15_000, comments = (i * 13) % 60,
+                createdAtMillis = clock.nowMillis() - i * 47 * 60_000L,
+            )
+            id
+        }
+    }
+
+    route(HttpMethod.GET, "/posts") { req ->
+        ok(channels[req.query("channel")].orEmpty().map { posts.getValue(it) }.pageOf(req))
+    }
+    route(HttpMethod.GET, "/posts/{id}") { req -> posts[req.path("id")]?.let { ok(it) } ?: fail(40401, "帖子不存在或已删除") }
+    route(HttpMethod.GET, "/posts/{id}/comments") { req ->
+        val post = posts[req.path("id")]
+        ok(List(post?.comments ?: 0) { i ->
+            Comment("${post!!.id}-c$i", Author("a${i % 9}", "车主${2001 + i % 9}"), listOf("写得真好，收藏了", "同款车型，确实如此", "请问用的什么轮胎？")[i % 3], post.createdAtMillis + i * 60_000L)
+        }.pageOf(req))
+    }
+    route(HttpMethod.PUT, "/posts/{id}/like") { req ->
+        req.authed {
+            val post = posts[req.path("id")] ?: return@authed fail(40401, "帖子不存在或已删除")
+            val liked = req.body<LikeRequest>().liked
+            val delta = if (liked == post.liked) 0 else if (liked) 1 else -1
+            ok(post.copy(liked = liked, likes = post.likes + delta).also { posts[post.id] = it })
+        }
+    }
+}

@@ -38,6 +38,8 @@ object KRRouterAdapter : IKRRouterAdapter {
     override fun openPage(context: Context, pageName: String, pageData: JSONObject) {
         if (pageName.startsWith("native/")) openNative(context, pageName.removePrefix("native/"), pageData)
         else KuiklyRenderActivity.start(context, pageName, pageData)
+        // 共享层 RouteParams.REPLACE：用新页面替换当前页（登录 / 协议页完成后回到目标页）
+        if (pageData.optString("_replace") == "1") (context as? Activity)?.finish()
     }
 
     private fun openNative(context: Context, name: String, pageData: JSONObject) {

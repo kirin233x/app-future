@@ -8,8 +8,11 @@ import com.carai.app.core.json.path
 import com.carai.app.core.router.RecordingNavigator
 import com.carai.app.core.router.RouteMeta
 import com.carai.app.core.tracker.MemoryTrackerProvider
+import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.host.NativeEndpoints
+import com.carai.app.domain.router.GuardPages
+import com.carai.app.domain.router.LoginRequired
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -26,7 +29,8 @@ import kotlin.test.assertTrue
 class NativeApiTest {
     private fun setup(nav: RecordingNavigator = RecordingNavigator(), tracker: MemoryTrackerProvider = MemoryTrackerProvider()): Pair<AppGraph, NativeApi> {
         val g = AppGraph(CoreGraph.forTest(navigator = nav, trackerProvider = tracker), AppConfig(useMockApi = true))
-        g.onAppStart(loginPage = "login")
+        g.onAppStart(GuardPages("login", "agreement", "bind"))
+        g.agreements.accept(Agreements.PRIVACY)
         val api = NativeApi()
         NativeEndpoints.register(api, g)
         return g to api
@@ -65,7 +69,7 @@ class NativeApiTest {
         val (g, api) = setup(nav)
         val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
         api.scope = scope
-        g.core.router.register(RouteMeta("native/profile", requireLogin = true))
+        g.core.router.register(RouteMeta("native/profile", requires = setOf(LoginRequired)))
         var wrongCode = ""
         var missing = ""
         var unknown = ""

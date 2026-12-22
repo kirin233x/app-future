@@ -12,7 +12,7 @@
 │ shared-domain   业务域（纯 Kotlin）  │ shared-uikit   底座 UI 层（Kuikly）        │
 │ Model / Repository / UseCase       │ bridge/  Kuikly 通道 + 通道路由             │
 │ SessionManager / Settings          │ page/    BasePage、Kit 全局入口           │
-│ 环境列表 / 登录拦截 / AppGraph        │ router/  Router 门面                     │
+│ 环境列表 / 路由前置条件 / AppGraph        │ router/  Router 门面                     │
 │                                    │ theme/   深浅色调色板                     │
 │                                    │ components/ TabBar 日期 城市 Toast…       │
 ├───────────────────────────────────┴──────────────────────────────────────┤
@@ -119,7 +119,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 |---|---|---|
 | `willInit` | 页面入栈，标记 Kuikly 线程 | `onSetup()`：`AppRuntime` 未启动时兜底创建 `CoreGraph` + `AppGraph`，注册路由表 |
 | `setContent` | 包裹 `AppTheme`（深浅色）+ `OverlayHost`（Toast / Dialog / Loading） | — |
-| 首帧 | `onReady()` | 调 `graph.onAppStart()`：登录拦截器、埋点公共参数、userId 同步 |
+| 首帧 | `onReady()` | 调 `graph.onAppStart()`：路由前置条件规则（登录 / 协议 / 绑车）；用户同意隐私协议后才开启埋点、同步 userId |
 | `pageDidAppear` | 重新成为栈顶，自动上报 `page_view` | — |
 | `pageDidDisappear` | 自动上报 `page_leave`（带停留时长） | — |
 | `createExternalModules` | 注册全部原生 Module（`NativeModules.create()`，通用 `ChannelModule`） | — |

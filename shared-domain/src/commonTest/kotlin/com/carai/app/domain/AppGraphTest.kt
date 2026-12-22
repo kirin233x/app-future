@@ -7,7 +7,10 @@ import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.router.RecordingNavigator
 import com.carai.app.core.router.RouteMeta
 import com.carai.app.core.tracker.MemoryTrackerProvider
+import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.router.GuardPages
+import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.session.LogoutReason
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -49,8 +52,9 @@ class AppGraphTest {
         val nav = RecordingNavigator()
         val mem = MemoryTrackerProvider()
         val g = AppGraph(CoreGraph.forTest(navigator = nav, trackerProvider = mem), AppConfig(useMockApi = true))
-        g.core.router.register(RouteMeta("order", requireLogin = true))
-        g.onAppStart(loginPage = "login")
+        g.core.router.register(RouteMeta("order", requires = setOf(LoginRequired)))
+        g.onAppStart(GuardPages("login", "agreement", "bind"))
+        g.agreements.accept(Agreements.PRIVACY)
         g.core.router.open("order", mapOf("id" to 1))
         assertEquals("login", nav.opened.last().page)
         assertEquals("order", nav.opened.last().params["redirect"])

@@ -80,7 +80,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 权限 | `core.permissions.require(Permission.CAMERA)` | [permission](docs/modules/permission.md) |
 | 定位 | `core.location.current()`，`CoordinateConverter` WGS84/GCJ02/BD09 | [location](docs/modules/location.md) |
 | 加解密 | `core.crypto`：AES-GCM/CBC、RSA（原生）；`Digest` MD5/SHA/HMAC、`Codec`（纯 Kotlin） | [crypto](docs/modules/crypto.md) |
-| 路由 | `Router.open(Pages.X, params)` / `openUrl` / `openNative` / `back`；`RouteMeta(requireLogin)` + 拦截器 | [router](docs/modules/router.md) |
+| 路由 | `Router.open(Pages.X, params)` / `openUrl` / `openNative` / `back`；前置条件 `RouteMeta(requires = setOf(LoginRequired, AgreementRequired(..), VehicleRequired))`，按钮级 `Router.ensure(..)`，新条件加在 `domain/router/RouteRules.kt`；服务端链接用 `rememberLinkOpener()` | [router](docs/modules/router.md) |
 | 主题 | `core.theme.setMode(ThemeMode.DARK)`；UI 用 `AppColors.xxx`（@Composable，随主题变） | [theme](docs/modules/theme.md) |
 | JSON | `AppJson`、`jsonBody(obj)`、`JsonExt`（`path("a.b[0]")`、`asString/asInt` 安全取值） | [json](docs/modules/json.md) |
 | 系统 | `core.system`：`dial` / `share` / `vibrate(HapticType)` / `openUrl` / `canOpenUrl` / `networkType()` / 剪贴板 / 状态栏 | [bridge](docs/modules/bridge.md) |
@@ -102,14 +102,16 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 
 完整示例见 [docs/guide/add-business-feature.md](docs/guide/add-business-feature.md)。
 1. `shared-domain/.../vehicle/`：`@Serializable` Model → `VehicleRepository` 接口 + `RemoteVehicleRepository(http: HttpClient)` → UseCase。
-2. 后端未就绪：在 `api/MockApi.kt` 加一条 `on(HttpMethod.GET, "/vehicles") { ... }`，`AppConfig.useMockApi = true` 时生效。
+2. 后端未就绪：在 `api/mock/XxxMock.kt` 加一条 `route(HttpMethod.GET, "/vehicles/{vin}") { req -> ok(...) }`（新文件在 `MockApi.install` 登记），`AppConfig.useMockApi = true` 时生效。
 3. 在 `AppGraph` 里 `val vehicleRepository by lazy { RemoteVehicleRepository(apiClient) }`。
 4. `commonTest` 用 `CoreGraph.forTest()` + `MockHttpEngine` 写单测（参考 `AuthTest`、`AppGraphTest`）。
 5. 页面里 `graph.vehicleRepository` 调用。
 
 约定：
 - 全局状态（登录态、设置、环境、主题）用 `StateFlow` 暴露，UI 里 `collectAsState()`；单一数据源在 domain / core，不在页面里复制一份。
-- 登录态：`SessionManager`（持久化在 `KvIds.SESSION`）；`AuthInterceptor` 自动加 `Authorization`，收到 401 自动登出；`requireLogin` 的路由未登录时跳登录页，登录后回跳。
+- 登录态：`SessionManager`（持久化在 `KvIds.SESSION`）；`AuthInterceptor` 自动加 `Authorization`，收到 401 自动登出；声明了前置条件的路由会依次引导登录 / 同意协议 / 绑车，完成后 `finishAndResume()` 继续打开原页面。
+- 协议：`graph.agreements`（`Agreements` 里登记，改内容要升 `version`）；未同意隐私协议前埋点关闭，依赖授权的 SDK 初始化放 `AppGraph.startTracking`。
+- 车辆：`graph.vehicles`（`VehicleManager`）是车库 / 车况 / 控车的唯一数据源，页面不要直接调 `VehicleRepository`。
 - 依赖注入是手写的 `CoreGraph`（平台能力）+ `AppGraph`（业务），不用 Koin（鸿蒙不支持）。全进程一份，由 `AppRuntime` 创建（宿主启动时 `AppHost.start`，或第一个 Kuikly 页面兜底），Kuikly 页面与原生页面共用；页面通过 `AppPage.graph` 取；单测里直接 `AppGraph(CoreGraph.forTest(), AppConfig())`，不要用全局 `App` / `Kit`。
 
 ## 6. 页面开发（shared-ui-kuikly）
@@ -137,10 +139,11 @@ internal class OrderPage : AppPage() {
 - Compose 一律 import `com.tencent.kuikly.compose.*`（不是 `androidx.compose.ui/foundation`）；`androidx.compose.runtime.*` 照常用。
 - 底座 import `com.carai.app.uikit.*`：颜色 / 字号 / 圆角从 `uikit.theme`（`AppColors` 是 @Composable getter，只能在 Composable 里读）；组件在 `uikit.components`，新的通用组件也放这里（不能依赖 domain）。
 - 提示用 `LocalOverlay.current`（`toast` / `withLoading` / `confirm`），不要每个页面自己写弹窗。
+- 单个对象用 `rememberResource { repo.xxx() }` + `StateView`，列表用 `Paginator` + `PagingList`。
 - 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
 - 跳转：`Router.open(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。
 - 产品规划（社区 / 精选 / 爱车 / 服务 / 我的 的页面与能力拆解、路线图）：[docs/product/car-app-plan.md](docs/product/car-app-plan.md)。
-- 参考实现：`main/MainPage.kt`（Tab 主页）、`demo/*`（每项能力的用法；`WidgetsDemoPage` / `CapabilityDemoPage` / `PagingDemoPage` 是车控 App 底座）、`debug/DebugPage.kt`、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（复杂页面）。
+- 参考实现：`main/MainPage.kt`（五个 Tab 的拼装，增删 Tab 只改 `mainTabs`）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`toolbox/`（演示入口）、`demo/*`（每项能力的用法；`WidgetsDemoPage` / `CapabilityDemoPage` / `PagingDemoPage` 是车控 App 底座）、`debug/DebugPage.kt`、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（复杂页面）。
 
 ### 页面用原生写（逻辑仍共享）
 地图、相机、已有原生页等不适合 Kuikly 的页面：页面用原生写，逻辑照样写在 domain，原生页面经 `AppHost` 调用（与 Kuikly 页面同一份登录态 / 环境 / 主题 / 埋点）。

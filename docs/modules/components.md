@@ -126,3 +126,13 @@ scope.launch {
 
 ## 新增组件
 放在 `shared-uikit/.../components/`，颜色从 `AppColors` 取，点击用 `throttleClick`，在本文档补一行。
+
+## 数据加载 `Resource`
+| 接口 | 说明 |
+|---|---|
+| `rememberResource(vararg keys) { suspend → AppResult<T> }` | 进页面加载单个对象，`keys` 变化重新加载 |
+| `rememberResourceFlow(vararg keys) { Flow<AppResult<T>> }` | 配合 `cache.load` 的「先缓存后网络」 |
+| `Resource.value / error / loadState / reload() / update(v)` | `loadState` 直接给 `StateView`；已有数据时刷新失败不清空 |
+
+`PagingStaggeredGrid(header = { … })`：占满整行的头部（Banner、分类），列表加载中也显示。
+`AppIcons.of(key)`：服务端下发的图标 key，未知 key 返回默认图标。

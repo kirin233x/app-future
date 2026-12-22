@@ -65,6 +65,17 @@ object AppIcons {
     const val TAB_CAR = "⛟"
     const val TAB_SERVICE = "✚"
     const val TAB_ME = "☺"
+
+    /** 服务端下发的图标 key → 图标；不认识的 key 返回 [MORE]，老版本 App 遇到新入口不会空白 */
+    fun of(key: String): String = byKey[key] ?: MORE
+
+    private val byKey by lazy {
+        mapOf(
+            "location" to LOCATION, "phone" to PHONE, "camera" to CAMERA, "image" to IMAGE, "star" to STAR, "heart" to HEART,
+            "comment" to COMMENT, "lock" to LOCK, "ac" to AC, "heat" to HEAT, "battery" to BATTERY, "charge" to CHARGE,
+            "key" to KEY, "car" to CAR, "tire" to TIRE, "seat" to SEAT, "wrench" to WRENCH, "settings" to SETTINGS, "bell" to BELL,
+        )
+    }
 }
 
 /** 图标：[size] 是图标框大小，字符按 80% 绘制并居中 */

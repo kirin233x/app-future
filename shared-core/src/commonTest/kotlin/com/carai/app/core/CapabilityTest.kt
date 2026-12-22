@@ -88,10 +88,10 @@ class CapabilityTest {
     fun routerInterceptorsAndUrl() {
         val nav = RecordingNavigator()
         val router = AppRouter(nav)
-        router.register(RouteMeta("order", requireLogin = true), RouteMeta("login"))
+        router.register(RouteMeta("order", extras = mapOf("login" to "1")), RouteMeta("login"))
         var loggedIn = false
         router.addInterceptor { req, meta ->
-            if (meta?.requireLogin == true && !loggedIn) RouteDecision.Redirect(RouteRequest("login", mapOf("redirect" to req.page)))
+            if (meta?.extras?.get("login") == "1" && !loggedIn) RouteDecision.Redirect(RouteRequest("login", mapOf("redirect" to req.page)))
             else RouteDecision.Proceed
         }
         assertTrue(router.open("order"))

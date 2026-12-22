@@ -82,9 +82,9 @@ val job = scope.launch { client.download(...) }; job.cancel()
 协议详见 [bridge.md](bridge.md#krhttpmodule)。
 
 ## 测试
-`MockHttpEngine().on(HttpMethod.GET, "/path") { MockHttpEngine.json(200, "...") }`，会模拟进度回调与下载结果。参考 `CapabilityTest.httpBaseUrlFollowsEnvironmentAndUploadDownload`。
+`MockHttpEngine().on(HttpMethod.GET, "/path") { MockHttpEngine.json(200, "...") }`，会模拟进度回调与下载结果。路径带参数用模板 `route(HttpMethod.GET, "/posts/{id}") { req -> … }`，`req.path("id")` / `query()` / `header()` / `bodyText` 取值。参考 `CapabilityTest.httpBaseUrlFollowsEnvironmentAndUploadDownload`。
 
 ## 注意
 - 只能在 Kuikly 线程调用（Compose 协程默认就是）。
 - 大文件用 `upload` / `download`，不要把文件读进内存再 POST。
-- 后端未就绪：`AppConfig.useMockApi = true` 时业务请求走 `domain/api/MockApi.kt`。
+- 后端未就绪：`AppConfig.useMockApi = true` 时业务请求走 `domain/api/MockApi.kt`（按业务拆在 `domain/api/mock/`）。

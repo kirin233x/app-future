@@ -11,7 +11,7 @@ class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository 
     override suspend fun list() = http.get<ApiEnvelope<List<Vehicle>>>("/vehicles").flatMap { it.unwrap() }
 }
 ```
-后端未就绪：`domain/api/MockApi.kt` 加 `on(HttpMethod.GET, "/vehicles") { ... }`（`useMockApi = true` 时生效）。
+后端未就绪：新建 `domain/api/mock/XxxMock.kt`，写 `route(HttpMethod.GET, "/vehicles/{vin}") { req -> ok(...) }`，并在 `MockApi.install` 里登记（`useMockApi = true` 时生效）。
 
 ## 2. 接入 AppGraph
 ```kotlin
@@ -28,7 +28,7 @@ assertTrue(g.vehicleRepository.list() is AppResult.Success)
 ```kotlin
 // ui/router/Pages.kt
 const val VEHICLES = "vehicles"
-RouteMeta(Pages.VEHICLES, "我的车辆", requireLogin = true)
+RouteMeta(Pages.VEHICLES, "我的车辆", requires = setOf(LoginRequired))
 
 // ui/vehicle/VehicleListPage.kt
 @Page(Pages.VEHICLES)
@@ -54,5 +54,5 @@ internal class VehicleListPage : AppPage() {
 - [ ] 网络走 `graph.apiClient`，错误用 `userMessage` 提示
 - [ ] 敏感字段展示用 `Masker`
 - [ ] 关键操作埋点（`tracker.click / track`）
-- [ ] 需要登录的页面在路由表标 `requireLogin = true`
+- [ ] 需要登录 / 协议 / 绑车的页面在路由表标 `requires = setOf(LoginRequired, …)`，按钮用 `Router.ensure(...)`
 - [ ] 单测覆盖 Repository / UseCase

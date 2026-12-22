@@ -1,0 +1,32 @@
+package com.carai.app.domain.vehicle
+
+import com.carai.app.core.json.jsonBody
+import com.carai.app.core.net.ApiEnvelope
+import com.carai.app.core.net.HttpClient
+import com.carai.app.core.net.unwrap
+import com.carai.app.core.result.AppResult
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class BindVehicleRequest(val vin: String)
+
+/** 车辆接口（无状态）。页面用 [VehicleManager]，不要直接调这里 */
+interface VehicleRepository {
+    suspend fun vehicles(): AppResult<List<Vehicle>>
+    suspend fun bind(vin: String): AppResult<Vehicle>
+    suspend fun unbind(vin: String): AppResult<Boolean>
+    suspend fun status(vin: String): AppResult<VehicleStatus>
+    suspend fun sendCommand(vin: String, request: ControlRequest): AppResult<CommandTicket>
+    suspend fun commandResult(vin: String, id: String): AppResult<CommandTicket>
+}
+
+class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository {
+    override suspend fun vehicles() = http.get<ApiEnvelope<List<Vehicle>>>("/vehicles").unwrap()
+    override suspend fun bind(vin: String) = http.post<ApiEnvelope<Vehicle>>("/vehicles", jsonBody(BindVehicleRequest(vin))).unwrap()
+    override suspend fun unbind(vin: String) = http.delete<ApiEnvelope<Boolean>>("/vehicles/$vin").unwrap()
+    override suspend fun status(vin: String) = http.get<ApiEnvelope<VehicleStatus>>("/vehicles/$vin/status").unwrap()
+    override suspend fun sendCommand(vin: String, request: ControlRequest) =
+        http.post<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands", jsonBody(request)).unwrap()
+    override suspend fun commandResult(vin: String, id: String) =
+        http.get<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands/$id").unwrap()
+}

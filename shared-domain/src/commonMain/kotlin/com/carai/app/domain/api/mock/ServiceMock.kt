@@ -1,0 +1,58 @@
+package com.carai.app.domain.api.mock
+
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.domain.api.authed
+import com.carai.app.domain.api.body
+import com.carai.app.domain.api.ok
+import com.carai.app.domain.service.Booking
+import com.carai.app.domain.service.BookingRequest
+import com.carai.app.domain.service.ChargingStation
+import com.carai.app.domain.service.ServiceEntry
+import com.carai.app.domain.service.ServiceGroup
+import com.carai.app.domain.service.ServiceHome
+import com.carai.app.domain.service.Store
+
+/** 服务：入口配置、充电站、门店、预约 */
+internal fun MockHttpEngine.installService() {
+    route(HttpMethod.GET, "/service/home") {
+        ok(ServiceHome(
+            notice = "节假日充电高峰，建议错峰出行", hotline = "4000000000",
+            groups = listOf(
+                ServiceGroup("用车服务", listOf(
+                    ServiceEntry("charging", "充电地图", "charge", link = "carai://charging_stations"),
+                    ServiceEntry("maintenance", "维保预约", "wrench", link = "carai://booking?type=maintenance"),
+                    ServiceEntry("test_drive", "预约试驾", "car", badge = "新", link = "carai://booking?type=test_drive"),
+                    ServiceEntry("control", "车辆控制", "lock", link = "carai://vehicle_control"),
+                    ServiceEntry("ai", "AI 助手", "star", link = "carai://genui"),
+                    ServiceEntry("etc", "ETC 办理", "location"),
+                )),
+                ServiceGroup("车主权益", listOf(
+                    ServiceEntry("report", "行车报告", "battery"),
+                    ServiceEntry("invoice", "开具发票", "comment"),
+                    ServiceEntry("rights", "权益中心", "heart"),
+                    ServiceEntry("key", "数字钥匙", "key"),
+                )),
+            ),
+        ))
+    }
+    route(HttpMethod.GET, "/charging-stations") { req ->
+        val lat = req.query("lat")?.toDoubleOrNull() ?: 22.54
+        val lng = req.query("lng")?.toDoubleOrNull() ?: 113.93
+        ok(listOf("科技园超充站", "万象城地下充电站", "滨海公交场站", "海岸城慢充站", "体育中心充电站").mapIndexed { i, name ->
+            ChargingStation("s$i", name, "示例路 ${i * 12 + 8} 号", lat + 0.006 * (i + 1), lng - 0.004 * i, freePiles = (i * 3 + 3) % 7, totalPiles = 8 + i, centsPerKwh = 98L + i * 15, fast = i != 3)
+        })
+    }
+    val stores = HashMap<String, Store>()
+    route(HttpMethod.GET, "/stores") { req ->
+        val city = req.query("city").orEmpty()
+        ok(listOf("体验中心", "授权服务中心", "交付中心").mapIndexed { i, n -> Store("$city-$i", "CarAI $city$n", "${city}示例大道 ${100 + i} 号", "4000000000").also { stores[it.id] = it } })
+    }
+    var seq = 0
+    route(HttpMethod.POST, "/bookings") { req ->
+        req.authed {
+            val r = req.body<BookingRequest>()
+            ok(Booking("b${++seq}", r.type, stores[r.storeId]?.name.orEmpty(), r.date, "待确认"))
+        }
+    }
+}

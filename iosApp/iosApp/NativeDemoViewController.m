@@ -137,7 +137,7 @@
 }
 
 - (void)openProfile {
-    // 经共享层路由：requireLogin 的页面未登录会先跳登录页（与 Kuikly 页面同一套拦截器）
+    // 经共享层路由：有前置条件（登录 / 协议 / 绑车）的页面会先跳引导页（与 Kuikly 页面同一套规则）
     [KRAppApi call:@"router.open" params:@{@"page": @"profile"} completion:^(NSDictionary *r) {}];
 }
 

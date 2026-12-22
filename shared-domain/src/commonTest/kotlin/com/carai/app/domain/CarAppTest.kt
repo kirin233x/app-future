@@ -1,0 +1,173 @@
+package com.carai.app.domain
+
+import com.carai.app.core.CoreGraph
+import com.carai.app.core.router.RecordingNavigator
+import com.carai.app.core.router.RouteMeta
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.errorOrNull
+import com.carai.app.core.result.getOrNull
+import com.carai.app.core.storage.InMemoryKeyValueStore
+import com.carai.app.core.time.DateTimes
+import com.carai.app.core.tracker.MemoryTrackerProvider
+import com.carai.app.domain.agreement.AgreementManager
+import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.community.FeedChannel
+import com.carai.app.domain.community.PostChanged
+import com.carai.app.domain.router.AgreementRequired
+import com.carai.app.domain.router.GuardPages
+import com.carai.app.domain.router.VehicleRequired
+import com.carai.app.domain.service.BookingType
+import com.carai.app.domain.vehicle.ControlCommand
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class CarAppTest {
+    private val nav = RecordingNavigator()
+    private val tracker = MemoryTrackerProvider()
+
+    private fun graph() = AppGraph(CoreGraph.forTest(navigator = nav, trackerProvider = tracker), AppConfig(useMockApi = true)).apply {
+        core.router.register(
+            RouteMeta("agreement", skipGlobalRequirements = true),
+            RouteMeta("control", requires = setOf(AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
+        )
+        onAppStart(GuardPages("login", "agreement", "bind"))
+    }
+
+    private suspend fun AppGraph.signIn(phone: String = "13812345678") = login(phone, MockApi.MOCK_SMS_CODE)
+
+    private fun AppGraph.finishCurrent() {
+        val p = nav.opened.last().params
+        core.router.finishAndResume { p[it]?.toString() }
+    }
+
+    @Test
+    fun controlPageGuidesThroughPrivacyLoginAgreementAndVehicle() = runTest {
+        val g = graph()
+        g.core.router.openUrl("carai://control?tab=ac")
+        assertEquals("agreement" to "privacy", nav.opened.last().let { it.page to it.params["id"] })
+        g.agreements.accept(Agreements.PRIVACY); g.finishCurrent()
+        assertEquals("login", nav.opened.last().page)
+        g.signIn(); g.finishCurrent()
+        assertEquals("agreement" to "car_control", nav.opened.last().let { it.page to it.params["id"] })
+        // 已加载但没有车 → 绑车页
+        g.vehicles.refresh()
+        g.vehicles.garage.value.vehicles.forEach { g.vehicles.unbind(it.vin) }
+        g.agreements.accept(Agreements.CAR_CONTROL); g.finishCurrent()
+        assertEquals("bind", nav.opened.last().page)
+        assertNotNull(g.vehicles.bind("lcara100000000009").getOrNull()); g.finishCurrent()
+        assertEquals("control" to "ac", nav.opened.last().let { it.page to it.params["tab"] })
+    }
+
+    @Test
+    fun noTrackingBeforePrivacyAccepted() {
+        val g = graph()
+        g.core.tracker.click("before")
+        assertTrue(tracker.events.isEmpty())
+        assertTrue(tracker.commonParams.isEmpty())
+        g.agreements.accept(Agreements.PRIVACY)
+        g.core.tracker.click("after")
+        assertEquals(listOf("after"), tracker.events.map { it.name })
+        assertTrue("platform" in tracker.commonParams)
+        g.agreements.revoke(Agreements.PRIVACY)
+        g.core.tracker.click("revoked")
+        assertEquals(1, tracker.events.size)
+    }
+
+    @Test
+    fun agreementsArePerUserAndVersioned() {
+        val kv = InMemoryKeyValueStore()
+        var uid: String? = null
+        val m = AgreementManager(kv) { uid }
+        assertFalse(m.accept(Agreements.CAR_CONTROL))
+        uid = "a"
+        assertTrue(m.accept(Agreements.CAR_CONTROL))
+        uid = "b"
+        assertFalse(m.isAccepted(Agreements.CAR_CONTROL))
+        uid = "a"
+        assertTrue(AgreementManager(kv) { uid }.isAccepted(Agreements.CAR_CONTROL))
+        assertFalse(m.isAccepted(Agreements.CAR_CONTROL.copy(version = 2)))
+        m.revoke(Agreements.CAR_CONTROL)
+        assertFalse(m.isAccepted(Agreements.CAR_CONTROL))
+    }
+
+    @Test
+    fun vehicleControlUpdatesStatusAndResetsOnLogout() = runTest {
+        val g = graph()
+        g.signIn()
+        assertIs<AppError.Validation>(g.vehicles.control(ControlCommand.UNLOCK).errorOrNull())
+        g.vehicles.refresh()
+        assertTrue(g.vehicles.refreshStatus().getOrNull()!!.locked)
+        val first = async(start = CoroutineStart.UNDISPATCHED) { g.vehicles.control(ControlCommand.UNLOCK) }
+        assertEquals(setOf(ControlCommand.UNLOCK), g.vehicles.running.value)
+        assertIs<AppError.Validation>(g.vehicles.control(ControlCommand.UNLOCK).errorOrNull())
+        assertFalse(first.await().getOrNull()!!.locked)
+        assertFalse(g.vehicles.status.value!!.locked)
+        assertTrue(g.vehicles.running.value.isEmpty())
+
+        assertIs<AppError.Validation>(g.vehicles.bind("123").errorOrNull())
+        g.logout()
+        assertNull(g.vehicles.status.value)
+        assertFalse(g.vehicles.garage.value.loaded)
+        assertTrue(g.core.kv(com.carai.app.core.storage.KvIds.CACHE).keys().none { it.startsWith("vehicle:") })
+    }
+
+    @Test
+    fun staleVehicleListFromPreviousAccountIsDropped() = runTest {
+        val g = graph()
+        g.signIn()
+        val pending = async(start = CoroutineStart.UNDISPATCHED) { g.vehicles.refresh() }
+        g.logout()
+        pending.await()
+        assertFalse(g.vehicles.garage.value.loaded)
+    }
+
+    @Test
+    fun feedPagingAndLikeEvent() = runTest {
+        val g = graph()
+        val p1 = g.communityRepository.feed(FeedChannel.RECOMMEND, null, 20).getOrNull()!!
+        assertEquals(20, p1.items.size)
+        val last = g.communityRepository.feed(FeedChannel.RECOMMEND, "40", 20).getOrNull()!!
+        assertEquals(5, last.items.size)
+        assertNull(last.nextKey)
+        assertNotNull(g.toggleLike(p1.items[0]).errorOrNull(), "未登录不能点赞")
+        g.signIn()
+        val events = mutableListOf<PostChanged>()
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { g.core.events.events<PostChanged>().collect { events += it } }
+        val liked = g.toggleLike(p1.items[1]).getOrNull()!!
+        assertTrue(liked.liked)
+        assertEquals(p1.items[1].likes + 1, liked.likes)
+        testScheduler.advanceUntilIdle()
+        assertEquals(liked, events.single().post)
+        job.cancel()
+    }
+
+    @Test
+    fun mallAndBooking() = runTest {
+        val g = graph()
+        assertTrue(g.mallRepository.home().first().getOrNull()!!.banners.isNotEmpty())
+        val charge = g.mallRepository.products("charge", null, 20).getOrNull()!!
+        assertTrue(charge.items.isNotEmpty() && charge.items.all { it.categoryId == "charge" })
+        assertEquals("p3", g.mallRepository.product("p3").getOrNull()?.id)
+
+        g.signIn()
+        val store = g.serviceRepository.stores("深圳市").getOrNull()!!.first()
+        val today = DateTimes.today(clock = g.clock)
+        val tomorrow = today.plus(1, DateTimeUnit.DAY)
+        assertIs<AppError.Validation>(g.createBooking(BookingType.TEST_DRIVE, store, today, null).errorOrNull())
+        assertIs<AppError.Validation>(g.createBooking(BookingType.MAINTENANCE, store, tomorrow, null).errorOrNull())
+        assertEquals(store.name, g.createBooking(BookingType.TEST_DRIVE, store, tomorrow, null).getOrNull()?.storeName)
+    }
+}

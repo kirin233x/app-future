@@ -1,39 +1,49 @@
 package com.carai.app.domain.api
 
 import com.carai.app.core.json.AppJson
-import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.HttpResponse
 import com.carai.app.core.net.MockHttpEngine
-import com.carai.app.domain.auth.LoginRequest
-import com.carai.app.domain.auth.RemoteAuthRepository.Api
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import com.carai.app.core.net.MockRequest
+import com.carai.app.core.time.AppClock
+import com.carai.app.domain.api.mock.installAuth
+import com.carai.app.domain.api.mock.installCommunity
+import com.carai.app.domain.api.mock.installMall
+import com.carai.app.domain.api.mock.installService
+import com.carai.app.domain.api.mock.installVehicle
+import kotlinx.serialization.serializer
 
 /**
  * 后端未就绪时的本地 Mock 接口（AppConfig.useMockApi = true 时生效）。
- * 新增接口：在这里 `on(...)` 一条路由即可，业务代码无需改动；后端就绪后把 useMockApi 关掉。
+ * 按业务拆在 `api/mock/XxxMock.kt`，新业务加一个文件并在 [install] 里登记；业务代码无需改动，后端就绪后把 useMockApi 关掉。
  */
 object MockApi {
     const val MOCK_SMS_CODE = "123456"
 
-    fun install(engine: MockHttpEngine): MockHttpEngine = engine.apply {
-        on(HttpMethod.POST, Api.SMS_CODE) { ok("null") }
-        on(HttpMethod.POST, Api.LOGIN) { req ->
-            val body = AppJson.decodeFromString(LoginRequest.serializer(), req.body!!.decodeToString())
-            if (body.code != MOCK_SMS_CODE) {
-                MockHttpEngine.json(200, """{"code":40001,"message":"验证码错误（Mock 验证码 $MOCK_SMS_CODE）"}""")
-            } else {
-                ok("""{"token":"mock-token-${body.phone.takeLast(4)}","refreshToken":"r","expiresIn":604800,"user":{"id":"u_${body.phone.takeLast(4)}","nickname":"车主${body.phone.takeLast(4)}","phone":"${body.phone}"}}""")
-            }
-        }
-        on(HttpMethod.GET, Api.PROFILE) { req ->
-            val auth = req.headers["Authorization"]
-            if (auth == null) MockHttpEngine.json(401, "{}")
-            else ok("""{"id":"u_me","nickname":"车主","phone":""}""")
-        }
-        on(HttpMethod.GET, "/app/echo") { req ->
-            ok(AppJson.encodeToString(JsonObject.serializer(), JsonObject(mapOf("url" to JsonPrimitive(req.url)))))
-        }
+    fun install(engine: MockHttpEngine, clock: AppClock): MockHttpEngine = engine.apply {
+        installAuth()
+        installVehicle(clock)
+        installCommunity(clock)
+        installMall()
+        installService()
     }
+}
 
-    private fun ok(data: String) = MockHttpEngine.json(200, """{"code":0,"message":"ok","data":$data}""")
+// ---- 各 Mock 文件共用的小工具 ----
+
+internal inline fun <reified T> ok(data: T): HttpResponse =
+    MockHttpEngine.json(200, """{"code":0,"message":"ok","data":${AppJson.encodeToString(serializer<T>(), data)}}""")
+
+internal fun fail(code: Int, message: String): HttpResponse = MockHttpEngine.json(200, """{"code":$code,"message":"$message"}""")
+
+/** 需要登录的接口：没有 token 返回 401 */
+internal inline fun MockRequest.authed(block: () -> HttpResponse): HttpResponse =
+    if (header("Authorization") == null) MockHttpEngine.json(401, "{}") else block()
+
+internal inline fun <reified T> MockRequest.body(): T = AppJson.decodeFromString(serializer<T>(), bodyText)
+
+/** 内存列表按游标切页（游标 = 下一页起始下标） */
+internal fun <T> List<T>.pageOf(req: MockRequest): PageDto<T> {
+    val from = req.query("cursor")?.toIntOrNull() ?: 0
+    val to = minOf(from + (req.query("size")?.toIntOrNull() ?: 20), size)
+    return PageDto(if (from < to) subList(from, to) else emptyList(), if (to < size) to.toString() else null)
 }

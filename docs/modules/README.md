@@ -11,6 +11,7 @@
 | 环境管理（现网 / 镜像 / 预发布） | `core.env` + `domain.env` | [env.md](env.md) |
 | 打点上报 | `core.tracker` | [tracker.md](tracker.md) |
 | 路由 | `core.router` + `uikit.router` | [router.md](router.md) |
+| 业务（协议 / 车辆 / 社区 / 商城 / 服务） | `domain.*` | [business.md](business.md) |
 | 权限 | `core.permission` | [permission.md](permission.md) |
 | 定位 | `core.location` | [location.md](location.md) |
 | 加解密 / 摘要 | `core.crypto` | [crypto.md](crypto.md) |

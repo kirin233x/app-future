@@ -1,0 +1,110 @@
+package com.carai.app.ui.community
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.core.paging.Paginator
+import com.carai.app.core.result.onFailure
+import com.carai.app.core.result.onSuccess
+import com.carai.app.core.time.DateTimes
+import com.carai.app.core.util.Formats
+import com.carai.app.domain.AppGraph
+import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.community.Comment
+import com.carai.app.domain.router.AgreementRequired
+import com.carai.app.domain.router.LoginRequired
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppIcon
+import com.carai.app.uikit.components.AppIcons
+import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.Avatar
+import com.carai.app.uikit.components.BottomActionBar
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.PagingList
+import com.carai.app.uikit.components.SearchBar
+import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.util.throttleClick
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
+
+/** 帖子详情 + 评论列表。参数：id */
+@Page(Pages.POST_DETAIL)
+internal class PostDetailPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val id = params.optString("id")
+        val scope = rememberCoroutineScope()
+        val overlay = LocalOverlay.current
+        val post = rememberResource(id) { graph.communityRepository.post(id) }
+        val comments = remember { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }
+        LaunchedEffect(Unit) { comments.refresh() }
+
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            AppTopBar("帖子详情", topInset) {
+                AppIcon(AppIcons.SHARE, Modifier.throttleClick {
+                    post.value?.let { graph.core.system.share(it.content, "https://example.com/post/$id", "CarAI 社区") }
+                })
+            }
+            Box(Modifier.weight(1f)) {
+                StateView(post.loadState, onRetry = post::reload) {
+                    val p = post.value ?: return@StateView
+                    PagingList(
+                        comments,
+                        key = { it.id },
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                        verticalSpacing = 12.dp,
+                        emptyText = "还没有评论",
+                        header = {
+                            item(key = "post") {
+                                AppCard {
+                                    PostBody(p, graph, onLike = {
+                                        if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
+                                            graph.toggleLike(p).onSuccess { post.update(it) }.onFailure { overlay.toast(it.userMessage) }
+                                        }
+                                    })
+                                }
+                            }
+                            item(key = "comments_title") { TitleText("评论 ${Formats.count(p.comments)}") }
+                        },
+                    ) { CommentRow(it, graph) }
+                }
+            }
+            BottomActionBar(bottomInset) {
+                SearchBar("", {}, placeholder = "说点什么…", onClick = {
+                    if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("评论功能开发中")
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommentRow(comment: Comment, graph: AppGraph) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Avatar(comment.author.avatar, comment.author.name, size = 30.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HintText(comment.author.name)
+            BodyText(comment.content)
+            HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()))
+        }
+    }
+}

@@ -9,7 +9,7 @@ import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.InfoRow
 import com.tencent.kuikly.core.annotations.Page
 
-/** 需要登录的页面示例：路由表里 requireLogin = true，未登录会被拦截到登录页 */
+/** 需要登录的页面示例：路由表里 requires = setOf(LoginRequired)，未登录会被拦截到登录页 */
 @Page(Pages.PROFILE)
 internal class ProfilePage : AppPage() {
     @Composable

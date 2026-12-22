@@ -32,7 +32,7 @@
 | `tracker.click` | `{id, params?}` | — |
 | `tracker.pageView` | `{page}` | — |
 | `tracker.pageLeave` | `{page, durationMs}` | — |
-| `router.open` | `{page, params?}` | — 走路由拦截器（`requireLogin` 未登录先跳登录页） |
+| `router.open` | `{page, params?}` | — 走路由拦截器与前置条件（登录 / 协议 / 绑车不满足时先跳引导页） |
 | `router.openUrl` | `{url}` | — |
 | `kv.get` | `{key, id?}` | 字符串或 `null`（`id` 缺省为 `KvIds.DEFAULT`） |
 | `kv.put` | `{key, value, id?}` | — |

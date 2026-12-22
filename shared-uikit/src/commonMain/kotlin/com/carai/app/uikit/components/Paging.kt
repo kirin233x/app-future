@@ -94,7 +94,7 @@ fun <T> PagingList(
 
 /**
  * 双列瀑布流分页（社区、商品）。Kuikly 的下拉刷新只支持 LazyColumn，瀑布流用顶部 Tab 再次点击 / 刷新按钮调用
- * `paginator.refresh()`；加载更多、空态、错误与 [PagingList] 一致。
+ * `paginator.refresh()`；加载更多、空态、错误与 [PagingList] 一致。[header] 占满整行（Banner、分类），加载中也显示。
  */
 @Composable
 fun <T> PagingStaggeredGrid(
@@ -107,24 +107,28 @@ fun <T> PagingStaggeredGrid(
     spacing: Dp = 8.dp,
     emptyText: String = "暂无内容",
     prefetch: Int = 4,
+    header: (@Composable () -> Unit)? = null,
     itemContent: @Composable LazyStaggeredGridItemScope.(T) -> Unit,
 ) {
     val s by paginator.state.collectAsState()
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0 }) { paginator.loadMore() }
-    when {
-        s.isInitialLoading -> LoadingView(modifier)
-        s.isInitialError -> ErrorView(s.refreshError!!.userMessage, modifier) { paginator.retry() }
-        s.isEmpty -> EmptyView(emptyText, modifier)
-        else -> LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(columns),
-            modifier = modifier.fillMaxSize(),
-            state = state,
-            contentPadding = contentPadding,
-            verticalItemSpacing = spacing,
-            horizontalArrangement = Arrangement.spacedBy(spacing),
-        ) {
-            items(s.items, key = key) { itemContent(it) }
-            item(span = StaggeredGridItemSpan.FullLine) { LoadMoreFooter(s) { paginator.retry() } }
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Fixed(columns),
+        modifier = modifier.fillMaxSize(),
+        state = state,
+        contentPadding = contentPadding,
+        verticalItemSpacing = spacing,
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+    ) {
+        if (header != null) item(key = "header", span = StaggeredGridItemSpan.FullLine) { header() }
+        when {
+            s.isInitialLoading -> item(span = StaggeredGridItemSpan.FullLine) { LoadingView() }
+            s.isInitialError -> item(span = StaggeredGridItemSpan.FullLine) { ErrorView(s.refreshError!!.userMessage) { paginator.retry() } }
+            s.isEmpty -> item(span = StaggeredGridItemSpan.FullLine) { EmptyView(emptyText) }
+            else -> {
+                items(s.items, key = key) { itemContent(it) }
+                item(span = StaggeredGridItemSpan.FullLine) { LoadMoreFooter(s) { paginator.retry() } }
+            }
         }
     }
 }

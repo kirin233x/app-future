@@ -11,20 +11,35 @@ import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.LoggingInterceptor
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.net.RetryInterceptor
+import com.carai.app.domain.agreement.AgreementManager
+import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.auth.AuthInterceptor
 import com.carai.app.domain.auth.AuthRepository
-import com.carai.app.domain.auth.LoginRequiredInterceptor
 import com.carai.app.domain.auth.LoginUseCase
 import com.carai.app.domain.auth.LogoutUseCase
 import com.carai.app.domain.auth.RemoteAuthRepository
 import com.carai.app.domain.auth.SendSmsCodeUseCase
+import com.carai.app.domain.community.CommunityRepository
+import com.carai.app.domain.community.RemoteCommunityRepository
+import com.carai.app.domain.community.ToggleLikeUseCase
 import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmConfig
+import com.carai.app.domain.mall.MallRepository
+import com.carai.app.domain.mall.RemoteMallRepository
+import com.carai.app.domain.router.GuardPages
+import com.carai.app.domain.router.installAppRules
+import com.carai.app.domain.service.CreateBookingUseCase
+import com.carai.app.domain.service.RemoteServiceRepository
+import com.carai.app.domain.service.ServiceRepository
 import com.carai.app.domain.session.LogoutReason
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.session.SessionStore
 import com.carai.app.domain.settings.SettingsRepository
+import com.carai.app.domain.user.RemoteUserRepository
+import com.carai.app.domain.user.UserRepository
+import com.carai.app.domain.vehicle.RemoteVehicleRepository
+import com.carai.app.domain.vehicle.VehicleManager
 
 /** App 级配置：由宿主（pageData / BuildConfig / plist / rawfile）传入 */
 data class AppConfig(
@@ -48,15 +63,27 @@ data class AppConfig(
 class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val clock get() = core.clock
 
+    init {
+        // 合规：确认用户已同意隐私协议之前不采集埋点，见 onAppStart
+        core.tracker.enabled = false
+    }
+
     // ---- 全局状态 ----
     val sessionManager by lazy { SessionManager(SessionStore(core.kv(KvIds.SESSION)), core.clock) }
     val settings by lazy { SettingsRepository(core.kv(KvIds.SETTINGS)) }
 
-    /** 环境管理（现网 / 镜像 / 预发布）；切换后接口地址立即生效，并清理登录态 */
+    /** 协议同意状态（隐私、控车、社区） */
+    val agreements by lazy { AgreementManager(core.kv(KvIds.SETTINGS)) { sessionManager.current?.user?.id } }
+
+    /** 车库 / 车况 / 控车指令 */
+    val vehicles by lazy { VehicleManager(RemoteVehicleRepository(apiClient), sessionManager, core.cache, core.kv(KvIds.SETTINGS)) }
+
+    /** 环境管理（现网 / 镜像 / 预发布）；切换后接口地址立即生效，并清理登录态和业务缓存 */
     val env: EnvironmentManager by lazy {
         EnvironmentManager(core.kv(KvIds.SETTINGS), AppEnvironments.all(config.apiBaseUrl), EnvIds.PROD, switchable = config.debug).also {
             it.addListener { _, new ->
                 sessionManager.logout(LogoutReason.ENV_CHANGED)
+                core.cache.clear()
                 core.tracker.putCommonParams(mapOf("env" to new.id))
             }
         }
@@ -65,7 +92,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- 网络 ----
     /** 业务接口客户端：公共头 → 登录态 → 日志 → 重试 */
     val apiClient: HttpClient by lazy {
-        val engine = if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300)) else core.httpEngine
+        val engine = if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300), core.clock) else core.httpEngine
         HttpClient(
             engine = engine,
             config = HttpConfig(baseUrlProvider = { env.current.value.apiBaseUrl }),
@@ -86,29 +113,45 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     // ---- Repository ----
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock) }
+    val userRepository: UserRepository by lazy { RemoteUserRepository(apiClient) }
+    val communityRepository: CommunityRepository by lazy { RemoteCommunityRepository(apiClient) }
+    val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
+    val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(apiClient) }
 
     // ---- UseCase ----
     val sendSmsCode get() = SendSmsCodeUseCase(authRepository)
     val login get() = LoginUseCase(authRepository, sessionManager)
     val logout get() = LogoutUseCase(sessionManager)
+    val toggleLike get() = ToggleLikeUseCase(communityRepository, core.events)
+    val createBooking get() = CreateBookingUseCase(serviceRepository, core.clock)
 
     private var started = false
+    private var trackingReady = false
 
     /**
      * App 启动后（首个页面渲染完成、原生 Module 可用时）调用一次：
-     * 埋点公共参数、用户 ID 同步、路由登录拦截。由 shared-ui-kuikly 的 AppPage 自动调用。
+     * 路由前置条件（登录 / 协议 / 绑车）、埋点。由 shared-ui-kuikly 的 AppRuntime / AppPage 自动调用。
      */
-    fun onAppStart(loginPage: String) {
+    fun onAppStart(pages: GuardPages) {
         if (started) return
         started = true
-        core.router.addInterceptor(LoginRequiredInterceptor(sessionManager, loginPage))
+        core.router.installAppRules(pages, sessionManager, agreements, vehicles)
+        settings.recordLaunch()
+        if (agreements.isAccepted(Agreements.PRIVACY)) startTracking()
+        agreements.addListener { a, ok -> if (a == Agreements.PRIVACY) { if (ok) startTracking() else core.tracker.enabled = false } }
+    }
+
+    /** 隐私协议同意后才执行；依赖用户授权的 SDK 初始化也放这里 */
+    private fun startTracking() {
+        core.tracker.enabled = true
+        if (trackingReady) return
+        trackingReady = true
         val d = core.device
         core.tracker.putCommonParams(
             mapOf("platform" to d.platformName, "os" to d.osVersion, "app_version" to d.appVersion, "env" to env.current.value.id),
         )
         core.tracker.setUserId(sessionManager.current?.user?.id)
         sessionManager.addListener { core.tracker.setUserId(it?.user?.id) }
-        settings.recordLaunch()
     }
 
     private fun commonHeaders(): Map<String, String> {
