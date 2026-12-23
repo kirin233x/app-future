@@ -1,5 +1,7 @@
 package com.carai.app.ui.car
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,8 +27,6 @@ import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.AppIcon
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.components.LoadState

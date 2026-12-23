@@ -9,6 +9,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.carai.app.uikit.page.Kit
+import com.tencent.kuikly.compose.animation.core.CubicBezierEasing
+import com.tencent.kuikly.compose.animation.core.Easing
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.compose.ui.unit.sp
@@ -76,7 +78,25 @@ object AppColors {
     val mask: Color @Composable @ReadOnlyComposable get() = current.mask
 }
 
+/**
+ * 尺寸规范。组件和页面只用这里的值，不写魔法数字：
+ * - 间距取 4 的倍数：[space1]=4 … [space6]=24
+ * - 图标四档：[iconS] 行内辅助、[iconM] 列表 / 按钮、[iconL] 导航栏 / TabBar / 宫格、[iconXL] 空状态
+ * - 可点击区域不小于 [touchTarget]
+ */
 object AppDimens {
+    val space1 = 4.dp
+    val space2 = 8.dp
+    val space3 = 12.dp
+    val space4 = 16.dp
+    val space5 = 20.dp
+    val space6 = 24.dp
+    val iconS = 16.dp
+    val iconM = 20.dp
+    val iconL = 24.dp
+    val iconXL = 48.dp
+    val touchTarget = 44.dp
+    val radiusSheet = 24.dp
     val radiusCard = 16.dp
     val radiusBlock = 12.dp
     val radiusSmall = 8.dp
@@ -93,6 +113,22 @@ object AppFonts {
     val body = 15.sp
     val caption = 13.sp
     val tiny = 11.sp
+}
+
+/** 动效时长（毫秒）与曲线：浮层、切换、按压统一用这里的值 */
+object AppMotion {
+    /** 按压反馈、颜色切换 */
+    const val FAST = 150
+    /** 弹窗、气泡、Tab 切换 */
+    const val NORMAL = 250
+    /** 底部面板、抽屉、全屏转场 */
+    const val SLOW = 350
+    /** 进场：快进慢停 */
+    val enter: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    /** 退场：加速离开 */
+    val exit: Easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+    /** 位置 / 大小变化 */
+    val standard: Easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 }
 
 /**

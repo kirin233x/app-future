@@ -1,5 +1,8 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
@@ -26,13 +29,13 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
  * 宫格入口的一项。
- * @param icon 文字图标（AppIcons.X）；有 [imageUrl] 时优先显示图片
+ * @param icon 图标（AppIcons.X）；有 [imageUrl] 时优先显示图片
  * @param badge null 不显示；"" 小红点；其他文字（如 "新"、"3"）
  */
 data class EntryItem(
     val key: String,
     val title: String,
-    val icon: String = "",
+    val icon: IconData = AppIcons.GRID,
     val imageUrl: String? = null,
     val badge: String? = null,
 )

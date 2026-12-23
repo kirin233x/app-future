@@ -24,6 +24,7 @@ object Pages {
 
     // ---- 开发工具 ----
     const val TOOLBOX = "toolbox"
+    const val COMPONENT_DEMO = "component_demo"    // id=组件 id，见 toolbox/catalog/Catalog.kt
     const val DEBUG = "debug"
     const val DEMO_NETWORK = "demo_network"
     const val DEMO_STORAGE = "demo_storage"
@@ -60,6 +61,7 @@ object AppRoutes {
         RouteMeta(Pages.BOOKING, "预约", requires = setOf(LoginRequired)),
         RouteMeta(Pages.GENUI, "AI 助手"),
         RouteMeta(Pages.TOOLBOX, "工具箱"),
+        RouteMeta(Pages.COMPONENT_DEMO, "组件演示"),
         RouteMeta(Pages.DEBUG, "调试面板"),
         RouteMeta(Pages.DEMO_NETWORK, "网络"),
         RouteMeta(Pages.DEMO_STORAGE, "存储"),

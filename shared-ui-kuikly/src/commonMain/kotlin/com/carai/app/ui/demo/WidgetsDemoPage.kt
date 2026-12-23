@@ -1,5 +1,6 @@
 package com.carai.app.ui.demo
 
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,7 +12,6 @@ import com.carai.app.core.util.Formats
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.ActionButton
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.AppSlider
 import com.carai.app.uikit.components.AppTextArea
 import com.carai.app.uikit.components.Avatar

@@ -1,9 +1,9 @@
 package com.carai.app.ui.common
 
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors

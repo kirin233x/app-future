@@ -49,6 +49,17 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    // 页面截图预览（src/test 的 PagePreviewTest，用法见 docs/guide/page-preview.md）
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "3g"
+            listOf("preview.pages", "preview.out", "preview.theme", "preview.guest").forEach { k ->
+                providers.gradleProperty(k).orNull?.let { v -> it.systemProperty(k, v) }
+            }
+            it.testLogging.showStandardStreams = true
+        }
+    }
 }
 
 dependencies {
@@ -68,4 +79,6 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     // 图片加载（adapter/KRImageAdapter）
     implementation(libs.glide)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

@@ -1,11 +1,11 @@
 package com.carai.app.ui.service
 
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import com.carai.app.domain.AppGraph
 import com.carai.app.ui.main.MainInsets
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem

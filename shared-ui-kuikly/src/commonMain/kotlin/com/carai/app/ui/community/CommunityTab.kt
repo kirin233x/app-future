@@ -1,5 +1,7 @@
 package com.carai.app.ui.community
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,8 +26,6 @@ import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.AppIcon
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.ImageGrid
@@ -143,7 +143,8 @@ internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines:
         ImageGrid(post.images) { overlay.previewImages(post.images, it) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(Modifier.weight(1f)) { if (post.topic.isNotEmpty()) Tag("#${post.topic}") }
-            HintText("${AppIcons.COMMENT} ${Formats.count(post.comments)}")
+            AppIcon(AppIcons.COMMENT, size = 16.dp, tint = AppColors.textSecondary)
+            HintText(" ${Formats.count(post.comments)}")
             LikeButton(post, onLike)
         }
     }
@@ -153,7 +154,7 @@ internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines:
 private fun LikeButton(post: Post, onLike: () -> Unit) {
     val color = if (post.liked) AppColors.danger else AppColors.textSecondary
     Row(Modifier.throttleClick(onClick = onLike), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        AppIcon(if (post.liked) AppIcons.HEART else AppIcons.HEART_EMPTY, size = 16.dp, tint = color)
+        AppIcon(AppIcons.HEART, size = 16.dp, tint = color, filled = post.liked)
         Text(Formats.count(post.likes, zero = "赞"), style = TextStyle(fontSize = AppFonts.caption, color = color))
     }
 }

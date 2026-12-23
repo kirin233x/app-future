@@ -1,5 +1,8 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,13 +38,13 @@ import com.tencent.kuikly.compose.ui.unit.sp
 
 /**
  * Tab 定义。
- * @param icon 默认用文字图标（如 "⌂"），需要图片时传 [iconContent]
+ * @param icon 矢量图标（AppIcons.X），选中自动换实心；需要图片时传 [iconContent]
  * @param badge null 不显示；"" 显示小红点；其他显示数字 / 文字
  */
 data class TabItem(
     val key: String,
     val title: String,
-    val icon: String = "",
+    val icon: IconData = AppIcons.GRID,
     val badge: String? = null,
     val iconContent: (@Composable (selected: Boolean) -> Unit)? = null,
 )
@@ -62,7 +65,7 @@ fun AppTabBar(items: List<TabItem>, selectedKey: String, bottomInset: Float = 0f
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Box {
                             if (item.iconContent != null) item.iconContent.invoke(selected)
-                            else Text(item.icon, style = TextStyle(fontSize = 20.sp, color = color))
+                            else AppIcon(item.icon, size = AppDimens.iconL, tint = color, filled = selected)
                             item.badge?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-2).dp)) }
                         }
                         Text(

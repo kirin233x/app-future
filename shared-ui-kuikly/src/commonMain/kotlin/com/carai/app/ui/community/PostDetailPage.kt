@@ -1,5 +1,7 @@
 package com.carai.app.ui.community
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -20,8 +22,6 @@ import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.TitleText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.AppIcon
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.BottomActionBar

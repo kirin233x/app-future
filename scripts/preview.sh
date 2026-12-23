@@ -1,0 +1,12 @@
+#!/bin/bash
+# 渲染 Kuikly 页面并截图（JVM，无需手机）。说明见 docs/guide/page-preview.md
+#   scripts/preview.sh 'home?tab=me' 'component_demo?id=icons swipe:200,700,200,100 wait:500'
+#   THEME=dark GUEST=1 OUT=/tmp/shots scripts/preview.sh home
+cd "$(dirname "$0")/.." || exit 1
+OUT=${OUT:-$PWD/androidApp/build/previews}; mkdir -p "$OUT"; LOG="$OUT/preview.log"
+PAGES=$(IFS=';'; echo "$*")
+./gradlew :androidApp:testDebugUnitTest --tests '*PagePreviewTest*' --rerun \
+  -Ppreview.pages="$PAGES" -Ppreview.out="$OUT" -Ppreview.theme="${THEME:-light}" -Ppreview.guest="${GUEST:-0}" >"$LOG" 2>&1
+CODE=$?
+grep -E "PREVIEW |^e: |FAILED|KRException|onUnhandledException|error:|went wrong" "$LOG" | sort -u | cut -c1-300 | head -60
+echo "exit $CODE（完整日志 $LOG）"; exit $CODE

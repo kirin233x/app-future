@@ -27,3 +27,6 @@ DerivedData/
 .claude/skills/*/references/KuiklyUI/
 .claude/skills/*/scripts/.last-update
 .claude/settings.local.json
+
+# 工具依赖
+node_modules/

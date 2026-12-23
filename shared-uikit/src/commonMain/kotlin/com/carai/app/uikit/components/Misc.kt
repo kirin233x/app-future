@@ -1,5 +1,8 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import com.carai.app.core.util.Formats
 import com.carai.app.uikit.theme.AppColors
@@ -73,7 +76,10 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, subtitle: String
         if (subtitle != null) Text(subtitle, Modifier.padding(start = 8.dp), style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary))
         Box(Modifier.weight(1f))
         if (onMore != null) {
-            Text("$moreText ${AppIcons.ARROW_RIGHT}", Modifier.throttleClick(onClick = onMore), style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary))
+            Row(Modifier.throttleClick(onClick = onMore), verticalAlignment = Alignment.CenterVertically) {
+                Text(moreText, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary))
+                AppIcon(AppIcons.ARROW_RIGHT, size = 14.dp, tint = AppColors.textSecondary)
+            }
         }
     }
 }
@@ -116,7 +122,7 @@ fun NoticeBar(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = AppColors.warning,
-    icon: String = AppIcons.BELL,
+    icon: IconData = AppIcons.BELL,
     onClick: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
 ) {

@@ -1,5 +1,7 @@
 package com.carai.app.ui.car
 
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,7 +19,6 @@ import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.uikit.components.ActionButton
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.router.Router
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -34,7 +35,7 @@ import kotlinx.coroutines.launch
  * @param confirmOn 执行 [on] 前二次确认（解锁、开窗、开后备箱等影响安全的操作）；第三步在这里接生物识别
  */
 internal class ControlSpec(
-    val icon: String,
+    val icon: IconData,
     val label: (VehicleStatus) -> String,
     val on: ControlCommand,
     val off: ControlCommand = on,

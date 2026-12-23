@@ -1,5 +1,8 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -104,7 +107,7 @@ fun Stepper(
 }
 
 @Composable
-private fun StepperButton(icon: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepperButton(icon: IconData, enabled: Boolean, onClick: () -> Unit) {
     Box(Modifier.size(32.dp).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         AppIcon(icon, size = 18.dp, tint = if (enabled) AppColors.textPrimary else AppColors.disabled)
     }
@@ -144,10 +147,11 @@ fun RatingBar(rating: Int, modifier: Modifier = Modifier, max: Int = 5, size: Dp
         for (i in 1..max) {
             val filled = i <= rating
             AppIcon(
-                if (filled) AppIcons.STAR else AppIcons.STAR_EMPTY,
+                AppIcons.STAR,
                 Modifier.clickable(enabled = onRate != null) { onRate?.invoke(i) },
                 size = size,
                 tint = if (filled) AppColors.warning else AppColors.disabled,
+                filled = filled,
             )
         }
     }
@@ -194,7 +198,7 @@ fun CountdownButton(
  */
 @Composable
 fun ActionButton(
-    icon: String,
+    icon: IconData,
     label: String,
     modifier: Modifier = Modifier,
     active: Boolean = false,

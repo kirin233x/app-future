@@ -1,0 +1,37 @@
+{
+  "_说明": "图标清单：Kotlin 常量名 → 来源。p:名字 = Phosphor（MIT，自动带 fill 选中态）；t:名字 = Tabler outline（MIT，描边）；d:路径 = 自绘（24×24，描边 1.5）。改完运行 npm run gen",
+  "通用": {
+    "BACK": "p:caret-left", "ARROW_RIGHT": "p:caret-right", "ARROW_DOWN": "p:caret-down", "ARROW_UP": "p:caret-up",
+    "CLOSE": "p:x", "SEARCH": "p:magnifying-glass", "MORE": "p:dots-three", "MORE_VERTICAL": "p:dots-three-vertical", "MENU": "p:list", "GRID": "p:squares-four",
+    "ADD": "p:plus", "MINUS": "p:minus", "CHECK": "p:check", "EDIT": "p:pencil-simple", "DELETE": "p:trash", "COPY": "p:copy",
+    "REFRESH": "p:arrow-clockwise", "UNDO": "p:arrow-counter-clockwise", "FILTER": "p:funnel-simple", "SORT": "p:arrows-down-up", "SCAN": "p:scan", "QR_CODE": "p:qr-code",
+    "SHARE": "p:share-network", "EXPORT": "p:export", "DOWNLOAD": "p:download-simple", "UPLOAD": "p:upload-simple", "LINK": "p:link-simple", "GLOBE": "p:globe",
+    "SETTINGS": "p:gear-six", "SLIDERS": "p:sliders-horizontal", "EYE": "p:eye", "EYE_OFF": "p:eye-slash", "CALENDAR": "p:calendar-blank", "CLOCK": "p:clock", "TIMER": "p:timer", "HISTORY": "p:clock-counter-clockwise"
+  },
+  "状态": {
+    "SUCCESS": "p:check-circle", "ERROR": "p:x-circle", "WARNING": "p:warning-circle", "ALERT": "p:warning", "INFO": "p:info", "QUESTION": "p:question",
+    "EMPTY": "p:tray", "NO_NETWORK": "p:wifi-slash", "WIFI": "p:wifi-high", "BLUETOOTH": "p:bluetooth", "SHIELD": "p:shield-check", "BUG": "p:bug", "LOADING": "p:circle-notch"
+  },
+  "内容": {
+    "STAR": "p:star", "HEART": "p:heart", "THUMB_UP": "p:thumbs-up", "COMMENT": "p:chat-circle", "MESSAGE": "p:chat-circle-dots", "BELL": "p:bell", "BOOKMARK": "p:bookmark-simple",
+    "CAMERA": "p:camera", "IMAGE": "p:image", "VIDEO": "p:video-camera", "PLAY": "p:play", "PAUSE": "p:pause", "PLAY_CIRCLE": "p:play-circle", "VOLUME": "p:speaker-high", "MUTE": "p:speaker-slash", "FULLSCREEN": "p:corners-out", "MIC": "p:microphone",
+    "FILE": "p:file-text", "FOLDER": "p:folder", "TEXT": "p:text-t", "PALETTE": "p:palette", "CODE": "p:code", "DATABASE": "p:database", "CLOUD": "p:cloud", "CHART": "p:chart-line-up", "HASH": "p:hash", "FIRE": "p:fire", "SPARKLE": "p:sparkle", "TRANSLATE": "p:translate", "LAYERS": "p:stack", "CURSOR": "p:cursor-click", "DEVICE": "p:device-mobile", "MOON": "p:moon", "SUN": "p:sun", "FINGERPRINT": "p:fingerprint"
+  },
+  "用户与交易": {
+    "USER": "p:user", "USERS": "p:users", "PHONE": "p:phone", "HEADSET": "p:headset", "MAIL": "p:envelope-simple", "ID_CARD": "p:identification-card", "SIGN_OUT": "p:sign-out", "HOME": "p:house",
+    "BAG": "p:handbag", "CART": "p:shopping-cart-simple", "ORDER": "p:receipt", "GIFT": "p:gift", "COUPON": "p:ticket", "WALLET": "p:wallet", "MEDAL": "p:medal", "CROWN": "p:crown-simple", "PACKAGE": "p:package", "STORE": "p:storefront"
+  },
+  "位置与出行": {
+    "LOCATION": "p:map-pin", "NAVIGATE": "p:navigation-arrow", "MAP": "p:map-trifold", "ROUTE": "p:path", "ROAD": "p:road-horizon", "PARKING": "p:letter-circle-p", "COMPASS": "p:compass"
+  },
+  "车控": {
+    "CAR": "p:car-profile", "CAR_FRONT": "p:car", "LOCK": "p:lock-simple", "UNLOCK": "p:lock-simple-open", "KEY": "p:key", "AC": "p:fan", "SNOW": "p:snowflake", "WIND": "p:wind", "HEAT": "p:thermometer-hot", "TEMPERATURE": "p:thermometer-simple",
+    "WINDOW": "d:M4.5 19.5h15a1 1 0 0 0 1 -1v-6.5h-17v6.5a1 1 0 0 0 1 1z M3.5 12l4.6 -6.6a2 2 0 0 1 1.64 -.86h8.76a2 2 0 0 1 2 2v5.46 M12.5 12v-7.4 M15 15.5h2.5",
+    "TRUNK": "d:M2.75 16.5v-3.2a2 2 0 0 1 1.5 -1.94l2.75 -.7l2.6 -2.9a2 2 0 0 1 1.5 -.66h4.4 M15.5 7.1l5.4 -3.6 M15.5 7.1l3.2 4.4h1.05a1.5 1.5 0 0 1 1.5 1.5v3.5h-1.75 M15.5 16.5h-6 M5.5 16.5h-2.75 M7 10.7h11.1 M5.5 16.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15.5 16.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+    "DOOR": "t:car-door", "SUNROOF": "p:car-simple", "LIGHT": "p:headlights", "HORN": "p:megaphone-simple", "SEAT": "p:seat", "SEATBELT": "p:seatbelt", "TIRE": "p:tire", "STEERING": "p:steering-wheel", "ENGINE": "p:engine", "GARAGE": "p:garage", "GAUGE": "p:gauge",
+    "BATTERY": "p:battery-high", "BATTERY_CHARGING": "p:battery-charging", "CHARGE": "p:lightning", "CHARGING_STATION": "p:charging-station", "PLUG": "p:plug-charging", "WRENCH": "p:wrench", "RESCUE": "p:lifebuoy", "LEAF": "p:leaf", "POWER": "p:power"
+  },
+  "Tab": {
+    "TAB_COMMUNITY": "p:planet", "TAB_MALL": "p:handbag-simple", "TAB_CAR": "p:car-profile", "TAB_SERVICE": "p:lifebuoy", "TAB_ME": "p:user-circle"
+  }
+}

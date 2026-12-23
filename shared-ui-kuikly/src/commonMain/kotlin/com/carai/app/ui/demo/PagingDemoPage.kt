@@ -1,5 +1,7 @@
 package com.carai.app.ui.demo
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -12,8 +14,6 @@ import com.carai.app.core.util.Formats
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.AppIcon
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.Avatar
@@ -88,7 +88,7 @@ internal class PagingDemoPage : AppPage() {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Avatar(null, post.author, size = 32.dp)
                                 Text(post.author, Modifier.weight(1f), style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary))
-                                AppIcon(AppIcons.HEART_EMPTY, size = 14.dp, tint = AppColors.textSecondary)
+                                AppIcon(AppIcons.HEART, size = 14.dp, tint = AppColors.textSecondary)
                                 Text(Formats.count(post.likes), style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary))
                             }
                             Text(post.title, style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary))

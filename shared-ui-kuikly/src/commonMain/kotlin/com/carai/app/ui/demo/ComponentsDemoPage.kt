@@ -1,5 +1,6 @@
 package com.carai.app.ui.demo
 
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +61,7 @@ internal class ComponentsDemoPage : AppPage() {
         DemoScaffold("通用组件", topInset, bottomInset) {
             section("TabBar") {
                 AppTabBar(
-                    listOf(TabItem("a", "车辆", "◉"), TabItem("b", "消息", "✉", badge = "3"), TabItem("c", "服务", "✦", badge = "")),
+                    listOf(TabItem("a", "车辆", AppIcons.CAR), TabItem("b", "消息", AppIcons.MESSAGE, badge = "3"), TabItem("c", "服务", AppIcons.TAB_SERVICE, badge = "")),
                     tab,
                 ) { tab = it.key }
                 InfoRow("选中", tab)

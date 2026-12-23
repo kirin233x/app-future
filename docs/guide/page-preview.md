@@ -1,0 +1,24 @@
+# 页面预览：不用手机就能看到页面
+
+`scripts/preview.sh` 用 Robolectric 在 JVM 上运行**真实的** Kuikly 页面（Android 渲染引擎 + 共享代码 + Mock 接口）并截图，约 30 秒。改完 UI 先看图，再上真机。
+
+```bash
+scripts/preview.sh 'home?tab=me' 'component_demo?id=icons'
+```
+
+图片输出到 `androidApp/build/previews/`（2 倍图，786×1704；坐标单位是 dp，= 图片像素 ÷ 2）。
+
+页面后面可以跟动作，用空格分隔，按顺序执行：
+
+| 动作 | 作用 |
+|---|---|
+| `tap:x,y` | 点击（dp） |
+| `swipe:x1,y1,x2,y2` | 滑动 |
+| `wait:毫秒` | 推进时间。动画中途截图：`tap:200,300 wait:80 shot:mid wait:400 shot:end` |
+| `shot:名字` | 截图；没有 shot 时在最后自动截一张 |
+| `name:前缀` | 改文件名前缀 |
+
+环境变量：`THEME=dark` 深色；`GUEST=1` 未登录、未同意协议（默认已登录并同意全部协议）；`OUT=目录`。
+
+**与真机的差别**：网络图片用渐变色块代替；MMKV 换成内存实现；定位、相机、生物识别等原生能力不可用；系统模糊可能不生效。iOS / 鸿蒙的渲染差异仍需真机确认。
+实现：`androidApp/src/test/.../preview/PagePreviewTest.kt`。

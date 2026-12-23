@@ -1,5 +1,7 @@
 package com.carai.app.ui.main
 
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -15,7 +17,6 @@ import com.carai.app.ui.mall.MallTab
 import com.carai.app.ui.me.MeTab
 import com.carai.app.ui.router.Pages
 import com.carai.app.ui.service.ServiceTab
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.TabItem
 import com.carai.app.uikit.components.TabScaffold
 import com.tencent.kuikly.core.annotations.Page
@@ -27,7 +28,7 @@ internal class MainInsets(val top: Float)
 internal class MainTab(
     val key: String,
     val title: String,
-    val icon: String,
+    val icon: IconData,
     /** null 不显示；"" 小红点 */
     val badge: @Composable (AppGraph) -> String? = { null },
     val content: @Composable (AppGraph, MainInsets) -> Unit,

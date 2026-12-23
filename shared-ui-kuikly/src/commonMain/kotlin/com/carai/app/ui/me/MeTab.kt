@@ -1,5 +1,6 @@
 package com.carai.app.ui.me
 
+import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -13,7 +14,6 @@ import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppDivider
-import com.carai.app.uikit.components.AppIcons
 import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem

@@ -1,5 +1,8 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import com.carai.app.core.result.AppError
 import com.carai.app.uikit.theme.AppColors
@@ -52,7 +55,7 @@ fun LoadingView(modifier: Modifier = Modifier, text: String? = null) {
 }
 
 @Composable
-fun EmptyView(text: String = "暂无内容", modifier: Modifier = Modifier, icon: String = AppIcons.IMAGE, action: (@Composable () -> Unit)? = null) {
+fun EmptyView(text: String = "暂无内容", modifier: Modifier = Modifier, icon: IconData = AppIcons.EMPTY, action: (@Composable () -> Unit)? = null) {
     Column(modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppIcon(icon, size = 48.dp, tint = AppColors.disabled)
         Text(text, style = TextStyle(fontSize = AppFonts.body, color = AppColors.textSecondary, textAlign = TextAlign.Center))
@@ -62,7 +65,7 @@ fun EmptyView(text: String = "暂无内容", modifier: Modifier = Modifier, icon
 
 @Composable
 fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
-    EmptyView(message, modifier, icon = "!") {
+    EmptyView(message, modifier, icon = AppIcons.ERROR) {
         if (onRetry != null) Box(Modifier.width(120.dp)) { AppButton("重试", Modifier.fillMaxWidth(), secondary = true, onClick = onRetry) }
     }
 }

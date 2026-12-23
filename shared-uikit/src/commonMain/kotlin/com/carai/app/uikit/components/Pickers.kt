@@ -24,7 +24,6 @@ import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.itemsIndexed
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
-import com.tencent.kuikly.compose.material3.ModalBottomSheet
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
@@ -105,7 +104,7 @@ fun PickerSheet(
     bottomInset: Float = 0f,
     content: @Composable () -> Unit,
 ) {
-    ModalBottomSheet(visible = visible, onDismissRequest = onDismiss, containerColor = AppColors.cardBg) {
+    AppBottomSheet(visible, onDismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = bottomInset.dp)) {
             Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("取消", Modifier.clickable { onDismiss() }.padding(horizontal = 16.dp),

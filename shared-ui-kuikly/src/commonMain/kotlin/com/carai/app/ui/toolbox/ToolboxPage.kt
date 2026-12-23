@@ -11,6 +11,9 @@ import com.carai.app.uikit.components.AppDivider
 import com.carai.app.uikit.components.InfoRow
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.router.Router
+import com.carai.app.ui.toolbox.catalog.Catalog
+import com.carai.app.uikit.components.EntryGrid
+import com.carai.app.uikit.components.EntryItem
 import com.tencent.kuikly.core.annotations.Page
 
 /** 开发工具箱：底座每项能力 / 组件的演示入口（仅 debug 包在「我的」里显示） */
@@ -20,6 +23,11 @@ internal class ToolboxPage : AppPage() {
     override fun Content() {
         val env by graph.env.current.collectAsState()
         DemoScaffold("工具箱", topInset, bottomInset) {
+            Catalog.groups.filter { it.demos.isNotEmpty() }.forEach { group ->
+                section("组件 · ${group.title}") {
+                    EntryGrid(group.demos.map { EntryItem(it.id, it.title, it.icon) }) { Router.open(Pages.COMPONENT_DEMO, mapOf("id" to it.key)) }
+                }
+            }
             section("运行环境") {
                 InfoRow("环境", env.name + if (graph.config.useMockApi) "（Mock 接口）" else "")
                 InfoRow("平台", graph.core.device.platformName + " " + graph.core.device.osVersion)
