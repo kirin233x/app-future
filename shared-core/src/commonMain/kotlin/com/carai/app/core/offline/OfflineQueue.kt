@@ -107,6 +107,9 @@ class OfflineQueue(
         return task
     }
 
+    /** 当前用户是否有同一对象的待提交操作：有的话新操作也要入队，直接请求会被旧任务覆盖 */
+    fun hasPending(mergeKey: String): Boolean = userId().let { uid -> _tasks.value.any { it.mergeKey == mergeKey && it.userId == uid } }
+
     /** 用户主动撤销 */
     fun remove(id: String) = change { list -> list.filterNot { it.id == id } }
 

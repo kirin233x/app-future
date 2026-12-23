@@ -52,6 +52,14 @@ object NativeEndpoints {
         api.topic("theme") { combine(core.theme.mode, core.theme.isDark) { m, d -> themeJson(m, d) } }
         api.register("theme.set") { p -> core.theme.setMode(ThemeMode.of(p.str("mode"))) }
 
+        // ---- 语言（原生页面自己的文案按 language 选择）
+        api.register("i18n.get") { mapOf("language" to core.i18n.language.value.tag) }
+        api.topic("i18n") { core.i18n.language.map { mapOf("language" to it.tag) } }
+
+        // ---- 崩溃：原生捕获到「进程没有退出」的异常（Kuikly 页面异常）后写文件，再调用它立即入库
+        api.register("crash.import") { core.crash.importNative(live = true) }
+        api.register("crash.breadcrumb") { p -> core.crash.breadcrumb(p.str("type"), p.str("message")) }
+
         // ---- 埋点（与 Kuikly 页面同一个 Tracker：公共参数、userId 自动带上）
         api.register("tracker.track") { p -> core.tracker.track(p.str("name"), p.map("params")) }
         api.register("tracker.click") { p -> core.tracker.click(p.str("id"), p.map("params")) }
