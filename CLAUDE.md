@@ -67,6 +67,8 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 
 提交前至少跑：单测 + `:androidApp:assembleDebug` + 鸿蒙 `compileKotlinOhosArm64`（三者在 Linux 上都能跑）。iOS 只能在 macOS 上编译，用 `./gradlew -Pkuikly.ios=true ...` 可在非 Mac 上检查 iOS 依赖解析。
 
+改了 UI 用 `scripts/preview.sh '页面名?参数'` 在 JVM 上截图自查（浅色 / `THEME=dark` 都看），见 [docs/guide/page-preview.md](docs/guide/page-preview.md)。
+
 ## 4. 能力 API 速查（`Kit.core` = `CoreGraph`，页面里是 `core` / `graph.core`）
 
 | 能力 | 入口 | 文档 |
@@ -80,20 +82,23 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 权限 | `core.permissions.require(Permission.CAMERA)` | [permission](docs/modules/permission.md) |
 | 定位 | `core.location.current()`，`CoordinateConverter` WGS84/GCJ02/BD09 | [location](docs/modules/location.md) |
 | 加解密 | `core.crypto`：AES-GCM/CBC、RSA（原生）；`Digest` MD5/SHA/HMAC、`Codec`（纯 Kotlin） | [crypto](docs/modules/crypto.md) |
-| 路由 | `Router.open(Pages.X, params)` / `openUrl` / `openNative` / `back`；前置条件 `RouteMeta(requires = setOf(LoginRequired, AgreementRequired(..), VehicleRequired))`，按钮级 `Router.ensure(..)`，新条件加在 `domain/router/RouteRules.kt`；服务端链接用 `rememberLinkOpener()` | [router](docs/modules/router.md) |
-| 主题 | `core.theme.setMode(ThemeMode.DARK)`；UI 用 `AppColors.xxx`（@Composable，随主题变） | [theme](docs/modules/theme.md) |
+| 路由 | `Router.push(Pages.X, params)` / `replace` / `back` / `backTo(delta 或页面名)` / `toMain(tab)` / `pushForResult`，链接用 `openUrl`（Deep Link，原生页面也走 `push`），网页用 `openWeb`；**外部链接只能打开 `RouteMeta(exported = true)` 的页面**，页面参数一律不可信；前置条件 `RouteMeta(requires = setOf(LoginRequired, AgreementRequired(..), VehicleRequired))`，按钮级 `Router.ensure(..)`，新条件加在 `domain/router/RouteRules.kt`；服务端链接用 `rememberLinkOpener()` | [router](docs/modules/router.md) |
+| 主题 | `core.theme`：`setMode(ThemeMode.DARK)` / `setSkin(id)`（主题包在 `AppSkins`）/ `setFontSize(..)`；UI 用 `AppColors` / `AppFonts` / `AppDimens` / `AppMotion`，行高写 `20.sp * AppFonts.scale` | [theme](docs/modules/theme.md) |
 | JSON | `AppJson`、`jsonBody(obj)`、`JsonExt`（`path("a.b[0]")`、`asString/asInt` 安全取值） | [json](docs/modules/json.md) |
 | 系统 | `core.system`：`dial` / `share` / `vibrate(HapticType)` / `openUrl` / `canOpenUrl` / `networkType()` / 剪贴板 / 状态栏 | [bridge](docs/modules/bridge.md) |
 | 图片选择 | `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径 | [media](docs/modules/media.md) |
 | 生物识别 | `core.biometric.authenticate("原因")`（控车敏感操作前） | [biometric](docs/modules/biometric.md) |
 | 分页 | `Paginator(scope, keyOf) { key, size -> repo.page(key, size) }` + UI `PagingList` / `PagingStaggeredGrid` | [paging](docs/modules/paging.md) |
 | 缓存 | `core.cache.load(key, serializer, maxAgeMs, CachePolicy.CACHE_THEN_NETWORK) { fetch }` | [cache](docs/modules/cache.md) |
+| 离线 | `core.offline`（`OfflineQueue`，断网时的写操作排队，联网后重放）；`core.network` 网络状态；列表用 `OfflineBanner` 提示 | [cache](docs/modules/cache.md) |
+| 崩溃 | `core.crash`：未捕获异常落盘、下次启动上报；面包屑自动记录；页面协程用 `rememberSafeScope()`（异常会上报并提示，不会闪退） | [crash](docs/modules/crash.md) |
+| 国际化 | `StringTable(zhHans = .., en = ..)` + `XxxTexts.current()`；组件内置文案在 `UiStrings`；日期 / 数字用 `AppFormats.current` | [i18n](docs/modules/i18n.md) |
 | 事件 | `core.events.post(PostPublished(id))` / `events<PostPublished>()`（跨页面通知；全局状态仍用 StateFlow） | [event](docs/modules/event.md) |
 | 地理 / 导航 | `Geo.distanceMeters/bearingDegrees`、`MapNavigation.apps(...)` + `system.openUrl` | [location](docs/modules/location.md) |
 | 格式化 / 轮询 | `Formats.count/price/distance/temperature/mileage`；`poll(intervalMs, timeoutMs) { PollStep }`（控车指令结果） | [util](docs/modules/util.md) |
 | 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](docs/modules/util.md) |
 | 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](docs/modules/util.md) |
-| 组件 | `AppTopBar/AppCard/AppButton/...`、`TabScaffold`、`DatePickerSheet`、`CityPickerSheet`、`LocalOverlay`（toast / loading / confirm / actionSheet / previewImages）；车控 App：`Banner`、`EntryGrid`、`TabPager`、`PagingList`、`StateView`、`ActionButton`、`RingProgress`、`SwitchItem`、`Stepper`、`ChipGroup`、`PriceText`、`ImageGrid`、`AppImage`… | [components](docs/modules/components.md) |
+| 组件 | 82 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
 | 原生协议 | 10 个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
 | 原生页面 | `AppHost.call(api, json)` / `subscribe(topic)`；Android 可直接用 `AppRuntime.graph`；接口登记在 `NativeEndpoints` | [native-api](docs/modules/native-api.md)、[native-page](docs/guide/native-page.md) |
 | 测试 | `CoreGraph.forTest()`、`MockHttpEngine`、`InMemoryKeyValueStore`、`FixedClock`、`FakeNativeChannel`、各能力 `Fake*` | |
@@ -141,13 +146,13 @@ internal class OrderPage : AppPage() {
 - 提示用 `LocalOverlay.current`（`toast` / `withLoading` / `confirm`），不要每个页面自己写弹窗。
 - 单个对象用 `rememberResource { repo.xxx() }` + `StateView`，列表用 `Paginator` + `PagingList`。
 - 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
-- 跳转：`Router.open(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。
+- 跳转：`Router.push(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。
 - 产品规划（社区 / 精选 / 爱车 / 服务 / 我的 的页面与能力拆解、路线图）：[docs/product/car-app-plan.md](docs/product/car-app-plan.md)。
-- 参考实现：`main/MainPage.kt`（五个 Tab 的拼装，增删 Tab 只改 `mainTabs`）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`toolbox/`（演示入口）、`demo/*`（每项能力的用法；`WidgetsDemoPage` / `CapabilityDemoPage` / `PagingDemoPage` 是车控 App 底座）、`debug/DebugPage.kt`、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（复杂页面）。
+- 参考实现：`main/MainPage.kt`（五个 Tab 的拼装，增删 Tab 只改 `mainTabs`）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`toolbox/`（演示入口）、`toolbox/catalog/`（组件目录，每个组件一个演示，新增组件必须登记）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（复杂页面）。
 
 ### 页面用原生写（逻辑仍共享）
 地图、相机、已有原生页等不适合 Kuikly 的页面：页面用原生写，逻辑照样写在 domain，原生页面经 `AppHost` 调用（与 Kuikly 页面同一份登录态 / 环境 / 主题 / 埋点）。
-页面名用 `native/xxx` 登记在 `Pages` + `RouteMeta`（走同一套拦截器），宿主路由适配里落地；新接口在 `NativeEndpoints` 加一行。原生页面要自己报 `tracker.pageView / pageLeave`。
+页面名用 `native/xxx` 登记在 `Pages` + `RouteMeta`（走同一套拦截器），宿主页面栈里落地（Android `host/PageStack.kt`、iOS `KRPageStack.m`、鸿蒙 `PageStack.ets`）；新接口在 `NativeEndpoints` 加一行。原生页面要自己报 `tracker.pageView / pageLeave`。
 示例：Android `NativeDemoActivity.kt`、iOS `NativeDemoViewController.m`、鸿蒙 `pages/NativeDemo.ets`。完整说明见 [docs/guide/native-page.md](docs/guide/native-page.md)。
 
 ### 线程与生命周期（必须遵守）

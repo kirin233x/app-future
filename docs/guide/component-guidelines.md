@@ -21,7 +21,7 @@
 
 ## Kuikly 的坑（已踩过）
 - Compose import 是 `com.tencent.kuikly.compose.*`，只有 `androidx.compose.runtime.*` 是官方包。
-- 没有 `Popup`；浮层用 `Dialog(KuiklyDialogProperties(...))` 或 OverlayHost。
+- 没有 `Popup`；浮层统一走 `OverlayPortal` / `LocalOverlay`（页面内图层），不要用 Kuikly 的 `Dialog` / `ModalBottomSheet`（独立窗口，会盖住 toast、没有退场动画）。
 - `HorizontalPager` 不能用 `Int.MAX_VALUE` 虚拟页（页码 × 页宽会溢出 Int）。
 - 输入长度限制用 `Modifier.maxLength`，不要在 `onValueChange` 里截断。
 - 参考源码与官方示例：见 `.claude/skills/kuikly-compose-ui-framework`。
@@ -29,5 +29,5 @@
 ## 完成标准
 1. 在 `shared-ui-kuikly/.../toolbox/catalog/XxxDemos.kt` 有演示：基础用法、各状态、各变体，附 `code` 示例。
 2. `scripts/preview.sh 'component_demo?id=xxx'` 浅色、深色都看过图；有动画的截过中途帧；能交互的点过。
-3. `docs/modules/components.md` 登记。
+3. 运行 `python3 tools/docs/gen_components.py` 更新 `docs/modules/components.md`。
 4. 能过 `:androidApp:assembleDebug` 和鸿蒙 `compileKotlinOhosArm64`；纯逻辑有单测。

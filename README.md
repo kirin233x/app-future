@@ -1,7 +1,7 @@
 # CarAI —— Kuikly 跨端 App 框架
 
 一份 Kotlin 代码跑 **Android / iOS / 鸿蒙**：页面用 [Kuikly](https://github.com/Tencent-TDS/KuiklyUI) Compose DSL 编写。
-工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、JSON、节流防抖）和通用组件（TabBar、日期 / 城市选择、Toast / Loading / 确认框），
+工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、国际化、离线、崩溃监控、JSON）和[82 个通用组件](docs/modules/components.md)，
 业务只需在这些通道上构建。也支持「逻辑跨端、页面原生」：原生页面通过 `AppHost` 调用同一份共享逻辑。内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
 
 - 开发规范：[CLAUDE.md](CLAUDE.md)
@@ -35,9 +35,10 @@ androidApp/ iosApp/ ohosApp/   三端宿主：10 个原生 KR*Module + 宿主通
 | 系统（拨号 / 分享 / 震动 / 外链 / 网络类型） | `SystemService` | Intent / ConnectivityManager | UIApplication / UIActivityViewController / Network | call / systemShare / vibrator / connection |
 | 图片选择（相册 / 拍照 / 压缩） | `MediaService` | Photo Picker / 相机 Intent | PHPicker / UIImagePickerController | PhotoViewPicker / cameraPicker |
 | 生物识别 | `BiometricAuth` | androidx.biometric | LocalAuthentication | UserAuthenticationKit |
+| 崩溃捕获 | `CrashReporter` | UncaughtExceptionHandler | NSSetUncaughtExceptionHandler | errorManager |
 | 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 / 分页 / 缓存 / 事件 / 轮询 / 地图导航 | 纯 Kotlin | ✓ | ✓ | ✓ |
 
-App 启动后底部三个 Tab：**首页**（AI 助手入口）、**工具箱**（每项能力一个演示页）、**我的**（主题切换、登录态、调试面板：切环境、看日志和埋点）。
+App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。debug 包在「我的 → 开发工具箱」里有 82 个组件的可搜索演示、每项能力的演示和调试面板（切环境、看日志 / 埋点 / 崩溃记录）。
 
 ## 快速开始
 
