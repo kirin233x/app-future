@@ -43,7 +43,9 @@
 | `HeadersInterceptor { map }` | 动态公共头 |
 | `AuthInterceptor(session)`（domain） | 注入 `Authorization`，401 自动登出 |
 | `LoggingInterceptor(level, logBody, maxBodyChars)` | 日志，body 自动脱敏 |
-| `RetryInterceptor(maxRetries = 2, initialDelayMs = 300, retryPost = false)` | 传输异常与 5xx 指数退避重试；默认只重试 GET，上传不重试 |
+| `RetryInterceptor(maxRetries = 2, initialDelayMs = 300, retryPost = false)` | 传输异常与 5xx 指数退避 + 随机抖动重试；只重试 GET 和带 `Idempotency-Key`（`IDEMPOTENCY_KEY_HEADER`）的写请求，上传不重试 |
+| `DedupeInterceptor()` | 相同的 GET 同时发出时只请求一次；下载、带进度的请求除外 |
+| `CrashHttpInterceptor(crash)` | 请求记进崩溃轨迹（只有方法、路径、状态码） |
 
 自定义：`class SignInterceptor : Interceptor { override suspend fun intercept(chain) = chain.proceed(chain.request.newBuilder().header("X-Sign", sign()).build()) }`
 
@@ -83,6 +85,9 @@ val job = scope.launch { client.download(...) }; job.cancel()
 
 ## 测试
 `MockHttpEngine().on(HttpMethod.GET, "/path") { MockHttpEngine.json(200, "...") }`，会模拟进度回调与下载结果。路径带参数用模板 `route(HttpMethod.GET, "/posts/{id}") { req -> … }`，`req.path("id")` / `query()` / `header()` / `bodyText` 取值。参考 `CapabilityTest.httpBaseUrlFollowsEnvironmentAndUploadDownload`。
+
+## 离线
+网络状态、缓存策略、离线写队列见 [cache.md](cache.md)。公共头自动带 `Accept-Language`（[i18n.md](i18n.md)）。
 
 ## 注意
 - 只能在 Kuikly 线程调用（Compose 协程默认就是）。

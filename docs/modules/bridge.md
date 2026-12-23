@@ -71,8 +71,10 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 | setUserId | `{userId}`（"" = 登出） |
 | setCommonParams | `{params:{}}` |
 | flush | `{}` |
+| crash | `{kind: FATAL\|NON_FATAL\|ANR, type, message, stack, context:{}, time}`：共享层捕获的异常转给崩溃 SDK，已脱敏，用户同意隐私协议后才调用 |
+| setCrashUserId | `{userId}`：哈希后的用户 id（"" = 登出） |
 
-原生转给 `TrackerAdapter`（见 [tracker.md](tracker.md)）。
+原生转给 `TrackerAdapter`（见 [tracker.md](tracker.md)）；`crash` / `setCrashUserId` 转给 `CrashAdapter`（见 [crash.md](crash.md)，没接 SDK 时忽略）。
 
 ## KRPermissionModule（异步单次）
 | 方法 | 参数 | 回调 |
@@ -117,6 +119,14 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | canOpenUrl | `{url}` | `{ok:true, can: bool}`：是否装了能处理该 scheme 的 App（Android `<queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `querySchemes` 要登记） |
 | networkType | `{}` | `{ok:true, type: wifi\|cellular\|ethernet\|none\|unknown}` |
 
+异步多次：
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| observe | `{}` | `{event:"progress", network?, dark?: "1"\|"0", language?: BCP-47, fontScale?}`：第一次带全部字段，之后只带变化的 |
+| cancelObserve | `{}` | 无 |
+
+`observe` 进程内只有共享层一个订阅者，再次调用会替换前一个；主线程回调。事件名必须是 `progress`：鸿蒙宿主通道收到其它事件会当成终态并释放回调。
+
 ## KRMediaModule（异步单次）
 | 方法 | 参数 | 回调 |
 |---|---|---|
@@ -132,8 +142,13 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 详见 [biometric](biometric.md)。
 
+## 崩溃文件
+原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：
+`{source: android|ios|ohos|kuikly, kind: FATAL|NON_FATAL|ANR, type, message, stack, time(毫秒)}`。
+进程没有退出的异常（Kuikly 页面），写完再调 `AppHost.call("crash.import")` 立即导入。`filesDir` 必须与 `KRFileModule.filesDir` 相同。脱敏、合并、上报都在共享层，原生只管写。
+
 ## 宿主 → 共享层：配置
-- 宿主打开每个 Kuikly 页面时注入 pageData：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`isDarkMode`、`llmBaseUrl`、`llmApiKey`、`llmModel`。
+- 宿主打开每个 Kuikly 页面时注入 pageData：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`isDarkMode`、`language`（系统语言，BCP-47）、`fontScale`（系统字号倍率）、`llmBaseUrl`、`llmApiKey`、`llmModel`。
 - App 启动时 `AppHost.start(host, configJson)` 的配置是同一套键，再加 `platform`、`osVersion`、`appVersion`、`screenWidth`、`screenHeight`（Android `HostRuntime.globalConfig`、iOS `AppPageData.runtimeConfigJSON`、鸿蒙 `AppPageData.runtimeConfig`）。
 - 新增全局配置：三端宿主 + `AppRuntime.appConfigFrom` + `AppConfig` 一起改。
 
