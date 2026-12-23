@@ -30,6 +30,7 @@ import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.OfflineBanner
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.components.SearchBar
@@ -85,6 +86,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
             SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { overlay.toast("敬请期待") })
             AppIcon(AppIcons.ADD, Modifier.padding(start = 14.dp).throttleClick { if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("发帖功能开发中") }, size = 24.dp)
         }
+        OfflineBanner(graph.communityRepository.feedStaleSince.collectAsState().value)
         TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
             val feed = feeds[index]
             val channel = FeedChannel.entries[index]

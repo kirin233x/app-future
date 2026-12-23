@@ -7,11 +7,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.carai.app.uikit.i18n.LocalAppLanguage
 import com.carai.app.uikit.page.Kit
 import com.tencent.kuikly.compose.animation.core.CubicBezierEasing
 import com.tencent.kuikly.compose.animation.core.Easing
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.unit.TextUnit
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.compose.ui.unit.sp
 
@@ -107,12 +112,27 @@ object AppDimens {
     val tabBarHeight = 56.dp
 }
 
+/**
+ * 字号规范，已乘以用户的字号档位（ThemeManager.fontScale，封顶 1.3）。
+ * 是读取时计算的属性：在 @Composable 里直接用，档位变化会自动重组；不要存进顶层 val。
+ */
 object AppFonts {
-    val title = 18.sp
-    val subtitle = 16.sp
-    val body = 15.sp
-    val caption = 13.sp
-    val tiny = 11.sp
+    // 用快照状态而不是 CompositionLocal：TextStyle 常在非 @Composable 的函数里构造
+    private var scale by mutableStateOf(1f)
+    private var applied = 1f
+
+    /** 由 [AppTheme] 在组合内容之前写入；用普通变量比较，避免 AppTheme 自己订阅后重复重组 */
+    internal fun applyScale(value: Float) {
+        if (value == applied) return
+        applied = value
+        scale = value
+    }
+
+    val title: TextUnit get() = (18 * scale).sp
+    val subtitle: TextUnit get() = (16 * scale).sp
+    val body: TextUnit get() = (15 * scale).sp
+    val caption: TextUnit get() = (13 * scale).sp
+    val tiny: TextUnit get() = (11 * scale).sp
 }
 
 /** 动效时长（毫秒）与曲线：浮层、切换、按压统一用这里的值 */
@@ -132,14 +152,20 @@ object AppMotion {
 }
 
 /**
- * 主题根：跟随 core 的 ThemeManager（跟随系统 / 浅色 / 深色），并同步状态栏文字颜色。
+ * 主题根：深浅色、主题包、字号（core 的 ThemeManager）与语言（I18n），并同步状态栏文字颜色。
+ * 任何一项变化都会让当前所有页面立即重组，不需要重开页面。
  * BasePage 已自动包裹，页面里无需再调用。
  */
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     val dark by Kit.core.theme.isDark.collectAsState()
     LaunchedEffect(dark) { Kit.core.system.setStatusBarDarkContent(!dark) }
-    CompositionLocalProvider(LocalAppPalette provides if (dark) DarkPalette else LightPalette) {
+    val skin by Kit.core.theme.skin.collectAsState()
+    val fontScale by Kit.core.theme.fontScale.collectAsState()
+    val language by Kit.core.i18n.language.collectAsState()
+    AppFonts.applyScale(fontScale)
+    val palette = remember(dark, skin) { AppSkins.of(skin).palette(dark) }
+    CompositionLocalProvider(LocalAppPalette provides palette, LocalAppLanguage provides language) {
         content()
     }
 }

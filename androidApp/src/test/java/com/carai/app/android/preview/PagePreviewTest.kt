@@ -13,6 +13,9 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import com.carai.app.android.KuiklyRenderActivity
+import com.carai.app.core.i18n.AppLanguage
+import com.carai.app.core.theme.FontSizeMode
+import com.carai.app.core.theme.ThemeManager
 import com.carai.app.core.theme.ThemeMode
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.session.Session
@@ -56,6 +59,10 @@ class PagePreviewTest {
             Agreements.all.forEach { graph.agreements.accept(it) }
         }
         graph.core.theme.setMode(if (System.getProperty("preview.theme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
+        // 不跟随运行环境的语言和字号，截图才稳定
+        graph.core.i18n.select(AppLanguage.of(System.getProperty("preview.lang")) ?: AppLanguage.DEFAULT)
+        graph.core.theme.setSkin(System.getProperty("preview.skin") ?: ThemeManager.DEFAULT_SKIN)
+        graph.core.theme.setFontSize(FontSizeMode.of(System.getProperty("preview.font") ?: FontSizeMode.STANDARD.id))
         specs!!.split(";").map { it.trim() }.filter { it.isNotEmpty() }.forEach(::runSpec)
     }
 

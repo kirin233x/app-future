@@ -34,6 +34,7 @@ object Pages {
     const val DEMO_WIDGETS = "demo_widgets"        // 车控 App 组件
     const val DEMO_CAPABILITY = "demo_capability"  // 车控 App 能力
     const val DEMO_PAGING = "demo_paging"
+    const val DEMO_INFRA = "demo_infra"            // 崩溃 / 语言 / 离线 / 序列化 / 主题
     const val PROFILE = "profile"    // 需要登录的页面示例
 
     /**
@@ -71,6 +72,7 @@ object AppRoutes {
         RouteMeta(Pages.DEMO_WIDGETS, "车控 App 组件"),
         RouteMeta(Pages.DEMO_CAPABILITY, "车控 App 能力"),
         RouteMeta(Pages.DEMO_PAGING, "分页列表"),
+        RouteMeta(Pages.DEMO_INFRA, "横切能力"),
         RouteMeta(Pages.PROFILE, "个人资料", requires = setOf(LoginRequired)),
         RouteMeta(Pages.NATIVE_PROFILE, "原生页面（共享逻辑）", extras = mapOf("native" to "1")),
     )

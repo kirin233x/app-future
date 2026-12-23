@@ -3,6 +3,7 @@ package com.carai.app.uikit.page
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.crash.CrashReporter
 import com.carai.app.core.log.Logger
 import com.carai.app.uikit.bridge.KuiklyPlatform
 import com.carai.app.uikit.bridge.NativeModules
@@ -87,6 +88,8 @@ abstract class BasePage : ComposeContainer() {
         // 返回到本页时让它重新成为栈顶，原生 Module 调用走当前可见页
         KuiklyPlatform.register(this)
         enterTime = core.clock.nowMillis()
+        core.crash.breadcrumb(CrashReporter.TYPE_PAGE, trackPageName)
+        core.crash.setContext("page", trackPageName)
         core.tracker.pageView(trackPageName)
     }
 

@@ -29,7 +29,7 @@ import com.tencent.kuikly.core.annotations.Page
 import kotlinx.datetime.Instant
 import kotlinx.coroutines.launch
 
-/** 调试面板（仅调试包入口可见）：环境切换 / 内存日志 / 埋点事件 */
+/** 调试面板（仅调试包入口可见）：环境切换 / 内存日志 / 埋点事件 / 崩溃记录 */
 @Page(Pages.DEBUG)
 internal class DebugPage : AppPage() {
     @Composable
@@ -78,6 +78,7 @@ internal class DebugPage : AppPage() {
                         .ifEmpty { "（暂无，去别的页面点点再回来）" } + "\n\n公共参数：${trackerMemory.commonParams}"
                 }
             }
+            section("崩溃记录") { CrashSection(core) { out = it } }
             section("输出") { Output(out) }
         }
     }

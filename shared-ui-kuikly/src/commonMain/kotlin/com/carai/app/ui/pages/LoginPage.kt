@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -15,8 +14,11 @@ import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppTextField
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.i18n.UiStrings
+import com.carai.app.uikit.i18n.current
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.rememberSafeScope
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
@@ -47,7 +49,9 @@ internal class LoginPage : AppPage() {
 
 @Composable
 private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit) {
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope("login")
+    val s = LoginTexts.current()
+    val ui = UiStrings.current
     var phone by remember { mutableStateOf(graph.settings.lastPhone.orEmpty()) }
     var code by remember { mutableStateOf("") }
     var countdown by remember { mutableStateOf(0) }
@@ -56,14 +60,14 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
     var message by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().background(AppColors.cardBg)) {
-        AppTopBar("登录", topInset)
+        AppTopBar(s.signIn, topInset)
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("手机号登录", style = TextStyle(fontSize = AppFonts.title, color = AppColors.textPrimary))
-            AppTextField(phone, { phone = it.filter(Char::isDigit) }, "请输入手机号", Modifier.fillMaxWidth(), maxLength = 11)
+            Text(s.title, style = TextStyle(fontSize = AppFonts.title, color = AppColors.textPrimary))
+            AppTextField(phone, { phone = it.filter(Char::isDigit) }, s.phoneHint, Modifier.fillMaxWidth(), maxLength = 11)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppTextField(code, { code = it.filter(Char::isDigit) }, "验证码", Modifier.weight(1f), maxLength = 6)
+                AppTextField(code, { code = it.filter(Char::isDigit) }, s.codeHint, Modifier.weight(1f), maxLength = 6)
                 AppButton(
-                    if (countdown > 0) "${countdown}s" else "获取验证码",
+                    if (countdown > 0) "${countdown}s" else ui.getCode,
                     Modifier.width(120.dp),
                     enabled = countdown == 0,
                     loading = sending,
@@ -73,7 +77,7 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
                         sending = true
                         graph.sendSmsCode(phone)
                             .onSuccess {
-                                message = if (graph.config.useMockApi) "Mock 环境验证码：${MockApi.MOCK_SMS_CODE}" else "验证码已发送"
+                                message = if (graph.config.useMockApi) s.mockCode(MockApi.MOCK_SMS_CODE) else s.codeSent
                                 countdown = 60
                             }
                             .onFailure { message = it.userMessage }
@@ -86,7 +90,7 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
                 }
             }
             message?.let { Text(it, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary)) }
-            AppButton("登录", Modifier.fillMaxWidth(), enabled = phone.length == 11 && code.length == 6, loading = loggingIn) {
+            AppButton(s.signIn, Modifier.fillMaxWidth(), enabled = phone.length == 11 && code.length == 6, loading = loggingIn) {
                 scope.launch {
                     loggingIn = true
                     graph.login(phone, code)

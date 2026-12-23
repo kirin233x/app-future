@@ -47,9 +47,9 @@ object AppLocale {
  * 一组文案的全部语言版本。文案用「接口 + 每种语言一个实现」定义，缺一条译文、少一种语言都编译不过：
  * ```
  * interface OrderStrings { val title: String; fun total(n: Int): String }
- * private object Zh : OrderStrings { override val title = "订单"; override fun total(n: Int) = "共 $n 件" }
- * private object En : OrderStrings { override val title = "Orders"; override fun total(n: Int) = plural(n, "1 item", "$n items") }
- * val OrderTexts = StringTable<OrderStrings>(zhHans = Zh, en = En)
+ * private object OrderZh : OrderStrings { override val title = "订单"; override fun total(n: Int) = "共 $n 件" }
+ * private object OrderEn : OrderStrings { override val title = "Orders"; override fun total(n: Int) = plural(n, "1 item", "$n items") }
+ * val OrderTexts = StringTable<OrderStrings>(zhHans = OrderZh, en = OrderEn)
  *
  * val s = OrderTexts.current()                    // 页面（uikit 扩展，切换语言自动重组）
  * val s = OrderTexts.of(core.i18n.language.value) // 其它地方

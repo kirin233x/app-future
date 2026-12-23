@@ -87,4 +87,6 @@ fun PageData.toDeviceInfo(): DeviceInfo = DeviceInfo(
     screenWidth = deviceWidth,
     screenHeight = deviceHeight,
     systemDarkMode = params.optString("isDarkMode").let { it == "1" || it == "true" },
+    systemLanguage = params.optString("language"),
+    systemFontScale = params.optString("fontScale").toFloatOrNull() ?: 1f,
 )

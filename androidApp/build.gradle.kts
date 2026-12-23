@@ -54,7 +54,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "3g"
-            listOf("preview.pages", "preview.out", "preview.theme", "preview.guest").forEach { k ->
+            listOf("preview.pages", "preview.out", "preview.theme", "preview.guest", "preview.lang", "preview.skin", "preview.font").forEach { k ->
                 providers.gradleProperty(k).orNull?.let { v -> it.systemProperty(k, v) }
             }
             it.testLogging.showStandardStreams = true
