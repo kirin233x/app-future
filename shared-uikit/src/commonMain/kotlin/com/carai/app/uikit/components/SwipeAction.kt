@@ -38,6 +38,7 @@ import com.tencent.kuikly.compose.ui.draw.clipToBounds
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.layout.layoutId
 import com.tencent.kuikly.compose.ui.platform.LocalDensity
+import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.IntOffset
 import com.tencent.kuikly.compose.ui.unit.dp
 import kotlin.math.abs
@@ -64,6 +65,7 @@ private val ActionWidth = 72.dp
 /**
  * 左滑操作（删除、置顶）。只响应横向拖动，不影响列表上下滚动；点击任一操作后自动收起。
  * @param key 组内唯一标识，一般用数据 id
+ * @param dividerIndent 在 [CellGroup] 里分割线的起点，行内有图标时传「图标右侧文字的起点」
  * @param background 内容底色，必须不透明，否则会透出下面的按钮
  * ```
  * val group = rememberSwipeActionGroup()
@@ -78,6 +80,7 @@ fun SwipeAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     background: Color = AppColors.cardBg,
+    dividerIndent: Dp = CellPadding,
     content: @Composable () -> Unit,
 ) {
     val limit = with(LocalDensity.current) { ActionWidth.toPx() } * actions.size
@@ -94,7 +97,7 @@ fun SwipeAction(
         // 拉过头时阻尼，手感不生硬
         offset = (if (next < -limit) offset + delta * 0.25f else next).coerceIn(-limit * 1.3f, 0f)
     }
-    Box(modifier.layoutId(CellSlot(CellPadding)).fillMaxWidth().clipToBounds()) {
+    Box(modifier.layoutId(CellSlot(dividerIndent)).fillMaxWidth().clipToBounds()) {
         if (offset < 0f) Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.End) {
             actions.forEach { a ->
                 Column(

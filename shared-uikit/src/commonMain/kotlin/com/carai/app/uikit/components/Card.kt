@@ -62,10 +62,15 @@ fun AppCard(
     val shape = RoundedCornerShape(AppDimens.radiusCard)
     var m = modifier.fillMaxWidth()
     // 深色背景上看不出投影，改用描边区分层次
-    if (variant == CardVariant.ELEVATED && !AppColors.isDark) m = m.shadow(10.dp, shape, clip = false, spotColor = AppColors.textPrimary.copy(alpha = 0.10f))
-    m = m.clip(shape).let { if (brush != null) it.background(brush) else it.background(AppColors.cardBg) }
+    if (variant == CardVariant.ELEVATED && !AppColors.isDark) m = m.shadow(6.dp, shape, clip = false, spotColor = AppColors.textPrimary.copy(alpha = 0.10f))
+    m = m.clip(shape)
+    m = when {
+        brush != null -> m.background(brush)
+        onClick != null -> m.pressableRow(base = AppColors.cardBg, onClick = onClick)
+        else -> m.background(AppColors.cardBg)
+    }
     if (variant == CardVariant.OUTLINED || variant == CardVariant.ELEVATED && AppColors.isDark) m = m.border(0.5.dp, AppColors.divider, shape)
-    if (onClick != null) m = if (brush != null) m.throttleClick(onClick = onClick) else m.pressableRow(onClick = onClick)
+    if (onClick != null && brush != null) m = m.throttleClick(onClick = onClick)
     Column(m.padding(contentPadding), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
         if (title != null) CardHeader(title, subtitle, action, onAction)
         content()

@@ -47,7 +47,7 @@ fun Banner(
     val card = peek > 0.dp
     Swiper(
         items.size, modifier.fillMaxWidth().aspectRatio(aspectRatio).let { if (card) it else it.clip(shape) },
-        autoPlayMs = autoPlayMs, peek = peek, spacing = if (card) AppDimens.space2 else 0.dp, sideScale = if (card) 0.92f else 1f, indicator = indicator,
+        autoPlayMs = autoPlayMs, peek = peek, sideScale = if (card) 0.92f else 1f, indicator = indicator,
     ) { i ->
         val item = items[i]
         Box((if (card) Modifier.clip(shape) else Modifier).fillMaxSize().clickable { onClick(item) }) {

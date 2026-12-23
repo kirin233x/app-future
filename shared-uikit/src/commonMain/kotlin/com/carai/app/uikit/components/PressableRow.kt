@@ -15,15 +15,16 @@ import com.tencent.kuikly.compose.foundation.interaction.MutableInteractionSourc
 import com.tencent.kuikly.compose.foundation.interaction.collectIsPressedAsState
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.composed
+import com.tencent.kuikly.compose.ui.graphics.Color
 
 private fun nowMillis(): Long = if (Kit.isInstalled) Kit.core.clock.nowMillis() else 0L
 
-/** 整行可点：按下时变底色（松手淡出），并防连点 */
-internal fun Modifier.pressableRow(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
+/** 整行可点：按下时变底色（松手淡出），并防连点。[base] 是平时的底色：Kuikly 一个节点只有一层背景，不能在外面再叠 background */
+internal fun Modifier.pressableRow(enabled: Boolean = true, base: Color = Color.Transparent, onClick: () -> Unit): Modifier = composed {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val base = AppColors.subtleBg
-    val bg by animateColorAsState(if (pressed) base else base.copy(alpha = 0f), tween(AppMotion.FAST))
+    val down = AppColors.subtleBg
+    val bg by animateColorAsState(if (pressed) down else if (base.alpha == 0f) down.copy(alpha = 0f) else base, tween(AppMotion.FAST))
     val throttler = remember { Throttler(600) { nowMillis() } }
     background(bg).clickable(source, indication = null, enabled = enabled) { if (throttler.tryAcquire()) onClick() }
 }

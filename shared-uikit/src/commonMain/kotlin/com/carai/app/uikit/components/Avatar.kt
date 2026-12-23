@@ -22,6 +22,7 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.graphics.compositeOver
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -60,7 +61,7 @@ fun Avatar(
     val tone = avatarTone(name)
     Box(modifier.size(size)) {
         Box(
-            Modifier.fillMaxSize().clip(shape).background(AppColors.cardBg).background(tone.copy(alpha = if (AppColors.isDark) 0.24f else 0.12f))
+            Modifier.fillMaxSize().clip(shape).background(tone.copy(alpha = if (AppColors.isDark) 0.24f else 0.12f).compositeOver(AppColors.cardBg))
                 .let { if (onClick != null) it.throttleClick(onClick = onClick) else it },
             contentAlignment = Alignment.Center,
         ) {

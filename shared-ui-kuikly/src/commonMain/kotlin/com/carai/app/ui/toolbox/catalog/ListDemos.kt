@@ -80,6 +80,7 @@ internal fun SwipeActionDemo() {
                             SwipeActionItem("置顶", AppColors.warning, AppIcons.UPLOAD) { items = listOf(name) + (items - name) },
                             SwipeActionItem("删除", AppColors.danger, AppIcons.DELETE) { items = items - name },
                         ),
+                        dividerIndent = 52.dp,
                     ) { ListItem(name, "10:2$i", icon = AppIcons.MESSAGE, onClick = { overlay.toast(name) }) }
                 }
             }

@@ -129,7 +129,7 @@ fun ListItem(
     Row(
         modifier.layoutId(CellSlot(pad + if (hasIcon) AppDimens.iconL + AppDimens.space3 else 0.dp))
             .fillMaxWidth()
-            .let { if (onClick != null) it.pressableRow(enabled, onClick) else it }
+            .let { if (onClick != null) it.pressableRow(enabled, onClick = onClick) else it }
             .heightIn(min = if (subtitle != null) 68.dp else 52.dp)
             .padding(horizontal = pad, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

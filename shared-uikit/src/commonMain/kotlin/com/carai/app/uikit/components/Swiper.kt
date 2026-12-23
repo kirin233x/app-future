@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -41,7 +41,11 @@ import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 import kotlin.math.abs
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** 指示器样式 */
 enum class SwiperIndicator { NONE, DOT, BAR, NUMBER }
@@ -81,13 +85,26 @@ fun Swiper(
     val changed by rememberUpdatedState(onPageChange)
     val current = state.currentPage % count
     LaunchedEffect(current) { changed(current) }
-    if (count > 1) LaunchedEffect(state.currentPage, state.isScrollInProgress, total, autoPlayMs) {
-        if (state.isScrollInProgress) return@LaunchedEffect
-        // 停稳后靠近两端就跳回中间同一张，看不出变化
-        if (looping && (state.currentPage < count || state.currentPage >= total - count)) state.scrollToPage(total / 2 + state.currentPage % count)
-        if (autoPlayMs <= 0) return@LaunchedEffect
-        delay(autoPlayMs)
-        state.animateScrollToPage(if (looping) state.currentPage + 1 else (state.currentPage + 1) % count, animationSpec = tween(500, easing = AppMotion.standard))
+    // 用循环而不是把滚动状态当 key：自动翻页本身也会改变滚动状态，当 key 会把正在进行的翻页动画取消掉
+    if (count > 1) LaunchedEffect(state, total, autoPlayMs) {
+        while (true) {
+            snapshotFlow { state.isScrollInProgress }.first { !it }
+            // 停稳后靠近两端就跳回中间同一张，看不出变化
+            if (looping && (state.currentPage < count || state.currentPage >= total - count)) state.scrollToPage(total / 2 + state.currentPage % count)
+            // 等待期间手指滑动了就重新计时
+            val touch: suspend () -> Unit = { snapshotFlow { state.isScrollInProgress }.first { it } }
+            if (autoPlayMs <= 0) {
+                touch()
+                continue
+            }
+            if (withTimeoutOrNull(autoPlayMs) { touch() } != null) continue
+            try {
+                state.animateScrollToPage(if (looping) state.currentPage + 1 else (state.currentPage + 1) % count, animationSpec = tween(500, easing = AppMotion.standard))
+            } catch (e: CancellationException) {
+                // 翻页途中被手指打断：只结束这次动画；轮播自己销毁时继续抛出
+                currentCoroutineContext().ensureActive()
+            }
+        }
     }
     val pager = @Composable { m: Modifier ->
         HorizontalPager(state, m, contentPadding = PaddingValues(horizontal = peek), pageSpacing = spacing, beyondViewportPageCount = 1) { index ->
