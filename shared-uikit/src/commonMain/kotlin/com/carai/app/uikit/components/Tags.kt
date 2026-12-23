@@ -18,14 +18,6 @@ import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.unit.dp
 
-/** 小标签（「新品」「官方」「#话题」）：[color] 为文字色，背景取同色 12% 透明度 */
-@Composable
-fun Tag(text: String, modifier: Modifier = Modifier, color: Color = AppColors.brand, filled: Boolean = true) {
-    val m = if (filled) modifier.clip(RoundedCornerShape(4.dp)).background(color.copy(alpha = 0.12f))
-    else modifier.clip(RoundedCornerShape(4.dp)).border(0.5.dp, color, RoundedCornerShape(4.dp))
-    Text(text, m.padding(horizontal = 6.dp, vertical = 2.dp), style = TextStyle(fontSize = AppFonts.tiny, color = color))
-}
-
 /** 可选中的胶囊（规格、筛选、话题选择） */
 @Composable
 fun Chip(text: String, selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {

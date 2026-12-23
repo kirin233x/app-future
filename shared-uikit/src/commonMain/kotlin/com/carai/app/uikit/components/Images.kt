@@ -63,18 +63,6 @@ fun AppImage(
 /** 本地文件路径转成图片 url */
 fun localImageUrl(path: String): String = if (path.startsWith("file://") || path.startsWith("http")) path else "file://$path"
 
-/** 圆形头像：无图时显示名字首字 */
-@Composable
-fun Avatar(url: String?, name: String = "", size: Dp = 40.dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).clip(CircleShape).background(AppColors.brandSoft), contentAlignment = Alignment.Center) {
-        if (url.isNullOrBlank()) {
-            Text(name.take(1).ifEmpty { "?" }, style = TextStyle(fontSize = AppFonts.body, color = AppColors.brand, fontWeight = FontWeight.Bold))
-        } else {
-            AppImage(url, Modifier.fillMaxSize(), placeholder = Color.Transparent)
-        }
-    }
-}
-
 /**
  * 九宫格图片（帖子 / 评价）：1 张按 4:3 大图，2 / 4 张两列，其余三列；超过 [maxCount] 张在最后一格显示「+N」。
  * 点击回调下标，通常接 `overlay.previewImages(urls, index)`。

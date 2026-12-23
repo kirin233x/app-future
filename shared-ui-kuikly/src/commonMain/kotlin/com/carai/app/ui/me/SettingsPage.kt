@@ -11,11 +11,12 @@ import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.AppDivider
+import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SegmentedControl
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.tencent.kuikly.compose.foundation.background
@@ -48,12 +49,11 @@ internal class SettingsPage : AppPage() {
                     }
                 }
                 item {
-                    AppCard("协议与隐私") {
+                    CellGroup("协议与隐私") {
                         Agreements.all.forEach { a ->
-                            ListItem(a.title, onClick = { Router.open(Pages.AGREEMENT, mapOf("id" to a.id, "view" to 1)) })
-                            AppDivider()
+                            ListItem(a.title, icon = AppIcons.FILE, onClick = { Router.open(Pages.AGREEMENT, mapOf("id" to a.id, "view" to 1)) })
                         }
-                        ListItem("撤回隐私授权", onClick = {
+                        ListItem("撤回隐私授权", icon = AppIcons.SHIELD, onClick = {
                             scope.launch {
                                 if (overlay.confirm("撤回隐私授权？", "撤回后将停止统计分析，再次使用需要重新同意", confirmText = "撤回", destructive = true)) {
                                     graph.agreements.revoke(Agreements.PRIVACY)
@@ -64,12 +64,10 @@ internal class SettingsPage : AppPage() {
                     }
                 }
                 item {
-                    AppCard("通用") {
-                        ListItem("系统权限设置", onClick = { graph.core.system.openAppSettings() })
-                        AppDivider()
-                        ListItem("清除缓存", onClick = { graph.core.cache.clear(); overlay.toast("已清除") })
-                        AppDivider()
-                        ListItem("版本", graph.core.device.appVersion.ifEmpty { "-" }, showArrow = false)
+                    CellGroup("通用") {
+                        ListItem("系统权限设置", icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
+                        ListItem("清除缓存", icon = AppIcons.DELETE, onClick = { graph.core.cache.clear(); overlay.toast("已清除") })
+                        ListItem("版本", graph.core.device.appVersion.ifEmpty { "-" }, icon = AppIcons.INFO)
                     }
                 }
                 if (session != null) item {

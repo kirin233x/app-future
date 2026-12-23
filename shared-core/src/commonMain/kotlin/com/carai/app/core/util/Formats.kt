@@ -40,6 +40,19 @@ object Formats {
     /** 里程 / 续航（km）：12345.6 → "12,346km" */
     fun mileage(km: Double): String = "${km.roundToLong().withThousands()}km"
 
+    /** 角标数字：0 及以下返回 null（不显示），超过 [max] 显示 "99+" */
+    fun badge(count: Int, max: Int = 99): String? = if (count <= 0) null else if (count > max) "$max+" else count.toString()
+
+    /** 数值：[decimals] 位小数，默认带千分位。1234567.891 → "1,234,567.89" */
+    fun number(value: Double, decimals: Int = 0, thousands: Boolean = true): String {
+        val text = value.format(decimals)
+        if (!thousands) return text
+        val sign = if (text.startsWith("-")) "-" else ""
+        val body = text.removePrefix("-")
+        val int = body.substringBefore('.').toLongOrNull() ?: return text
+        return sign + int.withThousands() + body.substring(body.substringBefore('.').length)
+    }
+
     /** 去掉多余的 .0：「1.0万」→「1万」，「2.50」→「2.5」 */
     fun trimZero(text: String): String {
         val num = text.takeWhile { it.isDigit() || it == '.' || it == '-' }

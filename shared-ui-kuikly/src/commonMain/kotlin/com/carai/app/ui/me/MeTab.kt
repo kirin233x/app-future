@@ -13,7 +13,7 @@ import com.carai.app.ui.common.TitleText
 import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.AppDivider
+import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem
@@ -71,13 +71,11 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
             }
         }
         item(key = "more") {
-            AppCard {
-                ListItem("设置", onClick = { Router.open(Pages.SETTINGS) })
-                AppDivider()
-                ListItem("联系客服", onClick = { graph.core.system.dial("4000000000") })
+            CellGroup {
+                ListItem("设置", icon = AppIcons.SETTINGS, onClick = { Router.open(Pages.SETTINGS) })
+                ListItem("联系客服", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
                 if (graph.config.debug) {
-                    AppDivider()
-                    ListItem("开发工具箱", "仅调试包可见", onClick = { Router.open(Pages.TOOLBOX) })
+                    ListItem("开发工具箱", "仅调试包可见", icon = AppIcons.WRENCH, onClick = { Router.open(Pages.TOOLBOX) })
                 }
             }
         }
