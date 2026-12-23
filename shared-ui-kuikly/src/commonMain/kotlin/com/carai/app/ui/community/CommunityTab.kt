@@ -33,6 +33,7 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.components.SearchBar
+import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.TabPager
 import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.router.Router
@@ -50,6 +51,8 @@ import com.tencent.kuikly.compose.foundation.layout.aspectRatio
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
+import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
@@ -78,7 +81,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
             scope.launch { graph.toggleLike(post).onFailure { overlay.toast(it.userMessage) } }
         }
     }
-    val padding = PaddingValues(12.dp)
+    val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp)
 
     Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -94,9 +97,13 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
             }
             LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
             if (channel == FeedChannel.RECOMMEND) {
-                PagingStaggeredGrid(feed, key = { it.id }, contentPadding = padding) { PostCard(it) { onLike(it) } }
+                val grid = rememberLazyStaggeredGridState()
+                TabBarScrollEffect(grid)
+                PagingStaggeredGrid(feed, state = grid, key = { it.id }, contentPadding = padding) { PostCard(it) { onLike(it) } }
             } else {
-                PagingList(feed, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp) { PostRow(it, graph) { onLike(it) } }
+                val list = rememberLazyListState()
+                TabBarScrollEffect(list)
+                PagingList(feed, state = list, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp) { PostRow(it, graph) { onLike(it) } }
             }
         }
     }

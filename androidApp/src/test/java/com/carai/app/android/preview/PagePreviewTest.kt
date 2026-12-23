@@ -40,7 +40,7 @@ import java.time.Duration
 /** 在 JVM 上渲染真实的 Kuikly 页面并截图，不需要手机 / 模拟器。用法见 docs/guide/page-preview.md 与 scripts/preview.sh */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
+@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi", shadows = [ShadowMMKV::class, ShadowBlur::class], instrumentedPackages = ["com.tencent.mmkv", "com.tencent.kuikly.core.render.android.expand.component.blur"])
 class PagePreviewTest {
     @Test
     fun capture() {
@@ -85,6 +85,7 @@ class PagePreviewTest {
                     held = floatArrayOf(x, y)
                 }
                 "up" -> touch(root, MotionEvent.ACTION_UP, held[0], held[1])
+                "hold" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320, release = false) }
                 "wait" -> advance(arg.toLong())
                 "back" -> { root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)); root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)); advance(FRAME) }
                 "name" -> name = arg
@@ -115,7 +116,7 @@ class PagePreviewTest {
         advance(FRAME)
     }
 
-    private fun gesture(root: View, x1: Float, y1: Float, x2: Float, y2: Float, duration: Long) {
+    private fun gesture(root: View, x1: Float, y1: Float, x2: Float, y2: Float, duration: Long, release: Boolean = true) {
         val d = root.resources.displayMetrics.density
         val down = SystemClock.uptimeMillis()
         fun send(action: Int, x: Float, y: Float) {
@@ -127,7 +128,7 @@ class PagePreviewTest {
         val steps = (duration / FRAME).toInt().coerceAtLeast(1)
         send(MotionEvent.ACTION_DOWN, x1, y1)
         if (x1 != x2 || y1 != y2) for (i in 1..steps) send(MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
-        send(MotionEvent.ACTION_UP, x2, y2)
+        if (release) send(MotionEvent.ACTION_UP, x2, y2)
     }
 
     private fun save(v: View, name: String) {
