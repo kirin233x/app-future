@@ -21,7 +21,7 @@ def parse(text):
     return o
 out=[]; total=0
 # 每个 group 由 DemoGroup("标题", listOf(...)) 定义；其它文件里的演示列表按变量名并入
-for order in ['foundationDemos','navigationDemos','inputDemos','displayDemos','feedbackDemos','containerDemos','mediaDemos']:
+for order in ['foundationDemos','navigationDemos','inputDemos','displayDemos','feedbackDemos','containerDemos','mediaDemos','motionDemos']:
     for f,t in src.items():
         m=re.search(r'val '+order+r'\b[^\n]*',t)
         if m: 

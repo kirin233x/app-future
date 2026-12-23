@@ -115,7 +115,9 @@ private val SlideCurve = MotionCurve(380, 0.3f, 1.15f, 0.4f, 1f)
 @Composable
 private fun FloatingTabItem(item: TabItem, selected: Boolean, folded: Boolean, modifier: Modifier, onSelect: (TabItem) -> Unit) {
     val touch = remember { MutableInteractionSource() }
-    val pressed by touch.collectIsPressedAsState()
+    val isPressed by touch.collectIsPressedAsState()
+    // 先取成普通值，见 rememberNativeMotion 的说明
+    val pressed = isPressed
     val idle = AppColors.textPrimary.copy(alpha = 0.62f)
     Box(modifier.clickable(interactionSource = touch, indication = null) { onSelect(item) }, contentAlignment = Alignment.Center) {
         Box(rememberNativeMotion(folded).graphicsLayer { translationY = if (folded) 0f else -8.dp.toPx() }) {

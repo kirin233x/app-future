@@ -512,6 +512,58 @@ AppButton("提交", enabled = !sign.isEmpty) { upload(sign.toSvg()) }
 Watermark("张三 8000") { ContractContent() }
 ```
 </details>
+
+## 动效
+| 组件 | 说明 | 演示 id |
+|---|---|---|
+| **解锁车辆** `HoldButton + PulseRings` | 长按确认 → 下发中 → 车灯亮起，三段动画讲清楚当前到哪一步 | `motion_unlock` |
+| **充电中** `WaveFill + RollingText` | 液面流动表示正在充，数字翻牌表示在变 | `motion_charge` |
+| **曲线与时长** `MotionCurve` | 同一段位移，四条曲线的手感 | `motion_curve` |
+| **依次入场** `Reveal` | 首屏内容错开 40 毫秒出现，滚动出来的不再播 | `motion_reveal` |
+| **内容切换** `ContentSwitch` | 步骤、登录方式切换，按前进后退决定方向 | `motion_switch` |
+| **翻牌数字** `RollingText` | 每一位单独滚动，适合不断变化的数字 | `motion_rolling` |
+| **操作反馈** `BurstIcon / Shake / ResultMark` | 点赞迸发、出错抖动、成功对勾 | `motion_feedback` |
+| **飞入购物车** `FlyLayer` | 商品沿抛物线落进购物车，落地后数字再加一 | `motion_fly` |
+| **扩散光圈** `PulseRings / NativeLoop` | 搜索钥匙、寻车；系统执行的循环，不占用页面线程 | `motion_pulse` |
+
+<details><summary>示例代码</summary>
+
+```kotlin
+// 解锁车辆
+HoldButton("长按解锁", icon = AppIcons.UNLOCK) { control(UNLOCK) }
+
+// 充电中
+WaveFill(percent / 100f, Modifier.fillMaxSize(), running = charging)
+RollingText("$percent")
+
+// 曲线与时长
+Box(rememberNativeMotion(on, MotionCurve.Bouncy).graphicsLayer { translationX = if (on) 200.dp.toPx() else 0f })
+
+// 依次入场
+val group = rememberRevealGroup()
+itemsIndexed(list) { i, item -> Reveal(index = i, group = group) { Card(item) } }
+
+// 内容切换
+ContentSwitch(step, forward = step > last) { StepContent(it) }
+
+// 翻牌数字
+RollingText("486")
+
+// 操作反馈
+BurstIcon(liked)
+val shake = rememberShake(); Column(shake.modifier) { … }; shake.shake()
+ResultMark(success = true)
+
+// 飞入购物车
+val fly = rememberFlyState()
+Image(Modifier.then(fly.anchor("item")))
+FlyLayer(fly)
+scope.launch { fly.fly("item", "cart") { Thumb() }; count++ }
+
+// 扩散光圈
+PulseRings(running = searching) { AppIcon(AppIcons.BLUETOOTH) }
+```
+</details>
 <!-- catalog:end -->
 
 ## 浮层怎么用

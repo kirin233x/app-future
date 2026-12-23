@@ -1,5 +1,7 @@
 package com.carai.app.ui.pages
 
+import com.carai.app.uikit.motion.rememberShake
+import com.carai.app.core.platform.HapticType
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -62,6 +64,7 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
     var sending by remember { mutableStateOf(false) }
     var loggingIn by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    val shake = rememberShake()
 
     Column(Modifier.fillMaxSize().background(AppColors.cardBg)) {
         AppTopBar(s.signIn, topInset)
@@ -69,7 +72,7 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
             Text(s.title, style = TextStyle(fontSize = AppFonts.title, color = AppColors.textPrimary))
             AppTextField(phone, { phone = it.filter(Char::isDigit) }, s.phoneHint, Modifier.fillMaxWidth(), maxLength = 11, keyboardType = KeyboardType.Phone)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppTextField(code, { code = it.filter(Char::isDigit) }, s.codeHint, Modifier.weight(1f), maxLength = 6, keyboardType = KeyboardType.Number)
+                AppTextField(code, { code = it.filter(Char::isDigit) }, s.codeHint, Modifier.weight(1f).then(shake.modifier), maxLength = 6, keyboardType = KeyboardType.Number)
                 AppButton(
                     if (countdown > 0) "${countdown}s" else ui.getCode,
                     Modifier.width(120.dp),
@@ -102,7 +105,11 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
                             graph.settings.lastPhone = phone
                             onLoggedIn()
                         }
-                        .onFailure { message = it.userMessage }
+                        .onFailure {
+                            message = it.userMessage
+                            graph.core.system.vibrate(HapticType.ERROR)
+                            shake.shake()
+                        }
                     loggingIn = false
                 }
             }

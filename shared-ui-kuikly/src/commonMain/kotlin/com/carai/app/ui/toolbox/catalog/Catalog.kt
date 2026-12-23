@@ -28,7 +28,7 @@ internal class DemoGroup(val title: String, val demos: List<ComponentDemo>)
 /** 组件目录：uikit 每个对外组件都要在这里有演示。新增组件 → 在对应的 XxxDemos.kt 加一项，页面和路由不用改 */
 internal object Catalog {
     val groups: List<DemoGroup> by lazy {
-        listOf(foundationDemos, navigationDemos, inputDemos, displayDemos, feedbackDemos, containerDemos, mediaDemos)
+        listOf(foundationDemos, navigationDemos, inputDemos, displayDemos, feedbackDemos, containerDemos, mediaDemos, motionDemos)
     }
 
     fun of(id: String): ComponentDemo? = groups.firstNotNullOfOrNull { g -> g.demos.firstOrNull { it.id == id } }

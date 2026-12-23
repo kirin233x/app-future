@@ -1,5 +1,7 @@
 package com.carai.app.ui.car
 
+import com.carai.app.uikit.motion.Reveal
+import com.carai.app.uikit.motion.rememberRevealGroup
 import androidx.compose.runtime.LaunchedEffect
 import com.carai.app.uikit.window.readablePadding
 import com.carai.app.uikit.window.LocalWindowInfo
@@ -10,7 +12,6 @@ import com.carai.app.uikit.components.LoadState
 import com.carai.app.core.result.AppError
 import androidx.compose.runtime.Composable
 import com.carai.app.core.time.DateTimes
-import com.carai.app.core.util.Formats
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.TirePressure
 import com.carai.app.domain.vehicle.Vehicle
@@ -70,6 +71,7 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
     }
     val navigateTo = rememberMapLauncher(graph)
     val list = rememberLazyListState()
+    val entry = rememberRevealGroup()
     TabBarScrollEffect(list)
     // 宽屏：车辆与续航固定在左，操作和数据在右侧滚动
     val split = LocalWindowInfo.current.canSplit
@@ -84,7 +86,7 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
     ) {
         if (!split) item(key = "hero") { Hero(graph, vehicle, status, onRefresh) }
         item(key = "controls") {
-            AppCard("快捷控车", action = "全部", onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) }
+            Reveal(index = 1, group = entry) { AppCard("快捷控车", action = "全部", onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) } }
         }
         item(key = "location") {
             AppCard {
@@ -100,7 +102,7 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
                 }
             }
         }
-        item(key = "tires") { TireInfo(status) }
+        item(key = "tires") { Reveal(index = 3, group = entry) { TireInfo(status) } }
         item(key = "stats") {
             AppCard {
                 StatisticRow(2) { i ->

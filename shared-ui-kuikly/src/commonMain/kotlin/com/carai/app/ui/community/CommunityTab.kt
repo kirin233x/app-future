@@ -1,5 +1,6 @@
 package com.carai.app.ui.community
 
+import com.carai.app.uikit.motion.BurstIcon
 import com.carai.app.uikit.components.LocalTabActive
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -197,7 +198,7 @@ internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines:
 private fun LikeButton(post: Post, onLike: () -> Unit) {
     val color = if (post.liked) AppColors.danger else AppColors.textSecondary
     Row(Modifier.throttleClick(onClick = onLike), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        AppIcon(AppIcons.HEART, size = 16.dp, tint = color, filled = post.liked)
+        BurstIcon(post.liked)
         Text(Formats.count(post.likes, zero = "赞"), style = TextStyle(fontSize = AppFonts.caption, color = color))
     }
 }
