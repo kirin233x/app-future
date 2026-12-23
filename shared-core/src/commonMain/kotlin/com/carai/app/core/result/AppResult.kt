@@ -1,5 +1,6 @@
 package com.carai.app.core.result
 
+import com.carai.app.core.i18n.CoreStrings
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -16,7 +17,7 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
     data class Business(val code: Int, override val message: String) : AppError(message)
 
     /** 未登录 / 登录失效 */
-    data class Unauthorized(override val message: String = "登录已失效，请重新登录") : AppError(message)
+    data class Unauthorized(override val message: String = CoreStrings.current.sessionExpired) : AppError(message)
 
     /** 响应解析失败 */
     data class Parse(override val message: String, override val cause: Throwable? = null) : AppError(message, cause)
@@ -32,23 +33,23 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
     data class Platform(val code: String, override val message: String) : AppError(message)
 
     /** 操作被取消（如用户关闭选择器）。注意：协程取消仍然抛 CancellationException，不会变成它 */
-    data class Cancelled(override val message: String = "已取消") : AppError(message)
+    data class Cancelled(override val message: String = CoreStrings.current.cancelled) : AppError(message)
 
     data class Unknown(override val message: String, override val cause: Throwable? = null) : AppError(message, cause)
 
     /** 给用户看的文案 */
     open val userMessage: String
         get() = when (this) {
-            is Network -> "网络不太好，请稍后重试"
-            is Http -> if (status >= 500) "服务开小差了（$status）" else "请求失败（$status）"
+            is Network -> CoreStrings.current.networkError
+            is Http -> if (status >= 500) CoreStrings.current.serverError(status) else CoreStrings.current.requestFailed(status)
             is Business -> message
             is Unauthorized -> message
-            is Parse -> "数据异常，请稍后重试"
+            is Parse -> CoreStrings.current.dataError
             is Validation -> message
-            is PermissionDenied -> if (permanent) "权限已关闭，请在系统设置中开启" else "需要授权后才能使用该功能"
+            is PermissionDenied -> if (permanent) CoreStrings.current.permissionClosed else CoreStrings.current.permissionRequired
             is Platform -> message
             is Cancelled -> message
-            is Unknown -> "出错了，请稍后重试"
+            is Unknown -> CoreStrings.current.unknownError
         }
 }
 

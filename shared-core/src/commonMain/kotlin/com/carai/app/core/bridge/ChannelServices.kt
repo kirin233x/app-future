@@ -11,6 +11,9 @@ import com.carai.app.core.media.PickOptions
 import com.carai.app.core.media.PickedImage
 import com.carai.app.core.platform.HapticType
 import com.carai.app.core.platform.NetworkType
+import com.carai.app.core.platform.SystemState
+import com.carai.app.core.crash.CrashRecord
+import com.carai.app.core.crash.CrashSink
 import com.carai.app.core.crypto.AesMode
 import com.carai.app.core.crypto.CipherService
 import com.carai.app.core.crypto.CryptoException
@@ -72,6 +75,7 @@ class ChannelPlatformServices(
     override val systemService: SystemService = NativeSystemService(channel),
     override val mediaPicker: MediaPicker = NativeMediaPicker(channel),
     override val biometricService: BiometricService = NativeBiometricService(channel),
+    override val crashSink: CrashSink? = NativeCrashSink(channel),
 ) : PlatformServices
 
 // ---------------------------------------------------------------- KV（KRKVModule，同步）
@@ -200,6 +204,18 @@ class NativeTrackerProvider(private val channel: NativeChannel) : TrackerProvide
     override fun flush() = post("flush")
 }
 
+/** 崩溃 SDK 出口：与埋点共用 KRTrackerModule（都是「转给第三方 SDK、只发不收」），宿主实现 CrashAdapter */
+class NativeCrashSink(private val channel: NativeChannel) : CrashSink {
+    override fun report(record: CrashRecord) = channel.post(
+        M.TRACKER, "crash",
+        nativeArgs(
+            "kind" to record.kind.name.lowercase(), "type" to record.type, "message" to record.message,
+            "stack" to record.stack, "context" to record.context, "time" to record.timeMillis,
+        ),
+    )
+    override fun setUserId(hashedUserId: String?) = channel.post(M.TRACKER, "setCrashUserId", nativeArgs("userId" to (hashedUserId ?: "")))
+}
+
 // ---------------------------------------------------------------- 权限（KRPermissionModule，异步）
 
 class NativePermissionService(private val channel: NativeChannel) : PermissionService {
@@ -253,7 +269,7 @@ class NativeCipherService(private val channel: NativeChannel) : CipherService {
     override fun randomBytes(size: Int) = call("randomBytes", "size" to size)
 }
 
-// ---------------------------------------------------------------- 系统（KRSystemModule，只发不收）
+// ---------------------------------------------------------------- 系统（KRSystemModule）
 
 class NativeSystemService(private val channel: NativeChannel) : SystemService {
     private fun post(method: String, vararg p: Pair<String, Any?>) {
@@ -272,6 +288,28 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
     override suspend fun canOpenUrl(url: String): Boolean = ask("canOpenUrl", "url" to url)?.flag("can") ?: false
     /** 异步单次：{} → {ok:true, type: wifi|cellular|ethernet|none|unknown} */
     override suspend fun networkType(): NetworkType = NetworkType.of(ask("networkType")?.str("type"))
+
+    /** 异步多次：{} → {event:"progress", network, dark, language, fontScale}，只带变化的字段；首次带全部。cancelObserve 取消 */
+    override fun observe(onChange: (SystemState) -> Unit): () -> Unit {
+        val release = runCatching {
+            channel.call(M.SYSTEM, "observe", "{}") { raw ->
+                val r = NativeResult(parseNativeObject(raw))
+                onChange(
+                    SystemState(
+                        network = r.str("network").ifBlank { null }?.let(NetworkType::of),
+                        dark = r.str("dark").ifBlank { null }?.let { it == "true" || it == "1" },
+                        language = r.str("language").ifBlank { null },
+                        fontScale = r.str("fontScale").toFloatOrNull(),
+                    ),
+                )
+                false
+            }
+        }.getOrNull()
+        return {
+            release?.invoke()
+            post("cancelObserve")
+        }
+    }
 
     private suspend fun ask(method: String, vararg p: Pair<String, Any?>): NativeResult? =
         runCatching { withTimeoutOrNull(5_000) { channel.await(M.SYSTEM, method, nativeArgs(*p)) } }.getOrNull()?.takeIf { it.ok }

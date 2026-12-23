@@ -1,6 +1,7 @@
 package com.carai.app.core.time
 
-import kotlinx.datetime.DatePeriod
+import com.carai.app.core.i18n.AppLocale
+import com.carai.app.core.i18n.LocaleFormats
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
@@ -8,7 +9,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
@@ -117,22 +117,10 @@ object DateTimes {
     /**
      * 列表 / 消息常用的相对时间：
      * < 1 分钟「刚刚」，< 1 小时「N分钟前」，今天「HH:mm」，昨天「昨天 HH:mm」，今年「MM-dd HH:mm」，更早「yyyy-MM-dd」。
-     * 未来时间按绝对时间显示。
+     * 未来时间按绝对时间显示。文案跟随 App 语言（上面是中文），各语言的规则见 [LocaleFormats]。
      */
-    fun relative(instant: Instant, now: Instant, tz: TimeZone = timeZone()): String {
-        val diffMs = now.toEpochMilliseconds() - instant.toEpochMilliseconds()
-        if (diffMs < 0) return format(instant, "yyyy-MM-dd HH:mm", tz)
-        if (diffMs < 60_000) return "刚刚"
-        if (diffMs < 3_600_000) return "${diffMs / 60_000}分钟前"
-        val day = instant.toLocalDateTime(tz).date
-        val today = now.toLocalDateTime(tz).date
-        return when {
-            day == today -> format(instant, "HH:mm", tz)
-            day == today.minus(DatePeriod(days = 1)) -> format(instant, "'昨天' HH:mm", tz)
-            day.year == today.year -> format(instant, "MM-dd HH:mm", tz)
-            else -> format(instant, DATE_PATTERN, tz)
-        }
-    }
+    fun relative(instant: Instant, now: Instant, tz: TimeZone = timeZone()): String =
+        LocaleFormats.of(AppLocale.current).relative(instant, now, tz)
 
     /** 时长：65_000 → "01:05"，3_725_000 → "1:02:05" */
     fun formatDuration(millis: Long): String {

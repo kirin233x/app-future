@@ -46,4 +46,8 @@ object KvIds {
     const val SETTINGS = "app_settings"
     /** 业务数据缓存（CacheStore；「清除缓存」整体清空，不影响登录态和设置） */
     const val CACHE = "app_cache"
+    /** 离线写队列（OfflineQueue；不随「清除缓存」清空） */
+    const val OFFLINE = "app_offline"
+    /** 崩溃记录与面包屑（CrashReporter） */
+    const val CRASH = "app_crash"
 }

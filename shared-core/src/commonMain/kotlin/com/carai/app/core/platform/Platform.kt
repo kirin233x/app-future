@@ -24,6 +24,10 @@ data class DeviceInfo(
     val screenHeight: Float = 0f,
     /** 宿主启动时系统是否为深色模式 */
     val systemDarkMode: Boolean = false,
+    /** 宿主启动时的系统语言（BCP-47，如 zh-Hans-CN、en-US） */
+    val systemLanguage: String = "",
+    /** 宿主启动时的系统字号倍率 */
+    val systemFontScale: Float = 1f,
 ) {
     val platformName: String
         get() = when (platform) {
@@ -44,6 +48,14 @@ enum class NetworkType(val id: String) {
         fun of(id: String?): NetworkType = entries.firstOrNull { it.id == id } ?: UNKNOWN
     }
 }
+
+/** 会在 App 运行期间变化的系统状态；字段为 null 表示这次没有带上（保持原值） */
+data class SystemState(
+    val network: NetworkType? = null,
+    val dark: Boolean? = null,
+    val language: String? = null,
+    val fontScale: Float? = null,
+)
 
 /** 震动反馈类型（控车成功 / 失败、长按、选择） */
 enum class HapticType(val id: String) { LIGHT("light"), MEDIUM("medium"), HEAVY("heavy"), SUCCESS("success"), WARNING("warning"), ERROR("error"), SELECTION("selection") }
@@ -68,6 +80,8 @@ interface SystemService {
     suspend fun canOpenUrl(url: String): Boolean
     /** 当前网络类型（控车前快速判断离线） */
     suspend fun networkType(): NetworkType
+    /** 订阅系统状态（网络 / 深色 / 语言 / 字号）：立即回调当前值，之后每次变化回调；返回取消函数 */
+    fun observe(onChange: (SystemState) -> Unit): () -> Unit = {}
 }
 
 /**
@@ -92,6 +106,8 @@ interface PlatformServices {
     val systemService: SystemService
     val mediaPicker: com.carai.app.core.media.MediaPicker
     val biometricService: com.carai.app.core.biometric.BiometricService
+    /** 崩溃上报的原生出口（Bugly / Sentry 等 SDK 适配器）；null = 没有 */
+    val crashSink: com.carai.app.core.crash.CrashSink? get() = null
 }
 
 /** 单测用：记录调用 */
@@ -115,4 +131,16 @@ class FakeSystemService : SystemService {
     override suspend fun canOpenUrl(url: String): Boolean = installedSchemes.any { url.startsWith(it) }
     override suspend fun openUrl(url: String): Boolean = canOpenUrl(url).also { if (it) openedUrls += url }
     override suspend fun networkType(): NetworkType = network
+
+    private var observer: ((SystemState) -> Unit)? = null
+    override fun observe(onChange: (SystemState) -> Unit): () -> Unit {
+        observer = onChange
+        onChange(SystemState(network = network))
+        return { observer = null }
+    }
+    /** 模拟系统状态变化（断网、切深色…） */
+    fun emit(state: SystemState) {
+        state.network?.let { network = it }
+        observer?.invoke(state)
+    }
 }

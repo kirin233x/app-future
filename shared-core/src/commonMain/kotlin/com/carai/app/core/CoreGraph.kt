@@ -46,6 +46,13 @@ import com.carai.app.core.event.EventBus
 import com.carai.app.core.media.FakeMediaPicker
 import com.carai.app.core.media.MediaPicker
 import com.carai.app.core.media.MediaService
+import com.carai.app.core.crash.CrashLogSink
+import com.carai.app.core.crash.CrashReporter
+import com.carai.app.core.crash.CrashSink
+import com.carai.app.core.crash.CrashTrackerProvider
+import com.carai.app.core.i18n.I18n
+import com.carai.app.core.net.NetworkMonitor
+import com.carai.app.core.offline.OfflineQueue
 import kotlinx.serialization.json.Json
 
 /**
@@ -60,11 +67,14 @@ import kotlinx.serialization.json.Json
  * | [tracker] | 埋点（多通道，原生 SDK 预留） |
  * | [permissions] / [location] | 权限、定位 |
  * | [crypto] | 加解密（摘要见 Digest） |
- * | [theme] | 深浅色 |
+ * | [theme] | 深浅色、主题包、字号 |
+ * | [i18n] | 语言、日期数字格式、服务端文案 |
+ * | [crash] | 崩溃监控、面包屑 |
+ * | [network] / [offline] | 网络状态、离线写队列 |
  * | [system] | 状态栏、系统设置、剪贴板、拨号、分享、震动、外链、网络类型 |
  * | [media] | 选图 / 拍照（已压缩） |
  * | [biometric] | 指纹 / 面容验证 |
- * | [cache] | 对象缓存（TTL、先缓存后网络） |
+ * | [cache] | 对象缓存（TTL、LRU、按用户隔离、离线兜底） |
  * | [events] | 页面间事件 |
  *
  * 由 AppRuntime 创建（全进程一份）；业务层的 AppGraph 持有它。
@@ -84,8 +94,11 @@ class CoreGraph(private val platform: PlatformServices) {
     private var kvCache: Map<String, KeyValueStore> = emptyMap()
 
     init {
-        Log.sinks = listOfNotNull(platform.logSink ?: ConsoleLogSink, memoryLog)
+        Log.sinks = listOfNotNull(platform.logSink ?: ConsoleLogSink, memoryLog, CrashLogSink { crash })
     }
+
+    /** 当前登录用户 id，由 AppGraph 提供；缓存隔离、离线队列按它区分 */
+    var currentUserId: () -> String? = { null }
 
     /** 打开（并缓存）KV 存储实例 */
     fun kv(id: String = KvIds.DEFAULT): KeyValueStore =
@@ -98,7 +111,7 @@ class CoreGraph(private val platform: PlatformServices) {
     val router: AppRouter by lazy { AppRouter(platform.navigator) }
 
     val tracker: Tracker by lazy {
-        Tracker(clock, listOfNotNull(platform.trackerProvider, if (Log.isLoggable(com.carai.app.core.log.LogLevel.DEBUG)) LogTrackerProvider() else null))
+        Tracker(clock, listOfNotNull(platform.trackerProvider, CrashTrackerProvider { crash }, if (Log.isLoggable(com.carai.app.core.log.LogLevel.DEBUG)) LogTrackerProvider() else null))
     }
 
     val permissions: PermissionManager by lazy { PermissionManager(platform.permissionService) }
@@ -107,16 +120,49 @@ class CoreGraph(private val platform: PlatformServices) {
 
     val crypto: Crypto by lazy { Crypto(platform.cipherService) }
 
-    val theme: ThemeManager by lazy { ThemeManager(kv(KvIds.SETTINGS), device.systemDarkMode) }
+    val theme: ThemeManager by lazy { ThemeManager(kv(KvIds.SETTINGS), device.systemDarkMode, device.systemFontScale) }
 
     val media: MediaService by lazy { MediaService(platform.mediaPicker, permissions) }
 
     val biometric: BiometricAuth by lazy { BiometricAuth(platform.biometricService) }
 
     /** 业务数据缓存（KvIds.CACHE） */
-    val cache: CacheStore by lazy { CacheStore(kv(KvIds.CACHE), clock, json) }
+    val cache: CacheStore by lazy { CacheStore(kv(KvIds.CACHE), clock, json) { currentUserId() } }
 
     val events: EventBus = EventBus()
+
+    /** 语言、日期数字格式、服务端文案 */
+    val i18n: I18n by lazy { I18n(kv(KvIds.SETTINGS), device.systemLanguage) }
+
+    /** 网络状态 */
+    val network: NetworkMonitor = NetworkMonitor()
+
+    /** 离线写队列 */
+    val offline: OfflineQueue by lazy { OfflineQueue(kv(KvIds.OFFLINE), clock, network) { currentUserId() } }
+
+    /** 崩溃监控 */
+    val crash: CrashReporter by lazy {
+        CrashReporter(kv(KvIds.CRASH), files, clock, platform.crashSink) {
+            mapOf(
+                "platform" to device.platformName,
+                "os" to device.osVersion,
+                "model" to device.deviceModel,
+                "app_version" to device.appVersion,
+                "language" to i18n.language.value.tag,
+                "network" to network.type.value.id,
+            )
+        }
+    }
+
+    /**
+     * 订阅系统状态（网络 / 深色 / 语言 / 字号）并分发给各能力，返回取消函数。进程级调用一次（AppRuntime.start）。
+     */
+    fun observeSystem(): () -> Unit = system.observe { s ->
+        s.network?.let(network::update)
+        s.dark?.let(theme::onSystemDarkChanged)
+        s.fontScale?.let(theme::onSystemFontScaleChanged)
+        s.language?.let(i18n::onSystemLanguageChanged)
+    }
 
     companion object {
         /** 单测 / 预览用：内存 KV、Mock 网络、假权限 / 定位 */
@@ -135,6 +181,7 @@ class CoreGraph(private val platform: PlatformServices) {
             systemService: SystemService = FakeSystemService(),
             mediaPicker: MediaPicker = FakeMediaPicker(),
             biometricService: BiometricService = FakeBiometricService(),
+            crashSink: CrashSink? = null,
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
@@ -150,6 +197,7 @@ class CoreGraph(private val platform: PlatformServices) {
             override val systemService = systemService
             override val mediaPicker = mediaPicker
             override val biometricService = biometricService
+            override val crashSink = crashSink
         })
     }
 }
