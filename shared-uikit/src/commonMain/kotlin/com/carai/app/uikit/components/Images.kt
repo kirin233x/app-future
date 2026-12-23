@@ -2,46 +2,70 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.throttleClick
+import com.tencent.kuikly.compose.animation.core.RepeatMode
+import com.tencent.kuikly.compose.animation.core.animateFloat
+import com.tencent.kuikly.compose.animation.core.animateFloatAsState
+import com.tencent.kuikly.compose.animation.core.infiniteRepeatable
+import com.tencent.kuikly.compose.animation.core.rememberInfiniteTransition
+import com.tencent.kuikly.compose.animation.core.snap
+import com.tencent.kuikly.compose.animation.core.tween
+import com.tencent.kuikly.compose.coil3.AsyncImagePainter
 import com.tencent.kuikly.compose.coil3.rememberAsyncImagePainter
 import com.tencent.kuikly.compose.foundation.Image
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.layout.BoxWithConstraints
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.aspectRatio
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
-import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
-import com.tencent.kuikly.compose.foundation.pager.HorizontalPager
-import com.tencent.kuikly.compose.foundation.pager.rememberPagerState
 import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
+import com.tencent.kuikly.compose.ui.geometry.isSpecified
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.Shape
+import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.layout.ContentScale
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
-import com.tencent.kuikly.compose.ui.window.Dialog
-import com.tencent.kuikly.compose.ui.window.DialogProperties
+import kotlin.math.min
+import kotlin.time.TimeSource
 
 /**
- * 网络 / 本地图片：加载中和失败时显示占位底色（不闪白）。
- * [url] 支持 http(s)、`file://`（如选图返回的本地路径用 `"file://$path"`）、assets（ImageUri.commonAssets）。
+ * 网络 / 本地图片：加载中骨架、失败占位、加载完淡入。GIF / 动态 WebP 三端都会自动播放。
+ * ```
+ * AppImage(url, Modifier.size(80.dp), shape = CircleShape)
+ * AppImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f), retryable = true)
+ * ```
+ * [url] 支持 http(s)、`file://`（选图返回的本地路径用 [localImageUrl]）、`data:image` base64、assets（ImageUri.commonAssets）。
+ * @param contentScale 三端一致的有 Crop（裁剪铺满）、Fit（完整显示）、FillBounds（拉伸）
+ * @param placeholder 加载完成前的底色
+ * @param indicator 是否显示骨架和失败图标；[placeholder] 透明时默认关闭（小头像、叠在别的底图上）
+ * @param retryable 失败时点击可重试；放在可点击的列表项里不要开，会抢走点击
+ * @param fadeIn 淡入；很快就加载好的（命中缓存）不淡入，避免列表回滚时闪烁
+ * @param onLoaded 加载成功，回调图片原始像素宽高
  */
 @Composable
 fun AppImage(
@@ -51,13 +75,77 @@ fun AppImage(
     shape: Shape? = null,
     placeholder: Color = AppColors.subtleBg,
     contentDescription: String? = null,
+    indicator: Boolean = placeholder != Color.Transparent,
+    retryable: Boolean = false,
+    fadeIn: Boolean = true,
+    onLoaded: ((width: Int, height: Int) -> Unit)? = null,
 ) {
     val m = (if (shape != null) modifier.clip(shape) else modifier).background(placeholder)
     if (url.isNullOrBlank()) {
-        Box(m)
+        Box(m) { if (indicator) ImageFallback(AppIcons.IMAGE, null) }
         return
     }
-    Image(rememberAsyncImagePainter(url), contentDescription, m, contentScale = contentScale)
+    var attempt by remember(url) { mutableStateOf(0) }
+    var phase by remember(url, attempt) { mutableStateOf(ImagePhase.LOADING) }
+    val started = remember(url, attempt) { TimeSource.Monotonic.markNow() }
+    var instant by remember(url, attempt) { mutableStateOf(false) }
+    val alpha by animateFloatAsState(
+        if (phase == ImagePhase.READY || !fadeIn) 1f else 0f,
+        if (instant) snap() else tween(AppMotion.NORMAL, easing = AppMotion.enter),
+    )
+    // Box 传递最小约束：外部没给高度时仍按图片原始比例撑开
+    Box(m, propagateMinConstraints = true) {
+        // painter 不会重新请求同一个地址，重试靠换 key 重建
+        key(url, attempt) {
+            val painter = rememberAsyncImagePainter(url, onState = { state ->
+                when (state) {
+                    is AsyncImagePainter.State.Success -> {
+                        if (phase != ImagePhase.READY) instant = started.elapsedNow().inWholeMilliseconds < INSTANT_MS
+                        phase = ImagePhase.READY
+                        val s = state.painter.intrinsicSize
+                        if (s.isSpecified) onLoaded?.invoke(s.width.toInt(), s.height.toInt())
+                    }
+                    is AsyncImagePainter.State.Error -> phase = ImagePhase.FAILED
+                    else -> Unit
+                }
+            })
+            Image(painter, contentDescription, Modifier.graphicsLayer { this.alpha = alpha }, contentScale = contentScale)
+        }
+        if (indicator && phase == ImagePhase.LOADING) ImageShimmer(Modifier.matchParentSize())
+        if (indicator && phase == ImagePhase.FAILED) {
+            val retry = if (retryable) Modifier.throttleClick { attempt++ } else Modifier
+            Box(Modifier.matchParentSize().then(retry)) { ImageFallback(AppIcons.IMAGE, if (retryable) "点击重试" else null) }
+        }
+    }
+}
+
+private enum class ImagePhase { LOADING, READY, FAILED }
+
+private const val INSTANT_MS = 80
+
+/** 骨架呼吸动画：只改透明度，列表里多张同时加载也不掉帧 */
+@Composable
+private fun ImageShimmer(modifier: Modifier) {
+    val t = rememberInfiniteTransition()
+    val a by t.animateFloat(0.25f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
+    Box(modifier.graphicsLayer { alpha = a }.background(AppColors.divider))
+}
+
+/** 图标随可用空间缩放；格子太小时不显示文字 */
+@Composable
+private fun ImageFallback(icon: IconData, hint: String?) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val side = min(maxWidth.value, maxHeight.value)
+        val iconSize = when {
+            side < 40 -> AppDimens.iconS
+            side < 72 -> AppDimens.iconL
+            else -> 32.dp
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
+            AppIcon(icon, size = iconSize, tint = AppColors.disabled)
+            if (hint != null && side >= 72) Text(hint, style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary))
+        }
+    }
 }
 
 /** 本地文件路径转成图片 url */
@@ -84,7 +172,7 @@ fun ImageGrid(
     urls: List<String>,
     modifier: Modifier = Modifier,
     maxCount: Int = 9,
-    spacing: Dp = 4.dp,
+    spacing: Dp = AppDimens.space1,
     onClick: ((index: Int) -> Unit)? = null,
 ) {
     if (urls.isEmpty()) return
@@ -105,7 +193,7 @@ fun ImageGrid(
                             AppImage(items[col], Modifier.fillMaxSize().clickable(enabled = onClick != null) { onClick?.invoke(index) }, shape = shape)
                             if (index == shown.lastIndex && urls.size > shown.size) {
                                 Box(Modifier.fillMaxSize().clip(shape).background(Color(0x66000000)), contentAlignment = Alignment.Center) {
-                                    Text("+${urls.size - shown.size}", style = TextStyle(fontSize = AppFonts.title, color = Color.White))
+                                    Text("+${urls.size - shown.size}", style = TextStyle(fontSize = AppFonts.title, color = Color.White, fontWeight = FontWeight.Medium))
                                 }
                             }
                         }
@@ -114,38 +202,4 @@ fun ImageGrid(
             }
         }
     }
-}
-
-/** 全屏大图预览（左右滑动、点击关闭）。一般通过 `LocalOverlay.current.previewImages(urls, index)` 调起 */
-@Composable
-fun ImagePreview(urls: List<String>, initialIndex: Int, onDismiss: () -> Unit) {
-    val state = rememberPagerState(initialPage = initialIndex.coerceIn(0, (urls.size - 1).coerceAtLeast(0))) { urls.size }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            HorizontalPager(state, Modifier.fillMaxSize()) { page ->
-                Box(Modifier.fillMaxSize().clickable { onDismiss() }, contentAlignment = Alignment.Center) {
-                    AppImage(urls[page], Modifier.fillMaxWidth().aspectRatio(1f), contentScale = ContentScale.Fit, placeholder = Color.Transparent)
-                }
-            }
-            if (urls.size > 1) {
-                Text(
-                    "${state.currentPage + 1} / ${urls.size}",
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp),
-                    style = TextStyle(fontSize = AppFonts.body, color = Color.White),
-                )
-            }
-        }
-    }
-}
-
-/** 预览状态（OverlayController 内部使用） */
-internal class PreviewSpec(val urls: List<String>, val index: Int)
-
-/** 页面内自己控制显隐的简单用法 */
-@Composable
-fun rememberImagePreview(): Pair<(List<String>, Int) -> Unit, @Composable () -> Unit> {
-    var spec by remember { mutableStateOf<PreviewSpec?>(null) }
-    val open: (List<String>, Int) -> Unit = { urls, i -> spec = PreviewSpec(urls, i) }
-    val host: @Composable () -> Unit = { spec?.let { s -> ImagePreview(s.urls, s.index) { spec = null } } }
-    return open to host
 }
