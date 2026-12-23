@@ -176,8 +176,8 @@ private fun ShapesDemo() {
         },
         "贝塞尔曲线" to {
             drawPath(Path().apply {
-                moveTo(0f, size.height * 0.7f)
-                cubicTo(size.width * 0.3f, -size.height * 0.2f, size.width * 0.6f, size.height * 1.3f, size.width, size.height * 0.25f)
+                moveTo(3.dp.toPx(), size.height * 0.7f)
+                cubicTo(size.width * 0.3f, -size.height * 0.2f, size.width * 0.6f, size.height * 1.3f, size.width - 3.dp.toPx(), size.height * 0.25f)
             }, a[5], style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         },
         "线性渐变" to { drawRoundRect(Brush.linearGradient(listOf(a[0], a[2])), Offset.Zero, size, CornerRadius(12.dp.toPx(), 12.dp.toPx())) },

@@ -16,7 +16,7 @@ import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
-import com.tencent.kuikly.compose.foundation.layout.size
+import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
@@ -63,15 +63,15 @@ fun RadarChart(
     val colors = shown.colors()
     val progress by rememberChartProgress()
     var selected by remember(axes) { mutableStateOf<Int?>(null) }
-    val grid = AppColors.divider
+    val grid = AppColors.disabled.copy(alpha = 0.5f)
     val surface = AppColors.cardBg
     fun direction(i: Int): Offset {
         val a = 2 * PI * i / axes.size - PI / 2
         return Offset(cos(a).toFloat(), sin(a).toFloat())
     }
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
         Layout(
-            modifier = Modifier.size(size),
+            modifier = Modifier.width(size),
             content = {
                 Canvas(
                     Modifier.fillMaxSize().pointerInput(axes) {
@@ -91,8 +91,8 @@ fun RadarChart(
                         }
                         close()
                     }
-                    for (level in 1..4) drawPath(ring { level / 4f }, grid, style = Stroke(1f))
-                    axes.indices.forEach { i -> drawLine(grid, c, c + direction(i) * r, if (i == selected) 2.dp.toPx() else 1f) }
+                    for (level in 1..4) drawPath(ring { level / 4f }, grid, style = Stroke(1.dp.toPx()))
+                    axes.indices.forEach { i -> drawLine(grid, c, c + direction(i) * r, if (i == selected) 2.dp.toPx() else 1.dp.toPx()) }
                     shown.forEachIndexed { k, s ->
                         fun value(i: Int) = ((s.values.getOrNull(i) ?: 0.0) / axes[i].max).coerceIn(0.0, 1.0).toFloat() * progress
                         val shape = ring(::value)
@@ -117,13 +117,18 @@ fun RadarChart(
             val w = constraints.maxWidth
             val plot = measurables[0].measure(Constraints.fixed(w, w))
             val texts = measurables.drop(1).map { it.measure(Constraints()) }
-            layout(w, w) {
-                plot.place(0, 0)
+            // 奇数边形上下不对称，按实际占用的高度收紧，否则下方会空一块
+            val dist = w / 2f * RADIUS + 8.dp.toPx()
+            val extents = texts.mapIndexed { i, t -> direction(i).y * (dist + t.height / 2f) to t.height / 2f }
+            val top = extents.maxOf { (y, half) -> half - y }
+            val bottom = extents.maxOf { (y, half) -> y + half }
+            layout(w, (top + bottom).roundToInt()) {
+                val centerY = top
+                plot.place(0, (centerY - w / 2f).roundToInt())
                 texts.forEachIndexed { i, t ->
                     val d = direction(i)
                     // 文字按方向外扩半个自身尺寸，离图形的距离看起来才一致
-                    val dist = w / 2f * RADIUS + 8.dp.toPx()
-                    t.place((w / 2f + d.x * (dist + t.width / 2f) - t.width / 2f).roundToInt(), (w / 2f + d.y * (dist + t.height / 2f) - t.height / 2f).roundToInt())
+                    t.place((w / 2f + d.x * (dist + t.width / 2f) - t.width / 2f).roundToInt(), (centerY + d.y * (dist + t.height / 2f) - t.height / 2f).roundToInt())
                 }
             }
         }

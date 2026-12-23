@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.carai.app.uikit.components.AppImage
+import com.carai.app.uikit.components.MIN_ALPHA
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.BoxScope
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
@@ -69,7 +70,7 @@ fun FrameAnimation(
 ) {
     FrameAnimation(frames.size, modifier, fps, playing, loop, onFinish) { current ->
         frames.forEachIndexed { i, url ->
-            AppImage(url, Modifier.fillMaxSize().graphicsLayer { alpha = if (i == current) 1f else 0f }, contentScale, placeholder = Color.Transparent, fadeIn = false)
+            AppImage(url, Modifier.fillMaxSize().graphicsLayer { alpha = if (i == current) 1f else MIN_ALPHA }, contentScale, placeholder = Color.Transparent, fadeIn = false)
         }
     }
 }

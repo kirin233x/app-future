@@ -90,7 +90,7 @@ fun AppImage(
     val started = remember(url, attempt) { TimeSource.Monotonic.markNow() }
     var instant by remember(url, attempt) { mutableStateOf(false) }
     val alpha by animateFloatAsState(
-        if (phase == ImagePhase.READY || !fadeIn) 1f else 0f,
+        if (phase == ImagePhase.READY || !fadeIn) 1f else MIN_ALPHA,
         if (instant) snap() else tween(AppMotion.NORMAL, easing = AppMotion.enter),
     )
     // Box 传递最小约束：外部没给高度时仍按图片原始比例撑开
@@ -122,6 +122,9 @@ fun AppImage(
 private enum class ImagePhase { LOADING, READY, FAILED }
 
 private const val INSTANT_MS = 80
+
+// 透明度为 0 时 Kuikly 会跳过绘制，图片也就不会开始加载
+internal const val MIN_ALPHA = 0.004f
 
 /** 骨架呼吸动画：只改透明度，列表里多张同时加载也不掉帧 */
 @Composable

@@ -42,7 +42,7 @@ fun LineChart(
     val colors = series.colors()
     val surface = AppColors.cardBg
     CategoryChart(labels, series, scale, colors, height, modifier, unit, emptyText, crosshair = true) { g, selected, progress ->
-        val base = if (scale.min <= 0 && scale.max >= 0) g.zeroY else size.height
+        val base = if (scale.min <= 0 && scale.max >= 0) g.zeroY else g.size.height
         fun point(i: Int, v: Double) = Offset(g.x(i), base + (g.y(v) - base) * progress)
         series.forEachIndexed { k, s ->
             segments(s.values).forEach { seg ->
