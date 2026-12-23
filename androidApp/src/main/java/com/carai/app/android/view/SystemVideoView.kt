@@ -119,7 +119,7 @@ private class SystemVideoView(context: Context, private val src: String, private
     private fun startPlaying() {
         val p = player ?: return
         ended = false
-        if (!muted) requestFocus()
+        if (!muted) takeAudioFocus()
         p.start()
         applyRate()
         notifyState(KRVideoPlayState.KRVideoPlayStatePlaying)
@@ -154,11 +154,11 @@ private class SystemVideoView(context: Context, private val src: String, private
     override fun setMuted(muted: Boolean) {
         this.muted = muted
         applyVolume()
-        if (!muted && player?.takeIf { prepared }?.isPlaying == true) requestFocus()
+        if (!muted && player?.takeIf { prepared }?.isPlaying == true) takeAudioFocus()
     }
 
     @Suppress("DEPRECATION")
-    private fun requestFocus() {
+    private fun takeAudioFocus() {
         audio.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
     }
 
