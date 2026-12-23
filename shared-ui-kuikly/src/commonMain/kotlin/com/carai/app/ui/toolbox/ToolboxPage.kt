@@ -46,6 +46,7 @@ private val capabilities = listOf(
     page("安全", "脱敏 / 摘要 / AES / RSA", AppIcons.SHIELD, Pages.DEMO_SECURITY),
     page("设备", "权限 / 定位 / 埋点 / 系统", AppIcons.DEVICE, Pages.DEMO_DEVICE),
     page("系统与媒体", "选图 / 生物识别 / 拨号分享 / 地图 / 缓存 / 事件 / 轮询", AppIcons.CAMERA, Pages.DEMO_CAPABILITY),
+    page("平台能力", "安全存储 / 扫码 / 通知 / 屏幕控制 / 数据库 / 长连接 / 升级 / 草稿", AppIcons.KEY, Pages.DEMO_PLATFORM),
     page("分页列表", "下拉刷新 / 加载更多 / 瀑布流", AppIcons.LAYERS, Pages.DEMO_PAGING),
     page("崩溃 / 语言 / 离线 / 主题", "崩溃监控、国际化、离线缓存、序列化", AppIcons.BUG, Pages.DEMO_INFRA),
 )

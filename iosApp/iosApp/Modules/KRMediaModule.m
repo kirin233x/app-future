@@ -2,6 +2,7 @@
 #import "KRModuleSupport.h"
 #import "KRSystemModule.h"
 #import <UIKit/UIKit.h>
+#import <Photos/Photos.h>
 #import <PhotosUI/PhotosUI.h>
 
 /// 一次选图会话：持有代理直到回调结束
@@ -87,6 +88,24 @@ static NSMutableSet<KRMediaSession *> *gSessions;
 @end
 
 @implementation KRMediaModule
+
+/// 只申请「仅添加」权限，看不到用户的其他照片
+- (id)saveToAlbum:(NSDictionary *)args {
+    NSURL *file = [NSURL fileURLWithPath:KRStr(KRArgs(args)[@"path"])];
+    KuiklyRenderCallback cb = KRCallback(args);
+    [PHPhotoLibrary requestAuthorizationForAccessLevel:PHAccessLevelAddOnly handler:^(PHAuthorizationStatus status) {
+        if (status != PHAuthorizationStatusAuthorized && status != PHAuthorizationStatusLimited) {
+            KRReply(cb, KRFail(@"denied", @"请在系统设置中允许添加照片"));
+            return;
+        }
+        [[PHPhotoLibrary sharedPhotoLibrary] performChanges:^{
+            [PHAssetChangeRequest creationRequestForAssetFromImageAtFileURL:file];
+        } completionHandler:^(BOOL success, NSError *error) {
+            KRReply(cb, success ? KROk(nil) : KRFail(@"io", error.localizedDescription ?: @"保存失败"));
+        }];
+    }];
+    return nil;
+}
 
 - (id)pickImages:(NSDictionary *)args {
     NSDictionary *a = KRArgs(args);

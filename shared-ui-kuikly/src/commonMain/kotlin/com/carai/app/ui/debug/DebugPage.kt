@@ -14,7 +14,9 @@ import com.carai.app.ui.demo.DemoScaffold
 import com.carai.app.ui.demo.Output
 import com.carai.app.ui.demo.section
 import com.carai.app.ui.router.Pages
+import com.carai.app.domain.config.Flags
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppSwitch
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppDivider
 import com.carai.app.uikit.components.InfoRow
@@ -57,6 +59,20 @@ internal class DebugPage : AppPage() {
                             }
                         }
                     })
+                }
+            }
+            section("功能开关（RemoteConfig，本地覆盖）") {
+                val values by graph.remoteConfig.values.collectAsState()
+                Flags.switches.forEach { key ->
+                    val overridden = key.name in graph.remoteConfig.overrides
+                    ListItem(key.name, subtitle = if (overridden) "已覆盖，点击恢复" else "跟随服务端", showArrow = false, trailing = {
+                        AppSwitch(remember(values) { graph.remoteConfig[key] }, { on -> graph.remoteConfig.override(key.name, on.toString()) })
+                    }, onClick = { graph.remoteConfig.override(key.name, null) })
+                }
+            }
+            section("性能（最近 100 条）") {
+                AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
+                    out = core.perf.records.value.takeLast(40).joinToString("\n") { "${it.name} ${it.durationMs}ms ${it.params.values.joinToString(" ")}" }.ifEmpty { "（暂无）" }
                 }
             }
             section("日志（最近 500 条，已脱敏）") {

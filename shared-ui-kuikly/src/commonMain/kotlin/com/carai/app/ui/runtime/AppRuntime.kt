@@ -57,6 +57,7 @@ object AppRuntime {
      * [config] 是 JSON 字符串，键与 Kuikly pageData 一致：
      * `platform`(android|ios|ohos)、`osVersion`、`appVersion`、`deviceModel`、`screenWidth`、`screenHeight`、`isDarkMode`、
      * `language`（BCP-47）、`fontScale`（系统字号倍率）、
+     * `processStartMs`（进程启动时刻，毫秒；统计冷启动耗时，可不传）、
      * `apiBaseUrl`、`useMockApi`、`debug`、`llmBaseUrl`、`llmApiKey`、`llmModel`
      */
     fun start(host: HostBridge, config: String) {
@@ -65,11 +66,13 @@ object AppRuntime {
         RoutingChannel.hostChannel = HostChannel(host)
         dispatcher = HostDispatcher(host)
         install(deviceInfoFrom(conf), appConfigFrom { conf[it] })
+        conf["processStartMs"]?.toDoubleOrNull()?.let { Kit.core.perf.onLaunch(it.toLong()) }
         _scope = CoroutineScope(SupervisorJob() + dispatcher!! + Kit.core.crash.handler("runtime"))
         api.scope = _scope
         NativeEndpoints.register(api, graph)
         graph.onAppStart(AppRoutes.guardPages)
         startBackground(graph.core, scope)
+        graph.startBackground(scope)
         log.i("started by host: ${graph.core.device.platformName} env=${graph.env.current.value.id}")
     }
 

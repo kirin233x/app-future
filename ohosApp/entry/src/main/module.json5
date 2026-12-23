@@ -17,6 +17,8 @@
       // 震动反馈（KRSystemModule.vibrate）、生物识别（KRBiometricModule）
       { "name": "ohos.permission.VIBRATE" },
       { "name": "ohos.permission.ACCESS_BIOMETRIC" },
+      // 防截屏（KRSystemModule.setSecureScreen）
+      { "name": "ohos.permission.PRIVACY_WINDOW" },
       {
         "name": "ohos.permission.CAMERA",
         "reason": "$string:perm_camera",

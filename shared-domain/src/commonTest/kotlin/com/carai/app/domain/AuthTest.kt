@@ -1,6 +1,7 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.secure.InMemorySecureStore
 import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.result.AppError
@@ -20,8 +21,9 @@ import kotlin.test.assertTrue
 
 class AuthTest {
     private val kvFactory = InMemoryKeyValueStoreFactory()
+    private val secure = InMemorySecureStore()
     private val clock = FixedClock(Instant.parse("2026-12-10T00:00:00Z"))
-    private fun graph() = AppGraph(CoreGraph.forTest(kvFactory = kvFactory, clock = clock, httpEngine = MockHttpEngine()), AppConfig(useMockApi = true))
+    private fun graph() = AppGraph(CoreGraph.forTest(kvFactory = kvFactory, clock = clock, httpEngine = MockHttpEngine(), secureStore = secure), AppConfig(useMockApi = true))
 
     @Test
     fun loginPersistsSessionAndInjectsToken() = runTest {
@@ -49,7 +51,7 @@ class AuthTest {
         val g = graph()
         g.login("13812345678", MockApi.MOCK_SMS_CODE)
         val engine = MockHttpEngine().on(null, "/") { MockHttpEngine.json(401, "{}") }
-        val client = com.carai.app.core.net.HttpClient(engine, interceptors = listOf(com.carai.app.domain.auth.AuthInterceptor(g.sessionManager)))
+        val client = com.carai.app.core.net.HttpClient(engine, interceptors = listOf(com.carai.app.domain.auth.AuthInterceptor(g.sessionManager, clock)))
         assertIs<AppError.Unauthorized>(client.get<String>("https://x/any").errorOrNull())
         assertFalse(g.sessionManager.isLoggedIn)
         assertEquals(LogoutReason.UNAUTHORIZED, g.sessionManager.lastLogoutReason.value)

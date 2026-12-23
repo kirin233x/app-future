@@ -39,7 +39,9 @@ export default class EntryAbility extends UIAbility {
   /** carai:// 与 App Linking 的 https 链接都在 want.uri；普通点图标启动时为空 */
   private openLink(want: Want): void {
     if (want.uri) {
-      PageStack.openLink(want.uri, 'link');
+      // 通知点击：本地通知带 source，Push Kit 的点击消息带 _push_msgid
+      const push = want.parameters?.['source'] === 'push' || want.parameters?.['_push_msgid'] !== undefined;
+      PageStack.openLink(want.uri, push ? 'push' : 'link');
     }
   }
 

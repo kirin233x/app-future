@@ -1,0 +1,98 @@
+package com.carai.app.core.config
+
+import com.carai.app.core.json.AppJson
+import com.carai.app.core.json.asString
+import com.carai.app.core.log.Logger
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.getObject
+import com.carai.app.core.storage.putObject
+import com.carai.app.core.time.AppClock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** 一个配置项。[default] 必须是「服务端完全不可用时也能正常工作」的值 */
+class ConfigKey<T>(val name: String, val default: T, internal val parse: (JsonElement) -> T?) {
+    companion object {
+        fun bool(name: String, default: Boolean) = ConfigKey(name, default) {
+            when (it.asString()?.lowercase()) { "true", "1" -> true; "false", "0" -> false; else -> null }
+        }
+        fun int(name: String, default: Int) = ConfigKey(name, default) { it.asString()?.toDoubleOrNull()?.toInt() }
+        fun string(name: String, default: String) = ConfigKey(name, default) { it.asString() }
+        fun <T> json(name: String, default: T, serializer: KSerializer<T>) =
+            ConfigKey(name, default) { runCatching { AppJson.decodeFromJsonElement(serializer, it) }.getOrNull() }
+    }
+}
+
+/**
+ * 远程配置与功能开关：不发版就能关掉有问题的功能、调参数、灰度。
+ * 优先级：本地覆盖（调试面板）→ 服务端 → [ConfigKey.default]。格式不对的值按默认值处理，不会崩溃。
+ *
+ * ```
+ * if (graph.remoteConfig[Flags.GENUI]) { ... }
+ * val enabled by graph.remoteConfig.flow(Flags.GENUI).collectAsState(Flags.GENUI.default)
+ * ```
+ * 上次拿到的配置持久化在本地，启动立即可用；[fetch] 失败时继续用旧的。
+ */
+class RemoteConfig(
+    private val kv: KeyValueStore,
+    private val clock: AppClock,
+    private val overridable: Boolean,
+    private val fetch: suspend () -> AppResult<JsonObject>,
+) {
+    private val log = Logger("RemoteConfig")
+    private val _remote = MutableStateFlow(kv.getObject<JsonObject>(KEY_VALUES) ?: JsonObject(emptyMap()))
+    private val _overrides = MutableStateFlow(if (overridable) kv.getObject<JsonObject>(KEY_OVERRIDES) ?: JsonObject(emptyMap()) else JsonObject(emptyMap()))
+    private val _values = MutableStateFlow(merged())
+    /** 生效中的全部配置（不含默认值） */
+    val values: StateFlow<JsonObject> = _values.asStateFlow()
+    /** 本地覆盖的配置名 */
+    val overrides: Set<String> get() = _overrides.value.keys
+
+    operator fun <T> get(key: ConfigKey<T>): T = _values.value.read(key)
+
+    fun <T> flow(key: ConfigKey<T>): Flow<T> = _values.map { it.read(key) }.distinctUntilChanged()
+
+    /** 距上次成功不足 [minIntervalMs] 时不请求（回到前台会频繁调用） */
+    suspend fun refresh(minIntervalMs: Long = 0): Boolean {
+        val now = clock.nowMillis()
+        val last = kv.getLong(KEY_TIME, 0)
+        if (minIntervalMs > 0 && now - last in 0 until minIntervalMs) return true
+        return when (val r = fetch()) {
+            is AppResult.Success -> {
+                _remote.value = r.value
+                kv.putObject(KEY_VALUES, r.value)
+                kv.putLong(KEY_TIME, now)
+                _values.value = merged()
+                true
+            }
+            is AppResult.Failure -> { log.w("refresh failed: ${r.error.message}"); false }
+        }
+    }
+
+    /** 调试包：本地强制某个值；null = 取消覆盖 */
+    fun override(name: String, value: String?) {
+        if (!overridable) return
+        _overrides.value = JsonObject(if (value == null) _overrides.value - name else _overrides.value + (name to JsonPrimitive(value)))
+        kv.putObject(KEY_OVERRIDES, _overrides.value)
+        _values.value = merged()
+    }
+
+    private fun merged() = JsonObject(_remote.value + _overrides.value)
+
+    private fun <T> JsonObject.read(key: ConfigKey<T>): T = this[key.name]?.let(key.parse) ?: key.default
+
+    private companion object {
+        const val KEY_VALUES = "config.values"
+        const val KEY_OVERRIDES = "config.overrides"
+        const val KEY_TIME = "config.time"
+    }
+}

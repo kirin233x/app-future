@@ -9,6 +9,11 @@ import { KRCryptoModule } from './modules/KRCryptoModule';
 import { KRSystemModule } from './modules/KRSystemModule';
 import { KRMediaModule } from './modules/KRMediaModule';
 import { KRBiometricModule } from './modules/KRBiometricModule';
+import { KRSecureModule } from './modules/KRSecureModule';
+import { KRPushModule } from './modules/KRPushModule';
+import { KRScanModule } from './modules/KRScanModule';
+import { KRSocketModule } from './modules/KRSocketModule';
+import { KRDatabaseModule } from './modules/KRDatabaseModule';
 import { KRAppWebView } from './views/KRAppWebView';
 
 /** 注册自定义 View / Module。Module 名必须与共享层 Module.moduleName() 一致 */
@@ -36,6 +41,11 @@ export class KuiklyViewDelegate extends IKuiklyViewDelegate {
     map.set(KRSystemModule.MODULE_NAME, () => new KRSystemModule());
     map.set(KRMediaModule.MODULE_NAME, () => new KRMediaModule());
     map.set(KRBiometricModule.MODULE_NAME, () => new KRBiometricModule());
+    map.set(KRSecureModule.MODULE_NAME, () => new KRSecureModule());
+    map.set(KRPushModule.MODULE_NAME, () => new KRPushModule());
+    map.set(KRScanModule.MODULE_NAME, () => new KRScanModule());
+    map.set(KRSocketModule.MODULE_NAME, () => new KRSocketModule());
+    map.set(KRDatabaseModule.MODULE_NAME, () => new KRDatabaseModule());
     return map;
   }
 }

@@ -22,6 +22,9 @@ interface SystemArgs {
   url?: string;
   title?: string;
   type?: string;
+  on?: boolean;
+  value?: number;
+  orientation?: string;
 }
 
 interface CanOpenResult {
@@ -76,6 +79,19 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
       case 'share':
         this.share(a.text ?? '', a.url ?? '', a.title ?? '');
         break;
+      case 'setKeepScreenOn':
+        this.withWindow((w) => w.setWindowKeepScreenOn(a.on === true));
+        break;
+      case 'setSecureScreen':
+        this.withWindow((w) => w.setWindowPrivacyMode(a.on === true));
+        break;
+      case 'setBrightness':
+        // -1 = 跟随系统
+        this.withWindow((w) => w.setWindowBrightness(a.value ?? -1));
+        break;
+      case 'setOrientation':
+        this.withWindow((w) => w.setPreferredOrientation(KRSystemModule.orientation(a.orientation ?? 'auto')));
+        break;
       case 'vibrate':
         this.vibrate(a.type ?? 'light');
         break;
@@ -116,6 +132,28 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
       return bundleManager.canOpenLink(url);
     } catch (e) {
       return false;
+    }
+  }
+
+  private withWindow(action: (w: window.Window) => Promise<void>): void {
+    const ctx = AppGlobal.context;
+    if (!ctx) {
+      return;
+    }
+    window.getLastWindow(ctx).then((w: window.Window) => action(w)).catch((e: BusinessError) => {
+      hilog.warn(0x30, 'CarAI', 'window setting failed %{public}d', e.code);
+    });
+  }
+
+  private static orientation(id: string): window.Orientation {
+    switch (id) {
+      case 'landscape':
+        return window.Orientation.AUTO_ROTATION_LANDSCAPE;
+      case 'portrait':
+        return window.Orientation.PORTRAIT;
+      default:
+        // 与 EntryAbility 的默认策略一致
+        return window.Orientation.FOLLOW_DESKTOP;
     }
   }
 

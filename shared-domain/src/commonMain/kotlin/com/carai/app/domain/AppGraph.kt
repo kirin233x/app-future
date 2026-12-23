@@ -12,14 +12,27 @@ import com.carai.app.core.net.DedupeInterceptor
 import com.carai.app.core.net.HeadersInterceptor
 import com.carai.app.core.net.OfflineSimulator
 import com.carai.app.core.net.HttpClient
+import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.LoggingInterceptor
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.net.RetryInterceptor
+import com.carai.app.core.net.ApiEnvelope
+import com.carai.app.core.net.unwrap
+import com.carai.app.core.net.socket.SocketClient
+import com.carai.app.core.net.socket.SocketRequest
+import com.carai.app.core.config.RemoteConfig
+import com.carai.app.core.perf.PerfHttpInterceptor
+import com.carai.app.core.recent.RecentList
+import com.carai.app.core.update.UpdateChecker
 import com.carai.app.domain.agreement.AgreementManager
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.auth.AuthInterceptor
+import com.carai.app.domain.auth.TokenRefresher
+import com.carai.app.domain.config.Flags
+import com.carai.app.domain.push.PushRegistrar
+import com.carai.app.domain.realtime.RealtimeDispatcher
 import com.carai.app.domain.auth.AuthRepository
 import com.carai.app.domain.auth.LoginUseCase
 import com.carai.app.domain.auth.LogoutUseCase
@@ -46,6 +59,12 @@ import com.carai.app.domain.user.RemoteUserRepository
 import com.carai.app.domain.user.UserRepository
 import com.carai.app.domain.vehicle.RemoteVehicleRepository
 import com.carai.app.domain.vehicle.VehicleManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.serialization.json.JsonObject
 
 /** App 级配置：由宿主（pageData / BuildConfig / plist / rawfile）传入 */
 data class AppConfig(
@@ -76,7 +95,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     }
 
     // ---- 全局状态 ----
-    val sessionManager by lazy { SessionManager(SessionStore(core.kv(KvIds.SESSION)), core.clock) }
+    val sessionManager by lazy { SessionManager(SessionStore(core.secure, core.kv(KvIds.SESSION)), core.clock) }
     val settings by lazy { SettingsRepository(core.kv(KvIds.SETTINGS)) }
 
     /** 协议同意状态（隐私、控车、社区） */
@@ -99,16 +118,26 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     }
 
     // ---- 网络 ----
-    /** 业务接口客户端：公共头 → 登录态 → 并发去重 → 崩溃轨迹 → 日志 → 重试 */
+    private val apiEngine: HttpEngine by lazy { if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300), core.clock) else core.httpEngine }
+
+    /** 业务接口客户端：公共头 → 登录态（自动换令牌）→ 并发去重 → 耗时 → 崩溃轨迹 → 日志 → 重试 */
     val apiClient: HttpClient by lazy {
-        val engine = if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300), core.clock) else core.httpEngine
+        val refresher = TokenRefresher(sessionManager) { authRepository.refresh(it) }
+        apiClient(AuthInterceptor(sessionManager, core.clock, refresher))
+    }
+
+    /** 不带登录态：换令牌用 */
+    private val plainClient: HttpClient by lazy { apiClient(null) }
+
+    private fun apiClient(auth: AuthInterceptor?): HttpClient =
         HttpClient(
-            engine = engine,
+            engine = apiEngine,
             config = HttpConfig(baseUrlProvider = { env.current.value.apiBaseUrl }),
             interceptors = listOfNotNull(
                 HeadersInterceptor { commonHeaders() },
-                AuthInterceptor(sessionManager),
+                auth,
                 DedupeInterceptor(),
+                PerfHttpInterceptor(core.perf, core.clock),
                 CrashHttpInterceptor(core.crash),
                 LoggingInterceptor(if (config.debug) LogLevel.DEBUG else LogLevel.INFO, logBody = config.debug),
                 RetryInterceptor(),
@@ -116,15 +145,36 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
             ),
             json = core.json,
         )
-    }
 
     /** 大模型客户端：绝对 URL、长超时、不打 body（含 API Key 的请求不记录完整内容） */
     val llmClient: HttpClient by lazy {
         core.httpClient(HttpConfig(timeoutSeconds = 90), listOf(LoggingInterceptor(LogLevel.INFO, logBody = false)))
     }
 
+    // ---- 远程配置、升级、推送、长连接 ----
+    /** 远程配置与功能开关，配置项在 [Flags] */
+    val remoteConfig: RemoteConfig by lazy {
+        RemoteConfig(core.kv(KvIds.SETTINGS), core.clock, overridable = config.debug) { apiClient.get<ApiEnvelope<JsonObject>>("/app/config").unwrap() }
+    }
+
+    val updates: UpdateChecker by lazy { UpdateChecker(core.kv(KvIds.SETTINGS), core.clock, core.device.appVersion) }
+
+    /** 车况等实时消息；地址由当前环境的接口地址推出（https → wss，路径 /realtime） */
+    val socket: SocketClient by lazy {
+        SocketClient(
+            core.socketEngine,
+            session = combine(sessionManager.state, remoteConfig.flow(Flags.REALTIME)) { s, on -> s?.user?.id?.takeIf { on && !config.useMockApi } },
+            core.lifecycle, core.network,
+        ) {
+            sessionManager.token?.let { SocketRequest(env.current.value.apiBaseUrl.replaceFirst("http", "ws") + "/realtime", mapOf("Authorization" to "Bearer $it")) }
+        }
+    }
+
+    /** 搜索历史，按业务区分 */
+    fun searchHistory(scene: String): RecentList = core.recent("search.$scene")
+
     // ---- Repository ----
-    val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock) }
+    val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
     val userRepository: UserRepository by lazy { RemoteUserRepository(apiClient) }
     val communityRepository: CommunityRepository by lazy { RemoteCommunityRepository(apiClient, core.cache) { id -> core.offline.pending(LikeHandler.mergeKey(id), Post.serializer()) } }
     val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
@@ -164,6 +214,25 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         }
         if (agreements.isAccepted(Agreements.PRIVACY)) startTracking()
         agreements.addListener { a, ok -> if (a == Agreements.PRIVACY) { if (ok) startTracking() else stopTracking() } }
+    }
+
+    /**
+     * 进程级后台工作，[scope] 不随页面取消；由 AppRuntime 在宿主启动时调用一次。
+     * 联网的部分都等用户同意隐私协议后才开始。
+     */
+    fun startBackground(scope: CoroutineScope) {
+        scope.launch {
+            agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) }
+            supervisorScope {
+                launch { remoteConfig.refresh() }
+                launch { PushRegistrar(core.notifications, sessionManager, apiClient).run() }
+                launch { RealtimeDispatcher(socket) { vehicles.refreshStatus() }.run() }
+                socket.start(this)
+            }
+        }
+        core.lifecycle.onReturn {
+            if (agreements.isAccepted(Agreements.PRIVACY)) scope.launch { remoteConfig.refresh(minIntervalMs = 30 * 60_000L) }
+        }
     }
 
     /** 隐私协议同意后才执行；依赖用户授权的 SDK 初始化也放这里 */

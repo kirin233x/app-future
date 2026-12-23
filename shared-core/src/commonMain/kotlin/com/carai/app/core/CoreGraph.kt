@@ -53,6 +53,24 @@ import com.carai.app.core.crash.CrashSink
 import com.carai.app.core.crash.CrashTrackerProvider
 import com.carai.app.core.i18n.I18n
 import com.carai.app.core.net.NetworkMonitor
+import com.carai.app.core.net.socket.FakeSocketEngine
+import com.carai.app.core.net.socket.SocketEngine
+import com.carai.app.core.db.Database
+import com.carai.app.core.db.FakeSqlEngine
+import com.carai.app.core.db.Sql
+import com.carai.app.core.db.SqlEngine
+import com.carai.app.core.notify.FakeNotificationService
+import com.carai.app.core.notify.NotificationService
+import com.carai.app.core.notify.Notifications
+import com.carai.app.core.perf.PerfMonitor
+import com.carai.app.core.recent.DraftBox
+import com.carai.app.core.recent.RecentList
+import com.carai.app.core.scan.CodeScanner
+import com.carai.app.core.scan.FakeCodeScanner
+import com.carai.app.core.scan.ScanService
+import com.carai.app.core.secure.InMemorySecureStore
+import com.carai.app.core.secure.InstallAwareSecureStore
+import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.offline.OfflineQueue
 import kotlinx.serialization.json.Json
 
@@ -78,6 +96,13 @@ import kotlinx.serialization.json.Json
  * | [cache] | 对象缓存（TTL、LRU、按用户隔离、离线兜底） |
  * | [events] | 页面间事件 |
  * | [lifecycle] | App 前后台 |
+ * | [secure] | 系统级安全存储（Keystore / Keychain / 关键资产） |
+ * | [notifications] | 本地通知、角标、推送令牌 |
+ * | [scanner] | 扫码 |
+ * | [socketEngine] | WebSocket，业务用 SocketClient |
+ * | [database] | SQLite |
+ * | [perf] | 启动 / 页面 / 请求耗时 |
+ * | [recent] / [drafts] | 搜索历史、草稿 |
  *
  * 由 AppRuntime 创建（全进程一份）；业务层的 AppGraph 持有它。
  */
@@ -131,6 +156,28 @@ class CoreGraph(private val platform: PlatformServices) {
     val media: MediaService by lazy { MediaService(platform.mediaPicker, permissions) }
 
     val biometric: BiometricAuth by lazy { BiometricAuth(platform.biometricService) }
+
+    /** 登录令牌等敏感小数据 */
+    val secure: SecureStore by lazy { InstallAwareSecureStore(platform.secureStore, kv(KvIds.SECURE_MARK)) }
+
+    val notifications: Notifications by lazy { Notifications(platform.notificationService, permissions, kv(KvIds.SETTINGS)) }
+
+    val scanner: ScanService by lazy { ScanService(platform.codeScanner, permissions) }
+
+    val socketEngine: SocketEngine get() = platform.socketEngine
+
+    /** 每个库在 AppGraph 里 `by lazy` 建一次，不要重复创建 */
+    fun database(name: String, migrations: List<List<Sql>>) = Database(platform.sqlEngine, name, migrations)
+
+    val perf: PerfMonitor = PerfMonitor(clock) { name, params -> tracker.track(name, params) }
+
+    val drafts: DraftBox by lazy { DraftBox(kv(KvIds.RECENT), clock) { currentUserId() } }
+
+    private var recentLists: Map<String, RecentList> = emptyMap()
+
+    /** 按用途取最近使用列表（搜索历史等）；同名共用一份 */
+    fun recent(name: String, max: Int = 10): RecentList =
+        recentLists[name] ?: RecentList(kv(KvIds.RECENT), name, max).also { recentLists = recentLists + (name to it) }
 
     /** 业务数据缓存（KvIds.CACHE） */
     val cache: CacheStore by lazy { CacheStore(kv(KvIds.CACHE), clock, json) { currentUserId() } }
@@ -193,6 +240,11 @@ class CoreGraph(private val platform: PlatformServices) {
             mediaPicker: MediaPicker = FakeMediaPicker(),
             biometricService: BiometricService = FakeBiometricService(),
             crashSink: CrashSink? = null,
+            secureStore: SecureStore = InMemorySecureStore(),
+            notificationService: NotificationService = FakeNotificationService(),
+            codeScanner: CodeScanner = FakeCodeScanner(),
+            socketEngine: SocketEngine = FakeSocketEngine(),
+            sqlEngine: SqlEngine = FakeSqlEngine(),
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
@@ -209,6 +261,11 @@ class CoreGraph(private val platform: PlatformServices) {
             override val mediaPicker = mediaPicker
             override val biometricService = biometricService
             override val crashSink = crashSink
+            override val secureStore = secureStore
+            override val notificationService = notificationService
+            override val codeScanner = codeScanner
+            override val socketEngine = socketEngine
+            override val sqlEngine = sqlEngine
         })
     }
 }

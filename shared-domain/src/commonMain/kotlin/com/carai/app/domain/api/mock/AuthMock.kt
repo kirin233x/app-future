@@ -3,6 +3,7 @@ package com.carai.app.domain.api.mock
 import com.carai.app.core.json.AppJson
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.util.Ids
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.api.authed
 import com.carai.app.domain.api.body
@@ -10,6 +11,8 @@ import com.carai.app.domain.api.fail
 import com.carai.app.domain.api.ok
 import com.carai.app.domain.auth.LoginRequest
 import com.carai.app.domain.auth.LoginResponse
+import com.carai.app.domain.auth.RefreshRequest
+import com.carai.app.domain.auth.RefreshResponse
 import com.carai.app.domain.auth.RemoteAuthRepository.Api
 import com.carai.app.domain.session.User
 import com.carai.app.domain.user.UserAssets
@@ -23,7 +26,11 @@ internal fun MockHttpEngine.installAuth() {
         val body = req.body<LoginRequest>()
         val tail = body.phone.takeLast(4)
         if (body.code != MockApi.MOCK_SMS_CODE) fail(40001, "验证码错误（Mock 验证码 ${MockApi.MOCK_SMS_CODE}）")
-        else ok(LoginResponse("mock-token-$tail", "r", 604_800, User("u_$tail", "车主$tail", body.phone)))
+        else ok(LoginResponse("mock-token-$tail", "mock-refresh-$tail", 7_200, User("u_$tail", "车主$tail", body.phone), refreshExpiresIn = 604_800))
+    }
+    route(HttpMethod.POST, Api.REFRESH) { req ->
+        val token = req.body<RefreshRequest>().refreshToken
+        if (!token.startsWith("mock-refresh-")) fail(40101, "登录已过期") else ok(RefreshResponse("mock-token-${Ids.short()}", token, 7_200, 604_800))
     }
     route(HttpMethod.GET, Api.PROFILE) { req -> req.authed { ok(User("u_me", "车主")) } }
     route(HttpMethod.GET, "/user/assets") { req -> req.authed { ok(UserAssets(points = 12_680, coupons = 3, orders = 2, unreadMessages = 5)) } }

@@ -78,6 +78,8 @@ dependencies {
     implementation(libs.androidx.dynamicanimation)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.exifinterface)
+    // 扫码（ScanActivity）
+    implementation(libs.zxing.embedded)
     // 图片加载（adapter/KRImageAdapter）
     implementation(libs.glide)
     testImplementation(libs.junit)

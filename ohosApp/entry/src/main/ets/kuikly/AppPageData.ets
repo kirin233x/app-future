@@ -1,6 +1,6 @@
 import { KRRecord } from '@kuikly-open/render';
-import { util } from '@kit.ArkTS';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { process, util } from '@kit.ArkTS';
+import { deviceInfo, systemDateTime } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { bundleManager } from '@kit.AbilityKit';
 import { display } from '@kit.ArkUI';
@@ -60,6 +60,8 @@ export function runtimeConfig(context: Context): Record<string, string> {
     conf[k] = String(data[k]);
   });
   conf['platform'] = 'ohos';
+  // 进程启动的时刻，用来统计冷启动耗时
+  conf['processStartMs'] = String(Date.now() - (systemDateTime.getUptime(systemDateTime.TimeType.STARTUP) - process.getStartRealtime()));
   conf['osVersion'] = deviceInfo.osFullName;
   try {
     conf['appVersion'] = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;

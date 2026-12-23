@@ -64,6 +64,15 @@ data class SystemState(
 /** 震动反馈类型（控车成功 / 失败、长按、选择） */
 enum class HapticType(val id: String) { LIGHT("light"), MEDIUM("medium"), HEAVY("heavy"), SUCCESS("success"), WARNING("warning"), ERROR("error"), SELECTION("selection") }
 
+/** 页面方向 */
+enum class ScreenOrientation(val id: String) {
+    /** 宿主默认策略：直板手机竖屏，折叠屏展开、平板跟随系统 */
+    AUTO("auto"),
+    /** 横屏，可左右翻转（全屏视频） */
+    LANDSCAPE("landscape"),
+    PORTRAIT("portrait"),
+}
+
 /** 零散的系统能力（原生 KRSystemModule） */
 interface SystemService {
     /** 状态栏文字颜色：true = 深色文字（浅色背景），false = 浅色文字（深色背景） */
@@ -84,6 +93,16 @@ interface SystemService {
     suspend fun canOpenUrl(url: String): Boolean
     /** 当前网络类型（控车前快速判断离线） */
     suspend fun networkType(): NetworkType
+    // 下面四个作用于当前页面 / 窗口。页面里用 uikit 的 KeepScreenOn / SecureScreen / ScreenBrightness / LockOrientation，离开时自动还原
+
+    /** 屏幕常亮（充电大屏、导航、视频） */
+    fun setKeepScreenOn(on: Boolean) {}
+    /** 禁止截屏录屏，任务列表里不显示内容（数字钥匙、证件）。iOS 不能禁止截屏，只遮住任务列表里的画面 */
+    fun setSecureScreen(on: Boolean) {}
+    /** 屏幕亮度 0..1（出示二维码时调亮）；null = 恢复系统亮度 */
+    fun setBrightness(value: Float?) {}
+    fun setOrientation(orientation: ScreenOrientation) {}
+
     /** 订阅系统状态（网络 / 深色 / 语言 / 字号 / 减弱动效 / 前后台）：立即回调当前值，之后每次变化回调；返回取消函数 */
     fun observe(onChange: (SystemState) -> Unit): () -> Unit = {}
 }
@@ -110,6 +129,11 @@ interface PlatformServices {
     val systemService: SystemService
     val mediaPicker: com.carai.app.core.media.MediaPicker
     val biometricService: com.carai.app.core.biometric.BiometricService
+    val secureStore: com.carai.app.core.secure.SecureStore
+    val notificationService: com.carai.app.core.notify.NotificationService
+    val codeScanner: com.carai.app.core.scan.CodeScanner
+    val socketEngine: com.carai.app.core.net.socket.SocketEngine
+    val sqlEngine: com.carai.app.core.db.SqlEngine
     /** 崩溃上报的原生出口（Bugly / Sentry 等 SDK 适配器）；null = 没有 */
     val crashSink: com.carai.app.core.crash.CrashSink? get() = null
 }
@@ -126,6 +150,18 @@ class FakeSystemService : SystemService {
     /** canOpenUrl 返回 true 的 scheme 前缀（如 "amapuri://"） */
     var installedSchemes: Set<String> = setOf("http://", "https://")
     var network: NetworkType = NetworkType.WIFI
+    var isScreenKeptOn = false
+        private set
+    var isScreenSecure = false
+        private set
+    var currentBrightness: Float? = null
+        private set
+    var currentOrientation = ScreenOrientation.AUTO
+        private set
+    override fun setKeepScreenOn(on: Boolean) { isScreenKeptOn = on }
+    override fun setSecureScreen(on: Boolean) { isScreenSecure = on }
+    override fun setBrightness(value: Float?) { currentBrightness = value }
+    override fun setOrientation(orientation: ScreenOrientation) { currentOrientation = orientation }
     override fun setStatusBarDarkContent(darkContent: Boolean) { statusBarDarkContent = darkContent }
     override fun openAppSettings() { settingsOpened++ }
     override fun copyToClipboard(text: String) { clipboard = text }

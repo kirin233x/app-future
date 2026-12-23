@@ -48,6 +48,10 @@ object KvIds {
     const val CACHE = "app_cache"
     /** 离线写队列（OfflineQueue；不随「清除缓存」清空） */
     const val OFFLINE = "app_offline"
+    /** 安全存储的安装标记（InstallAwareSecureStore） */
+    const val SECURE_MARK = "app_secure_mark"
+    /** 搜索历史、草稿（RecentList / DraftBox） */
+    const val RECENT = "app_recent"
     /** 崩溃记录与面包屑（CrashReporter） */
     const val CRASH = "app_crash"
 }

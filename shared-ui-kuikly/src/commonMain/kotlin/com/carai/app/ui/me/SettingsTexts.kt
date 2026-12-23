@@ -22,6 +22,11 @@ internal interface SettingsStrings {
     val systemPermissions: String
     val reduceMotion: String
     val reduceMotionHint: String
+    val notifications: String
+    val notificationsOn: String
+    val notificationsOff: String
+    val upToDate: String
+    fun newVersion(v: String): String
     val clearCache: String
     val cleared: String
     val version: String
@@ -59,6 +64,11 @@ private object SettingsZh : SettingsStrings {
     override val systemPermissions = "系统权限设置"
     override val reduceMotion = "减弱动效"
     override val reduceMotionHint = "减少位移和循环动画"
+    override val notifications = "消息通知"
+    override val notificationsOn = "已开启"
+    override val notificationsOff = "未开启"
+    override val upToDate = "已是最新版本"
+    override fun newVersion(v: String) = "发现新版本 $v"
     override val clearCache = "清除缓存"
     override val cleared = "已清除"
     override val version = "版本"
@@ -94,6 +104,11 @@ private object SettingsEn : SettingsStrings {
     override val systemPermissions = "System permissions"
     override val reduceMotion = "Reduce motion"
     override val reduceMotionHint = "Fewer moving and looping effects"
+    override val notifications = "Notifications"
+    override val notificationsOn = "On"
+    override val notificationsOff = "Off"
+    override val upToDate = "You're up to date"
+    override fun newVersion(v: String) = "Version $v available"
     override val clearCache = "Clear cache"
     override val cleared = "Cache cleared"
     override val version = "Version"

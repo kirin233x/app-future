@@ -18,6 +18,11 @@ import com.carai.app.android.module.KRPermissionModule
 import com.carai.app.android.module.KRSystemModule
 import com.carai.app.android.module.KRMediaModule
 import com.carai.app.android.module.KRBiometricModule
+import com.carai.app.android.module.KRSecureModule
+import com.carai.app.android.module.KRPushModule
+import com.carai.app.android.module.KRScanModule
+import com.carai.app.android.module.KRSocketModule
+import com.carai.app.android.module.KRDatabaseModule
 import com.carai.app.android.module.KRTrackerModule
 import com.carai.app.android.module.PermissionDispatcher
 import com.carai.app.android.view.GlassBlurView
@@ -76,6 +81,11 @@ open class KuiklyRenderActivity : RouteActivity() {
                 kuiklyRenderExport.moduleExport(KRSystemModule.MODULE_NAME) { KRSystemModule() }
                 kuiklyRenderExport.moduleExport(KRMediaModule.MODULE_NAME) { KRMediaModule() }
                 kuiklyRenderExport.moduleExport(KRBiometricModule.MODULE_NAME) { KRBiometricModule() }
+                kuiklyRenderExport.moduleExport(KRSecureModule.MODULE_NAME) { KRSecureModule() }
+                kuiklyRenderExport.moduleExport(KRPushModule.MODULE_NAME) { KRPushModule() }
+                kuiklyRenderExport.moduleExport(KRScanModule.MODULE_NAME) { KRScanModule() }
+                kuiklyRenderExport.moduleExport(KRSocketModule.MODULE_NAME) { KRSocketModule() }
+                kuiklyRenderExport.moduleExport(KRDatabaseModule.MODULE_NAME) { KRDatabaseModule() }
             }
 
             /** 注册原生 View：名字必须与共享层 viewName() 一致（docs/modules/native-view.md） */

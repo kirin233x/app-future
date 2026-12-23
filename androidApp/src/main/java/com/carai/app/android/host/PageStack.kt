@@ -221,9 +221,18 @@ abstract class RouteActivity : AppCompatActivity() {
         applyOrientation(newConfig)
     }
 
+    private var lockedOrientation: Int? = null
+
+    /** 页面主动要求的方向（KRSystemModule.setOrientation）；null = 默认策略 */
+    fun lockOrientation(orientation: Int?) {
+        lockedOrientation = orientation
+        applyOrientation(resources.configuration)
+    }
+
     /** 普通手机竖屏；折叠屏展开、平板可以任意旋转（与 iOS / 鸿蒙一致）。需要横屏的页面自己覆盖 */
     protected open fun applyOrientation(c: Configuration) {
-        val wanted = if (c.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        val wanted = lockedOrientation
+            ?: if (c.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         // 透明 / 分屏等状态下部分系统会拒绝锁方向
         if (requestedOrientation != wanted) runCatching { requestedOrientation = wanted }
     }

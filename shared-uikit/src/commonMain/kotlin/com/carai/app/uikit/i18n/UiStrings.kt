@@ -127,6 +127,8 @@ interface UiStrings {
     // 链接
     val unsupportedLink: String
     val cannotOpenLink: String
+    val saveToAlbum: String
+    val savedToAlbum: String
 
     companion object {
         val table = StringTable<UiStrings>(zhHans = UiStringsZh, en = UiStringsEn)
@@ -224,6 +226,8 @@ private object UiStringsZh : UiStrings {
     override fun monthDay(date: LocalDate) = "${date.monthNumber}月${date.dayOfMonth}日 ${LocaleFormats.of(AppLanguage.ZH_HANS).weekday(date.dayOfWeek)}"
     override val unsupportedLink = "不支持的链接"
     override val cannotOpenLink = "无法打开链接"
+    override val saveToAlbum = "保存到相册"
+    override val savedToAlbum = "已保存到相册"
 }
 
 private object UiStringsEn : UiStrings {
@@ -315,4 +319,6 @@ private object UiStringsEn : UiStrings {
     override fun monthDay(date: LocalDate) = "${LocaleFormats.of(AppLanguage.EN).weekday(date.dayOfWeek)} ${date.dayOfMonth} ${months[date.monthNumber - 1]}"
     override val unsupportedLink = "This link isn't supported"
     override val cannotOpenLink = "Couldn't open the link"
+    override val saveToAlbum = "Save to Photos"
+    override val savedToAlbum = "Saved to Photos"
 }

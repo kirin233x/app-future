@@ -1,5 +1,11 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
+import com.carai.app.uikit.page.Kit
+import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.util.saveImageToAlbum
+import kotlinx.coroutines.launch
 import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -163,7 +169,7 @@ class OverlayController {
         noticeSpec = NoticeSpec(title, message, icon, durationMillis, onClick)
     }
 
-    /** 全屏大图预览 */
+    /** 全屏大图预览；长按可保存到相册 */
     fun previewImages(urls: List<String>, index: Int = 0) {
         if (urls.isNotEmpty()) previewSpec = PreviewSpec(urls, index)
     }
@@ -203,11 +209,28 @@ fun OverlayHost(bottomInset: Float = 0f, content: @Composable () -> Unit) {
     }
 }
 
+/** 长按大图：保存到相册 */
+@Composable
+private fun rememberImageMenu(urls: List<String>): (Int) -> Unit {
+    val overlay = LocalOverlay.current
+    val scope = rememberSafeScope("image_preview")
+    return { index ->
+        scope.launch {
+            val ui = UiStrings.now
+            if (overlay.actionSheet(listOf(SheetAction(ui.saveToAlbum))) == null) return@launch
+            when (val r = overlay.withLoading { Kit.core.saveImageToAlbum(urls[index]) }) {
+                is AppResult.Success -> overlay.toastSuccess(ui.savedToAlbum)
+                is AppResult.Failure -> if (r.error !is AppError.Cancelled) overlay.toast(r.error.userMessage)
+            }
+        }
+    }
+}
+
 @Composable
 private fun PreviewLayer(spec: PreviewSpec?, onDismiss: () -> Unit) {
     var last by remember { mutableStateOf<PreviewSpec?>(null) }
     if (spec != null) last = spec
     ContentCover(spec != null, onDismiss, CoverTransition.FADE, containerColor = Color.Black, onHidden = { last = null }) {
-        last?.let { ImagePreview(it.urls, it.index, onDismiss) }
+        last?.let { spec -> ImagePreview(spec.urls, spec.index, rememberImageMenu(spec.urls), onDismiss) }
     }
 }

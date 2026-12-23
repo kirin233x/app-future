@@ -2,7 +2,7 @@ import { KRAny, KuiklyRenderBaseModule, KuiklyRenderCallback } from '@kuikly-ope
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { cameraPicker, camera } from '@kit.CameraKit';
 import { image } from '@kit.ImageKit';
-import { fileIo } from '@kit.CoreFileKit';
+import { fileIo, fileUri } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppGlobal } from '../AppGlobal';
@@ -13,6 +13,14 @@ interface PickArgs {
   maxCount?: number;
   maxSide?: number;
   quality?: number;
+}
+
+interface SaveArgs {
+  path?: string;
+}
+
+interface SaveResult {
+  ok: boolean;
 }
 
 interface PickedImage {
@@ -46,7 +54,39 @@ export class KRMediaModule extends KuiklyRenderBaseModule {
       const a = ModuleSupport.parse<PickArgs>(params);
       this.pick(a, callback).catch((e: Error) => ModuleSupport.reply(callback, fail('io', e.message ?? '读取图片失败')));
     }
+    if (method === 'saveToAlbum') {
+      this.save(ModuleSupport.parse<SaveArgs>(params).path ?? '', callback)
+        .catch((e: Error) => ModuleSupport.reply(callback, fail('io', e.message ?? '保存失败')));
+    }
     return null;
+  }
+
+  /** 系统确认框授权保存，不需要相册权限 */
+  private async save(path: string, callback: KuiklyRenderCallback | null): Promise<void> {
+    const ctx = AppGlobal.context;
+    if (!ctx) {
+      ModuleSupport.reply(callback, fail('unavailable', '页面未就绪'));
+      return;
+    }
+    const ext = path.includes('.') ? path.substring(path.lastIndexOf('.') + 1).toLowerCase() : 'jpg';
+    const config: photoAccessHelper.PhotoCreationConfig = {
+      title: `CarAI_${Date.now()}`, fileNameExtension: ext, photoType: photoAccessHelper.PhotoType.IMAGE,
+    };
+    const targets = await photoAccessHelper.getPhotoAccessHelper(ctx).showAssetsCreationDialog([fileUri.getUriFromPath(path)], [config]);
+    if (targets.length === 0) {
+      ModuleSupport.reply(callback, fail('cancelled', '已取消'));
+      return;
+    }
+    const src = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
+    const out = fileIo.openSync(targets[0], fileIo.OpenMode.WRITE_ONLY);
+    try {
+      fileIo.copyFileSync(src.fd, out.fd);
+    } finally {
+      fileIo.closeSync(src);
+      fileIo.closeSync(out);
+    }
+    const r: SaveResult = { ok: true };
+    ModuleSupport.reply(callback, r);
   }
 
   private async pick(a: PickArgs, callback: KuiklyRenderCallback | null): Promise<void> {

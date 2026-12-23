@@ -37,6 +37,8 @@ class MediaException(val code: String, message: String) : Exception(message)
 /** SPI：原生 KRMediaModule。用户取消返回空列表；失败抛 [MediaException] */
 interface MediaPicker {
     suspend fun pickImages(options: PickOptions): List<PickedImage>
+    /** 把本地图片存进系统相册；用户在系统弹窗里取消返回 false，失败抛 [MediaException] */
+    suspend fun saveToAlbum(path: String): Boolean
 }
 
 /**
@@ -53,16 +55,28 @@ class MediaService(private val picker: MediaPicker, private val permissions: Per
             maxCount = if (options.source == MediaSource.CAMERA) 1 else options.maxCount.coerceIn(1, 9),
             quality = options.quality.coerceIn(1, 100),
         )
-        return try {
+        return attempt("选择图片失败") {
             val list = picker.pickImages(opts)
             if (list.isEmpty()) AppResult.Failure(AppError.Cancelled()) else AppResult.Success(list)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: MediaException) {
-            AppResult.Failure(AppError.Platform(e.code, e.message ?: "选择图片失败"))
-        } catch (e: Throwable) {
-            AppResult.Failure(AppError.Unknown(e.message ?: "选择图片失败", e))
         }
+    }
+
+    /**
+     * 保存本地图片到系统相册（分享海报、帖子大图）。网络图片先用 `HttpClient.download` 存成文件。
+     * 权限由系统处理：Android 10+ 不需要，iOS 首次会询问「仅添加」，鸿蒙每次弹系统确认框。
+     */
+    suspend fun saveToAlbum(path: String): AppResult<Unit> = attempt("保存失败") {
+        if (picker.saveToAlbum(path)) AppResult.Success(Unit) else AppResult.Failure(AppError.Cancelled())
+    }
+
+    private inline fun <T> attempt(fallback: String, block: () -> AppResult<T>): AppResult<T> = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: MediaException) {
+        AppResult.Failure(AppError.Platform(e.code, e.message ?: fallback))
+    } catch (e: Throwable) {
+        AppResult.Failure(AppError.Unknown(e.message ?: fallback, e))
     }
 
     suspend fun takePhoto(maxSide: Int = 1920, quality: Int = 80) =
@@ -75,6 +89,8 @@ class FakeMediaPicker(
     var cancel: Boolean = false,
 ) : MediaPicker {
     var lastOptions: PickOptions? = null
+    val saved = mutableListOf<String>()
+    override suspend fun saveToAlbum(path: String): Boolean = !cancel.also { if (!it) saved += path }
     override suspend fun pickImages(options: PickOptions): List<PickedImage> {
         lastOptions = options
         return if (cancel) emptyList() else images.take(options.maxCount)

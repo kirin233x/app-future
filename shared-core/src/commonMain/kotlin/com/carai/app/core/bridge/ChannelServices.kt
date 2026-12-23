@@ -5,6 +5,22 @@ import com.carai.app.core.biometric.BiometricAvailability
 import com.carai.app.core.biometric.BiometricOutcome
 import com.carai.app.core.biometric.BiometricService
 import com.carai.app.core.biometric.BiometricType
+import com.carai.app.core.db.DatabaseException
+import com.carai.app.core.db.Sql
+import com.carai.app.core.db.SqlEngine
+import com.carai.app.core.net.socket.SocketConnection
+import com.carai.app.core.net.socket.SocketEngine
+import com.carai.app.core.net.socket.SocketEvent
+import com.carai.app.core.net.socket.SocketRequest
+import com.carai.app.core.notify.LocalNotification
+import com.carai.app.core.notify.NotificationService
+import com.carai.app.core.notify.NotifyException
+import com.carai.app.core.notify.PushToken
+import com.carai.app.core.platform.ScreenOrientation
+import com.carai.app.core.scan.CodeScanner
+import com.carai.app.core.scan.ScanException
+import com.carai.app.core.secure.SecureStore
+import com.carai.app.core.util.Ids
 import com.carai.app.core.media.MediaException
 import com.carai.app.core.media.MediaPicker
 import com.carai.app.core.media.PickOptions
@@ -78,6 +94,11 @@ class ChannelPlatformServices(
     override val systemService: SystemService = NativeSystemService(channel),
     override val mediaPicker: MediaPicker = NativeMediaPicker(channel),
     override val biometricService: BiometricService = NativeBiometricService(channel),
+    override val secureStore: SecureStore = NativeSecureStore(channel),
+    override val notificationService: NotificationService = NativeNotificationService(channel),
+    override val codeScanner: CodeScanner = NativeCodeScanner(channel),
+    override val socketEngine: SocketEngine = NativeSocketEngine(channel),
+    override val sqlEngine: SqlEngine = NativeSqlEngine(channel),
     override val crashSink: CrashSink? = NativeCrashSink(channel),
 ) : PlatformServices
 
@@ -284,6 +305,11 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
     override fun dial(phone: String) = post("dial", "phone" to phone)
     override fun share(text: String, url: String?, title: String?) = post("share", "text" to text, "url" to url, "title" to title)
     override fun vibrate(type: HapticType) = post("vibrate", "type" to type.id)
+    override fun setKeepScreenOn(on: Boolean) = post("setKeepScreenOn", "on" to on)
+    override fun setSecureScreen(on: Boolean) = post("setSecureScreen", "on" to on)
+    /** {value: 0..1}；-1 = 恢复系统亮度 */
+    override fun setBrightness(value: Float?) = post("setBrightness", "value" to (value?.coerceIn(0f, 1f) ?: -1f))
+    override fun setOrientation(orientation: ScreenOrientation) = post("setOrientation", "orientation" to orientation.id)
 
     /** 异步单次：{url} → {ok:true, opened:bool} */
     override suspend fun openUrl(url: String): Boolean = ask("openUrl", "url" to url)?.flag("opened") ?: false
@@ -345,6 +371,13 @@ class NativeMediaPicker(private val channel: NativeChannel) : MediaPicker {
             PickedImage(path, o.long("width").toInt(), o.long("height").toInt(), o.long("size"), o.str("mimeType").ifBlank { "image/jpeg" })
         }
     }
+
+    /** saveToAlbum {path} → {ok:true} / {ok:false, code: cancelled|denied|io, message} */
+    override suspend fun saveToAlbum(path: String): Boolean {
+        val r = channel.await(M.MEDIA, "saveToAlbum", nativeArgs("path" to path))
+        if (!r.ok && r.code != "cancelled") throw MediaException(r.code, r.message)
+        return r.ok
+    }
 }
 
 // ---------------------------------------------------------------- 生物识别（KRBiometricModule，异步单次）
@@ -393,4 +426,106 @@ class ChannelLogSink(private val channel: NativeChannel) : LogSink {
         val msg = if (throwable != null) "$message\n${throwable.stackTraceToString()}" else message
         runCatching { channel.post(M.SYSTEM, "log", nativeArgs("level" to level.name.lowercase(), "tag" to tag, "message" to msg)) }
     }
+}
+
+// ---------------------------------------------------------------- 安全存储（KRSecureModule，同步）
+
+/**
+ * get {key} → {ok:true, value} / {ok:false}；put {key, value} → {ok}；remove {key}；clear {}
+ * 值按 UTF-8 文本存取。
+ */
+class NativeSecureStore(private val channel: NativeChannel) : SecureStore {
+    private fun call(method: String, vararg p: Pair<String, Any?>) =
+        NativeResult(parseNativeObject(channel.callSync(M.SECURE, method, nativeArgs(*p))))
+
+    override fun get(key: String): String? = call("get", "key" to key).takeIf { it.ok }?.str("value")
+    override fun put(key: String, value: String): Boolean = call("put", "key" to key, "value" to value).ok
+    override fun remove(key: String) { call("remove", "key" to key) }
+    override fun clear() { call("clear") }
+}
+
+// ---------------------------------------------------------------- 通知与推送（KRPushModule）
+
+/**
+ * register {} → 异步单次 {ok:true, provider, token} / {ok:false, code: not_configured|failed, message}
+ * show {id, title, body, channel, link?}、cancel {id}、cancelAll {}、setBadge {count}：只发不收
+ */
+class NativeNotificationService(private val channel: NativeChannel) : NotificationService {
+    private fun post(method: String, vararg p: Pair<String, Any?>) {
+        runCatching { channel.post(M.PUSH, method, nativeArgs(*p)) }
+    }
+
+    override suspend fun registerPush(): PushToken {
+        val r = withTimeoutOrNull(20_000) { channel.await(M.PUSH, "register") } ?: throw NotifyException("timeout", "获取推送令牌超时")
+        if (!r.ok) throw NotifyException(r.code, r.message)
+        return PushToken(r.str("provider"), r.str("token"))
+    }
+
+    override fun show(notification: LocalNotification) = with(notification) {
+        post("show", "id" to id, "title" to title, "body" to body, "channel" to channel.id, "link" to link)
+    }
+    override fun cancel(id: String) = post("cancel", "id" to id)
+    override fun cancelAll() = post("cancelAll")
+    override fun setBadge(count: Int) = post("setBadge", "count" to count)
+}
+
+// ---------------------------------------------------------------- 扫码（KRScanModule，异步单次）
+
+/** scan {} → {ok:true, text} / {ok:false, code: cancelled|unavailable|error, message} */
+class NativeCodeScanner(private val channel: NativeChannel) : CodeScanner {
+    override suspend fun scan(): String? {
+        val r = channel.await(M.SCAN, "scan")
+        if (r.ok) return r.str("text")
+        if (r.code == "cancelled") return null
+        throw ScanException(r.code, r.message)
+    }
+}
+
+// ---------------------------------------------------------------- 长连接（KRSocketModule，异步多次）
+
+/**
+ * open {id, url, headers} → 多次 {event:"progress", type:"open"} / {event:"progress", type:"text", text}，
+ * 终态 {event:"complete", code, reason} / {event:"error", message}；send {id, text}、close {id} 只发不收。
+ * 连接按 id 存在原生的进程级表里：send / close 可能来自另一条通道的 Module 实例。
+ */
+class NativeSocketEngine(private val channel: NativeChannel) : SocketEngine {
+    override fun open(request: SocketRequest, onEvent: (SocketEvent) -> Unit): SocketConnection {
+        val id = Ids.short()
+        val release = channel.call(M.SOCKET, "open", nativeArgs("id" to id, "url" to request.url, "headers" to request.headers)) { raw ->
+            val e = NativeResult(parseNativeObject(raw))
+            when (e.str("event")) {
+                "progress" -> { onEvent(if (e.str("type") == "open") SocketEvent.Open else SocketEvent.Text(e.str("text"))); false }
+                "complete" -> { onEvent(SocketEvent.Closed(e.long("code", 1000).toInt(), e.str("reason"))); true }
+                else -> { onEvent(SocketEvent.Failed(e.str("message").ifBlank { "socket error" })); true }
+            }
+        }
+        return object : SocketConnection {
+            override fun send(text: String) = channel.post(M.SOCKET, "send", nativeArgs("id" to id, "text" to text))
+            override fun close() {
+                release()
+                runCatching { channel.post(M.SOCKET, "close", nativeArgs("id" to id)) }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- 数据库（KRDatabaseModule，异步单次）
+
+/**
+ * query {db, sql, args:[]} → {ok:true, rows:[{列名: 值}]}；batch {db, statements:[{sql, args}]} → {ok:true}，失败整体回滚
+ * 失败 {ok:false, code:"sql", message}。同一个库的调用在原生侧按到达顺序串行执行。
+ */
+class NativeSqlEngine(private val channel: NativeChannel) : SqlEngine {
+    override suspend fun query(db: String, statement: Sql): List<JsonObject> {
+        val r = channel.await(M.DATABASE, "query", nativeArgs("db" to db, "sql" to statement.sql, "args" to statement.args.map(::arg)))
+        if (!r.ok) throw DatabaseException(r.message)
+        return (r["rows"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+    }
+
+    override suspend fun batch(db: String, statements: List<Sql>) {
+        val r = channel.await(M.DATABASE, "batch", nativeArgs("db" to db, "statements" to statements.map { mapOf("sql" to it.sql, "args" to it.args.map(::arg)) }))
+        if (!r.ok) throw DatabaseException(r.message)
+    }
+
+    private fun arg(v: Any?): Any? = if (v is Boolean) (if (v) 1 else 0) else v
 }

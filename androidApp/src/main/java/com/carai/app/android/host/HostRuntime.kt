@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
 import com.carai.app.android.BuildConfig
 import com.carai.app.android.module.KRCryptoModule
 import com.carai.app.android.module.KRFileModule
@@ -18,6 +20,11 @@ import com.carai.app.android.module.KRSystemModule
 import com.carai.app.android.module.KRMediaModule
 import com.carai.app.android.module.KRBiometricModule
 import com.carai.app.android.module.KRTrackerModule
+import com.carai.app.android.module.KRSecureModule
+import com.carai.app.android.module.KRPushModule
+import com.carai.app.android.module.KRScanModule
+import com.carai.app.android.module.KRSocketModule
+import com.carai.app.android.module.KRDatabaseModule
 import com.carai.app.host.AppHost
 import com.carai.app.host.NativeHost
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
@@ -53,8 +60,11 @@ object HostRuntime {
             }
         })
         application.registerActivityLifecycleCallbacks(PageStack.callbacks)
-        AppHost.start(AndroidNativeHost, globalConfig(application).toString())
+        AppHost.start(AndroidNativeHost, globalConfig(application).put("processStartMs", processStartMs()).toString())
     }
+
+    /** 进程启动的时刻，用来统计冷启动耗时 */
+    private fun processStartMs() = (System.currentTimeMillis() - (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime())).toString()
 
     /** 全局配置：启动 AppRuntime 与每个 Kuikly 页面的 pageData 共用同一套键 */
     fun globalConfig(context: Context): JSONObject {
@@ -106,6 +116,11 @@ object AndroidNativeHost : NativeHost {
         KRSystemModule.MODULE_NAME to ::KRSystemModule,
         KRMediaModule.MODULE_NAME to ::KRMediaModule,
         KRBiometricModule.MODULE_NAME to ::KRBiometricModule,
+        KRSecureModule.MODULE_NAME to ::KRSecureModule,
+        KRPushModule.MODULE_NAME to ::KRPushModule,
+        KRScanModule.MODULE_NAME to ::KRScanModule,
+        KRSocketModule.MODULE_NAME to ::KRSocketModule,
+        KRDatabaseModule.MODULE_NAME to ::KRDatabaseModule,
     )
     private val instances = java.util.concurrent.ConcurrentHashMap<String, KuiklyRenderBaseModule>()
 

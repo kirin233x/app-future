@@ -6,11 +6,17 @@
 #import <Network/Network.h>
 
 static BOOL gDarkContent = YES;
+static UIInterfaceOrientationMask gOrientations = 0;
+static BOOL gSecure = NO;
+static UIView *gCover;
+/// 调整前的系统亮度；iOS 没有「恢复系统亮度」的接口，要自己还原
+static CGFloat gSavedBrightness = -1;
 static UIViewController *TopController(void);
 
 @implementation KRSystemModule
 
 + (BOOL)statusBarDarkContent { return gDarkContent; }
++ (UIInterfaceOrientationMask)lockedOrientations { return gOrientations; }
 + (UIViewController *)topController { return TopController(); }
 
 static UIViewController *TopController(void) {
@@ -78,6 +84,72 @@ static UIViewController *TopController(void) {
         vc.popoverPresentationController.sourceView = top.view; // iPad
         vc.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(top.view.bounds), CGRectGetMaxY(top.view.bounds), 1, 1);
         [top presentViewController:vc animated:YES completion:nil];
+    });
+    return nil;
+}
+
+- (id)setKeepScreenOn:(NSDictionary *)args {
+    BOOL on = [KRArgs(args)[@"on"] boolValue];
+    dispatch_async(dispatch_get_main_queue(), ^{ [UIApplication sharedApplication].idleTimerDisabled = on; });
+    return nil;
+}
+
+- (id)setBrightness:(NSDictionary *)args {
+    double value = [KRArgs(args)[@"value"] doubleValue];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIScreen *screen = TopController().view.window.windowScene.screen ?: UIScreen.mainScreen;
+        if (value >= 0) {
+            if (gSavedBrightness < 0) gSavedBrightness = screen.brightness;
+            screen.brightness = value;
+        } else if (gSavedBrightness >= 0) {
+            screen.brightness = gSavedBrightness;
+            gSavedBrightness = -1;
+        }
+    });
+    return nil;
+}
+
+/// iOS 不能禁止截屏：切到后台时用毛玻璃盖住窗口，任务列表里看不到内容
+- (id)setSecureScreen:(NSDictionary *)args {
+    BOOL on = [KRArgs(args)[@"on"] boolValue];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        static dispatch_once_t once;
+        dispatch_once(&once, ^{
+            NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+            [center addObserverForName:UISceneWillDeactivateNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+                UIWindow *window = TopController().view.window;
+                if (!gSecure || !window || gCover) return;
+                gCover = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThickMaterial]];
+                gCover.frame = window.bounds;
+                gCover.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+                [window addSubview:gCover];
+            }];
+            [center addObserverForName:UISceneDidActivateNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+                [gCover removeFromSuperview];
+                gCover = nil;
+            }];
+        });
+        gSecure = on;
+    });
+    return nil;
+}
+
+- (id)setOrientation:(NSDictionary *)args {
+    NSString *o = KRStr(KRArgs(args)[@"orientation"]);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        gOrientations = [o isEqualToString:@"landscape"] ? UIInterfaceOrientationMaskLandscape : [o isEqualToString:@"portrait"] ? UIInterfaceOrientationMaskPortrait : 0;
+        UIViewController *top = TopController();
+        UIWindow *window = top.view.window;
+        UIInterfaceOrientationMask mask = [[UIApplication sharedApplication].delegate application:[UIApplication sharedApplication] supportedInterfaceOrientationsForWindow:window];
+        if (@available(iOS 16.0, *)) {
+            [top.navigationController ?: top setNeedsUpdateOfSupportedInterfaceOrientations];
+            UIWindowSceneGeometryPreferencesIOS *preferences = [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:mask];
+            [window.windowScene requestGeometryUpdateWithPreferences:preferences errorHandler:^(NSError *error) {}];
+        } else {
+            UIInterfaceOrientation target = mask == UIInterfaceOrientationMaskLandscape ? UIInterfaceOrientationLandscapeRight : UIInterfaceOrientationPortrait;
+            if (mask != UIInterfaceOrientationMaskAll) [UIDevice.currentDevice setValue:@(target) forKey:@"orientation"];
+            [UIViewController attemptRotationToDeviceOrientation];
+        }
     });
     return nil;
 }

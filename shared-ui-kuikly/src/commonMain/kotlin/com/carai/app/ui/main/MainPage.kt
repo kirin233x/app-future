@@ -59,6 +59,7 @@ internal class MainPage : AppPage() {
             PrivacyGate(graph, topInset, bottomInset)
             return
         }
+        UpdatePrompt(graph)
         val initial = params.optString("tab").takeIf { key -> mainTabs.any { it.key == key } } ?: "car"
         val insets = MainInsets(topInset, TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset, LocalWindowInfo.current.navPlacement))
         val items = mainTabs.map { TabItem(it.key, it.title, it.icon, badge = it.badge(graph)) }

@@ -5,6 +5,14 @@ import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.update.UpdateState
+import com.carai.app.domain.config.Flags
+import com.carai.app.ui.main.showUpdate
 import com.carai.app.core.i18n.AppLanguage
 import com.carai.app.core.theme.FontSizeMode
 import com.carai.app.core.theme.ThemeMode
@@ -60,6 +68,12 @@ internal class SettingsPage : AppPage() {
         val language by graph.core.i18n.selected.collectAsState()
         val session by graph.sessionManager.state.collectAsState()
         val reduceMotion by theme.reduceMotion.collectAsState()
+        val updateInfo = remember { graph.remoteConfig[Flags.UPDATE] }
+        val update = remember { graph.updates.check(updateInfo) }
+        var notify by remember { mutableStateOf(false) }
+        // 从系统设置返回后重新读取
+        val foreground by graph.core.lifecycle.foreground.collectAsState()
+        LaunchedEffect(foreground) { if (foreground) notify = graph.core.notifications.isAllowed() }
         val ui = UiStrings.current
         val s = SettingsTexts.current()
 
@@ -93,9 +107,18 @@ internal class SettingsPage : AppPage() {
                             val options = listOf<AppLanguage?>(null) + AppLanguage.entries
                             choose(s.language, options.map { it?.nativeName ?: s.followSystem }, options.indexOf(language)) { graph.core.i18n.select(options[it]) }
                         })
+                        ListItem(s.notifications, if (notify) s.notificationsOn else s.notificationsOff, icon = AppIcons.BELL, onClick = {
+                            scope.launch {
+                                // 系统的授权弹窗只有一次机会，弹不出来或想关闭时去系统设置
+                                if (notify || graph.core.notifications.requestPermission() is AppResult.Failure) graph.core.system.openAppSettings()
+                                notify = graph.core.notifications.isAllowed()
+                            }
+                        })
                         ListItem(s.systemPermissions, icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
                         ListItem(s.clearCache, icon = AppIcons.DELETE, onClick = { graph.core.cache.clear(); overlay.toastSuccess(s.cleared) })
-                        ListItem(s.version, graph.core.device.appVersion.ifEmpty { "-" }, icon = AppIcons.INFO, showArrow = false)
+                        ListItem(s.version, if (update == UpdateState.UpToDate) graph.core.device.appVersion.ifEmpty { "-" } else s.newVersion(updateInfo.latest), icon = AppIcons.INFO, onClick = {
+                            if (update == UpdateState.UpToDate) overlay.toast(s.upToDate) else scope.launch { showUpdate(graph, overlay, update) }
+                        })
                     }
                 }
                 item(key = "privacy") {

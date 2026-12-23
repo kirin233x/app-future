@@ -1,6 +1,8 @@
 #import "AppPageData.h"
 #import <UIKit/UIKit.h>
+#import <sys/sysctl.h>
 #import <sys/utsname.h>
+#import <unistd.h>
 #import "KRSystemObserver.h"
 
 @implementation AppPageData
@@ -20,6 +22,17 @@ static NSString *DeviceModel(void) {
     struct utsname info;
     uname(&info);
     return [NSString stringWithCString:info.machine encoding:NSUTF8StringEncoding] ?: @"iPhone";
+}
+
+/// 进程启动的时刻（毫秒），用来统计冷启动耗时。系统可能提前预热进程，这时的耗时不代表用户等待，不统计
+static NSString *ProcessStartMs(void) {
+    if ([NSProcessInfo.processInfo.environment[@"ActivePrewarm"] isEqualToString:@"1"]) return @"0";
+    struct kinfo_proc info;
+    size_t size = sizeof(info);
+    int name[] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()};
+    if (sysctl(name, 4, &info, &size, NULL, 0) != 0) return @"0";
+    struct timeval start = info.kp_proc.p_starttime;
+    return [NSString stringWithFormat:@"%lld", (long long)start.tv_sec * 1000 + start.tv_usec / 1000];
 }
 
 + (NSDictionary *)withGlobalConfig:(NSDictionary *)pageData {
@@ -47,6 +60,7 @@ static NSString *DeviceModel(void) {
     conf[@"platform"] = @"ios";
     conf[@"osVersion"] = UIDevice.currentDevice.systemVersion ?: @"";
     conf[@"appVersion"] = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
+    conf[@"processStartMs"] = ProcessStartMs();
     CGSize size = UIScreen.mainScreen.bounds.size;
     conf[@"screenWidth"] = [NSString stringWithFormat:@"%.0f", size.width];
     conf[@"screenHeight"] = [NSString stringWithFormat:@"%.0f", size.height];

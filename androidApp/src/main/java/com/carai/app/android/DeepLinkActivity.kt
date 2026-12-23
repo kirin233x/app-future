@@ -13,9 +13,14 @@ class DeepLinkActivity : Activity(), OffStackActivity {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = intent?.dataString
-        if (url != null && savedInstanceState == null) PageStack.openLink(this, url, "link")
+        if (url != null && savedInstanceState == null) PageStack.openLink(this, url, if (intent.getStringExtra(EXTRA_SOURCE) == "push") "push" else "link")
         finish()
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
+    }
+
+    companion object {
+        /** 通知点击进来时为 push，只用于统计来源 */
+        const val EXTRA_SOURCE = "carai.link.source"
     }
 }

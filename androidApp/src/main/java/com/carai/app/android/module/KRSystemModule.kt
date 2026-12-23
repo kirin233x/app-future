@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -13,8 +14,10 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import android.view.View
+import android.view.WindowManager
 import com.carai.app.android.host.HostRuntime
 import com.carai.app.android.host.PageStack
+import com.carai.app.android.host.RouteActivity
 import com.carai.app.android.host.SystemObserver
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
 
@@ -48,6 +51,22 @@ class KRSystemModule : KuiklyRenderBaseModule() {
                 if (a.optString("title").isNotBlank()) send.putExtra(Intent.EXTRA_SUBJECT, a.optString("title"))
                 start(Intent.createChooser(send, a.optString("title").ifBlank { null }))
             }
+            // 以下作用于当前页面的窗口，页面关闭后自然失效
+            "setKeepScreenOn" -> windowFlag(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON, a.optBoolean("on"))
+            "setSecureScreen" -> windowFlag(WindowManager.LayoutParams.FLAG_SECURE, a.optBoolean("on"))
+            "setBrightness" -> withActivity { act ->
+                val value = a.optDouble("value", -1.0).toFloat()
+                act.window.attributes = act.window.attributes.apply { screenBrightness = if (value < 0) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else value }
+            }
+            "setOrientation" -> withActivity { act ->
+                (act as? RouteActivity)?.lockOrientation(
+                    when (a.optString("orientation")) {
+                        "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        "portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        else -> null
+                    },
+                )
+            }
             "vibrate" -> vibrate(a.optString("type", "light"))
             "canOpenUrl" -> ModuleSupport.reply(callback, ModuleSupport.ok("can" to canOpen(a.optString("url"))))
             "openUrl" -> HostRuntime.runOnMain {
@@ -63,6 +82,14 @@ class KRSystemModule : KuiklyRenderBaseModule() {
         }
         return null
     }
+
+    private fun withActivity(block: (Activity) -> Unit) {
+        // 先取页面再切线程：等切到主线程时前台可能已经是下一个页面
+        val act = hostActivity ?: return
+        act.runOnUiThread { block(act) }
+    }
+
+    private fun windowFlag(flag: Int, on: Boolean) = withActivity { if (on) it.window.addFlags(flag) else it.window.clearFlags(flag) }
 
     private fun start(intent: Intent): Boolean {
         val ctx = hostActivity ?: appContext

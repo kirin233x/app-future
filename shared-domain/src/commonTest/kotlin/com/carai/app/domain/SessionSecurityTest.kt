@@ -1,0 +1,185 @@
+package com.carai.app.domain
+
+import com.carai.app.core.CoreGraph
+import com.carai.app.core.lifecycle.AppLifecycle
+import com.carai.app.core.net.HttpClient
+import com.carai.app.core.net.HttpConfig
+import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.net.NetworkMonitor
+import com.carai.app.core.net.socket.FakeSocketEngine
+import com.carai.app.core.net.socket.SocketClient
+import com.carai.app.core.net.socket.SocketEvent
+import com.carai.app.core.net.socket.SocketRequest
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.errorOrNull
+import com.carai.app.core.secure.InMemorySecureStore
+import com.carai.app.core.secure.InstallAwareSecureStore
+import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
+import com.carai.app.core.storage.KvIds
+import com.carai.app.core.storage.putObject
+import com.carai.app.core.time.FixedClock
+import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.auth.AuthInterceptor
+import com.carai.app.domain.auth.TokenRefresher
+import com.carai.app.domain.config.Flags
+import com.carai.app.domain.push.PushRegistrar
+import com.carai.app.domain.realtime.RealtimeDispatcher
+import com.carai.app.domain.session.Session
+import com.carai.app.domain.session.SessionManager
+import com.carai.app.domain.session.SessionStore
+import com.carai.app.domain.session.SessionTokens
+import com.carai.app.domain.session.User
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** 令牌存储与换新、推送登记、实时消息 */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SessionSecurityTest {
+    private val clock = FixedClock(Instant.parse("2026-12-10T00:00:00Z"))
+    private val kvs = InMemoryKeyValueStoreFactory()
+    private val secure = InMemorySecureStore()
+    private val now get() = clock.nowMillis()
+    private fun session(token: String = "a1", refresh: String = "r1", ttl: Long = 3_600_000) =
+        Session(token, refresh, now + ttl, User("u1", "车主"), now + 7 * 24 * 3_600_000L)
+
+    private fun manager() = SessionManager(SessionStore(secure, kvs.open(KvIds.SESSION)), clock)
+
+    @Test
+    fun migratesFromKvAndKeepsTokenOutOfIt() {
+        val kv = kvs.open(KvIds.SESSION)
+        kv.putObject("session", session())
+        assertEquals("a1", manager().token)
+        assertNull(kv.getString("session"))
+        assertTrue("a1" in secure.data.getValue("session"))
+        assertEquals("a1", manager().token)
+    }
+
+    @Test
+    fun fallsBackToKvWhenKeystoreIsBroken() {
+        secure.broken = true
+        manager().login(session())
+        assertEquals("a1", manager().token)
+        manager().logout()
+        assertFalse(manager().isLoggedIn)
+    }
+
+    @Test
+    fun reinstallClearsKeychain() {
+        secure.data["session"] = "old"
+        val marker = kvs.open("mark")
+        assertNull(InstallAwareSecureStore(secure, marker).get("session"))
+        InstallAwareSecureStore(secure, marker).put("session", "new")
+        assertEquals("new", InstallAwareSecureStore(secure, marker).get("session"))
+    }
+
+    private class Backend(val sessions: SessionManager, clock: FixedClock, private val onRefresh: suspend (String) -> AppResult<SessionTokens>) {
+        var valid = "a2"
+        var refreshed = 0
+        val seen = mutableListOf<String?>()
+        val engine = MockHttpEngine().on(null, "/") { req ->
+            val token = req.headers["Authorization"]
+            seen += token
+            if (token == "Bearer $valid") MockHttpEngine.json(200, "\"ok\"") else MockHttpEngine.json(401, "{}")
+        }
+        val client = HttpClient(engine, HttpConfig(), listOf(AuthInterceptor(sessions, clock, TokenRefresher(sessions) { refreshed++; onRefresh(it) })))
+    }
+
+    @Test
+    fun concurrent401RefreshesOnceAndRetries() = runTest {
+        val s = manager().apply { login(session()) }
+        val b = Backend(s, clock) { delay(100); AppResult.Success(SessionTokens("a2", "r2", now + 3_600_000)) }
+        val results = List(5) { i -> async { b.client.get<String>("https://x/p$i") } }.awaitAll()
+        assertTrue(results.all { it is AppResult.Success })
+        assertEquals(1, b.refreshed)
+        assertEquals("a2", s.token)
+        assertEquals("r2", s.current?.refreshToken)
+    }
+
+    @Test
+    fun refreshesBeforeSendingWhenAboutToExpire() = runTest {
+        val s = manager().apply { login(session(ttl = 1_000)) }
+        clock.advanceMillis(10_000)
+        assertTrue(s.isLoggedIn)
+        val b = Backend(s, clock) { AppResult.Success(SessionTokens("a2", expiresAtMillis = now + 3_600_000)) }
+        assertIs<AppResult.Success<String>>(b.client.get<String>("https://x/p"))
+        assertEquals(listOf<String?>("Bearer a2"), b.seen)
+        assertEquals("r1", s.current?.refreshToken)
+    }
+
+    @Test
+    fun rejectedRefreshLogsOutButNetworkErrorDoesNot() = runTest {
+        val s = manager().apply { login(session()) }
+        val offline = Backend(s, clock) { AppResult.Failure(AppError.Network("x")) }
+        assertIs<AppError.Unauthorized>(offline.client.get<String>("https://x/p").errorOrNull())
+        assertTrue(s.isLoggedIn)
+        val rejected = Backend(s, clock) { AppResult.Failure(AppError.Business(40101, "expired")) }
+        assertIs<AppError.Unauthorized>(rejected.client.get<String>("https://x/p").errorOrNull())
+        assertFalse(s.isLoggedIn)
+    }
+
+    @Test
+    fun logoutDuringRefreshIsNotUndone() = runTest {
+        val s = manager().apply { login(session()) }
+        val b = Backend(s, clock) { s.logout(); AppResult.Success(SessionTokens("a2", "r2")) }
+        b.client.get<String>("https://x/p")
+        assertFalse(s.isLoggedIn)
+        assertNull(manager().current)
+    }
+
+    @Test
+    fun remoteConfigUpdateAndPushAfterPrivacyOnly() = runTest {
+        val binds = mutableListOf<String?>()
+        val g = AppGraph(CoreGraph.forTest(kvFactory = kvs, clock = clock, httpEngine = MockHttpEngine()), AppConfig(useMockApi = true))
+        val job = launch { g.startBackground(this) }
+        runCurrent()
+        assertEquals("", g.remoteConfig[Flags.UPDATE].latest)
+        g.agreements.accept(Agreements.PRIVACY)
+        advanceTimeBy(2_000)
+        assertEquals("0.1.0", g.remoteConfig[Flags.UPDATE].latest)
+        assertNotNull(g.core.notifications.token.value)
+        job.cancel()
+
+        // 令牌登记跟随登录态
+        val s = manager()
+        val engine = MockHttpEngine().on(null, "/push/bind") { binds += it.headers["Authorization"]; MockHttpEngine.json(200, """{"code":0,"data":true}""") }
+        val reg = launch { PushRegistrar(g.core.notifications, s, HttpClient(engine, HttpConfig(baseUrlProvider = { "https://x" }), listOf(AuthInterceptor(s, clock)))).run() }
+        runCurrent()
+        s.login(session()); runCurrent()
+        s.login(session(token = "a3")); runCurrent()
+        s.logout(); runCurrent()
+        assertEquals(listOf(null, "Bearer a1", null), binds)
+        reg.cancel()
+    }
+
+    @Test
+    fun realtimeRefreshesOnConnectAndMessage() = runTest {
+        val engine = FakeSocketEngine()
+        val client = SocketClient(engine, flowOf("u1"), AppLifecycle(clock), NetworkMonitor()) { SocketRequest("wss://x") }
+        var refreshed = 0
+        val job = launch { launch { RealtimeDispatcher(client) { refreshed++ }.run() }; client.start(this) }
+        runCurrent()
+        assertEquals(1, refreshed)
+        engine.last.emit(SocketEvent.Text("""{"type":"vehicle_status"}"""))
+        engine.last.emit(SocketEvent.Text("not json"))
+        runCurrent()
+        assertEquals(2, refreshed)
+        job.cancel()
+    }
+}

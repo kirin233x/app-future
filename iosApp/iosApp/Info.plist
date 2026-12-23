@@ -30,6 +30,8 @@
 	<string>用于获取当前位置，查找附近的车辆与服务</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>用于选择图片上传</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>用于把图片保存到相册</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>用于远程控车、数字钥匙等敏感操作前验证身份</string>
 	<key>CFBundleURLTypes</key>

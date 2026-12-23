@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- 保存图片到相册：Android 10 起不需要 -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 系统能力：网络类型、震动反馈、生物识别 -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -89,6 +91,13 @@
             android:name=".NativeDemoActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density"
             android:exported="false" />
+
+        <!-- 扫码（KRScanModule） -->
+        <activity
+            android:name=".ScanActivity"
+            android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
 
         <!-- 拿系统页面结果（相册 / 拍照）的透明代理页，见 host/HostResults.kt -->
         <activity

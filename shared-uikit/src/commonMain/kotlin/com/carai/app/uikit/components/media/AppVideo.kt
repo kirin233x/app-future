@@ -1,7 +1,7 @@
 package com.carai.app.uikit.components.media
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import com.carai.app.uikit.util.rememberPageVisible
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -22,9 +22,6 @@ import com.tencent.kuikly.compose.ui.layout.onGloballyPositioned
 import com.tencent.kuikly.core.views.PlayState
 import com.tencent.kuikly.core.views.VideoPlayControl
 import com.tencent.kuikly.core.views.VideoView
-import com.tencent.kuikly.lifecycle.Lifecycle
-import com.tencent.kuikly.lifecycle.LifecycleEventObserver
-import com.tencent.kuikly.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * 视频播放器：封面、播放控制条（进度拖动、时间、静音、全屏）、缓冲与失败重试；滑出屏幕或页面切到后台自动暂停，回来继续。
@@ -52,10 +49,9 @@ fun AppVideo(
     onFullscreen: (() -> Unit)? = null,
 ) {
     var onScreen by remember { mutableStateOf(true) }
-    var pageVisible by remember { mutableStateOf(true) }
+    val pageVisible = rememberPageVisible()
     var firstFrame by remember(url, state.attempt) { mutableStateOf(false) }
     val repeat by rememberUpdatedState(loop)
-    PageVisibility { pageVisible = it }
     Box(modifier.background(Color.Black).clipToBounds().onGloballyPositioned { onScreen = !it.boundsInRoot().isEmpty }) {
         if (state.created) {
             key(url, state.attempt) {
@@ -108,20 +104,5 @@ private fun VideoState.onNative(s: PlayState, loop: Boolean) {
         }
         PlayState.ERROR -> { status = VideoStatus.FAILED; wantPlay = false }
         PlayState.NONE -> Unit
-    }
-}
-
-/** 页面切到后台 / 被新页面盖住时回调 false */
-@Composable
-private fun PageVisibility(onChange: (Boolean) -> Unit) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val callback by rememberUpdatedState(onChange)
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) callback(true)
-            if (event == Lifecycle.Event.ON_PAUSE) callback(false)
-        }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
     }
 }

@@ -6,6 +6,7 @@ import com.carai.app.core.net.HttpResponse
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.net.MockRequest
 import com.carai.app.core.time.AppClock
+import com.carai.app.domain.api.mock.installApp
 import com.carai.app.domain.api.mock.installAuth
 import com.carai.app.domain.api.mock.installCommunity
 import com.carai.app.domain.api.mock.installMall
@@ -26,7 +27,7 @@ object MockApi {
         installCommunity(clock)
         installMall()
         installService()
-        route(HttpMethod.POST, "/client/crashes") { ok(true) }
+        installApp()
     }
 }
 

@@ -4,11 +4,14 @@ import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import com.carai.app.core.util.maskPhone
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.session.User
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.main.MainInsets
+import com.carai.app.domain.config.Flags
+import com.carai.app.ui.common.rememberScanner
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppIconButton
@@ -54,6 +57,8 @@ import com.tencent.kuikly.compose.ui.unit.dp
 internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     val session by graph.sessionManager.state.collectAsState()
     val openLink = rememberLinkOpener()
+    val scan = rememberScanner(graph)
+    val scanEnabled by remember { graph.remoteConfig.flow(Flags.SCAN) }.collectAsState(graph.remoteConfig[Flags.SCAN])
     val user = session?.user
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
@@ -67,7 +72,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
         ) {
             item(key = "bar") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    AppIconButton(AppIcons.SCAN, "扫一扫") { openLink(null) }
+                    if (scanEnabled) AppIconButton(AppIcons.SCAN, "扫一扫") { scan() }
                     AppIconButton(AppIcons.SETTINGS, "设置") { Router.push(Pages.SETTINGS) }
                 }
             }

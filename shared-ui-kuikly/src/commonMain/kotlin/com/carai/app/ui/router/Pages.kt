@@ -20,7 +20,7 @@ object Pages {
     const val POST_DETAIL = "post_detail"        // id
     const val PRODUCT_DETAIL = "product_detail"  // id
     const val VEHICLE_CONTROL = "vehicle_control"
-    const val BIND_VEHICLE = "bind_vehicle"
+    const val BIND_VEHICLE = "bind_vehicle"    // vin 可选，预填车架号
     const val CHARGING_STATIONS = "charging_stations"
     const val BOOKING = "booking"                // type=maintenance|test_drive
     const val GENUI = "genui"
@@ -38,6 +38,7 @@ object Pages {
     const val DEMO_CAPABILITY = "demo_capability"  // 车控 App 能力
     const val DEMO_PAGING = "demo_paging"
     const val DEMO_INFRA = "demo_infra"            // 崩溃 / 语言 / 离线 / 序列化 / 主题
+    const val DEMO_PLATFORM = "demo_platform"      // 安全存储 / 扫码 / 通知 / 数据库 / 长连接
     const val PROFILE = "profile"    // 需要登录的页面示例
     const val DEMO_ROUTER = "demo_router"
     const val NOT_FOUND = "not_found"  // 降级页：页面名写错、未知链接
@@ -94,6 +95,7 @@ object AppRoutes {
             RouteMeta(Pages.DEMO_CAPABILITY, "车控 App 能力"),
             RouteMeta(Pages.DEMO_PAGING, "分页列表"),
             RouteMeta(Pages.DEMO_INFRA, "横切能力"),
+            RouteMeta(Pages.DEMO_PLATFORM, "平台能力"),
             RouteMeta(Pages.DEMO_ROUTER, "路由与 Deep Link"),
             RouteMeta(Pages.PROFILE, "个人资料", requires = setOf(LoginRequired)),
             RouteMeta(Pages.NATIVE_PROFILE, "原生页面（共享逻辑）", extras = mapOf("native" to "1")),

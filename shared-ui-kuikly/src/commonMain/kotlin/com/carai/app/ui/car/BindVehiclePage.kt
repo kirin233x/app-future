@@ -10,7 +10,11 @@ import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
+import com.carai.app.core.scan.ScanContent
+import com.carai.app.ui.common.scanCode
 import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppIconButton
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTextField
@@ -34,13 +38,17 @@ internal class BindVehiclePage : AppPage() {
     override fun Content() {
         val scope = rememberCoroutineScope()
         val overlay = LocalOverlay.current
-        var vin by remember { mutableStateOf("") }
+        var vin by remember { mutableStateOf(params.optString("vin").take(17)) }
         var submitting by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("绑定车辆", topInset)
             Column(Modifier.padding(16.dp)) {
                 AppCard("车架号（VIN）") {
-                    AppTextField(vin, { vin = it }, "17 位字母与数字", Modifier.fillMaxWidth(), maxLength = 17)
+                    AppTextField(vin, { vin = it }, "17 位字母与数字", Modifier.fillMaxWidth(), maxLength = 17, trailing = {
+                        AppIconButton(AppIcons.SCAN, "扫码填写") {
+                            scope.launch { scanCode(graph, overlay)?.let { if (it is ScanContent.Vin) vin = it.raw else overlay.toast("不是有效的车架号") } }
+                        }
+                    })
                     HintText("可在行驶证或前挡风玻璃左下角查看" + if (graph.config.useMockApi) "\nMock 环境可用：LCARA100000000009" else "")
                     AppButton("绑定", Modifier.fillMaxWidth(), enabled = vin.length == 17, loading = submitting) {
                         scope.launch {
