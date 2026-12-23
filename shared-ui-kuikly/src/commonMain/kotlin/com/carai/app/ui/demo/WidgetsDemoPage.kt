@@ -37,6 +37,7 @@ import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.Stepper
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.components.Tag
+import com.carai.app.uikit.components.TagStyle
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -129,7 +130,7 @@ internal class WidgetsDemoPage : AppPage() {
                 var multi by remember { mutableStateOf(setOf<Int>()) }
                 var rate by remember { mutableStateOf(4f) }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Tag("官方"); Tag("新品", color = AppColors.danger); Tag("#自驾游", color = AppColors.success, filled = false)
+                    Tag("官方"); Tag("新品", color = AppColors.danger); Tag("#自驾游", color = AppColors.success, style = TagStyle.OUTLINE)
                 }
                 ChipGroup(listOf("星辰银", "曜石黑", "冰川白", "极光绿（缺货）"), sel, { sel = it }, disabled = setOf(3))
                 ChipGroup(listOf("露营", "自驾", "改装", "充电", "用车心得"), multi, { multi = it }, multiSelect = true)

@@ -55,7 +55,7 @@ internal val feedbackDemos = DemoGroup("反馈与浮层", listOf(
     ComponentDemo(
         "notice", "通知横幅", "Notice", AppIcons.BELL, "从顶部滑入的应用内通知，可点击、上滑收起。",
         """overlay.showNotice("充电完成", "已充至 90%", AppIcons.CHARGE) { openCharging() }""",
-    ) { NoticeDemo() },
+    ) { TopNoticeDemo() },
     ComponentDemo(
         "image_preview", "大图预览", "ImagePreview", AppIcons.IMAGE, "淡入放大进入，左右滑动，点击或返回键关闭。",
         "overlay.previewImages(urls, index)",
@@ -150,7 +150,7 @@ private fun SnackbarDemo() {
 }
 
 @Composable
-private fun NoticeDemo() {
+private fun TopNoticeDemo() {
     val overlay = LocalOverlay.current
     DemoSection("基础用法") {
         DemoButtons(

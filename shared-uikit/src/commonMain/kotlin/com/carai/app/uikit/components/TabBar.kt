@@ -81,20 +81,6 @@ fun AppTabBar(items: List<TabItem>, selectedKey: String, bottomInset: Float = 0f
     }
 }
 
-/** 角标：空串 = 小红点 */
-@Composable
-fun Badge(text: String, modifier: Modifier = Modifier) {
-    if (text.isEmpty()) {
-        Box(modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFE5484D)).padding(4.dp))
-    } else {
-        Text(
-            text,
-            modifier = modifier.widthIn(min = 16.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFE5484D)).padding(horizontal = 4.dp),
-            style = TextStyle(fontSize = 10.sp, color = Color.White, textAlign = TextAlign.Center),
-        )
-    }
-}
-
 /**
  * Tab 主框架：内容区 + 底部 TabBar。Tab 页面首次选中才组合，之后保持（切回不重建状态）。
  * ```

@@ -6,20 +6,30 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.carai.app.core.paging.AppendStatus
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.paging.PagingState
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
-import com.tencent.kuikly.compose.foundation.clickable
+import com.carai.app.uikit.util.throttleClick
+import com.tencent.kuikly.compose.foundation.Canvas
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.calculateEndPadding
+import com.tencent.kuikly.compose.foundation.layout.calculateStartPadding
+import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
+import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
+import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.LazyItemScope
 import com.tencent.kuikly.compose.foundation.lazy.LazyListScope
@@ -33,13 +43,18 @@ import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.StaggeredGridCel
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.items
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import com.tencent.kuikly.compose.material3.CircularProgressIndicator
+import com.tencent.kuikly.compose.material3.PullToRefreshState
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.material3.pullToRefreshItem
 import com.tencent.kuikly.compose.material3.rememberPullToRefreshState
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
-import com.tencent.kuikly.compose.ui.text.TextStyle
+import com.tencent.kuikly.compose.ui.geometry.Offset
+import com.tencent.kuikly.compose.ui.geometry.Size
+import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.graphics.StrokeCap
+import com.tencent.kuikly.compose.ui.graphics.drawscope.Stroke
+import com.tencent.kuikly.compose.ui.platform.LocalLayoutDirection
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 
@@ -72,13 +87,16 @@ fun <T> PagingList(
     val pullState = rememberPullToRefreshState(s.refreshing && s.items.isNotEmpty())
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }) { paginator.loadMore() }
 
+    // 下拉刷新占第 0 项（高度为 0），它后面也会有一份间距：从顶部内边距里扣掉，保证首项离顶部正好是 contentPadding
+    val dir = LocalLayoutDirection.current
+    val top = (contentPadding.calculateTopPadding() - verticalSpacing).coerceAtLeast(0.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = state,
-        contentPadding = contentPadding,
+        contentPadding = PaddingValues(contentPadding.calculateStartPadding(dir), top, contentPadding.calculateEndPadding(dir), contentPadding.calculateBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
     ) {
-        pullToRefreshItem(state = pullState, onRefresh = { paginator.refresh() }, scrollState = state)
+        refreshHeader(pullState, state) { paginator.refresh() }
         header?.invoke(this)
         when {
             s.isInitialLoading -> item { LoadingView() }
@@ -133,22 +151,56 @@ fun <T> PagingStaggeredGrid(
     }
 }
 
-/** 列表底部：加载中 / 失败点击重试 / 没有更多 */
+/**
+ * 下拉刷新头，放在 LazyColumn 的第一项（分页列表 [PagingList] 已内置）。
+ * ```
+ * val pull = rememberPullToRefreshState(refreshing)
+ * LazyColumn(state = listState) { refreshHeader(pull, listState) { reload() }; items(…) }
+ * ```
+ */
+fun LazyListScope.refreshHeader(state: PullToRefreshState, listState: LazyListState, onRefresh: () -> Unit) {
+    pullToRefreshItem(state, onRefresh, listState, refreshThreshold = RefreshHeight) { progress, refreshing, _ -> RefreshIndicator(progress, refreshing) }
+}
+
+private val RefreshHeight = 60.dp
+
+/** 下拉时圆弧随距离画满，到位后提示松手；刷新中变为旋转圆环 */
+@Composable
+fun RefreshIndicator(progress: Float, refreshing: Boolean, modifier: Modifier = Modifier) {
+    if (!refreshing && progress <= 0f) return
+    val color = AppColors.brand
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
+        if (refreshing) LoadingSpinner(size = 18.dp, color = color, strokeWidth = 2.dp)
+        else Canvas(Modifier.size(18.dp)) {
+            val stroke = 2.dp.toPx()
+            drawArc(color.copy(alpha = 0.3f + 0.7f * progress), -90f, 320f * progress, false, Offset(stroke / 2, stroke / 2), Size(size.width - stroke, size.height - stroke), style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        Text(if (refreshing) "正在刷新" else if (progress >= 1f) "松开立即刷新" else "下拉刷新", color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
+    }
+}
+
+/** 列表底部：加载中 / 失败点击重试 / 没有更多。三种状态同高，切换时列表不跳动 */
 @Composable
 fun LoadMoreFooter(state: PagingState<*>, onRetry: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
-        val style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary)
+    Box(Modifier.fillMaxWidth().height(AppDimens.touchTarget + AppDimens.space1), contentAlignment = Alignment.Center) {
         when (state.append) {
-            AppendStatus.LOADING -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CircularProgressIndicator(Modifier.size(16.dp), color = AppColors.textSecondary, strokeWidth = 2.dp)
-                Text("加载中…", style = style)
+            AppendStatus.LOADING -> FooterRow { LoadingSpinner(size = 16.dp, color = AppColors.textSecondary, strokeWidth = 2.dp); FooterText("正在加载") }
+            AppendStatus.ERROR -> Box(Modifier.throttleClick(onClick = onRetry).fillMaxHeight().padding(horizontal = AppDimens.space4), contentAlignment = Alignment.Center) {
+                FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText("加载失败，点击重试", AppColors.brand) }
             }
-            AppendStatus.ERROR -> Text("加载失败，点击重试", Modifier.clickable(onClick = onRetry), style = style.copy(color = AppColors.brand))
-            AppendStatus.END -> Text("— 没有更多了 —", style = style)
+            AppendStatus.END -> AppDivider(Modifier.width(180.dp), text = "没有更多了")
             AppendStatus.IDLE -> Unit
         }
     }
 }
+
+@Composable
+private fun FooterRow(content: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) { content() }
+}
+
+@Composable
+private fun FooterText(text: String, color: Color = AppColors.textSecondary) = Text(text, color = color, fontSize = AppFonts.caption, maxLines = 1)
 
 /** 可见的最后一项接近末尾时触发加载更多 */
 @Composable
