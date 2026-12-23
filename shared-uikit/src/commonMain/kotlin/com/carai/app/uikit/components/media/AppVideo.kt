@@ -17,7 +17,7 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clipToBounds
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.layout.ContentScale
-import com.tencent.kuikly.compose.ui.layout.boundsInWindow
+import com.tencent.kuikly.compose.ui.layout.boundsInRoot
 import com.tencent.kuikly.compose.ui.layout.onGloballyPositioned
 import com.tencent.kuikly.core.views.PlayState
 import com.tencent.kuikly.core.views.VideoPlayControl
@@ -56,7 +56,7 @@ fun AppVideo(
     var firstFrame by remember(url, state.attempt) { mutableStateOf(false) }
     val repeat by rememberUpdatedState(loop)
     PageVisibility { pageVisible = it }
-    Box(modifier.background(Color.Black).clipToBounds().onGloballyPositioned { onScreen = !it.boundsInWindow().isEmpty }) {
+    Box(modifier.background(Color.Black).clipToBounds().onGloballyPositioned { onScreen = !it.boundsInRoot().isEmpty }) {
         if (state.created) {
             key(url, state.attempt) {
                 val playing = state.wantPlay && onScreen && pageVisible

@@ -78,6 +78,9 @@ class WebViewState {
 
 private const val WEB_CRASHED = -2
 
+/** [WebError.code]：入口地址不符合规则，重试没有意义 */
+const val WEB_NOT_ALLOWED = -1
+
 @Composable
 fun rememberWebViewState(): WebViewState = remember { WebViewState() }
 
@@ -118,7 +121,7 @@ fun AppWebView(
     // 入口地址本身就不能就地打开时（如直接传了 http 或白名单外的地址），给出明确的错误，不留白屏
     val allowed = html != null || rules.classify(url) == WebAction.LOAD
     LaunchedEffect(url, allowed) {
-        if (!allowed) { state.loading = false; state.error = WebError(-1, "不支持打开该链接", url) }
+        if (!allowed) { state.loading = false; state.error = WebError(WEB_NOT_ALLOWED, "不支持打开该链接", url) }
     }
     DisposableEffect(state) { onDispose { state.view = null } }
     if (!allowed) { Box(modifier); return }

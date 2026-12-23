@@ -21,6 +21,8 @@ object Pages {
     const val CHARGING_STATIONS = "charging_stations"
     const val BOOKING = "booking"                // type=maintenance|test_drive
     const val GENUI = "genui"
+    const val WEB = "web"                        // url（https）；title 可选，不传显示网页标题
+    const val VIDEO = "video"                    // url；title / cover / start（毫秒）可选
 
     // ---- 开发工具 ----
     const val TOOLBOX = "toolbox"
@@ -60,6 +62,8 @@ object AppRoutes {
         RouteMeta(Pages.CHARGING_STATIONS, "充电站"),
         RouteMeta(Pages.BOOKING, "预约", requires = setOf(LoginRequired)),
         RouteMeta(Pages.GENUI, "AI 助手"),
+        RouteMeta(Pages.WEB, "网页"),
+        RouteMeta(Pages.VIDEO, "视频播放"),
         RouteMeta(Pages.TOOLBOX, "工具箱"),
         RouteMeta(Pages.COMPONENT_DEMO, "组件演示"),
         RouteMeta(Pages.DEBUG, "调试面板"),

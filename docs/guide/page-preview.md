@@ -21,5 +21,5 @@ scripts/preview.sh 'home?tab=me' 'component_demo?id=icons'
 
 环境变量：`THEME=dark` 深色；`GUEST=1` 未登录、未同意协议（默认已登录并同意全部协议）；`OUT=目录`。
 
-**与真机的差别**：网络图片用渐变色块代替（文件名以 `fail` / `loading` 开头时模拟失败 / 加载中）；MMKV 换成内存实现；定位、相机、生物识别等原生能力不可用；系统模糊可能不生效。iOS / 鸿蒙的渲染差异仍需真机确认。
+**与真机的差别**：网络图片用渐变色块代替（文件名以 `fail` / `loading` 开头时模拟失败 / 加载中）；视频用色块模拟（地址含 `invalid` 时模拟失败）；网页只能看外壳，内容不渲染；MMKV 换成内存实现；定位、相机、生物识别等原生能力不可用；系统模糊可能不生效。iOS / 鸿蒙的渲染差异仍需真机确认。
 实现：`androidApp/src/test/.../preview/PagePreviewTest.kt`。

@@ -10,8 +10,16 @@ import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.media.AppVideo
+import com.carai.app.uikit.components.media.AppWebView
 import com.carai.app.uikit.components.media.FrameAnimation
+import com.carai.app.uikit.components.media.VideoFit
+import com.carai.app.uikit.components.media.VideoStatus
+import com.carai.app.uikit.components.media.rememberVideoState
+import com.carai.app.uikit.components.media.rememberWebViewState
 import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -20,6 +28,7 @@ import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.aspectRatio
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
@@ -47,6 +56,10 @@ internal val mediaDemos = DemoGroup("媒体与图形", listOf(
         code = "val overlay = LocalOverlay.current\nImageGrid(urls) { index -> overlay.previewImages(urls, index) }") { ImagePreviewDemo() },
     ComponentDemo("frame_animation", "帧动画", "FrameAnimation", AppIcons.LAYERS, "按固定帧率切换内容或图片，适合充电、扫描这类少量帧的动效。",
         code = "FrameAnimation(frameCount = 4, fps = 4) { frame -> BatteryFrame(frame) }\nFrameAnimation(frames = urls, Modifier.size(120.dp), fps = 8)") { FrameAnimationDemo() },
+    ComponentDemo("video", "视频", "AppVideo", AppIcons.VIDEO, "封面、进度拖动、静音、全屏、失败重试；滑出屏幕自动暂停。",
+        code = "AppVideo(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f),\n    cover = coverUrl,\n    onFullscreen = { Router.open(Pages.VIDEO, mapOf(\"url\" to url)) })") { VideoDemo() },
+    ComponentDemo("web_view", "内嵌网页", "AppWebView", AppIcons.GLOBE, "默认只打开 https；App 与网页双向通信；carai:// 链接走路由。",
+        code = "val web = rememberWebViewState()\nAppWebView(url, Modifier.fillMaxSize(), web,\n    onMessage = { json -> handle(json) })\nweb.evaluate(\"document.title\") { title = it }\n// 网页里：window.CarAI.postMessage(JSON.stringify({type: 'close'}))") { WebViewDemo() },
 ) + graphicsDemos)
 
 internal val demoImages = (1..9).map { "https://picsum.photos/seed/carai$it/600/400" }
@@ -140,5 +153,56 @@ private fun ChargeFrame(frame: Int) {
         val gap = 3.dp.toPx()
         val cell = (body.width - pad * 2 - gap * 3) / 4
         repeat(frame) { i -> drawRoundRect(fill, Offset(pad + i * (cell + gap), pad), Size(cell, body.height - pad * 2), CornerRadius(5.dp.toPx(), 5.dp.toPx())) }
+    }
+}
+
+private const val SAMPLE_VIDEO = "https://www.w3schools.com/html/mov_bbb.mp4"
+
+@Composable
+private fun VideoDemo() {
+    val video = rememberVideoState()
+    val frame = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(AppDimens.radiusBlock))
+    DemoSection("基础用法") {
+        AppVideo(SAMPLE_VIDEO, frame, video, cover = demoImages[4], onFullscreen = {
+            video.pause()
+            Router.open(Pages.VIDEO, mapOf("url" to SAMPLE_VIDEO, "title" to "示例视频", "cover" to demoImages[4], "start" to video.positionMs))
+        })
+        Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
+            AppButton(if (video.status == VideoStatus.PLAYING) "暂停" else "播放", Modifier.weight(1f), secondary = true) { video.toggle() }
+            AppButton("跳到 5 秒", Modifier.weight(1f), secondary = true) { video.seekTo(5000) }
+        }
+        Caption("状态 ${video.status}，${video.positionMs / 1000} / ${video.durationMs / 1000} 秒")
+    }
+    DemoSection("静音循环的背景短片（无控制条）") {
+        AppVideo(SAMPLE_VIDEO, frame, rememberVideoState(autoPlay = true, muted = true), cover = demoImages[5], fit = VideoFit.COVER, controls = false, loop = true)
+    }
+    DemoSection("加载失败") { AppVideo("https://example.invalid/none.mp4", frame, rememberVideoState(autoPlay = true)) }
+}
+
+private val sampleHtml = """
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>示例网页</title>
+<style>body{font:15px/1.6 sans-serif;margin:16px;color:#222;background:#fff}button,a{display:block;width:100%;margin:8px 0;padding:10px;border:0;border-radius:10px;background:#eaf0ff;color:#2f6bff;text-align:center;font-size:15px;box-sizing:border-box;text-decoration:none}</style></head>
+<body><div id="log">等待 App 的消息…</div>
+<button onclick="window.CarAI.postMessage(JSON.stringify({type:'hello',time:Date.now()}))">网页 → App 发消息</button>
+<a href="carai://settings">carai:// 打开设置页</a><a href="tel:400000000">拨号（外部链接）</a>
+<script>window.addEventListener('carai',function(e){document.getElementById('log').textContent='收到 App：'+e.detail.text})</script></body></html>
+"""
+
+@Composable
+private fun WebViewDemo() {
+    val overlay = LocalOverlay.current
+    val web = rememberWebViewState()
+    var count by remember { mutableStateOf(0) }
+    DemoSection("双向通信") {
+        AppWebView("", Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(AppDimens.radiusBlock)), web, html = sampleHtml,
+            onMessage = { overlay.toast("收到网页：$it") }, onExternal = { overlay.toast("外部链接：$it") })
+        Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
+            AppButton("App → 网页", Modifier.weight(1f), secondary = true) { count++; web.postMessage("{\"text\":\"第 $count 条\"}") }
+            AppButton("读取标题", Modifier.weight(1f), secondary = true) { web.evaluate("document.title") { overlay.toast(it.ifEmpty { "无返回" }) } }
+        }
+    }
+    DemoSection("网页页面 Pages.WEB") {
+        AppButton("打开网页") { Router.open(Pages.WEB, mapOf("url" to "https://m.baidu.com")) }
+        AppButton("不允许的地址（http）", secondary = true) { Router.open(Pages.WEB, mapOf("url" to "http://example.com", "title" to "网页")) }
     }
 }
