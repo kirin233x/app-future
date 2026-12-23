@@ -14,11 +14,12 @@ scripts/preview.sh 'home?tab=me' 'component_demo?id=icons'
 |---|---|
 | `tap:x,y` | 点击（dp） |
 | `swipe:x1,y1,x2,y2` | 滑动 |
+| `pinch:x,y,from,to` | 双指缩放：以 (x,y) 为中心，两指间距从 from 变到 to |
 | `wait:毫秒` | 推进时间。动画中途截图：`tap:200,300 wait:80 shot:mid wait:400 shot:end` |
 | `shot:名字` | 截图；没有 shot 时在最后自动截一张 |
 | `name:前缀` | 改文件名前缀 |
 
 环境变量：`THEME=dark` 深色；`GUEST=1` 未登录、未同意协议（默认已登录并同意全部协议）；`OUT=目录`。
 
-**与真机的差别**：网络图片用渐变色块代替；MMKV 换成内存实现；定位、相机、生物识别等原生能力不可用；系统模糊可能不生效。iOS / 鸿蒙的渲染差异仍需真机确认。
+**与真机的差别**：网络图片用渐变色块代替（文件名以 `fail` / `loading` 开头时模拟失败 / 加载中）；MMKV 换成内存实现；定位、相机、生物识别等原生能力不可用；系统模糊可能不生效。iOS / 鸿蒙的渲染差异仍需真机确认。
 实现：`androidApp/src/test/.../preview/PagePreviewTest.kt`。

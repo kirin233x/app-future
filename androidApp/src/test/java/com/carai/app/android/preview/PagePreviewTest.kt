@@ -75,6 +75,7 @@ class PagePreviewTest {
             when (action.substringBefore(':')) {
                 "tap" -> arg.split(',').map { it.toFloat() }.let { (x, y) -> gesture(root, x, y, x, y, 60) }
                 "swipe" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320) }
+                "pinch" -> arg.split(',').map { it.toFloat() }.let { (x, y, from, to) -> pinch(root, x, y, from, to) }
                 "wait" -> advance(arg.toLong())
                 "name" -> name = arg
                 "shot" -> { save(root, "$name-${arg.ifEmpty { "${++shots}" }}"); shots++ }
@@ -107,6 +108,26 @@ class PagePreviewTest {
         send(MotionEvent.ACTION_UP, x2, y2)
     }
 
+    /** 以 (x, y) 为中心，两指间距从 from 变到 to（dp） */
+    private fun pinch(root: View, x: Float, y: Float, from: Float, to: Float) {
+        val d = root.resources.displayMetrics.density
+        val down = SystemClock.uptimeMillis()
+        val props = Array(2) { MotionEvent.PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+        fun send(action: Int, count: Int, gap: Float) {
+            val coords = Array(count) { i -> MotionEvent.PointerCoords().apply { this.x = (x + (i * 2 - 1) * gap / 2) * d; this.y = y * d; pressure = 1f; size = 1f } }
+            val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, count, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0)
+            root.dispatchTouchEvent(e)
+            e.recycle()
+            advance(FRAME)
+        }
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        send(MotionEvent.ACTION_DOWN, 1, from)
+        send(MotionEvent.ACTION_POINTER_DOWN or second, 2, from)
+        for (i in 1..20) send(MotionEvent.ACTION_MOVE, 2, from + (to - from) * i / 20)
+        send(MotionEvent.ACTION_POINTER_UP or second, 2, to)
+        send(MotionEvent.ACTION_UP, 1, to)
+    }
+
     private fun save(v: View, name: String) {
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(b))
@@ -119,9 +140,12 @@ class PagePreviewTest {
     private companion object { const val FRAME = 16L }
 }
 
-/** 预览不联网：按 URL 生成稳定的渐变色块代替图片 */
+/** 预览不联网：按 URL 生成稳定的渐变色块代替图片；文件名以 fail / loading 开头的分别模拟加载失败、一直加载中 */
 private object PlaceholderImages : IKRImageAdapter {
     override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) {
+        val name = imageLoadOption.src.substringAfterLast('/')
+        if (name.startsWith("loading")) return
+        if (name.startsWith("fail")) { callback(null); return }
         val hue = (imageLoadOption.src.hashCode() and 0xffff) % 360f
         val b = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888)
         val colors = intArrayOf(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.35f, 0.85f)), android.graphics.Color.HSVToColor(floatArrayOf((hue + 40) % 360, 0.55f, 0.6f)))

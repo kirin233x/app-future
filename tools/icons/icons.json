@@ -15,7 +15,7 @@
   "内容": {
     "STAR": "p:star", "HEART": "p:heart", "THUMB_UP": "p:thumbs-up", "COMMENT": "p:chat-circle", "MESSAGE": "p:chat-circle-dots", "BELL": "p:bell", "BOOKMARK": "p:bookmark-simple",
     "CAMERA": "p:camera", "IMAGE": "p:image", "VIDEO": "p:video-camera", "PLAY": "p:play", "PAUSE": "p:pause", "PLAY_CIRCLE": "p:play-circle", "VOLUME": "p:speaker-high", "MUTE": "p:speaker-slash", "FULLSCREEN": "p:corners-out", "MIC": "p:microphone",
-    "FILE": "p:file-text", "FOLDER": "p:folder", "TEXT": "p:text-t", "PALETTE": "p:palette", "CODE": "p:code", "DATABASE": "p:database", "CLOUD": "p:cloud", "CHART": "p:chart-line-up", "HASH": "p:hash", "FIRE": "p:fire", "SPARKLE": "p:sparkle", "TRANSLATE": "p:translate", "LAYERS": "p:stack", "CURSOR": "p:cursor-click", "DEVICE": "p:device-mobile", "MOON": "p:moon", "SUN": "p:sun", "FINGERPRINT": "p:fingerprint"
+    "FILE": "p:file-text", "FOLDER": "p:folder", "TEXT": "p:text-t", "PALETTE": "p:palette", "CODE": "p:code", "DATABASE": "p:database", "CLOUD": "p:cloud", "CHART": "p:chart-line-up", "CHART_LINE": "p:chart-line", "CHART_BAR": "p:chart-bar", "CHART_DONUT": "p:chart-donut", "RADAR": "p:pentagon", "BARCODE": "p:barcode", "SHAPES": "p:shapes", "SIGNATURE": "p:signature", "HASH": "p:hash", "FIRE": "p:fire", "SPARKLE": "p:sparkle", "TRANSLATE": "p:translate", "LAYERS": "p:stack", "CURSOR": "p:cursor-click", "DEVICE": "p:device-mobile", "MOON": "p:moon", "SUN": "p:sun", "FINGERPRINT": "p:fingerprint"
   },
   "用户与交易": {
     "USER": "p:user", "USERS": "p:users", "PHONE": "p:phone", "HEADSET": "p:headset", "MAIL": "p:envelope-simple", "ID_CARD": "p:identification-card", "SIGN_OUT": "p:sign-out", "HOME": "p:house",
