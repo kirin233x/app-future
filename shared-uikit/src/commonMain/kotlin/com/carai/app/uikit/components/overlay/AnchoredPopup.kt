@@ -60,12 +60,13 @@ internal fun AnchoredPopup(
                         scaleY = scale
                         // Kuikly 的缩放只认中心点，用位移补偿出「从箭头处长出来」的效果
                         if (at != null) {
-                            translationX = (1f - scale) * (at.arrowX - size.width / 2)
-                            translationY = (1f - scale) * (if (at.above) size.height / 2 else -size.height / 2)
+                            val shadow = SHADOW_SPACE.toPx()
+                            translationX = (1f - scale) * (at.arrowX + shadow - size.width / 2)
+                            translationY = (1f - scale) * (size.height / 2 - shadow) * (if (at.above) 1 else -1)
                         }
-                    },
+                    }.padding(SHADOW_SPACE),
                 ) {
-                    Box(Modifier.padding(vertical = arrowHeight).shadow(12.dp, shape).clip(shape).background(color).blockTouches()) { content() }
+                    Box(Modifier.padding(vertical = arrowHeight).shadow(ELEVATION, shape).clip(shape).background(color).blockTouches()) { content() }
                     if (arrow) Canvas(Modifier.matchParentSize()) {
                         val at = placement ?: return@Canvas
                         val w = ARROW_WIDTH.toPx() / 2
@@ -91,17 +92,22 @@ internal fun AnchoredPopup(
             val edge = AppDimens.space3.roundToPx()
             val top = maxOf(config.safeAreaInsets.top, config.statusBarHeight).dp.roundToPx() + AppDimens.space1.roundToPx()
             val bottom = constraints.maxHeight - config.safeAreaInsets.bottom.dp.roundToPx() - AppDimens.space1.roundToPx()
-            val child = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth - edge * 2, maxHeight = bottom - top))
+            val space = SHADOW_SPACE.roundToPx()
+            val child = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth - edge * 2 + space * 2, maxHeight = bottom - top + space * 2))
             val gap = (if (arrow) 2.dp else AppDimens.space1).roundToPx()
             val at = placePopup(
-                bounds, IntSize(child.width, child.height), constraints.maxWidth, top, bottom, gap, edge,
+                bounds, IntSize(child.width - space * 2, child.height - space * 2), constraints.maxWidth, top, bottom, gap, edge,
                 arrowInset = (radius + ARROW_WIDTH / 2).roundToPx(), side = side, align = align,
             )
             placement = at
-            layout(constraints.maxWidth, constraints.maxHeight) { child.place(at.x, at.y) }
+            layout(constraints.maxWidth, constraints.maxHeight) { child.place(at.x - space, at.y - space) }
         }
     }
 }
 
 private val ARROW_WIDTH = 16.dp
 private val ARROW_HEIGHT = 8.dp
+private val ELEVATION = 16.dp
+
+/** 半透明时图层会按边界裁剪，四周留出空间阴影才不会被切成直角 */
+private val SHADOW_SPACE = 24.dp

@@ -122,7 +122,7 @@ internal val sheetDemo = ComponentDemo(
         DemoButtons("标题 + 内容" to { basic = true }, "左右操作" to { actions = true }, "长列表" to { list = true }, "无标题" to { plain = true })
     }
     AppBottomSheet(basic, { basic = false }, title = "充电说明") {
-        Column(Modifier.padding(AppDimens.pagePadding), verticalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
+        Column(Modifier.padding(horizontal = AppDimens.pagePadding).padding(top = AppDimens.space1, bottom = AppDimens.space4), verticalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
             DemoText("日常通勤建议充至 80%，长途出行前可充满。电量低于 20% 时请尽快补能，有助于延长电池寿命。")
             AppButton("在面板上弹 toast", Modifier.fillMaxWidth()) { overlay.toastSuccess("toast 在面板上方") }
         }

@@ -46,7 +46,7 @@ val LightPalette = AppPalette(
     textPrimary = Color(0xFF1A1D23), textBody = Color(0xFF3A3F47), textSecondary = Color(0xFF8A8F99), textOnBrand = Color.White,
     brand = Color(0xFF2F6BFF), brandSoft = Color(0xFFEAF0FF), disabled = Color(0xFFB8C2D6),
     success = Color(0xFF1FA35C), warning = Color(0xFFE08600), danger = Color(0xFFE5484D), mask = Color(0x80000000),
-    floatBg = Color.White, inverseBg = Color(0xF0202329),
+    floatBg = Color.White, inverseBg = Color(0xF5202329),
 )
 
 val DarkPalette = AppPalette(
