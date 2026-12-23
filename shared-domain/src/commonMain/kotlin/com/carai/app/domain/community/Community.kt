@@ -60,7 +60,12 @@ interface CommunityRepository {
 }
 
 /** 离线可看：每页成功后写缓存，断网时用上次的内容（点赞状态与用户有关，按用户隔离） */
-class RemoteCommunityRepository(private val http: HttpClient, cache: CacheStore) : CommunityRepository {
+class RemoteCommunityRepository(
+    private val http: HttpClient,
+    cache: CacheStore,
+    /** 还没提交的离线点赞；服务端和缓存都不知道它，返回前要盖上去 */
+    private val pendingLike: (postId: String) -> Post? = { null },
+) : CommunityRepository {
     private val cache = cache.namespace("community", version = 1, perUser = true)
     private val _staleSince = MutableStateFlow<Long?>(null)
     override val feedStaleSince = _staleSince.asStateFlow()
@@ -68,10 +73,15 @@ class RemoteCommunityRepository(private val http: HttpClient, cache: CacheStore)
     override suspend fun feed(channel: FeedChannel, cursor: String?, size: Int) =
         cache.fetch("feed:${channel.id}:${cursor.orEmpty()}:$size", PageDto.serializer(Post.serializer()), CACHE_AGE_MS) {
             http.get<ApiEnvelope<PageDto<Post>>>("/posts", mapOf("channel" to channel.id, "cursor" to cursor, "size" to size)).unwrap()
-        }.onSuccess { _staleSince.value = if (it.stale) it.savedAtMillis else null }.map { it.value.toPage() }
+        }.onSuccess { _staleSince.value = if (it.stale) it.savedAtMillis else null }.map { r -> r.value.copy(items = r.value.items.map(::withPendingLike)).toPage() }
 
     override suspend fun post(id: String) =
-        cache.fetch("post:$id", Post.serializer(), CACHE_AGE_MS) { http.get<ApiEnvelope<Post>>("/posts/$id").unwrap() }.map { it.value }
+        cache.fetch("post:$id", Post.serializer(), CACHE_AGE_MS) { http.get<ApiEnvelope<Post>>("/posts/$id").unwrap() }.map { withPendingLike(it.value) }
+
+    private fun withPendingLike(post: Post): Post {
+        val pending = pendingLike(post.id) ?: return post
+        return if (pending.liked == post.liked) post else post.toggleLike()
+    }
 
     override suspend fun comments(postId: String, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Comment>>>("/posts/$postId/comments", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }

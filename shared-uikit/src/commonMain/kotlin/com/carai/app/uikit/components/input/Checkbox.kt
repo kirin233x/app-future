@@ -108,8 +108,10 @@ fun CheckboxGroup(
     Column(modifier.fillMaxWidth()) {
         if (selectAllText != null) {
             val usable = options.indices.filter { it !in disabled }.toSet()
-            val all = usable.isNotEmpty() && selected.containsAll(usable)
-            ChoiceRow(selectAllText, null, true, { onChange(if (all) selected - usable else selected + usable) }, bold = true) {
+            // 有上限时最多选到 max 项，选满即视为全选
+            val all = usable.isNotEmpty() && (selected.containsAll(usable) || selected.size >= max)
+            val room = (max - selected.size).coerceAtLeast(0)
+            ChoiceRow(selectAllText, null, true, { onChange(if (all) selected - usable else selected + (usable - selected).take(room)) }, bold = true) {
                 CheckMark(all, indeterminate = !all && selected.isNotEmpty())
             }
             AppDivider()

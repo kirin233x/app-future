@@ -1,5 +1,6 @@
 package com.carai.app.core.crash
 
+import kotlinx.coroutines.CancellationException
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.log.LogLevel
 import com.carai.app.core.log.LogSink
@@ -30,10 +31,10 @@ internal class CrashTrackerProvider(private val crash: () -> CrashReporter) : Tr
     }
 }
 
-/** 警告以上的日志 → 面包屑 */
+/** 警告以上的日志 → 面包屑。网络日志除外：由 [CrashHttpInterceptor] 记录，不含查询参数 */
 internal class CrashLogSink(private val crash: () -> CrashReporter) : LogSink {
     override fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?) {
-        if (level.priority < LogLevel.WARN.priority || tag == "Crash") return
+        if (level.priority < LogLevel.WARN.priority || tag == "Crash" || tag == "Http") return
         crash().breadcrumb(CrashReporter.TYPE_LOG, "$tag: $message")
     }
 }
@@ -45,6 +46,8 @@ class CrashHttpInterceptor(private val crash: CrashReporter) : Interceptor {
         val what = "${r.method} ${r.url.substringBefore('?').substringAfter("://").substringAfter('/')}"
         return try {
             chain.proceed(r).also { crash.breadcrumb(CrashReporter.TYPE_HTTP, "$what ${it.status}") }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             crash.breadcrumb(CrashReporter.TYPE_HTTP, "$what ${e::class.simpleName}")
             throw e

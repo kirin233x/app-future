@@ -113,6 +113,15 @@ interface UiStrings {
     /** 周日开头，日历表头用 */
     val weekTitles: List<String>
     fun dayCount(n: Int): String
+    fun year(n: Int): String
+    fun month(n: Int): String
+    fun day(n: Int): String
+    fun hour(n: String): String
+    fun minute(n: String): String
+    fun yearMonth(year: Int, month: Int): String
+    fun points(count: String): String
+    val qrTooLong: String
+    val barcodeUnsupported: String
     fun monthDay(date: LocalDate): String
 
     // 链接
@@ -202,6 +211,15 @@ private object UiStringsZh : UiStrings {
     override val maintenance = "服务维护中"
     override val maintenanceHint = "我们正在升级，请稍后再来"
     override val weekTitles = listOf("日", "一", "二", "三", "四", "五", "六")
+    override fun year(n: Int) = "${n}年"
+    override fun month(n: Int) = "${n}月"
+    override fun day(n: Int) = "${n}日"
+    override fun hour(n: String) = "$n 时"
+    override fun minute(n: String) = "$n 分"
+    override fun yearMonth(year: Int, month: Int) = "${year}年${month}月"
+    override fun points(count: String) = "${count}积分"
+    override val qrTooLong = "内容过长，无法生成"
+    override val barcodeUnsupported = "条形码只支持英文、数字和符号"
     override fun dayCount(n: Int) = "共 $n 天"
     override fun monthDay(date: LocalDate) = "${date.monthNumber}月${date.dayOfMonth}日 ${LocaleFormats.of(AppLanguage.ZH_HANS).weekday(date.dayOfWeek)}"
     override val unsupportedLink = "不支持的链接"
@@ -283,8 +301,18 @@ private object UiStringsEn : UiStrings {
     override val maintenance = "Down for maintenance"
     override val maintenanceHint = "We're upgrading. Check back soon."
     override val weekTitles = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+    private val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    override fun year(n: Int) = n.toString()
+    override fun month(n: Int) = months[n - 1]
+    override fun day(n: Int) = n.toString()
+    override fun hour(n: String) = n
+    override fun minute(n: String) = n
+    override fun yearMonth(year: Int, month: Int) = "${months[month - 1]} $year"
+    override fun points(count: String) = "$count pts"
+    override val qrTooLong = "Too long for a QR code"
+    override val barcodeUnsupported = "Only letters, numbers and symbols"
     override fun dayCount(n: Int) = plural(n, "1 day", "$n days")
-    override fun monthDay(date: LocalDate) = "${LocaleFormats.of(AppLanguage.EN).weekday(date.dayOfWeek)} ${date.dayOfMonth}/${date.monthNumber}"
+    override fun monthDay(date: LocalDate) = "${LocaleFormats.of(AppLanguage.EN).weekday(date.dayOfWeek)} ${date.dayOfMonth} ${months[date.monthNumber - 1]}"
     override val unsupportedLink = "This link isn't supported"
     override val cannotOpenLink = "Couldn't open the link"
 }

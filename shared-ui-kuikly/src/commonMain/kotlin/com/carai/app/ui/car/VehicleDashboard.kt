@@ -1,5 +1,8 @@
 package com.carai.app.ui.car
 
+import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.LoadState
+import com.carai.app.core.result.AppError
 import androidx.compose.runtime.Composable
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Formats
@@ -55,9 +58,9 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 爱车面板：续航与车辆 → 快捷控车 → 位置 → 胎压 → 行驶数据 */
 @Composable
-internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, bottom: Float, onRefresh: () -> Unit) {
+internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, bottom: Float, onRefresh: () -> Unit) {
     if (status == null) {
-        DashboardSkeleton()
+        StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = onRefresh, loading = { DashboardSkeleton() }) {}
         return
     }
     val navigateTo = rememberMapLauncher(graph)

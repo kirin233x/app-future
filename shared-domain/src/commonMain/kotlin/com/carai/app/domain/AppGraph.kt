@@ -1,5 +1,6 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.community.Post
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.env.EnvIds
 import com.carai.app.core.env.EnvironmentManager
@@ -125,7 +126,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- Repository ----
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock) }
     val userRepository: UserRepository by lazy { RemoteUserRepository(apiClient) }
-    val communityRepository: CommunityRepository by lazy { RemoteCommunityRepository(apiClient, core.cache) }
+    val communityRepository: CommunityRepository by lazy { RemoteCommunityRepository(apiClient, core.cache) { id -> core.offline.pending(LikeHandler.mergeKey(id), Post.serializer()) } }
     val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
     val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(apiClient) }
 
@@ -170,6 +171,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         core.tracker.enabled = true
         if (core.crash.uploader == null) core.crash.uploader = HttpCrashUploader(apiClient)
         core.crash.uploadEnabled = true
+        // 授权前登录的用户 id 没有传给崩溃 SDK，这里补上
+        core.crash.setUser(core.currentUserId())
         if (trackingReady) return
         trackingReady = true
         val d = core.device

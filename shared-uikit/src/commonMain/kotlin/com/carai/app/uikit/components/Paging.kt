@@ -207,7 +207,7 @@ private fun FooterText(text: String, color: Color = AppColors.textSecondary) = T
 @Composable
 private fun LoadMoreTrigger(s: PagingState<*>, prefetch: Int, total: () -> Int, lastVisible: () -> Int, loadMore: () -> Unit) {
     val nearEnd by remember { derivedStateOf { total() > 0 && lastVisible() >= total() - 1 - prefetch } }
-    LaunchedEffect(nearEnd, s.items.size, s.append) {
+    LaunchedEffect(nearEnd, s.items.size, s.append, s.refreshing) {
         if (nearEnd && s.append == AppendStatus.IDLE && !s.refreshing) loadMore()
     }
 }

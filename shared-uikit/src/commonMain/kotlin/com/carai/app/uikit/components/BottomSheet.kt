@@ -1,5 +1,7 @@
 package com.carai.app.uikit.components
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -81,12 +83,15 @@ fun AppBottomSheet(
         val config = LocalConfiguration.current
         val scope = rememberCoroutineScope()
         val sheet = remember { SheetDragState(presence, scope) }
+        // 退场途中又被打开：回到原位
+        val shown by rememberUpdatedState(visible)
+        LaunchedEffect(visible) { if (visible) sheet.settle() }
         val keyboard = animatedKeyboardHeight()
         val safeBottom = if (keyboard > 0.dp) 0.dp else maxOf(bottomInset, config.safeAreaInsets.bottom).dp
         val shape = RoundedCornerShape(topStart = AppDimens.radiusSheet, topEnd = AppDimens.radiusSheet)
         val dragModifier = Modifier.pointerInput(Unit) {
             detectVerticalDragGestures(
-                onDragEnd = { sheet.release(FLING_VELOCITY.dp.toPx()) { dismiss() } },
+                onDragEnd = { sheet.release(FLING_VELOCITY.dp.toPx(), { shown }) { dismiss() } },
                 onDragCancel = { sheet.settle() },
             ) { change, dy -> sheet.dragBy(dy, change.uptimeMillis) }
         }
@@ -157,14 +162,21 @@ private class SheetDragState(private val presence: Presence, private val scope: 
         lastTime = time
     }
 
-    fun release(flingVelocity: Float, onDismiss: () -> Unit) {
+    fun release(flingVelocity: Float, isVisible: () -> Boolean, onDismiss: () -> Unit) {
         val close = offset > height * CLOSE_FRACTION || (velocity > flingVelocity && offset > 0f)
         velocity = 0f
-        if (close) onDismiss() else settle()
+        if (!close) return settle()
+        onDismiss()
+        // 调用方没有关闭（例如先弹「放弃编辑？」）：弹回原位，不停在半路
+        scope.launch {
+            repeat(2) { withFrameNanos { } }
+            if (isVisible()) settle()
+        }
     }
 
     fun settle() {
         settling?.cancel()
+        if (offset == 0f) return
         settling = scope.launch { animate(offset, 0f, animationSpec = tween(AppMotion.NORMAL, easing = AppMotion.enter)) { v, _ -> moveTo(v) } }
     }
 

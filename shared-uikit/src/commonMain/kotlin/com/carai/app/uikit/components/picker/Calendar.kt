@@ -67,7 +67,7 @@ fun AppCalendar(
     val canNext = max == null || month < YearMonth.of(max)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("${month.year}年${month.month}月", Modifier.weight(1f).padding(start = AppDimens.space2), style = textStyle(AppFonts.subtitle, AppColors.textPrimary, FontWeight.Bold))
+            Text(UiStrings.current.yearMonth(month.year, month.month), Modifier.weight(1f).padding(start = AppDimens.space2), style = textStyle(AppFonts.subtitle, AppColors.textPrimary, FontWeight.Bold))
             AppIconButton(AppIcons.BACK, UiStrings.current.previousMonth, size = ButtonSize.Medium, enabled = canPrev) { month = month.plusMonths(-1) }
             AppIconButton(AppIcons.ARROW_RIGHT, UiStrings.current.nextMonth, size = ButtonSize.Medium, enabled = canNext) { month = month.plusMonths(1) }
         }
@@ -118,7 +118,7 @@ fun DateRangePickerSheet(
             LazyColumn(Modifier.fillMaxWidth().height(360.dp).padding(horizontal = AppDimens.space3), state = list) {
                 items(months, key = { it.year * 12 + it.month }) { m ->
                     Column {
-                        Text("${m.year}年${m.month}月", Modifier.padding(start = AppDimens.space2, top = AppDimens.space4, bottom = AppDimens.space2), style = textStyle(AppFonts.body, AppColors.textPrimary, FontWeight.Bold))
+                        Text(UiStrings.current.yearMonth(m.year, m.month), Modifier.padding(start = AppDimens.space2, top = AppDimens.space4, bottom = AppDimens.space2), style = textStyle(AppFonts.body, AppColors.textPrimary, FontWeight.Bold))
                         MonthDays(m, { d ->
                             if (f == null || t != null || d < f) { from = d; to = null } else to = d
                         }) { d ->

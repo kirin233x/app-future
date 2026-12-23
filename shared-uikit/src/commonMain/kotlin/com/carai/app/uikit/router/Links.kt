@@ -1,5 +1,6 @@
 package com.carai.app.uikit.router
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,12 +23,12 @@ fun rememberLinkOpener(): (String?) -> Unit {
     return remember(overlay, scope) {
         { url ->
             when {
-                url.isNullOrBlank() -> overlay.toast("敬请期待")
+                url.isNullOrBlank() -> overlay.toast(UiStrings.now.comingSoon)
                 Router.openUrl(url) -> Unit
                 url.startsWith("https://") && Router.openWeb(url) -> Unit
                 url.startsWith("https://") || url.startsWith("http://") ->
-                    scope.launch { if (!Kit.core.system.openUrl(url)) overlay.toast("无法打开链接") }
-                else -> overlay.toast("不支持的链接")
+                    scope.launch { if (!Kit.core.system.openUrl(url)) overlay.toast(UiStrings.now.cannotOpenLink) }
+                else -> overlay.toast(UiStrings.now.unsupportedLink)
             }
         }
     }

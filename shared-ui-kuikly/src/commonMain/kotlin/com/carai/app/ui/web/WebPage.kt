@@ -69,7 +69,8 @@ internal class WebPage : AppPage() {
                     web,
                     onMessage = { json ->
                         val msg = parseJsonOrNull(json)
-                        when (msg?.path("type").asString()) {
+                        // 被别的页面盖住后网页脚本仍可能在跑：此时 close 会关错页面
+                        if (isPageVisible) when (msg?.path("type").asString()) {
                             "close" -> Router.back()
                             "toast" -> msg?.path("text").asString()?.let(overlay::toast)
                             "open" -> msg?.path("url").asString()?.takeIf { it.startsWith("carai://") }?.let { Router.openUrl(it, LinkSource.H5) }

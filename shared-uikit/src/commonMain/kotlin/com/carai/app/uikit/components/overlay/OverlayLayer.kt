@@ -44,6 +44,7 @@ internal class Presence {
 
     suspend fun run(visible: Boolean, enterMillis: Int, exitMillis: Int, onHidden: () -> Unit) {
         if (visible) {
+            scrimFraction = 1f
             present = true
             // 首帧要组合并创建原生视图，耗时较长；等它画完再开始，动画才不会跳帧
             withFrameNanos { }

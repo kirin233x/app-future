@@ -1,5 +1,6 @@
 package com.carai.app.core.net
 
+import kotlinx.coroutines.CancellationException
 import com.carai.app.core.log.Log
 import com.carai.app.core.log.LogLevel
 import com.carai.app.core.mask.Masker
@@ -52,8 +53,12 @@ class LoggingInterceptor(
         Log.log(level, TAG, "--> $req" + bodyPreview(req.body))
         val response = try {
             chain.proceed(req)
+        } catch (e: CancellationException) {
+            throw e // 离开页面取消请求不是失败
         } catch (e: Throwable) {
-            Log.w(TAG, "<-- FAILED $req: ${e.message}")
+            // 警告级日志线上也会输出，查询参数可能有坐标等个人信息，不带上
+            Log.w(TAG, "<-- FAILED ${req.method} ${req.url.substringBefore('?')}: ${e::class.simpleName}")
+            Log.log(level, TAG, "<-- FAILED $req: ${e.message}")
             throw e
         }
         Log.log(level, TAG, "<-- ${response.status} $req" + bodyPreview(response.body))

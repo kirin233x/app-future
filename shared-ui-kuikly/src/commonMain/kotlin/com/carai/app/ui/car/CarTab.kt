@@ -67,10 +67,16 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
         error = null
         graph.vehicles.refresh().onFailure { error = it }
     }
+    var statusError by remember(garage.current?.vin) { mutableStateOf<AppError?>(null) }
     // 切换车辆、首次加载、绑车后刷新车况
     val current = garage.current
     LaunchedEffect(current?.vin, attempt) {
-        if (current != null) graph.vehicles.refreshStatus().onFailure { overlay.toast(it.userMessage) }
+        statusError = null
+        if (current != null) graph.vehicles.refreshStatus().onFailure {
+            statusError = it
+            // 已有车况时保留旧数据，只提示；没有时由整页错误态提示
+            if (graph.vehicles.status.value != null) overlay.toast(it.userMessage)
+        }
     }
 
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -85,7 +91,7 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
                 }
                 else -> {
                     VehicleHeader(graph, garage, current)
-                    VehicleDashboard(graph, current, status, insets.bottom) { attempt++ }
+                    VehicleDashboard(graph, current, status, statusError, insets.bottom) { attempt++ }
                 }
             }
         }

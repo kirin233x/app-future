@@ -70,6 +70,7 @@ class SignatureState {
                     val mid = (s[i - 1] + s[i]) / 2f
                     append("Q${s[i - 1].x.toInt()} ${s[i - 1].y.toInt()} ${mid.x.toInt()} ${mid.y.toInt()}")
                 }
+                if (s.size > 1) append("L${s.last().x.toInt()} ${s.last().y.toInt()}")
             }
         }
         return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ${canvas.width} ${canvas.height}\">" +

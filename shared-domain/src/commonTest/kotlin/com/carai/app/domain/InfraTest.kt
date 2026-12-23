@@ -58,9 +58,13 @@ class InfraTest {
         backgroundScope.launch { g.core.events.all.collect { (it as? PostChanged)?.let(events::add) } }
         g.core.offline.start(backgroundScope)
         runCurrent()
+        g.communityRepository.post(post.id)
         g.core.network.simulateOffline(true)
         val liked = g.toggleLike(post).getOrNull()!!
         assertEquals(!post.liked, liked.liked)
+        // 退出再进详情读到的是旧缓存，仍要显示刚才的点赞
+        val reopened = g.communityRepository.post(post.id).getOrNull()!!
+        assertEquals(liked.liked to liked.likes, reopened.liked to reopened.likes)
         // 再点一次：取消，合并成一条
         val undone = g.toggleLike(liked).getOrNull()!!
         assertEquals(post, undone)

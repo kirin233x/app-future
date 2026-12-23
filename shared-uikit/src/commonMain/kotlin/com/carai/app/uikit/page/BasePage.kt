@@ -84,8 +84,13 @@ abstract class BasePage : ComposeContainer() {
         }
     }
 
+    /** 本页在最上层且可见。网页消息、定时器等异步来源在操作页面栈前要先判断它 */
+    protected var isPageVisible = false
+        private set
+
     override fun pageDidAppear() {
         super.pageDidAppear()
+        isPageVisible = true
         // 返回到本页时让它重新成为栈顶，原生 Module 调用走当前可见页
         KuiklyPlatform.register(this)
         enterTime = core.clock.nowMillis()
@@ -98,6 +103,7 @@ abstract class BasePage : ComposeContainer() {
 
     override fun pageDidDisappear() {
         super.pageDidDisappear()
+        isPageVisible = false
         if (enterTime > 0) core.tracker.pageLeave(trackPageName, core.clock.nowMillis() - enterTime)
     }
 

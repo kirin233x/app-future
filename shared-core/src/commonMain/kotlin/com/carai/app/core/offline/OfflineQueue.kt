@@ -96,6 +96,9 @@ class OfflineQueue(
     /** 入队；在线时会立即尝试提交。超过 [maxTasks] 时返回 null（不入队） */
     fun <P> enqueue(type: String, payload: P, serializer: KSerializer<P>, mergeKey: String? = null): OfflineTask? {
         val uid = userId()
+        // 其他账号的任务不会被提交，过期后在这里清掉，免得一直占名额
+        val expiredBefore = clock.nowMillis() - maxAgeMs
+        if (_tasks.value.any { it.userId != uid && it.createdAtMillis < expiredBefore }) change { list -> list.filterNot { it.userId != uid && it.createdAtMillis < expiredBefore } }
         val rest = _tasks.value.filterNot { mergeKey != null && it.mergeKey == mergeKey && it.userId == uid }
         if (rest.size >= maxTasks) {
             log.w("queue is full, drop $type")
@@ -109,6 +112,13 @@ class OfflineQueue(
 
     /** 当前用户是否有同一对象的待提交操作：有的话新操作也要入队，直接请求会被旧任务覆盖 */
     fun hasPending(mergeKey: String): Boolean = userId().let { uid -> _tasks.value.any { it.mergeKey == mergeKey && it.userId == uid } }
+
+    /** 同一对象待提交操作的参数：重新拉到服务端数据（或读到旧缓存）时，用它把界面恢复成用户最后的选择 */
+    fun <P> pending(mergeKey: String, serializer: KSerializer<P>): P? {
+        val uid = userId()
+        val task = _tasks.value.lastOrNull { it.mergeKey == mergeKey && it.userId == uid } ?: return null
+        return runCatching { AppJson.decodeFromJsonElement(serializer, task.payload) }.getOrNull()
+    }
 
     /** 用户主动撤销 */
     fun remove(id: String) = change { list -> list.filterNot { it.id == id } }
@@ -196,7 +206,11 @@ class OfflineQueue(
 
     private fun change(transform: (List<OfflineTask>) -> List<OfflineTask>) {
         _tasks.update(transform)
-        kv.putObject(KEY, _tasks.value)
+        // 多个线程同时改时，保证最后落盘的是最新值
+        do {
+            val snapshot = _tasks.value
+            kv.putObject(KEY, snapshot)
+        } while (_tasks.value !== snapshot)
     }
 
     private companion object {
