@@ -42,7 +42,7 @@ import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -55,48 +55,51 @@ import kotlinx.coroutines.launch
 @Page(Pages.POST_DETAIL)
 internal class PostDetailPage : AppPage() {
     @Composable
-    override fun Content() {
-        val id = params.optString("id")
-        val scope = rememberCoroutineScope()
-        val overlay = LocalOverlay.current
-        val post = rememberResource(id) { graph.communityRepository.post(id) }
-        val comments = remember { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }
-        LaunchedEffect(Unit) { comments.refresh() }
+    override fun Content() = PostDetail(graph, params.optString("id"), topInset, bottomInset)
+}
 
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("帖子详情", topInset) {
-                AppIcon(AppIcons.SHARE, Modifier.throttleClick {
-                    post.value?.let { graph.core.system.share(it.content, "https://example.com/post/$id", "CarAI 社区") }
-                })
-            }
-            Box(Modifier.weight(1f)) {
-                StateView(post.loadState, onRetry = post::reload) {
-                    val p = post.value ?: return@StateView
-                    PagingList(
-                        comments,
-                        key = { it.id },
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-                        verticalSpacing = 12.dp,
-                        emptyText = "还没有评论",
-                        header = {
-                            item(key = "post") {
-                                AppCard {
-                                    PostBody(p, graph, onLike = {
-                                        if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
-                                            graph.toggleLike(p).onSuccess { post.update(it) }.onFailure { overlay.toast(it.userMessage) }
-                                        }
-                                    })
-                                }
+/** 详情内容。独立页面与社区宽屏右栏共用；[showBack] = false 时不显示返回键 */
+@Composable
+internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInset: Float, showBack: Boolean = true) {
+    val scope = rememberCoroutineScope()
+    val overlay = LocalOverlay.current
+    val post = rememberResource(id) { graph.communityRepository.post(id) }
+    val comments = remember(id) { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }
+    LaunchedEffect(comments) { comments.refresh() }
+
+    Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+        AppTopBar("帖子详情", topInset, showBack = showBack) {
+            AppIcon(AppIcons.SHARE, Modifier.throttleClick {
+                post.value?.let { graph.core.system.share(it.content, "https://example.com/post/$id", "CarAI 社区") }
+            })
+        }
+        Box(Modifier.weight(1f)) {
+            StateView(post.loadState, onRetry = post::reload) {
+                val p = post.value ?: return@StateView
+                PagingList(
+                    comments,
+                    key = { it.id },
+                    contentPadding = readablePadding(top = 12.dp, bottom = 12.dp),
+                    verticalSpacing = 12.dp,
+                    emptyText = "还没有评论",
+                    header = {
+                        item(key = "post") {
+                            AppCard {
+                                PostBody(p, graph, onLike = {
+                                    if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
+                                        graph.toggleLike(p).onSuccess { post.update(it) }.onFailure { overlay.toast(it.userMessage) }
+                                    }
+                                })
                             }
-                            item(key = "comments_title") { TitleText("评论 ${Formats.count(p.comments)}") }
-                        },
-                    ) { CommentRow(it, graph) }
-                }
+                        }
+                        item(key = "comments_title") { TitleText("评论 ${Formats.count(p.comments)}") }
+                    },
+                ) { CommentRow(it, graph) }
             }
-            BottomActionBar(bottomInset) {
-                CommentEntry {
-                    if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("评论功能开发中")
-                }
+        }
+        BottomActionBar(bottomInset) {
+            CommentEntry {
+                if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("评论功能开发中")
             }
         }
     }

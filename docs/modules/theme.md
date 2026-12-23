@@ -13,6 +13,7 @@
 | `setMode(mode)` | 切换 |
 | `skin: StateFlow<String>` / `setSkin(id)` | 主题包：`default` 默认蓝、`night` 极夜蓝、`lava` 熔岩橙、`teal` 松石绿（色值在 uikit `AppSkins`） |
 | `fontSize: StateFlow<FontSizeMode>` / `setFontSize(mode)` | 跟随系统 / 小 0.9 / 标准 1 / 大 1.15 / 特大 1.3 |
+| `reduceMotion: StateFlow<Boolean>` / `setReduceMotion(on)` | 减弱动效：系统设置或 App 内开关任一打开；UI 用 `AppMotion.reduced` |
 | `fontScale: StateFlow<Float>` | 最终倍率，限制在 0.85–1.3：系统字号能调到 2 倍以上，固定高度的控件放不下 |
 | `onSystemDarkChanged(dark)` / `onSystemFontScaleChanged(scale)` | 系统变化时由 `CoreGraph` 的系统状态订阅调用，业务不用管 |
 
@@ -46,7 +47,7 @@ ThemeMode.entries.forEach { m -> AppButton(m.label, secondary = m != mode) { gra
 ## 原生实现
 状态栏：`KRSystemModule.setStatusBarStyle`（Android `systemUiVisibility`、iOS `preferredStatusBarStyle`、鸿蒙 `setWindowSystemBarProperties`）。
 系统深色 / 字号：初始值是启动配置与 pageData 的 `isDarkMode`、`fontScale`，之后的变化由 `KRSystemModule.observe` 推送，不用重启页面。
-- Android：Kuikly 容器在 manifest 里声明 `configChanges="uiMode|locale|layoutDirection|fontScale"`，否则系统会重建页面、丢掉状态。**新增 Kuikly 容器 Activity 时也要写。**
+- Android：Kuikly 容器在 manifest 里声明 `configChanges="uiMode|locale|layoutDirection|fontScale|orientation|screenSize|…"`，否则系统会重建页面、丢掉状态。**新增 Kuikly 容器 Activity 时也要写。**
 - iOS：深色靠窗口里的探针 View 收 trait 变化；字号取 `UIFontMetrics`。
 - 鸿蒙：`KuiklyViewDelegate.fontSizeScaleFollowSystem()` 返回 false，避免渲染层和 `AppFonts` 各放大一次。
 

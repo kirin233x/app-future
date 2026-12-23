@@ -1,5 +1,6 @@
 package com.carai.app.ui.mall
 
+import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.components.TabRowStyle
 import androidx.compose.runtime.Composable
@@ -82,7 +83,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
                 val h = home.value
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (h != null) {
-                        Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, showTitle = true) { openLink(it.link) }
+                        Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, aspectRatio = maxOf(2.4f, LocalWindowInfo.current.widthDp / 220f), showTitle = true) { openLink(it.link) }
                         if (h.notice.isNotEmpty()) NoticeBar(h.notice)
                         AppTabRow(listOf("全部") + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true, style = TabRowStyle.CAPSULE) { i ->
                             category = h.categories.getOrNull(i - 1)?.id

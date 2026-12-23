@@ -54,7 +54,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "3g"
-            listOf("preview.pages", "preview.out", "preview.theme", "preview.guest", "preview.lang", "preview.skin", "preview.font").forEach { k ->
+            listOf("preview.pages", "preview.out", "preview.theme", "preview.guest", "preview.lang", "preview.skin", "preview.font", "preview.size").forEach { k ->
                 providers.gradleProperty(k).orNull?.let { v -> it.systemProperty(k, v) }
             }
             it.testLogging.showStandardStreams = true
@@ -70,6 +70,7 @@ dependencies {
     // 原生 KV：MMKV（通过 Kuikly 自定义 Module「KRKVModule」暴露给共享层）
     implementation(libs.mmkv)
     implementation(libs.okhttp)
+    implementation(libs.androidx.window.java)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     // core-render-android 运行时用到但 POM 里没有声明的依赖（缺了会在列表/动画处崩溃）

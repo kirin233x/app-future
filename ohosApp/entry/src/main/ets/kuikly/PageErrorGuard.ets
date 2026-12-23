@@ -11,6 +11,8 @@ const MAX_SILENT = 3;
 export class PageErrorGuard implements IKuiklyRenderViewLifecycleCallback {
   private loaded: boolean = false;
   private count: number = 0;
+  /** 首帧之后回调一次 */
+  onLoaded: (() => void) | null = null;
 
   shouldShow(): boolean {
     this.count++;
@@ -19,6 +21,8 @@ export class PageErrorGuard implements IKuiklyRenderViewLifecycleCallback {
 
   onFirstFramePaint(): void {
     this.loaded = true;
+    this.onLoaded?.();
+    this.onLoaded = null;
   }
 
   onInit(): void {}

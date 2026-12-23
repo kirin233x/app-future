@@ -1,5 +1,7 @@
 package com.carai.app.ui.me
 
+import com.carai.app.uikit.components.AppSwitch
+import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,7 +33,6 @@ import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -58,6 +59,7 @@ internal class SettingsPage : AppPage() {
         val fontSize by theme.fontSize.collectAsState()
         val language by graph.core.i18n.selected.collectAsState()
         val session by graph.sessionManager.state.collectAsState()
+        val reduceMotion by theme.reduceMotion.collectAsState()
         val ui = UiStrings.current
         val s = SettingsTexts.current()
 
@@ -72,7 +74,7 @@ internal class SettingsPage : AppPage() {
             AppTopBar(s.title, topInset)
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = (bottomInset + 16).dp),
+                contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 item(key = "appearance") {
@@ -82,6 +84,7 @@ internal class SettingsPage : AppPage() {
                         ListItem(s.fontSize, s.fontSizeMode(fontSize), icon = AppIcons.TEXT, onClick = {
                             choose(s.fontSize, FontSizeMode.entries.map(s::fontSizeMode), FontSizeMode.entries.indexOf(fontSize)) { theme.setFontSize(FontSizeMode.entries[it]) }
                         })
+                        ListItem(s.reduceMotion, icon = AppIcons.SLIDERS, subtitle = s.reduceMotionHint, showArrow = false, trailing = { AppSwitch(reduceMotion, theme::setReduceMotion) })
                     }
                 }
                 item(key = "general") {

@@ -1,5 +1,10 @@
 package com.carai.app.uikit.components
 
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import com.tencent.kuikly.compose.ui.draw.clipToBounds
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.carai.app.core.window.NavPlacement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -63,8 +68,14 @@ object TabBarDefaults {
     /** 悬浮胶囊离屏幕底边的距离：三键导航（安全区高）时整条在按键上方；手势条很细，可以往下借一点 */
     fun floatingBottom(bottomInset: Float): Float = if (bottomInset >= 40f) bottomInset + 8f else maxOf(12f, bottomInset - 8f)
 
-    /** 列表的底部内边距：滚到底时最后一项正好停在 TabBar 上方 */
-    fun contentBottom(style: TabBarStyle, bottomInset: Float): Float = when (style) {
+    /** 侧边导航宽度 */
+    val railWidth = 84.dp
+
+    /**
+     * 列表的底部内边距：滚到底时最后一项正好停在 TabBar 上方。
+     * @param placement 传 `LocalWindowInfo.current.navPlacement`，侧边导航时底部不用让位
+     */
+    fun contentBottom(style: TabBarStyle, bottomInset: Float, placement: NavPlacement = NavPlacement.BOTTOM): Float = if (placement == NavPlacement.RAIL) bottomInset + 16f else when (style) {
         TabBarStyle.FLOATING -> floatingBottom(bottomInset) + FloatingBar.height.value + 16f
         TabBarStyle.FLAT -> 16f
     }
@@ -146,6 +157,7 @@ private fun FlatTabBar(items: List<TabItem>, selectedKey: String, bottomInset: F
  * ```
  * TabScaffold(tabs, bottomInset) { key -> when (key) { "home" -> HomeTab(); ... } }
  * ```
+ * 窗口够宽（折叠屏展开、平板）或很矮（手机横屏）时自动换成左侧导航，[adaptive] = false 关闭；内容区不重建，滚动位置和输入都保留。
  * [requestedKey] 是外部要求切到的 Tab（如 Router.toMain("me")），切换后回调 [onRequestHandled]；不触发 [onTabChanged]，它只表示用户点击。
  */
 @Composable
@@ -159,8 +171,11 @@ fun TabScaffold(
     style: TabBarStyle = TabBarStyle.FLOATING,
     state: TabBarState = rememberTabBarState(),
     blur: Boolean = true,
+    adaptive: Boolean = true,
     content: @Composable (key: String) -> Unit,
 ) {
+    val window = LocalWindowInfo.current
+    val rail = adaptive && window.navPlacement == NavPlacement.RAIL
     val selected = remember { mutableStateOf(initialKey) }
     var visited by remember { mutableStateOf(setOf(initialKey)) }
     val backdrop = rememberGlassBackdrop()
@@ -180,25 +195,29 @@ fun TabScaffold(
         }
         onRequestHandled()
     }
-    val panes: @Composable (Modifier) -> Unit = { m ->
-        Box(m.fillMaxWidth().background(AppColors.pageBg).glassBackdrop(backdrop)) {
-            CompositionLocalProvider(LocalTabBarState provides if (style == TabBarStyle.FLOATING) state else null) {
-                items.forEach { item -> if (item.key in visited) TabPane(item.key, selected, content) }
+    // 两种形态共用同一个内容节点，只改边距：折叠 / 展开时各 Tab 的状态才不会丢
+    val flatBar = if (!rail && style == TabBarStyle.FLAT) AppDimens.tabBarHeight + bottomInset.dp + 1.dp else 0.dp
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().padding(start = if (rail) TabBarDefaults.railWidth else 0.dp, bottom = flatBar)) {
+            Box(Modifier.fillMaxSize().background(AppColors.pageBg).clipToBounds().glassBackdrop(backdrop)) {
+                CompositionLocalProvider(
+                    LocalTabBarState provides if (!rail && style == TabBarStyle.FLOATING) state else null,
+                    LocalWindowInfo provides if (rail) window.inset(left = TabBarDefaults.railWidth.value) else window,
+                ) {
+                    items.forEach { item -> if (item.key in visited) TabPane(item.key, selected, content) }
+                }
             }
         }
-    }
-    if (style == TabBarStyle.FLAT) {
-        Column(Modifier.fillMaxSize()) {
-            panes(Modifier.weight(1f))
-            AppTabBar(items, selected.value, bottomInset, style = style, onSelect = select)
-        }
-    } else {
-        Box(Modifier.fillMaxSize()) {
-            panes(Modifier.fillMaxSize())
-            AppTabBar(items, selected.value, bottomInset, Modifier.align(Alignment.BottomCenter), state = state, backdrop = backdrop, blur = blur, onSelect = select)
-        }
+        if (rail) NavRail(items, selected.value, Modifier.align(Alignment.CenterStart), onSelect = select)
+        else AppTabBar(items, selected.value, bottomInset, Modifier.align(Alignment.BottomCenter), style, state = if (style == TabBarStyle.FLOATING) state else null, backdrop = backdrop, blur = blur, onSelect = select)
     }
 }
+
+/**
+ * 所在的 Tab 当前是否选中。未选中的 Tab 仍在组合中，循环动画、轮询、自动跳转要先看它：
+ * `val active = LocalTabActive.current; LaunchedEffect(Unit) { snapshotFlow { active.value }.collect { … } }`
+ */
+val LocalTabActive = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(true) }
 
 /**
  * 未选中的页移出可视区但保留状态。只在布局阶段读选中项，切换时不重组页面内容。
@@ -206,7 +225,10 @@ fun TabScaffold(
  */
 @Composable
 private fun TabPane(key: String, selected: State<String>, content: @Composable (String) -> Unit) {
-    Box(Modifier.fillMaxSize().offset { IntOffset(if (selected.value == key) 0 else 20000, 0) }) { TabPaneContent(key, content) }
+    val active = remember(key) { derivedStateOf { selected.value == key } }
+    Box(Modifier.fillMaxSize().offset { IntOffset(if (active.value) 0 else 20000, 0) }) {
+        CompositionLocalProvider(LocalTabActive provides active) { TabPaneContent(key, content) }
+    }
 }
 
 @Composable

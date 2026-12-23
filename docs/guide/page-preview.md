@@ -12,6 +12,8 @@ scripts/preview.sh 'home?tab=me' 'component_demo?id=icons'
 
 | 动作 | 作用 |
 |---|---|
+| `size:890x626` | 改窗口大小，模拟折叠 / 展开 / 旋转（页面不重建）；一开始就用这个尺寸则设环境变量 `SIZE` |
+| `fold:half,x,y,w,h` | 上报铰链状态 `none / closed / half / open` 与折痕位置（dp） |
 | `tap:x,y` | 点击（dp） |
 | `swipe:x1,y1,x2,y2` | 滑动 |
 | `back` | 按返回键 |

@@ -1,5 +1,6 @@
 package com.carai.app.core
 
+import com.carai.app.core.lifecycle.AppLifecycle
 import com.carai.app.core.crypto.CipherService
 import com.carai.app.core.crypto.Crypto
 import com.carai.app.core.crypto.UnsupportedCipherService
@@ -76,6 +77,7 @@ import kotlinx.serialization.json.Json
  * | [biometric] | 指纹 / 面容验证 |
  * | [cache] | 对象缓存（TTL、LRU、按用户隔离、离线兜底） |
  * | [events] | 页面间事件 |
+ * | [lifecycle] | App 前后台 |
  *
  * 由 AppRuntime 创建（全进程一份）；业务层的 AppGraph 持有它。
  */
@@ -135,6 +137,9 @@ class CoreGraph(private val platform: PlatformServices) {
 
     val events: EventBus = EventBus()
 
+    /** App 前后台状态 */
+    val lifecycle: AppLifecycle = AppLifecycle(clock)
+
     /** 语言、日期数字格式、服务端文案 */
     val i18n: I18n by lazy { I18n(kv(KvIds.SETTINGS), device.systemLanguage) }
 
@@ -159,12 +164,14 @@ class CoreGraph(private val platform: PlatformServices) {
     }
 
     /**
-     * 订阅系统状态（网络 / 深色 / 语言 / 字号）并分发给各能力，返回取消函数。进程级调用一次（AppRuntime.start）。
+     * 订阅系统状态（网络 / 深色 / 语言 / 字号 / 减弱动效 / 前后台）并分发给各能力，返回取消函数。进程级调用一次（AppRuntime.start）。
      */
     fun observeSystem(): () -> Unit = system.observe { s ->
         s.network?.let(network::update)
         s.dark?.let(theme::onSystemDarkChanged)
         s.fontScale?.let(theme::onSystemFontScaleChanged)
+        s.reduceMotion?.let(theme::onSystemReduceMotionChanged)
+        s.foreground?.let(lifecycle::update)
         s.language?.let(i18n::onSystemLanguageChanged)
     }
 

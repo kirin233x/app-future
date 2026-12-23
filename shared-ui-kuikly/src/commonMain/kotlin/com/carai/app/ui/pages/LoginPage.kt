@@ -1,5 +1,7 @@
 package com.carai.app.ui.pages
 
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +65,7 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
 
     Column(Modifier.fillMaxSize().background(AppColors.cardBg)) {
         AppTopBar(s.signIn, topInset)
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 440.dp).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(s.title, style = TextStyle(fontSize = AppFonts.title, color = AppColors.textPrimary))
             AppTextField(phone, { phone = it.filter(Char::isDigit) }, s.phoneHint, Modifier.fillMaxWidth(), maxLength = 11, keyboardType = KeyboardType.Phone)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

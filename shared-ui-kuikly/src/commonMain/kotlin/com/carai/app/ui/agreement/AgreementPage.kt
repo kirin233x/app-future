@@ -1,5 +1,6 @@
 package com.carai.app.ui.agreement
 
+import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.router.LoginRequired
@@ -17,7 +18,6 @@ import com.carai.app.uikit.theme.AppColors
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -42,7 +42,7 @@ internal class AgreementPage : AppPage() {
                 EmptyView("协议不存在")
                 return@Column
             }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = readablePadding(horizontal = 20.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { HintText("版本 ${agreement.version}") }
                 item { BodyText(agreement.summary) }
                 item { BodyText(agreement.content) }

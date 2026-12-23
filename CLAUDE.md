@@ -145,6 +145,7 @@ internal class OrderPage : AppPage() {
 - 底座 import `com.carai.app.uikit.*`：颜色 / 字号 / 圆角从 `uikit.theme`（`AppColors` 是 @Composable getter，只能在 Composable 里读）；组件在 `uikit.components`，新的通用组件也放这里（不能依赖 domain）。
 - 提示用 `LocalOverlay.current`（`toast` / `withLoading` / `confirm`），不要每个页面自己写弹窗。
 - 单个对象用 `rememberResource { repo.xxx() }` + `StateView`，列表用 `Paginator` + `PagingList`。
+- 折叠屏 / 大屏：按 `LocalWindowInfo` 排版，单列内容用 `readablePadding()`，列表 + 详情用 `SplitLayout`；新页面要用 `SIZE=890x626` 预览一次，见 [adaptive-layout](docs/guide/adaptive-layout.md)。
 - 动画与滑动性能：两态切换用 `rememberNativeMotion`，不做尺寸动画，规则见 [component-guidelines](docs/guide/component-guidelines.md) 的「性能」。
 - 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
 - 跳转：`Router.push(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。

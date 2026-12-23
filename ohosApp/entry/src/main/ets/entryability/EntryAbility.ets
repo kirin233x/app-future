@@ -55,8 +55,18 @@ export default class EntryAbility extends UIAbility {
       }
       PageStack.attach(windowStage.getMainWindowSync().getUIContext(), this.context);
     });
+    // 直板手机竖屏；折叠屏展开、平板跟随桌面的旋转策略
+    windowStage.getMainWindowSync().setPreferredOrientation(window.Orientation.FOLLOW_DESKTOP);
     // 全屏布局，安全区由 Kuikly 页面自己处理（与 Android/iOS 一致）
     windowStage.getMainWindowSync().setWindowLayoutFullScreen(true);
+  }
+
+  onForeground(): void {
+    SystemObserver.onForeground(true);
+  }
+
+  onBackground(): void {
+    SystemObserver.onForeground(false);
   }
 
   onWindowStageDestroy(): void {

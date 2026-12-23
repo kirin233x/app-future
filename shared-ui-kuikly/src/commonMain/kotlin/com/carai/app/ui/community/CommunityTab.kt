@@ -1,5 +1,14 @@
 package com.carai.app.ui.community
 
+import com.carai.app.uikit.components.LocalTabActive
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import com.carai.app.core.window.WindowInfo
+import com.carai.app.uikit.components.EmptyView
+import com.carai.app.uikit.components.SplitLayout
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
+import com.tencent.kuikly.compose.foundation.layout.width
 import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.components.TagSize
 import com.carai.app.uikit.components.AppIconButton
@@ -87,39 +96,61 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     }
     val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp)
 
-    Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { overlay.toast("敬请期待") })
-            AppIconButton(AppIcons.ADD, "发帖") { if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("发帖功能开发中") }
-        }
-        OfflineBanner(graph.communityRepository.feedStaleSince.collectAsState().value)
-        TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
-            val feed = feeds[index]
-            val channel = FeedChannel.entries[index]
-            if (channel == FeedChannel.FOLLOWING && session == null) {
-                LoginPrompt("登录后查看你关注的车主")
-                return@TabPager
-            }
-            LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
-            if (channel == FeedChannel.RECOMMEND) {
-                val grid = rememberLazyStaggeredGridState()
-                TabBarScrollEffect(grid)
-                PagingStaggeredGrid(feed, state = grid, key = { it.id }, contentPadding = padding) { PostCard(it) { onLike(it) } }
-            } else {
-                val list = rememberLazyListState()
-                TabBarScrollEffect(list)
-                PagingList(feed, state = list, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp) { PostRow(it, graph) { onLike(it) } }
-            }
-        }
+    // 宽屏：左边列表、右边详情。折叠起来时正在看的帖子用独立页面接着打开，不打断阅读
+    val split = LocalWindowInfo.current.canSplit
+    var openId by remember { mutableStateOf<String?>(null) }
+    val active = LocalTabActive.current
+    LaunchedEffect(split) {
+        val id = openId
+        // 停在别的 Tab 时折叠：只收起右栏，不能突然弹出一个页面
+        if (!split && id != null) { openId = null; if (active.value) Router.push(Pages.POST_DETAIL, mapOf("id" to id)) }
     }
-}
+    val open: (Post) -> Unit = { if (split) openId = it.id else Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }
 
-private fun openPost(post: Post) { Router.push(Pages.POST_DETAIL, mapOf("id" to post.id)) }
+    SplitLayout(false, Modifier.fillMaxSize(), ratio = 0.46f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
+        Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
+            Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { overlay.toast("敬请期待") })
+                AppIconButton(AppIcons.ADD, "发帖") { if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("发帖功能开发中") }
+            }
+            OfflineBanner(graph.communityRepository.feedStaleSince.collectAsState().value)
+            TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
+                val feed = feeds[index]
+                val channel = FeedChannel.entries[index]
+                if (channel == FeedChannel.FOLLOWING && session == null) {
+                    LoginPrompt("登录后查看你关注的车主")
+                    return@TabPager
+                }
+                LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
+                if (channel == FeedChannel.RECOMMEND) {
+                    val grid = rememberLazyStaggeredGridState()
+                    TabBarScrollEffect(grid)
+                    PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding) { PostCard(it, open) { onLike(it) } }
+                } else {
+                    val list = rememberLazyListState()
+                    TabBarScrollEffect(list)
+                    PagingList(feed, state = list, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp) { PostRow(it, graph, open) { onLike(it) } }
+                }
+            }
+        }
+    }, detail = {
+        val id = openId
+        if (!split) return@SplitLayout
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxHeight().width(0.5.dp).background(AppColors.divider))
+            if (id == null) Box(Modifier.fillMaxSize().background(AppColors.pageBg), contentAlignment = Alignment.Center) { EmptyView("选一篇帖子，在这里阅读", icon = AppIcons.TAB_COMMUNITY) }
+            // 右栏按自己的宽度排版
+            else CompositionLocalProvider(LocalWindowInfo provides LocalWindowInfo.current.let { it.inset(left = it.widthDp * 0.46f) }) {
+                PostDetail(graph, id, insets.top, insets.bottom - 16f, showBack = false)
+            }
+        }
+    })
+}
 
 /** 瀑布流卡片 */
 @Composable
-private fun PostCard(post: Post, onLike: () -> Unit) {
-    Column(Modifier.pressable { openPost(post) }.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg)) {
+private fun PostCard(post: Post, onOpen: (Post) -> Unit, onLike: () -> Unit) {
+    Column(Modifier.pressable { onOpen(post) }.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg)) {
         post.images.firstOrNull()?.let { AppImage(it, Modifier.fillMaxWidth().aspectRatio(1f)) }
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BodyText(post.content, maxLines = if (post.images.isEmpty()) 5 else 2)
@@ -134,8 +165,8 @@ private fun PostCard(post: Post, onLike: () -> Unit) {
 
 /** 列表样式 */
 @Composable
-private fun PostRow(post: Post, graph: AppGraph, onLike: () -> Unit) {
-    AppCard(onClick = { openPost(post) }) { PostBody(post, graph, onLike, maxLines = 4) }
+private fun PostRow(post: Post, graph: AppGraph, onOpen: (Post) -> Unit, onLike: () -> Unit) {
+    AppCard(onClick = { onOpen(post) }) { PostBody(post, graph, onLike, maxLines = 4) }
 }
 
 /** 作者 + 正文 + 九宫格 + 互动栏，列表与详情共用 */

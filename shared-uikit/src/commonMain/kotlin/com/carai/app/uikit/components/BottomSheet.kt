@@ -1,5 +1,7 @@
 package com.carai.app.uikit.components
 
+import com.tencent.kuikly.compose.foundation.layout.widthIn
+import com.carai.app.uikit.window.FloatingMaxWidth
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
@@ -101,7 +103,7 @@ fun AppBottomSheet(
                     // 高度还没量出来的第一帧先放到屏幕外，避免闪一下
                     val h = if (sheet.height > 0f) sheet.height else config.pageViewHeight.dp.toPx()
                     translationY = sheet.offset + (1f - presence.value) * (h - sheet.offset)
-                }.fillMaxWidth().heightIn(max = (config.pageViewHeight * maxHeightFraction).dp - keyboard)
+                }.widthIn(max = FloatingMaxWidth).fillMaxWidth().heightIn(max = (config.pageViewHeight * maxHeightFraction).dp - keyboard)
                     .onSizeChanged { sheet.height = it.height.toFloat() }
                     .clip(shape).background(containerColor).blockTouches()
                     .then(if (drag == SheetDrag.ALL) dragModifier else Modifier),

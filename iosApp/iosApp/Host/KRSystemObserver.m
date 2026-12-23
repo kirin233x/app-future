@@ -53,6 +53,7 @@
     _last = [NSMutableDictionary dictionary];
     [self registerOnce];
     [self refreshConfig];
+    [self onReduceMotion];
     if (_network) [self push:@{@"network": _network}];
 }
 
@@ -62,6 +63,10 @@
     for (NSNotificationName name in @[UIContentSizeCategoryDidChangeNotification, NSCurrentLocaleDidChangeNotification]) {
         [center addObserver:self selector:@selector(refreshConfig) name:name object:nil];
     }
+    [center addObserver:self selector:@selector(onReduceMotion) name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
+    // 用 WillEnterForeground / DidEnterBackground：下拉通知中心、来电横幅只是失去焦点，不算进后台
+    [center addObserver:self selector:@selector(onForeground) name:UIApplicationWillEnterForegroundNotification object:nil];
+    [center addObserver:self selector:@selector(onBackground) name:UIApplicationDidEnterBackgroundNotification object:nil];
     // 启动订阅时窗口还没创建，等第一次进前台再挂探针
     [center addObserver:self selector:@selector(onActive) name:UIApplicationDidBecomeActiveNotification object:nil];
     if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) [self onActive];
@@ -72,6 +77,10 @@
     nw_path_monitor_set_update_handler(_monitor, ^(nw_path_t path) { [weakSelf onPath:path]; });
     nw_path_monitor_start(_monitor);
 }
+
+- (void)onReduceMotion { [self push:@{@"reduceMotion": UIAccessibilityIsReduceMotionEnabled() ? @"1" : @"0"}]; }
+- (void)onForeground { [self push:@{@"foreground": @"1"}]; }
+- (void)onBackground { [self push:@{@"foreground": @"0"}]; }
 
 - (void)onActive {
     UIWindow *window = UIApplication.sharedApplication.delegate.window;

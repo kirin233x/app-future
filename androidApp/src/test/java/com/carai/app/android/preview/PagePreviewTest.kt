@@ -84,6 +84,7 @@ class PagePreviewTest {
         var name = parts[0].replace(Regex("[^A-Za-z0-9_]+"), "_")
         val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, page).putExtra(PageStack.EXTRA_PARAMS, data.toString())).setup()
         val root = controller.get().window.decorView
+        System.getProperty("preview.size")?.takeIf { it.isNotBlank() }?.let { val (w, h) = it.split('x').map(String::toInt); resize(controller, w, h) }
         advance(1600)
         var shots = 0
         parts.drop(1).forEach { action ->
@@ -102,6 +103,9 @@ class PagePreviewTest {
                 "hold" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320, release = false) }
                 "pinch" -> arg.split(',').map { it.toFloat() }.let { (x, y, from, to) -> pinch(root, x, y, from, to) }
                 "wait" -> advance(arg.toLong())
+                // 模拟折叠 / 展开 / 旋转：size:890x626；fold:half,x,y,w,h 上报铰链（dp）
+                "size" -> { val (w, h) = arg.split('x').map { it.toInt() }; resize(controller, w, h); advance(400) }
+                "fold" -> { fold(controller.get(), arg.split(',')); advance(200) }
                 // 分段计量每帧开销：perf:名称 开始一段，perf 结束并打印
                 "perf" -> { perf?.report(); perf = if (arg.isEmpty()) null else FrameMeter(arg) }
                 "back" -> { root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)); root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)); advance(FRAME) }
@@ -115,6 +119,25 @@ class PagePreviewTest {
         if (shots == 0) save(root, name)
         controller.pause().stop().destroy()
         advance(100)
+    }
+
+    private fun resize(controller: org.robolectric.android.controller.ActivityController<KuiklyRenderActivity>, w: Int, h: Int) {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+w${w}dp-h${h}dp-${if (w > h) "land" else "port"}")
+        // 不用 controller.configurationChange：它会把 windowConfiguration 的变化也算上而重建页面，真机按 manifest 的 configChanges 只回调
+        val activity = controller.get()
+        val app = activity.application.resources
+        @Suppress("DEPRECATION") activity.resources.updateConfiguration(app.configuration, app.displayMetrics)
+        activity.onConfigurationChanged(app.configuration)
+        // Robolectric 的窗口不会跟着配置变，显式指定大小
+        val d = activity.resources.displayMetrics.density
+        activity.window.setLayout((w * d).toInt(), (h * d).toInt())
+        advance(FRAME * 3)
+        println("RESIZE ${w}x$h → ${activity.window.decorView.width / d}x${activity.window.decorView.height / d}")
+    }
+
+    private fun fold(activity: KuiklyRenderActivity, args: List<String>) {
+        val rect = args.drop(1).map { it.toFloat() } + List(4) { 0f }
+        activity.sendFold(args[0], rect[0], rect[1], rect[2], rect[3])
     }
 
     /** 推进虚拟时间；每帧让出一点真实时间，等 Kuikly 线程把这一帧处理完 */

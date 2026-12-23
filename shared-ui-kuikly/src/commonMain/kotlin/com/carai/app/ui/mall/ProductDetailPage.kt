@@ -1,5 +1,6 @@
 package com.carai.app.ui.mall
 
+import com.carai.app.uikit.window.readablePadding
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.components.Tag
 import androidx.compose.runtime.Composable
@@ -31,7 +32,6 @@ import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -57,7 +57,7 @@ internal class ProductDetailPage : AppPage() {
             Box(Modifier.weight(1f)) {
                 StateView(product.loadState, onRetry = product::reload) {
                     val p = product.value ?: return@StateView
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         item { Banner(p.images.map { BannerItem(it) }, aspectRatio = 1f, autoPlayMs = 0) { overlay.previewImages(p.images, p.images.indexOf(it.imageUrl)) } }
                         item {
                             AppCard {

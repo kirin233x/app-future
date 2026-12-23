@@ -1,5 +1,6 @@
 package com.carai.app.uikit.theme
 
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -159,6 +160,10 @@ object AppFonts {
 
 /** 动效时长（毫秒）与曲线：浮层、切换、按压统一用这里的值 */
 object AppMotion {
+    /** 是否减弱动效（系统设置或 App 内开关）。为 true 时跳过位移、缩放、循环，直接显示终态 */
+    var reduced by mutableStateOf(false)
+        internal set
+
     /** 按压反馈、颜色切换 */
     const val FAST = 150
     /** 弹窗、气泡、Tab 切换 */
@@ -186,6 +191,8 @@ fun AppTheme(content: @Composable () -> Unit) {
     val fontScale by Kit.core.theme.fontScale.collectAsState()
     val language by Kit.core.i18n.language.collectAsState()
     AppFonts.applyScale(fontScale)
+    val reduceMotion by Kit.core.theme.reduceMotion.collectAsState()
+    SideEffect { AppMotion.reduced = reduceMotion }
     val palette = remember(dark, skin) { AppSkins.of(skin).palette(dark) }
     CompositionLocalProvider(LocalAppPalette provides palette, LocalAppLanguage provides language) {
         content()

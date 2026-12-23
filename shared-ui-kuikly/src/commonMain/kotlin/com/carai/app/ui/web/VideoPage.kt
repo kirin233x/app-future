@@ -1,5 +1,6 @@
 package com.carai.app.ui.web
 
+import com.carai.app.uikit.components.TabletopLayout
 import androidx.compose.runtime.Composable
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
@@ -22,12 +23,15 @@ internal class VideoPage : AppPage() {
     override fun Content() {
         val video = rememberVideoState(autoPlay = true, startMs = params.optInt("start"))
         Box(Modifier.fillMaxSize().background(Color.Black).padding(top = topInset.dp, bottom = bottomInset.dp)) {
-            AppVideo(
-                params.optString("url"), Modifier.fillMaxSize(), video,
-                cover = params.optString("cover").ifEmpty { null },
-                title = params.optString("title").ifEmpty { null },
-                fullscreen = true, onFullscreen = { Router.back() },
-            )
+            // 半折叠立在桌上：画面收到上半屏，不跨折痕
+            TabletopLayout(Modifier.fillMaxSize(), top = {
+                AppVideo(
+                    params.optString("url"), Modifier.fillMaxSize(), video,
+                    cover = params.optString("cover").ifEmpty { null },
+                    title = params.optString("title").ifEmpty { null },
+                    fullscreen = true, onFullscreen = { Router.back() },
+                )
+            }, bottom = {})
         }
     }
 }

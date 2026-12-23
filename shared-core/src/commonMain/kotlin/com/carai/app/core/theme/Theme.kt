@@ -89,6 +89,22 @@ class ThemeManager(
     private fun resolveFontScale(): Float =
         (_fontSize.value.scale ?: systemFontScale).coerceIn(FontSizeMode.MIN_SCALE, FontSizeMode.MAX_SCALE)
 
+    private var systemReduceMotion = false
+    private val _reduceMotion = MutableStateFlow(kv.getBoolean(KEY_MOTION))
+    /** 是否减弱动效：系统开了「减弱动态效果」，或用户在 App 内打开。大幅位移、循环、弹跳都要停，只保留淡入淡出 */
+    val reduceMotion: StateFlow<Boolean> = _reduceMotion.asStateFlow()
+
+    /** App 内的开关；false = 跟随系统 */
+    fun setReduceMotion(on: Boolean) {
+        kv.putBoolean(KEY_MOTION, on)
+        _reduceMotion.value = on || systemReduceMotion
+    }
+
+    fun onSystemReduceMotionChanged(on: Boolean) {
+        systemReduceMotion = on
+        _reduceMotion.value = on || kv.getBoolean(KEY_MOTION)
+    }
+
     fun onSystemDarkChanged(dark: Boolean) {
         systemIsDark = dark
         _isDark.value = resolve()
@@ -105,5 +121,6 @@ class ThemeManager(
         private const val KEY = "theme_mode"
         private const val KEY_SKIN = "theme_skin"
         private const val KEY_FONT = "font_size"
+        private const val KEY_MOTION = "reduce_motion"
     }
 }

@@ -1,5 +1,6 @@
 package com.carai.app.uikit.util
 
+import com.carai.app.uikit.theme.AppMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,7 +17,11 @@ import com.tencent.kuikly.core.manager.PagerManager
 
 /** 原生动画的时长与曲线（三阶贝塞尔，y 可以大于 1 做出轻微回弹） */
 @Immutable
-class MotionCurve(val durationMs: Int, val x1: Float, val y1: Float, val x2: Float, val y2: Float) {
+class MotionCurve(val durationMs: Int, val x1: Float, val y1: Float, val x2: Float, val y2: Float, val delayMs: Int = 0) {
+    /** 同一曲线，推迟 [ms] 毫秒开始（依次入场） */
+    fun delayed(ms: Int) = MotionCurve(durationMs, x1, y1, x2, y2, ms)
+    fun withDuration(ms: Int) = MotionCurve(ms, x1, y1, x2, y2, delayMs)
+
     companion object {
         /** 快进慢停，与 AppMotion.enter 同一条曲线 */
         val Smooth = MotionCurve(300, 0.2f, 0f, 0f, 1f)
@@ -60,7 +65,10 @@ private class NativeMotion(private var key: Any?) {
         key = newKey
         // 上一次还没提交就又变了：先提交，否则两段动画同时开始，停在哪个终值不确定
         commit()
+        val reduced = AppMotion.reduced
         if (played && PagerManager.getCurrentPager().pageData.isAndroid) stopRunning(curve)
+        // 减弱动效：不打开动画开关，终值直接生效
+        if (reduced) { played = false; return }
         set(curve.serialize())
         pending = true
         played = true
@@ -85,5 +93,5 @@ private class NativeMotion(private var key: Any?) {
     private fun set(animation: String) { view?.getViewAttr()?.setProp(Attr.StyleConst.ANIMATION, animation) }
 
     private fun MotionCurve.serialize(): String =
-        Animation.nativeCubic(durationS = durationMs / 1000f, delayS = 0f, x1 = x1, y1 = y1, x2 = x2, y2 = y2, key = "").toString()
+        Animation.nativeCubic(durationS = durationMs / 1000f, delayS = delayMs / 1000f, x1 = x1, y1 = y1, x2 = x2, y2 = y2, key = "").toString()
 }

@@ -1,5 +1,6 @@
 package com.carai.app.ui.car
 
+import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,7 +30,6 @@ import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -66,7 +66,7 @@ internal class VehicleControlPage : AppPage() {
                 if (s == null) return@StateView
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = (bottomInset + 16).dp),
+                    contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                     verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
                 ) {
                     item(key = "controls") {

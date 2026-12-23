@@ -1,5 +1,7 @@
 package com.carai.app.android.host
 
+import android.content.res.Configuration
+import android.content.pm.ActivityInfo
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
@@ -209,6 +211,23 @@ interface OffStackActivity
 
 /** 由路由打开的页面的基类：Kuikly 容器与原生页面都继承它，保证返回时播放反向转场 */
 abstract class RouteActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        applyOrientation(resources.configuration)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyOrientation(newConfig)
+    }
+
+    /** 普通手机竖屏；折叠屏展开、平板可以任意旋转（与 iOS / 鸿蒙一致）。需要横屏的页面自己覆盖 */
+    protected open fun applyOrientation(c: Configuration) {
+        val wanted = if (c.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        // 透明 / 分屏等状态下部分系统会拒绝锁方向
+        if (requestedOrientation != wanted) runCatching { requestedOrientation = wanted }
+    }
+
     open val pageName: String get() = intent.getStringExtra(PageStack.EXTRA_PAGE).orEmpty()
     open val pageParams: JSONObject get() = intent.getStringExtra(PageStack.EXTRA_PARAMS)?.let(::JSONObject) ?: JSONObject()
 

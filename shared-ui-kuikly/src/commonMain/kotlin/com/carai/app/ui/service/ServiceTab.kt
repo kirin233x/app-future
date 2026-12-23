@@ -1,5 +1,6 @@
 package com.carai.app.ui.service
 
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ListItem
@@ -23,7 +24,6 @@ import com.carai.app.uikit.theme.AppColors
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
@@ -42,7 +42,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
             val h = home.value ?: return@StateView
             val list = rememberLazyListState()
             TabBarScrollEffect(list)
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = insets.bottom.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = readablePadding(720.dp, top = 16.dp, bottom = insets.bottom.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (h.notice.isNotEmpty()) item { NoticeBar(h.notice) }
                 h.groups.forEach { group ->
                     item(key = group.title) {

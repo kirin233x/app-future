@@ -20,6 +20,8 @@ internal interface SettingsStrings {
     val language: String
     val followSystem: String
     val systemPermissions: String
+    val reduceMotion: String
+    val reduceMotionHint: String
     val clearCache: String
     val cleared: String
     val version: String
@@ -55,6 +57,8 @@ private object SettingsZh : SettingsStrings {
     override val language = "语言"
     override val followSystem = "跟随系统"
     override val systemPermissions = "系统权限设置"
+    override val reduceMotion = "减弱动效"
+    override val reduceMotionHint = "减少位移和循环动画"
     override val clearCache = "清除缓存"
     override val cleared = "已清除"
     override val version = "版本"
@@ -88,6 +92,8 @@ private object SettingsEn : SettingsStrings {
     override val language = "Language"
     override val followSystem = "Same as system"
     override val systemPermissions = "System permissions"
+    override val reduceMotion = "Reduce motion"
+    override val reduceMotionHint = "Fewer moving and looping effects"
     override val clearCache = "Clear cache"
     override val cleared = "Cache cleared"
     override val version = "Version"

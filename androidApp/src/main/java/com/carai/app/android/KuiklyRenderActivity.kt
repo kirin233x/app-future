@@ -1,5 +1,6 @@
 package com.carai.app.android
 
+import com.carai.app.android.host.FoldObserver
 import android.graphics.Color
 import android.os.Bundle
 import android.view.KeyEvent
@@ -38,6 +39,7 @@ open class KuiklyRenderActivity : RouteActivity() {
     private lateinit var delegator: KuiklyRenderViewBaseDelegator
 
     private val errorGuard = PageErrorGuard(this)
+    private val foldObserver by lazy { FoldObserver(this, ::sendFold) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +59,8 @@ open class KuiklyRenderActivity : RouteActivity() {
 
             override fun onPageLoadComplete(isSucceed: Boolean, errorReason: ErrorReason?, executeMode: KuiklyRenderCoreExecuteModeBase) {
                 errorGuard.loaded = isSucceed
+                // 页面就绪前到达的折叠状态会丢，这里补发一次
+                lastFold?.let { delegator.sendEvent(FOLD_EVENT, it) }
             }
 
             /** 注册原生 Module：名字必须与共享层 Module.moduleName() 一致 */
@@ -106,6 +110,26 @@ open class KuiklyRenderActivity : RouteActivity() {
         PermissionDispatcher.onResult(requestCode)
     }
 
+    private var lastFold: Map<String, Any>? = null
+
+    /** 折叠状态 → 共享层 uikit 的 HostFold（页面里读 LocalWindowInfo） */
+    internal fun sendFold(state: String, x: Float, y: Float, w: Float, h: Float) {
+        val data = mapOf("state" to state, "x" to x, "y" to y, "width" to w, "height" to h)
+        if (data == lastFold || (lastFold == null && state == "none")) return
+        lastFold = data
+        if (::delegator.isInitialized) delegator.sendEvent(FOLD_EVENT, data)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        foldObserver.start()
+    }
+
+    override fun onStop() {
+        foldObserver.stop()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         delegator.onResume()
@@ -128,5 +152,8 @@ open class KuiklyRenderActivity : RouteActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    private companion object { const val TAG = "KuiklyRenderActivity" }
+    private companion object {
+        const val TAG = "KuiklyRenderActivity"
+        const val FOLD_EVENT = "caraiFoldChanged"
+    }
 }

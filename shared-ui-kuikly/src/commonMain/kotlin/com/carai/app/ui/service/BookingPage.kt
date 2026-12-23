@@ -1,5 +1,6 @@
 package com.carai.app.ui.service
 
+import com.carai.app.uikit.window.readablePadding
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.components.CellGroup
 import androidx.compose.runtime.Composable
@@ -33,7 +34,6 @@ import com.carai.app.uikit.theme.AppColors
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
@@ -66,7 +66,7 @@ internal class BookingPage : AppPage() {
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(type.title, topInset)
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     CellGroup {
                         if (type == BookingType.MAINTENANCE) {

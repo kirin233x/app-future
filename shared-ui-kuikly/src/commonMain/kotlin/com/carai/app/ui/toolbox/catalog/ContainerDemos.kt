@@ -63,6 +63,8 @@ internal val containerDemos = DemoGroup("容器与列表", listOf(
         code = "ReorderableColumn(items, { it.id }, { a, b -> items = items.moved(a, b) }) { item, handle, _ -> … }") { ReorderDemo() },
     ComponentDemo("grid_row", "栅格与分栏", "GridRow / SplitLayout", AppIcons.SLIDERS, "按宽度断点决定列数，兼顾折叠屏和平板",
         code = "GridRow { Card(Modifier.span(compact = 12, medium = 6, expanded = 4)) }\nAdaptiveGrid(minItemWidth = 150.dp) { … }\nSplitLayout(showDetail, list = { }, detail = { })") { GridDemo() },
+    ComponentDemo("adaptive", "折叠屏与大屏", "LocalWindowInfo / TabletopLayout", AppIcons.FULLSCREEN, "侧边导航、双栏、折痕避让；切换设备看布局怎么变",
+        code = "val window = LocalWindowInfo.current\nif (window.canSplit) TwoPane() else OnePane()\nwindow.posture   // FLAT / TABLETOP / BOOK\nLazyColumn(contentPadding = readablePadding()) { … }\nTabletopLayout(top = { Video() }, bottom = { Controls() })") { AdaptiveDemo() },
     ComponentDemo("flow_row", "流式布局", "FlowRow", AppIcons.HASH, "放不下自动换行（Kuikly 自带，uikit 不再封装）",
         code = "FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag(it) } }") { FlowRowDemo() },
 ))

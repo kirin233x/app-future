@@ -1,5 +1,6 @@
 package com.carai.app.ui.me
 
+import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,7 +34,6 @@ import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -62,7 +62,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
         LazyColumn(
             Modifier.fillMaxSize(),
             state = list,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (insets.top + 4).dp, bottom = insets.bottom.dp),
+            contentPadding = readablePadding(top = (insets.top + 4).dp, bottom = insets.bottom.dp),
             verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
         ) {
             item(key = "bar") {

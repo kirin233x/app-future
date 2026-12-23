@@ -292,7 +292,7 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
     /** 异步单次：{} → {ok:true, type: wifi|cellular|ethernet|none|unknown} */
     override suspend fun networkType(): NetworkType = NetworkType.of(ask("networkType")?.str("type"))
 
-    /** 异步多次：{} → {event:"progress", network, dark, language, fontScale}，只带变化的字段；首次带全部。cancelObserve 取消 */
+    /** 异步多次：{} → {event:"progress", network, dark, language, fontScale, reduceMotion, foreground}，只带变化的字段；首次带全部。cancelObserve 取消 */
     override fun observe(onChange: (SystemState) -> Unit): () -> Unit {
         val release = runCatching {
             channel.call(M.SYSTEM, "observe", "{}") { raw ->
@@ -303,6 +303,8 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
                         dark = r.str("dark").ifBlank { null }?.let { it == "true" || it == "1" },
                         language = r.str("language").ifBlank { null },
                         fontScale = r.str("fontScale").toFloatOrNull(),
+                        reduceMotion = r.str("reduceMotion").ifBlank { null }?.let { it == "true" || it == "1" },
+                        foreground = r.str("foreground").ifBlank { null }?.let { it == "true" || it == "1" },
                     ),
                 )
                 false

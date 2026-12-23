@@ -1,5 +1,6 @@
 package com.carai.app.ui.service
 
+import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,7 +33,6 @@ import com.carai.app.uikit.theme.AppColors
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
@@ -68,7 +68,7 @@ internal class ChargingStationsPage : AppPage() {
             StateView(stations.loadState, onRetry = stations::reload) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = (bottomInset + 16).dp),
+                    contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(sorted, key = { it.first.id }) { (s, distance) ->

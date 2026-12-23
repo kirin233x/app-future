@@ -1,5 +1,20 @@
 package com.carai.app.uikit.page
 
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.background
+import com.carai.app.uikit.window.toWindowInfo
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.carai.app.uikit.window.HostFold
+import com.carai.app.uikit.theme.AppColors
+import com.carai.app.core.window.WindowInfo
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.carai.app.core.CoreGraph
@@ -18,12 +33,16 @@ import com.tencent.kuikly.compose.setContent
 import com.tencent.kuikly.core.module.Module
 import com.tencent.kuikly.core.nvi.serialization.json.JSONObject
 
+/** 页面窗口 + 四边安全区 */
+private data class PageWindow(val info: WindowInfo, val top: Float, val bottom: Float, val left: Float, val right: Float)
+
 /**
  * 所有 Kuikly 页面的基类（底座层，不含业务）。负责：
  * 1. 宿主没有在启动时安装底座（ui 模块的 AppRuntime.start）时，由首个页面安装 [Kit]（只支持 Kuikly 页面）
  * 2. 注册全部自定义原生 Module，把页面登记到 [KuiklyPlatform]（进程级服务取栈顶页面调原生）
  * 3. 包裹 [AppTheme]（深浅色）+ [OverlayHost]（Toast / Dialog / Loading）
- * 4. 自动上报 page_view / page_leave 埋点（页面名取 [trackPageName]）
+ * 4. 提供 [LocalWindowInfo]：折叠 / 旋转 / 分屏时更新，页面据此切换布局
+ * 5. 自动上报 page_view / page_leave 埋点（页面名取 [trackPageName]）
  *
  * 业务层再继承一层（shared-ui-kuikly 的 AppPage）安装 AppGraph，并在 [onSetup] 里做业务初始化。
  *
@@ -37,9 +56,14 @@ abstract class BasePage : ComposeContainer() {
     /** 埋点用的页面名，默认取 @Page 注册名 */
     protected open val trackPageName: String get() = pageName
 
-    /** 顶部安全区（状态栏 / 刘海），单位 dp */
-    protected val topInset: Float get() = maxOf(pageData.safeAreaInsets.top, pageData.statusBarHeight)
-    protected val bottomInset: Float get() = pageData.safeAreaInsets.bottom
+    /** 窗口与安全区的快照。Kuikly 的 pageData 变化不会触发 Compose 重组，所以存成 Compose 状态 */
+    private var windowState by mutableStateOf<PageWindow?>(null)
+    private var hostFold: HostFold? = null
+    private val pageWindow: PageWindow get() = windowState ?: readWindow().also { windowState = it }
+
+    /** 顶部安全区（状态栏 / 刘海），单位 dp。折叠、旋转后会变，在 Composable 里直接读即可自动更新 */
+    protected val topInset: Float get() = pageWindow.top
+    protected val bottomInset: Float get() = pageWindow.bottom
 
     private var enterTime = 0L
 
@@ -61,13 +85,36 @@ abstract class BasePage : ComposeContainer() {
         onSetup()
         setContent {
             LaunchedEffect(Unit) { onReady() }
+            val w = pageWindow
             AppTheme {
-                OverlayHost(bottomInset) {
-                    RouteRejectionToast()
-                    Content()
+                CompositionLocalProvider(LocalWindowInfo provides w.info.inset(w.left, w.right)) {
+                    // 横屏刘海、iPhone Duo 的侧边状态栏：整页让开，页面不用逐个处理
+                    Box(Modifier.fillMaxSize().background(AppColors.pageBg).padding(start = w.left.dp, end = w.right.dp)) {
+                        OverlayHost(bottomInset) {
+                            RouteRejectionToast()
+                            Content()
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private fun readWindow(): PageWindow {
+        val s = pageData.safeAreaInsets
+        // 首次创建时部分系统还没有安全区数据，用状态栏高度兜底；之后以安全区为准（iPhone Duo 展开时状态栏在侧边，顶部可以为 0）
+        val top = if (s.top > 0f || s.left > 0f || s.right > 0f) s.top else pageData.statusBarHeight
+        return PageWindow(pageData.toWindowInfo(hostFold), top, s.bottom, s.left, s.right)
+    }
+
+    override fun onReceivePagerEvent(pagerEvent: String, eventData: JSONObject) {
+        super.onReceivePagerEvent(pagerEvent, eventData)
+        when (pagerEvent) {
+            HostFold.EVENT -> hostFold = HostFold.parse(eventData)
+            PAGER_EVENT_ROOT_VIEW_SIZE_CHANGED -> Unit
+            else -> return
+        }
+        windowState = readWindow()
     }
 
     /** 登录 / 协议 / 绑车等「前置条件页」完成后调用：继续打开原目标页，没有则返回上一页（结果为 true） */

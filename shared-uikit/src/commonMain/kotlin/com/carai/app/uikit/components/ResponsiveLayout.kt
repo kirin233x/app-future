@@ -1,5 +1,7 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.core.window.Posture
+import com.carai.app.uikit.window.LocalWindowInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -106,6 +108,7 @@ fun WaterFlow(modifier: Modifier = Modifier, columns: Int = 2, gap: Dp = AppDime
 
 /**
  * 分栏：宽屏左右两栏同时显示，窄屏只显示一栏，[showDetail] 切换时左右滑动过渡（邮件、设置、订单）。
+ * 半折叠（书本姿态）时自动沿折痕分栏，两栏都不跨折痕。
  * @param ratio 宽屏时左栏占比
  * @param twoPaneMinWidth 达到这个宽度才分两栏
  */
@@ -118,6 +121,7 @@ fun SplitLayout(
     list: @Composable () -> Unit,
     detail: @Composable () -> Unit,
 ) {
+    val window = LocalWindowInfo.current
     val slide by animateFloatAsState(if (showDetail) 1f else 0f, tween(AppMotion.SLOW, easing = AppMotion.enter))
     Layout(
         content = { Box { list() }; Box { detail() } },
@@ -125,18 +129,48 @@ fun SplitLayout(
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val twoPane = width >= twoPaneMinWidth.toPx()
-        val left = if (twoPane) (width * ratio).roundToInt() else width
-        val right = if (twoPane) width - left else width
+        val (at, gap) = window.splitAt(ratio, width.toDp().value)
+        val left = if (twoPane) at.dp.roundToPx() else width
+        val start = if (twoPane) (at + gap).dp.roundToPx() else 0
+        val right = width - start
         val a = measurables[0].measure(constraints.copy(minWidth = left, maxWidth = left))
         val b = measurables[1].measure(constraints.copy(minWidth = right, maxWidth = right))
         layout(width, maxOf(a.height, b.height)) {
-            if (twoPane) { a.place(0, 0); b.place(left, 0) } else {
+            if (twoPane) { a.place(0, 0); b.place(start, 0) } else {
                 // 列表跟着退后一点，和系统转场的层次一致
                 // 被完全盖住后移出屏幕，否则点详情的空白处会点到下面的列表。
                 // 不能用「不放置」：Kuikly 里从没放置过的子项会画在左上角
                 a.place(if (slide < 1f) (-width * 0.3f * slide).roundToInt() else -width, 0)
                 b.place((width * (1 - slide)).roundToInt(), 0)
             }
+        }
+    }
+}
+
+/**
+ * 半折叠立在桌上时分上下两区（视频 / 相机预览在上，操作在下），其他姿态叠成一屏：[bottom] 盖在 [top] 底部。
+ * ```
+ * TabletopLayout(top = { AppVideo(url) }, bottom = { Controls() })
+ * ```
+ * @param stacked 普通姿态下 [bottom] 是否排在 [top] 下方而不是盖住它
+ */
+@Composable
+fun TabletopLayout(modifier: Modifier = Modifier, stacked: Boolean = false, top: @Composable () -> Unit, bottom: @Composable () -> Unit) {
+    val window = LocalWindowInfo.current
+    val tabletop = window.posture == Posture.TABLETOP
+    Layout(content = { Box { top() }; Box { bottom() } }, modifier = modifier) { measurables, constraints ->
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        if (tabletop) {
+            val (at, gap) = window.foldAt(h.toDp().value)
+            val y = (at + gap).dp.roundToPx()
+            val a = measurables[0].measure(Constraints.fixed(w, at.dp.roundToPx()))
+            val b = measurables[1].measure(Constraints.fixed(w, h - y))
+            layout(w, h) { a.place(0, 0); b.place(0, y) }
+        } else {
+            val b = measurables[1].measure(Constraints(minWidth = w, maxWidth = w, maxHeight = h))
+            val a = measurables[0].measure(Constraints.fixed(w, if (stacked) h - b.height else h))
+            layout(w, h) { a.place(0, 0); b.place(0, h - b.height) }
         }
     }
 }

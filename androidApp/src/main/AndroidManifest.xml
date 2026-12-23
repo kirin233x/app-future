@@ -41,11 +41,11 @@
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true">
 
-        <!-- configChanges：深色 / 语言 / 字号由共享层实时更新，不重建页面（重建会丢页面状态） -->
+        <!-- configChanges：深色 / 语言 / 字号 / 折叠 / 旋转 / 分屏由共享层实时更新，不重建页面（重建会丢页面状态） -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="uiMode|locale|layoutDirection|fontScale"
+            android:configChanges="uiMode|locale|layoutDirection|fontScale|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="stateUnspecified|adjustNothing">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -56,7 +56,7 @@
         <!-- 其余 Kuikly 页面：不导出，外部只能经 DeepLinkActivity 走路由校验 -->
         <activity
             android:name=".KuiklyRenderActivity"
-            android:configChanges="uiMode|locale|layoutDirection|fontScale"
+            android:configChanges="uiMode|locale|layoutDirection|fontScale|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation"
             android:exported="false"
             android:windowSoftInputMode="stateUnspecified|adjustNothing" />
 
@@ -82,7 +82,10 @@
         </activity>
 
         <!-- 原生页面示例：Router.push("native/demo") -->
-        <activity android:name=".NativeDemoActivity" android:exported="false" />
+        <activity
+            android:name=".NativeDemoActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density"
+            android:exported="false" />
 
         <!-- 拿系统页面结果（相册 / 拍照）的透明代理页，见 host/HostResults.kt -->
         <activity

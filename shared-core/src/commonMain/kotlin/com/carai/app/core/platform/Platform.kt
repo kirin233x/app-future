@@ -55,6 +55,10 @@ data class SystemState(
     val dark: Boolean? = null,
     val language: String? = null,
     val fontScale: Float? = null,
+    /** 系统的「减弱动态效果 / 移除动画」 */
+    val reduceMotion: Boolean? = null,
+    /** App 是否在前台 */
+    val foreground: Boolean? = null,
 )
 
 /** 震动反馈类型（控车成功 / 失败、长按、选择） */
@@ -80,7 +84,7 @@ interface SystemService {
     suspend fun canOpenUrl(url: String): Boolean
     /** 当前网络类型（控车前快速判断离线） */
     suspend fun networkType(): NetworkType
-    /** 订阅系统状态（网络 / 深色 / 语言 / 字号）：立即回调当前值，之后每次变化回调；返回取消函数 */
+    /** 订阅系统状态（网络 / 深色 / 语言 / 字号 / 减弱动效 / 前后台）：立即回调当前值，之后每次变化回调；返回取消函数 */
     fun observe(onChange: (SystemState) -> Unit): () -> Unit = {}
 }
 

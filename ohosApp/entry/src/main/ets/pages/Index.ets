@@ -5,6 +5,7 @@ import { KuiklyViewDelegate } from '../kuikly/KuiklyViewDelegate';
 import { withGlobalConfig } from '../kuikly/AppPageData';
 import { PageStack, RouteParams } from '../kuikly/PageStack';
 import { CrashCatcher } from '../kuikly/CrashCatcher';
+import { FoldObserver } from '../kuikly/FoldObserver';
 import { PageErrorGuard } from '../kuikly/PageErrorGuard';
 import { ErrorPage } from '../components/ErrorPage';
 
@@ -13,6 +14,7 @@ import { ErrorPage } from '../components/ErrorPage';
 struct Index {
   private kuiklyViewDelegate = new KuiklyViewDelegate();
   private kuiklyController: KRNativeRenderController | null = null;
+  private foldObserver = new FoldObserver();
   private pageName: string = 'home';
   private pageData: KRRecord = {};
   @State private errorStack: string = '';
@@ -28,6 +30,10 @@ struct Index {
     }
     // 启动页为 "home"（shared-ui-kuikly 的 Pages.HOME）；每个页面都带上全局配置
     this.pageData = withGlobalConfig(getContext(this), raw);
+  }
+
+  aboutToDisappear(): void {
+    this.foldObserver.stop();
   }
 
   onPageShow(): void {
@@ -81,6 +87,8 @@ struct Index {
           onControllerReadyCallback: (controller) => {
             this.kuiklyController = controller;
             const guard = new PageErrorGuard();
+            this.foldObserver.start(controller);
+            guard.onLoaded = () => this.foldObserver.send();
             controller.addKuiklyRenderViewLifecycleCallback(guard);
             controller.registerExceptionCallback((executeMode, stack) => {
               const text = CrashCatcher.onKuiklyException(stack);

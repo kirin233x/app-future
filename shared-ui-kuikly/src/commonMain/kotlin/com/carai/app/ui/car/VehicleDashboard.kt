@@ -1,5 +1,10 @@
 package com.carai.app.ui.car
 
+import androidx.compose.runtime.LaunchedEffect
+import com.carai.app.uikit.window.readablePadding
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.carai.app.uikit.components.SplitLayout
+import com.carai.app.core.window.WindowInfo
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.LoadState
 import com.carai.app.core.result.AppError
@@ -66,12 +71,18 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
     val navigateTo = rememberMapLauncher(graph)
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
-    LazyColumn(
+    // 宽屏：车辆与续航固定在左，操作和数据在右侧滚动
+    val split = LocalWindowInfo.current.canSplit
+    // 折叠后 hero 插到列表最前面，列表会停在原来那项上，看起来像少了一块
+    LaunchedEffect(split) { if (!split && list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
+    SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
+        if (split) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 12.dp, bottom = bottom.dp)) { item { Hero(graph, vehicle, status, onRefresh) } }
+    }, detail = { LazyColumn(
         Modifier.fillMaxSize(), state = list,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom.dp),
+        contentPadding = if (split) PaddingValues(start = 12.dp, end = 24.dp, top = AppDimens.space2, bottom = bottom.dp) else readablePadding(bottom = bottom.dp),
         verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
     ) {
-        item(key = "hero") { Hero(graph, vehicle, status, onRefresh) }
+        if (!split) item(key = "hero") { Hero(graph, vehicle, status, onRefresh) }
         item(key = "controls") {
             AppCard("快捷控车", action = "全部", onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) }
         }
@@ -98,7 +109,7 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
                 }
             }
         }
-    }
+    } })
 }
 
 /** 续航大数字 + 电量条 + 车辆图 */

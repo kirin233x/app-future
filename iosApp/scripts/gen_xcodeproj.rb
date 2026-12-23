@@ -33,7 +33,7 @@ target.build_configurations.each do |c|
   s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.carai.app'
   s['PRODUCT_NAME'] = '$(TARGET_NAME)'
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
-  s['TARGETED_DEVICE_FAMILY'] = '1'
+  s['TARGETED_DEVICE_FAMILY'] = '1,2' # iPhone + iPad
   s['CODE_SIGN_STYLE'] = 'Automatic'
   s['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
   s['CLANG_ENABLE_OBJC_ARC'] = 'YES'

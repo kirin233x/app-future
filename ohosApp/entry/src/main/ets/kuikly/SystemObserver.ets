@@ -11,6 +11,7 @@ export interface SystemState {
   dark?: string;
   language?: string;
   fontScale?: string;
+  foreground?: string;
 }
 
 type Listener = (state: SystemState) => void;
@@ -42,6 +43,12 @@ export class SystemObserver {
   static onConfiguration(config: Configuration): void {
     SystemObserver.latest = config;
     SystemObserver.push(SystemObserver.configState());
+  }
+
+  /** EntryAbility.onForeground / onBackground 转发 */
+  static onForeground(on: boolean): void {
+    const state: SystemState = { foreground: on ? '1' : '0' };
+    SystemObserver.push(state);
   }
 
   static configState(): SystemState {
@@ -123,6 +130,10 @@ export class SystemObserver {
     }
     if (state.fontScale !== undefined && state.fontScale !== last.fontScale) {
       changed.fontScale = last.fontScale = state.fontScale;
+      dirty = true;
+    }
+    if (state.foreground !== undefined && state.foreground !== last.foreground) {
+      changed.foreground = last.foreground = state.foreground;
       dirty = true;
     }
     if (dirty) {

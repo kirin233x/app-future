@@ -1,5 +1,11 @@
 package com.carai.app.android.host
 
+import android.provider.Settings
+import android.os.Looper
+import android.os.Handler
+import android.os.Bundle
+import android.database.ContentObserver
+import android.app.Activity
 import android.app.Application
 import android.content.ComponentCallbacks
 import android.content.Context
@@ -11,7 +17,7 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号。进程内只有共享层一个订阅者，重复订阅会替换前一个。
+ * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号、减弱动效、前后台。进程内只有共享层一个订阅者，重复订阅会替换前一个。
  * 只推送变化的字段，首次推送全部；一律在主线程回调。
  */
 internal object SystemObserver {
@@ -23,7 +29,7 @@ internal object SystemObserver {
         emit = onChange
         last = emptyMap()
         register(HostRuntime.app)
-        push(configState(HostRuntime.app.resources.configuration) + ("network" to currentNetwork(HostRuntime.app)))
+        push(configState(HostRuntime.app.resources.configuration) + mapOf("network" to currentNetwork(HostRuntime.app), "reduceMotion" to reduceMotion(HostRuntime.app)))
     }
 
     fun stop() = HostRuntime.runOnMain { emit = null }
@@ -36,6 +42,13 @@ internal object SystemObserver {
             @Deprecated("Deprecated in Java")
             override fun onLowMemory() {}
         })
+        app.registerActivityLifecycleCallbacks(foreground)
+        // 「移除动画」没有广播，监听设置项
+        runCatching {
+            app.contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) = push(mapOf("reduceMotion" to reduceMotion(app)))
+            })
+        }
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
         // 部分机型在回调数超限时抛 RuntimeException；拿不到网络事件只影响离线提示，不能影响启动
         runCatching {
@@ -45,6 +58,24 @@ internal object SystemObserver {
                 private fun network(type: String) = HostRuntime.runOnMain { push(mapOf("network" to type)) }
             })
         }
+    }
+
+    private fun reduceMotion(context: Context): String =
+        if (Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) "1" else "0"
+
+    /** 前后台：有可见的 Activity 就算前台。页面跳转时新页先 start、旧页后 stop，不会误报 */
+    private val foreground = object : Application.ActivityLifecycleCallbacks {
+        private val visible = HashSet<Activity>()
+        override fun onActivityStarted(activity: Activity) { visible += activity; push(mapOf("foreground" to "1")) }
+        override fun onActivityStopped(activity: Activity) {
+            visible -= activity
+            if (visible.isEmpty() && !activity.isChangingConfigurations) push(mapOf("foreground" to "0"))
+        }
+        override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
     }
 
     private fun push(state: Map<String, String>) {

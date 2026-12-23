@@ -1,5 +1,6 @@
 package com.carai.app.ui.main
 
+import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
@@ -26,7 +27,7 @@ import com.tencent.kuikly.core.annotations.Page
 
 /** Tab 内容的安全区。内容铺到屏幕底部，列表用 [bottom] 做底部内边距，最后一项不会被悬浮 TabBar 挡住 */
 @Immutable
-internal class MainInsets(val top: Float, val bottom: Float)
+internal data class MainInsets(val top: Float, val bottom: Float)
 
 /** 主页的一个 Tab。业务拆成 Kuikly 子模块后，各模块提供自己的 MainTab，这里只负责拼装 */
 internal class MainTab(
@@ -59,7 +60,7 @@ internal class MainPage : AppPage() {
             return
         }
         val initial = params.optString("tab").takeIf { key -> mainTabs.any { it.key == key } } ?: "car"
-        val insets = remember { MainInsets(topInset, TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset)) }
+        val insets = MainInsets(topInset, TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset, LocalWindowInfo.current.navPlacement))
         val items = mainTabs.map { TabItem(it.key, it.title, it.icon, badge = it.badge(graph)) }
         val requested by graph.core.router.mainTab.collectAsState()
         TabScaffold(

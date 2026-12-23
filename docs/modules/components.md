@@ -363,6 +363,7 @@ StateView(resource.loadState, onRetry = resource::reload) { … }
 | **瀑布流** `WaterFlow` | 不等高内容双列排布，自动填最短的一列 | `water_flow` |
 | **拖拽排序** `ReorderableColumn` | 按住右侧手柄拖动，其他项实时让位 | `reorder` |
 | **栅格与分栏** `GridRow / SplitLayout` | 按宽度断点决定列数，兼顾折叠屏和平板 | `grid_row` |
+| **折叠屏与大屏** `LocalWindowInfo / TabletopLayout` | 侧边导航、双栏、折痕避让；切换设备看布局怎么变 | `adaptive` |
 | **流式布局** `FlowRow` | 放不下自动换行（Kuikly 自带，uikit 不再封装） | `flow_row` |
 
 <details><summary>示例代码</summary>
@@ -404,6 +405,13 @@ ReorderableColumn(items, { it.id }, { a, b -> items = items.moved(a, b) }) { ite
 GridRow { Card(Modifier.span(compact = 12, medium = 6, expanded = 4)) }
 AdaptiveGrid(minItemWidth = 150.dp) { … }
 SplitLayout(showDetail, list = { }, detail = { })
+
+// 折叠屏与大屏
+val window = LocalWindowInfo.current
+if (window.canSplit) TwoPane() else OnePane()
+window.posture   // FLAT / TABLETOP / BOOK
+LazyColumn(contentPadding = readablePadding()) { … }
+TabletopLayout(top = { Video() }, bottom = { Controls() })
 
 // 流式布局
 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag(it) } }

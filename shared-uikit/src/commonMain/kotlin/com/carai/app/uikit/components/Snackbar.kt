@@ -24,6 +24,8 @@ import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.widthIn
+import com.carai.app.uikit.window.FloatingMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.heightIn
 import com.tencent.kuikly.compose.foundation.layout.padding
@@ -66,7 +68,7 @@ internal fun SnackbarLayer(spec: SnackbarSpec?, bottomInset: Float, onDone: (Sna
             Modifier.padding(horizontal = AppDimens.pagePadding).graphicsLayer {
                 alpha = presence.value
                 translationY = (1f - presence.value) * 56.dp.toPx()
-            }.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.inverseBg)
+            }.widthIn(max = FloatingMaxWidth).fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.inverseBg)
                 .blockTouches().padding(start = AppDimens.space4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -105,7 +107,7 @@ internal fun NoticeLayer(spec: NoticeSpec?, topInset: Float, onDone: (NoticeSpec
         Row(
             Modifier.padding(horizontal = AppDimens.space3).graphicsLayer {
                 translationY = (presence.value - 1f) * (topInset + 96f).dp.toPx()
-            }.fillMaxWidth().shadow(12.dp, shape).clip(shape).background(AppColors.floatBg)
+            }.widthIn(max = FloatingMaxWidth).fillMaxWidth().shadow(12.dp, shape).clip(shape).background(AppColors.floatBg)
                 .blockTouches { if (notice === spec) { notice.onClick?.invoke(); onDone(notice) } }
                 .pointerInput(spec) { detectVerticalDragGestures { _, dy -> if (dy < -4f && spec != null) onDone(spec) } }
                 .padding(AppDimens.space3),

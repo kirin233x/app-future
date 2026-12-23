@@ -1,5 +1,7 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.carai.app.core.util.GridMath
 import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,15 +113,19 @@ fun <T> PagingList(
     }
 }
 
+/** 按当前窗口宽度算列数：每列至少 [minItemWidth]，手机上恒为 2 列 */
+@Composable
+fun adaptiveColumns(minItemWidth: Dp = 200.dp, max: Int = 5): Int = GridMath.columnsFor(LocalWindowInfo.current.widthDp, minItemWidth.value, 8f, max).coerceAtLeast(2)
+
 /**
- * 双列瀑布流分页（社区、商品）。Kuikly 的下拉刷新只支持 LazyColumn，瀑布流用顶部 Tab 再次点击 / 刷新按钮调用
+ * 瀑布流分页（社区、商品），手机两列，折叠屏展开 / 平板自动加列。Kuikly 的下拉刷新只支持 LazyColumn，瀑布流用顶部 Tab 再次点击 / 刷新按钮调用
  * `paginator.refresh()`；加载更多、空态、错误与 [PagingList] 一致。[header] 占满整行（Banner、分类），加载中也显示。
  */
 @Composable
 fun <T> PagingStaggeredGrid(
     paginator: Paginator<T>,
     modifier: Modifier = Modifier,
-    columns: Int = 2,
+    columns: Int = adaptiveColumns(),
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     key: ((T) -> Any)? = null,
     contentPadding: PaddingValues = PaddingValues(8.dp),

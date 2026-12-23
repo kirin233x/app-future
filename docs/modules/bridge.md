@@ -121,7 +121,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 异步多次：
 | 方法 | 参数 | 回调 |
 |---|---|---|
-| observe | `{}` | `{event:"progress", network?, dark?: "1"\|"0", language?: BCP-47, fontScale?}`：第一次带全部字段，之后只带变化的 |
+| observe | `{}` | `{event:"progress", network?, dark?: "1"\|"0", language?: BCP-47, fontScale?, reduceMotion?: "1"\|"0", foreground?: "1"\|"0"}`（后两项系统不提供时可不带，鸿蒙没有 reduceMotion）：第一次带全部字段，之后只带变化的 |
 | cancelObserve | `{}` | 无 |
 
 `observe` 进程内只有共享层一个订阅者，再次调用会替换前一个；主线程回调。事件名必须是 `progress`：鸿蒙宿主通道收到其它事件会当成终态并释放回调。
