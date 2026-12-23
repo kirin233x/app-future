@@ -90,6 +90,23 @@ class CrashTest {
     }
 
     @Test
+    fun liveImportUsesTrailOfTheRightSession() {
+        reporter().breadcrumb(CrashReporter.TYPE_PAGE, "order")
+        val c = reporter()
+        c.breadcrumb(CrashReporter.TYPE_PAGE, "main")
+        fun drop(type: String, time: Long) = files.writeText(
+            "${CrashReporter.nativeDir(files)}/$time.json",
+            """{"source":"ohos","type":"$type","message":"$type","stack":"at $type","time":$time}""",
+        )
+        drop("Old", 999)
+        drop("New", clock.nowMillis())
+        c.importNative(live = true)
+        val trails = c.records.value.associate { r -> r.type to r.breadcrumbs.map { it.message } }
+        assertTrue("order" in trails.getValue("Old") && "main" !in trails.getValue("Old"))
+        assertTrue("main" in trails.getValue("New"))
+    }
+
+    @Test
     fun nativeCrashGetsPreviousSessionTrail() {
         reporter().breadcrumb(CrashReporter.TYPE_PAGE, "order")
         files.writeText("${CrashReporter.nativeDir(files)}/1.json", """{"source":"android","type":"NullPointerException","message":"x","stack":"at a.b(C.kt:1)","time":999}""")

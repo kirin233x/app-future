@@ -73,6 +73,7 @@ class CrashReporter(
     @Volatile private var context: Map<String, String> = emptyMap()
     @Volatile private var savedAt = 0L
     private var sessionReports = 0
+    private val startedAt = clock.nowMillis()
 
     var uploader: CrashUploader? = null
 
@@ -123,10 +124,12 @@ class CrashReporter(
             // 先删再处理：某个文件若让导入崩溃，不能每次启动都重来
             files.delete(path)
             if (crash != null) {
+                // 鸿蒙的原生崩溃由系统在启动几秒后才告知，也走 live 导入，但它属于上次运行
+                val current = live && crash.time !in 1 until startedAt
                 add(
-                    crash.kind, crash.source, crash.type, crash.message, crash.stack,
+                    crash.kind, crash.source, crash.type.substringAfterLast('.'), crash.message, crash.stack,
                     if (crash.time > 0) crash.time else clock.nowMillis(),
-                    if (live) trail else lastTrail, if (live) currentContext() else lastContext,
+                    if (current) trail else lastTrail, if (current) currentContext() else lastContext,
                 )
             }
         }

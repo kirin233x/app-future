@@ -63,6 +63,7 @@ interface UiStrings {
     // 网络
     val offline: String
     fun offlineSince(time: String): String
+    fun staleSince(time: String): String
 
     // 选择器、验证码
     val pickDate: String
@@ -120,7 +121,8 @@ private object UiStringsZh : UiStrings {
     override val saved = "已保存"
     override val comingSoon = "敬请期待"
     override val offline = "当前没有网络"
-    override fun offlineSince(time: String) = "当前没有网络，内容更新于 $time"
+    override fun offlineSince(time: String) = "当前没有网络，内容更新于$time"
+    override fun staleSince(time: String) = "内容更新于$time，下拉可刷新"
     override val pickDate = "选择日期"
     override val pickTime = "选择时间"
     override val pickCity = "选择城市"
@@ -168,6 +170,7 @@ private object UiStringsEn : UiStrings {
     override val comingSoon = "Coming soon"
     override val offline = "You're offline"
     override fun offlineSince(time: String) = "You're offline. Last updated $time"
+    override fun staleSince(time: String) = "Last updated $time. Pull to refresh"
     override val pickDate = "Select date"
     override val pickTime = "Select time"
     override val pickCity = "Select city"

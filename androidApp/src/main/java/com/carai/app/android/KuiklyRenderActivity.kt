@@ -8,7 +8,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
-import com.carai.app.android.crash.ErrorPage
+import com.carai.app.android.crash.PageErrorGuard
 import com.carai.app.android.host.HostRuntime
 import com.carai.app.android.module.KRCryptoModule
 import com.carai.app.android.module.KRFileModule
@@ -38,9 +38,7 @@ class KuiklyRenderActivity : AppCompatActivity() {
 
     private lateinit var delegator: KuiklyRenderViewBaseDelegator
 
-    private var loaded = false
-    private var errorCount = 0
-    private var errorPage: ErrorPage? = null
+    private val errorGuard = PageErrorGuard(this)
 
     private val pageName: String
         get() = intent.getStringExtra(KEY_PAGE_NAME).orEmpty().ifEmpty { DEFAULT_PAGE }
@@ -56,11 +54,11 @@ class KuiklyRenderActivity : AppCompatActivity() {
                 executeMode: KuiklyRenderCoreExecuteModeBase,
             ) {
                 KuiklyRenderLog.e(TAG, "onUnhandledException $errorReason ${throwable.stackTraceToString()}")
-                runOnUiThread { showErrorPage(throwable) }
+                errorGuard.onError(throwable)
             }
 
             override fun onPageLoadComplete(isSucceed: Boolean, errorReason: ErrorReason?, executeMode: KuiklyRenderCoreExecuteModeBase) {
-                loaded = isSucceed
+                errorGuard.loaded = isSucceed
             }
 
             /** 注册原生 Module：名字必须与共享层 Module.moduleName() 一致 */
@@ -82,21 +80,6 @@ class KuiklyRenderActivity : AppCompatActivity() {
         setupImmersive()
         val container = findViewById<ViewGroup>(R.id.kuikly_container)
         delegator.onAttach(container, "", pageName, createPageData())
-    }
-
-    /**
-     * 首帧失败：页面是白的，一定要显示错误页。首帧之后的异常（多为点击回调）页面往往还能用：
-     * 调试包显示堆栈便于发现，正式包只记录；同一页面反复出错才认为已经坏了。
-     */
-    private fun showErrorPage(e: Throwable) {
-        errorCount++
-        if (isFinishing || errorPage != null) return
-        if (loaded && !BuildConfig.DEBUG && errorCount < 3) return
-        val stack = if (BuildConfig.DEBUG) e.stackTraceToString() else null
-        errorPage = ErrorPage(this, stack, onRetry = { recreate() }, onDismiss = {
-            errorPage?.let { (it.parent as? ViewGroup)?.removeView(it) }
-            errorPage = null
-        }).also { addContentView(it, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
     }
 
     private fun createPageData(): Map<String, Any> {

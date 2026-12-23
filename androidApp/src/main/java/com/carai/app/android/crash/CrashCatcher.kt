@@ -7,13 +7,15 @@ import android.content.Context
 import android.os.Build
 import com.carai.app.android.host.HostRuntime
 import com.carai.app.host.AppHost
+import com.tencent.kuikly.core.render.android.scheduler.KuiklyRenderCoreContextScheduler
 import org.json.JSONObject
 import java.io.File
 
 /**
  * Android 崩溃捕获。只负责把现场写成文件（filesDir/crash/<时间>.json），脱敏、合并、上报都在共享层 CrashReporter。
  * - 未捕获异常：写完交还给原来的 handler（系统弹窗、Bugly 等照常工作）
- * - Kuikly 异常：进程不会退出，写完立即让共享层导入
+ * - Kuikly 异常：进程不会退出，写完立即让共享层导入。其中页面协程（点击回调等）里的异常会走到线程的未捕获处理器，
+ *   但 Kuikly 线程本身没有死，拦下来显示错误页（见 [isPageCoroutine]）
  * - ANR 与 native 信号崩溃：Android 11+ 启动时读系统的退出记录。没有做主线程看门狗：
  *   它要常驻线程，且「5 秒没响应」不等于系统判定的 ANR，误报多；代价是 Android 10 及以下没有 ANR 数据
  */
@@ -26,11 +28,20 @@ object CrashCatcher {
         dir = File(app.filesDir, "crash")
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+            if (isPageCoroutine(thread) && PageErrorGuard.onPageDead(e)) {
+                onKuiklyException(e)
+                return@setDefaultUncaughtExceptionHandler
+            }
             write("android", "FATAL", e.javaClass.name, "[${thread.name}] ${e.message.orEmpty()}", e.stackTraceToString())
             previous?.uncaughtException(thread, e)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) runCatching { readExitReasons(app) }
     }
+
+    /** 线程真的要死时由系统调用 Thread.dispatchUncaughtException；协程框架只是借用这个处理器，返回后线程照常运行 */
+    private fun isPageCoroutine(thread: Thread): Boolean =
+        thread.name.startsWith(KuiklyRenderCoreContextScheduler.THREAD_NAME) && Thread.currentThread() === thread &&
+            Thread.currentThread().stackTrace.none { it.methodName == "dispatchUncaughtException" }
 
     /** Kuikly 页面里的异常（渲染层已拦下，进程继续运行） */
     fun onKuiklyException(e: Throwable) {

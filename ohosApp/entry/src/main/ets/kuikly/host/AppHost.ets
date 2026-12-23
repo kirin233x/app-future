@@ -43,6 +43,10 @@ export class AppHost {
     Napi.hostStart(JSON.stringify(runtimeConfig(context)), AppHost.onCall, AppHost.onReply);
   }
 
+  static isStarted(): boolean {
+    return AppHost.started;
+  }
+
   /** 调用共享逻辑接口 */
   static call(api: string, params?: Object): Promise<ApiResult> {
     return new Promise<ApiResult>((resolve) => {

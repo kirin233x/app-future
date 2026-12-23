@@ -29,7 +29,12 @@ fun OfflineBanner(staleSince: Long? = null, modifier: Modifier = Modifier) {
     val online by Kit.core.network.online.collectAsState()
     if (online && staleSince == null) return
     val s = UiStrings.current
-    val text = staleSince?.let { s.offlineSince(AppFormats.current.relative(DateTimes.fromMillis(it), Kit.core.clock.now())) } ?: s.offline
+    val since = staleSince?.let { AppFormats.current.relative(DateTimes.fromMillis(it), Kit.core.clock.now()) }
+    val text = when {
+        since == null -> s.offline
+        online -> s.staleSince(since) // 网络恢复了，但屏幕上还是旧内容
+        else -> s.offlineSince(since)
+    }
     Box(
         modifier.fillMaxWidth().background(AppColors.subtleBg).padding(horizontal = AppDimens.pagePadding, vertical = AppDimens.space2),
         contentAlignment = Alignment.Center,

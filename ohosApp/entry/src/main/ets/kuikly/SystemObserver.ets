@@ -1,0 +1,134 @@
+import { Configuration, ConfigurationConstant } from '@kit.AbilityKit';
+import { i18n } from '@kit.LocalizationKit';
+import { connection } from '@kit.NetworkKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { AppGlobal } from './AppGlobal';
+
+/** 推送给共享层的系统状态，只带变化的字段。dark: "1" / "0"，language: BCP-47 */
+export interface SystemState {
+  event?: string;
+  network?: string;
+  dark?: string;
+  language?: string;
+  fontScale?: string;
+}
+
+type Listener = (state: SystemState) => void;
+
+/**
+ * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号。进程内只有共享层一个订阅者，重复订阅会替换前一个。
+ * 只推送变化的字段，首次推送全部。只在 UI 主线程使用。
+ */
+export class SystemObserver {
+  private static listener: Listener | null = null;
+  private static last: SystemState = {};
+  private static netConnection: connection.NetConnection | null = null;
+  private static latest: Configuration | null = null;
+
+  static start(listener: Listener): void {
+    SystemObserver.listener = listener;
+    SystemObserver.last = {};
+    SystemObserver.registerNetwork();
+    const state = SystemObserver.configState();
+    state.network = SystemObserver.networkType();
+    SystemObserver.push(state);
+  }
+
+  static stop(): void {
+    SystemObserver.listener = null;
+  }
+
+  /** EntryAbility.onConfigurationUpdate 转发 */
+  static onConfiguration(config: Configuration): void {
+    SystemObserver.latest = config;
+    SystemObserver.push(SystemObserver.configState());
+  }
+
+  static configState(): SystemState {
+    const config = SystemObserver.latest ?? AppGlobal.context?.config;
+    const state: SystemState = {
+      dark: config?.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK ? '1' : '0',
+      language: i18n.System.getSystemLanguage(),
+      fontScale: String(config?.fontSizeScale ?? 1),
+    };
+    return state;
+  }
+
+  static networkType(): string {
+    try {
+      const net = connection.getDefaultNetSync();
+      if (!net || net.netId === 0) {
+        return 'none';
+      }
+      const types = connection.getNetCapabilitiesSync(net).bearerTypes;
+      if (types.includes(connection.NetBearType.BEARER_WIFI)) {
+        return 'wifi';
+      }
+      if (types.includes(connection.NetBearType.BEARER_CELLULAR)) {
+        return 'cellular';
+      }
+      if (types.includes(connection.NetBearType.BEARER_ETHERNET)) {
+        return 'ethernet';
+      }
+      return 'unknown';
+    } catch (e) {
+      return 'unknown';
+    }
+  }
+
+  private static registerNetwork(): void {
+    if (SystemObserver.netConnection) {
+      return;
+    }
+    // 事件只当作「网络变了」的信号，再查一次默认网络：WiFi 断开时可能已经切到蜂窝，不能直接当成断网
+    const refresh = () => {
+      const state: SystemState = { network: SystemObserver.networkType() };
+      SystemObserver.push(state);
+    };
+    try {
+      const net = connection.createNetConnection();
+      net.on('netCapabilitiesChange', refresh);
+      net.on('netLost', refresh);
+      net.on('netUnavailable', refresh);
+      net.register((e) => {
+        if (e) {
+          hilog.warn(0x30, 'CarAI', 'net register failed %{public}d', e.code);
+        }
+      });
+      SystemObserver.netConnection = net;
+    } catch (e) {
+      hilog.warn(0x30, 'CarAI', '%{public}s', 'net observer unavailable');
+    }
+  }
+
+  private static push(state: SystemState): void {
+    const listener = SystemObserver.listener;
+    if (!listener) {
+      return;
+    }
+    const last = SystemObserver.last;
+    const changed: SystemState = {};
+    let dirty = false;
+    if (state.network !== undefined && state.network !== last.network) {
+      changed.network = last.network = state.network;
+      dirty = true;
+    }
+    if (state.dark !== undefined && state.dark !== last.dark) {
+      changed.dark = last.dark = state.dark;
+      dirty = true;
+    }
+    if (state.language !== undefined && state.language !== last.language) {
+      changed.language = last.language = state.language;
+      dirty = true;
+    }
+    if (state.fontScale !== undefined && state.fontScale !== last.fontScale) {
+      changed.fontScale = last.fontScale = state.fontScale;
+      dirty = true;
+    }
+    if (dirty) {
+      // 宿主通道收到 progress 以外的事件会当成结束并释放回调
+      changed.event = 'progress';
+      listener(changed);
+    }
+  }
+}

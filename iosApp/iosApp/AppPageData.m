@@ -1,6 +1,7 @@
 #import "AppPageData.h"
 #import <UIKit/UIKit.h>
 #import <sys/utsname.h>
+#import "KRSystemObserver.h"
 
 @implementation AppPageData
 
@@ -32,8 +33,11 @@ static NSString *DeviceModel(void) {
     data[@"debug"] = @"false";
 #endif
     data[@"deviceModel"] = DeviceModel();
-    // 系统深色模式（共享层 ThemeManager「跟随系统」用）
-    data[@"isDarkMode"] = UIScreen.mainScreen.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? @"1" : @"0";
+    // 系统深色 / 语言 / 字号的初始值；之后的变化由 KRSystemModule.observe 推送
+    NSDictionary *system = [KRSystemObserver configState];
+    data[@"isDarkMode"] = system[@"dark"];
+    data[@"language"] = system[@"language"];
+    data[@"fontScale"] = system[@"fontScale"];
     return data;
 }
 

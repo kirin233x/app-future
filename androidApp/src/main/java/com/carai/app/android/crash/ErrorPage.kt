@@ -45,7 +45,7 @@ internal class ErrorPage(private val activity: Activity, stack: String?, onRetry
             lp(top = 8),
         )
         if (stack != null) {
-            val trace = text(stack, 11f, textPrimary).apply { typeface = Typeface.MONOSPACE; gravity = Gravity.START; setTextIsSelectable(true); setPadding(px(12), px(12), px(12), px(12)) }
+            val trace = text(stack.replace("\tat ", "· "), 11f, textPrimary).apply { typeface = Typeface.MONOSPACE; gravity = Gravity.START; setTextIsSelectable(true); setPadding(px(12), px(12), px(12), px(12)) }
             column.addView(
                 ScrollView(activity).apply { background = round(subtle, 12); addView(trace) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = px(16) },
@@ -54,7 +54,7 @@ internal class ErrorPage(private val activity: Activity, stack: String?, onRetry
         column.addView(button(tr("重试", "Try again"), brand, 0xFFFFFFFF.toInt(), onRetry), row(top = 24))
         if (stack != null) {
             column.addView(button(tr("复制堆栈", "Copy stack trace"), subtle, textPrimary) { copy(stack) }, row(top = 12))
-            column.addView(button(tr("关闭，继续使用", "Dismiss"), subtle, textPrimary, onDismiss), row(top = 12))
+            column.addView(button(tr("关闭", "Dismiss"), subtle, textPrimary, onDismiss), row(top = 12))
         }
         // 根页面没有上一页，返回等于退出 App，不提供
         if (!activity.isTaskRoot) column.addView(button(tr("返回", "Go back"), subtle, textPrimary) { activity.finish() }, row(top = 12))

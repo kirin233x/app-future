@@ -14,6 +14,7 @@
 @end
 
 static id<KRTrackerAdapter> gAdapter;
+static id<KRCrashAdapter> gCrashAdapter;
 
 @implementation KRTrackerModule
 
@@ -23,6 +24,10 @@ static id<KRTrackerAdapter> gAdapter;
 }
 
 + (void)setAdapter:(id<KRTrackerAdapter>)adapter { gAdapter = adapter; }
+
++ (id<KRCrashAdapter>)crashAdapter { return gCrashAdapter; }
+
++ (void)setCrashAdapter:(id<KRCrashAdapter>)adapter { gCrashAdapter = adapter; }
 
 - (id)track:(NSDictionary *)args {
     NSDictionary *p = KRArgs(args);
@@ -42,6 +47,19 @@ static id<KRTrackerAdapter> gAdapter;
     if ([KRTrackerModule.adapter respondsToSelector:@selector(setCommonParams:)] && [params isKindOfClass:[NSDictionary class]]) {
         [KRTrackerModule.adapter setCommonParams:params];
     }
+    return nil;
+}
+
+- (id)crash:(NSDictionary *)args {
+    NSDictionary *p = KRArgs(args);
+    NSDictionary *context = [p[@"context"] isKindOfClass:[NSDictionary class]] ? p[@"context"] : @{};
+    [KRTrackerModule.crashAdapter report:KRStr(p[@"kind"]) type:KRStr(p[@"type"]) message:KRStr(p[@"message"]) stack:KRStr(p[@"stack"]) context:context];
+    return nil;
+}
+
+- (id)setCrashUserId:(NSDictionary *)args {
+    NSString *uid = KRStr(KRArgs(args)[@"userId"]);
+    if ([KRTrackerModule.crashAdapter respondsToSelector:@selector(setCrashUserId:)]) [KRTrackerModule.crashAdapter setCrashUserId:uid.length ? uid : nil];
     return nil;
 }
 

@@ -8,6 +8,10 @@ interface TrackArgs {
   params?: Record<string, Object>;
   time?: number;
   userId?: string;
+  kind?: string;
+  message?: string;
+  stack?: string;
+  context?: Record<string, Object>;
 }
 
 /**
@@ -18,6 +22,15 @@ export interface TrackerAdapter {
   setUserId(userId: string | null): void;
   setCommonParams(params: Record<string, Object>): void;
   flush(): void;
+}
+
+/**
+ * 崩溃 SDK 出口。Bugly / Sentry 自己会抓原生崩溃；共享层捕获的问题（协程、Kuikly 页面、手动上报）经这里转给它：
+ * `KRTrackerModule.crashAdapter = new XxxCrashAdapter()`。用户同意隐私协议之后才会调用；内容已脱敏，userId 是哈希。
+ */
+export interface CrashAdapter {
+  report(kind: string, type: string, message: string, stack: string, context: Record<string, Object>): void;
+  setUserId(hashedUserId: string | null): void;
 }
 
 /** 默认实现：只打 hilog */
@@ -42,6 +55,7 @@ export class LogTrackerAdapter implements TrackerAdapter {
 export class KRTrackerModule extends KuiklyRenderBaseModule {
   static readonly MODULE_NAME = 'KRTrackerModule';
   static adapter: TrackerAdapter = new LogTrackerAdapter();
+  static crashAdapter: CrashAdapter | null = null;
 
   syncMode(): boolean {
     return false;
@@ -61,6 +75,12 @@ export class KRTrackerModule extends KuiklyRenderBaseModule {
         break;
       case 'flush':
         KRTrackerModule.adapter.flush();
+        break;
+      case 'crash':
+        KRTrackerModule.crashAdapter?.report(a.kind ?? '', a.type ?? '', a.message ?? '', a.stack ?? '', a.context ?? {});
+        break;
+      case 'setCrashUserId':
+        KRTrackerModule.crashAdapter?.setUserId(a.userId ? a.userId : null);
         break;
       default:
         break;
