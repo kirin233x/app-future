@@ -1,0 +1,104 @@
+# 原生视图（视频、内嵌网页）
+
+**职责**：把系统自带的界面能力（播放器、浏览器内核）嵌进 Kuikly 页面。没有界面的能力走 Module，见 [bridge.md](bridge.md)。
+
+页面里只用 uikit 的组件，不直接碰原生视图：
+
+| 组件 | 共享侧 | Android | iOS | 鸿蒙 |
+|---|---|---|---|---|
+| `AppVideo` | Kuikly 内置 `VideoView`（`KRVideoView`），由宿主提供播放器 | `view/SystemVideoView.kt`（MediaPlayer + TextureView），`MainApplication` 注册 | `Views/KRVideoHandler.m`（AVPlayer），`+load` 自动注册 | `views/AppKRVideoAdapter.ets`（ArkUI Video），`EntryAbility` 注册 |
+| `AppWebView` | `components/media/WebNativeView.kt`（`KRAppWebView`） | `view/KRAppWebView.kt`（WebView），`KuiklyRenderActivity.registerExternalRenderView` 注册 | `Views/KRAppWebView.m`（WKWebView），类名即视图名，自动发现 | `views/KRAppWebView.ets`（ArkWeb），`KuiklyViewDelegate` 注册 |
+
+> 验证情况：Android 已编译；iOS / 鸿蒙代码对照 Kuikly 2.32.0 渲染层头文件编写，**尚未编译，也没有上真机**。
+
+## 视频 AppVideo
+
+```kotlin
+val video = rememberVideoState()
+AppVideo(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f), video, cover = coverUrl, onFullscreen = {
+    video.pause()
+    Router.open(Pages.VIDEO, mapOf("url" to url, "start" to video.positionMs))
+})
+video.play(); video.pause(); video.seekTo(5000); video.retry()
+video.status; video.positionMs; video.durationMs; video.muted
+```
+
+- 点播放前只显示封面，不创建播放器；滑出屏幕、页面切后台自动暂停，回来继续。
+- 组件不自己弹全屏：`onFullscreen` 交给页面，现成的全屏页是 `Pages.VIDEO`（竖屏；横屏需要宿主放开方向锁定，未做）。
+
+**扩展协议**：Kuikly 的 `VideoView` 没有跳转方法，用自定义属性 `seekTo`，值为 `毫秒#序号#跳转后是否播放(0/1)`。序号保证连续跳到同一位置也会触发。三端播放器都要处理它。状态与时间（毫秒）用 Kuikly 自带的回调。
+
+**Android 播放器取舍**：系统 MediaPlayer 不增加包体，够用于 mp4 和普通 HLS；需要自适应码率、边播边缓存、DRM 或更一致的机型表现时换 media3 ExoPlayer（包体会增加），只改 `SystemVideoView.kt`。
+
+## 内嵌网页 AppWebView
+
+```kotlin
+val web = rememberWebViewState()
+AppWebView(url, Modifier.fillMaxSize(), web,
+    rules = WebUrlRules(allowedHosts = listOf("example.com")),   // 可选：只允许自家域名（含子域名）
+    onMessage = { json -> … },                                    // 网页 → App
+    onExternal = { url -> … })                                    // 拨号、地图、白名单外的网站
+web.postMessage("""{"type":"theme","dark":true}""")               // App → 网页
+web.evaluate("document.title") { title -> … }
+```
+
+网页一侧（三端相同）：
+
+```js
+window.CarAI.postMessage(JSON.stringify({ type: 'close' }))      // 参数必须是字符串
+window.addEventListener('carai', e => console.log(e.detail))     // 收 App 的消息，detail 已解析
+```
+
+通用网页页面：`Router.open(Pages.WEB, mapOf("url" to "https://…", "title" to "活动"))`，带进度条、错误页、返回先退网页历史；内置消息 `close`、`toast{text}`、`open{url: 'carai://…'}`。
+
+### 安全规则（`core.util.WebUrlRules`）
+
+| 链接 | 处理 |
+|---|---|
+| https 且域名允许 | 当前网页打开 |
+| http | 拦截；`allowHttp = true` 才放行 |
+| `carai://` | 交给 Router，照常经过前置条件校验 |
+| 白名单外的 https、`tel:`、`mailto:`、地图等 | `onExternal`，由页面决定（`WebPage` 会先弹确认） |
+| `file` `javascript` `data` `intent` `content` `blob` 等 | 拦截 |
+
+此外：禁用文件访问、定位和混合内容，证书错误一律不放行；iframe 里的非网页链接不会触发跳转。消息只接收规则允许的页面。
+
+已知限制：
+- Android 的 `CarAI` 对 iframe 也可见，来源按主页面地址判断。页面会嵌第三方 iframe 时，敏感操作不要只凭网页消息执行。
+- 不支持 `<input type=file>` 选文件、下载（转 `onExternal`）；iOS 不弹 `alert/confirm`。
+- 键盘弹起时网页不会自动上移（宿主窗口是 `adjustNothing`）。
+- 打开的是 http 或白名单外的地址时，`state.error.code == WEB_NOT_ALLOWED`。
+
+### KRAppWebView 协议
+
+| 类型 | 名称 | 说明 |
+|---|---|---|
+| 属性 | `allowedHosts` | 逗号分隔的域名，空 = 不限；要先于 url 设置 |
+| | `allowHttp` | 1 / 0 |
+| | `url` / `html` | 二选一；原生端等同一批属性设置完再加载 |
+| 事件 | `onProgress` | `{progress: 0–1}` |
+| | `onState` | `{url, title, canGoBack, canGoForward, loading}` |
+| | `onError` | `{code, message, url}`，仅主文档；-2 = 网页进程崩溃 |
+| | `onMessage` | `{data, url}`，url 为来源页面 |
+| | `onOpenUrl` | `{url}`，不能就地打开的链接，共享侧再分类 |
+| 方法 | `reload` `stop` `goBack` `goForward` | 无参数 |
+| | `evaluate` | 参数为脚本，回调 `{result}`：字符串原样，其他类型 JSON 文本，无值为空串 |
+
+## 新增一个原生视图
+
+1. **共享侧**（`uikit/components/media/`）：`class XxxView : DeclarativeBaseView<XxxAttr, XxxEvent>()`，`viewName()` 返回 `KRXxxView`。属性写 `"key" with value`，事件写 `register("onX") { it as? JSONObject }`，方法写 `performTaskWhenRenderViewDidLoad { renderView?.callMethod(...) }`。
+2. **包成组件**：`MakeKuiklyComposeNode({ XxxView() }, modifier, viewInit = { 事件 }, viewUpdate = { 属性 })`。必须有明确宽高，事件放 `viewInit`（只执行一次）。
+3. **Android**：继承 `FrameLayout` 并实现 `IKuiklyRenderViewExport`（`setProp` / `call` / `onDestroy`），未识别的键交给 `super`；在 `KuiklyRenderActivity.registerExternalRenderView` 加一行。
+4. **iOS**：类名 = 视图名，实现 `KuiklyRenderViewExportProtocol`；属性写 `setCss_<key>:`，方法写 `css_<method>:`。新增 `.m` 后运行 `scripts/gen_xcodeproj.rb`。
+5. **鸿蒙**：继承 `KuiklyRenderBaseView`，内容宽高写 100%；在 `KuiklyViewDelegate.getCustomRenderViewCreatorRegisterMap` 加一行。
+6. 在本文档登记协议，在 `toolbox/catalog/MediaDemos.kt` 加演示。
+
+注意：
+- Kotlin 侧相同的属性值不会重复下发，「动作」类属性要带序号。
+- `Modifier` 透明度为 0 时 Kuikly 不绘制该节点，图片也不会开始加载。
+- `LayoutCoordinates.boundsInWindow()` 在 Kuikly 2.32.0 会直接抛异常，用 `boundsInRoot()`。
+
+## 测试
+
+- 地址规则：`shared-core` 的 `MediaUtilTest`。
+- 预览：`scripts/preview.sh 'component_demo?id=video' 'component_demo?id=web_view'`。预览里视频是模拟播放器，网页内容不渲染，播放器和浏览器内核必须上真机验证。
