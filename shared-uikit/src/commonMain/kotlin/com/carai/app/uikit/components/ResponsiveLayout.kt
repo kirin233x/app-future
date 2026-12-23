@@ -132,7 +132,9 @@ fun SplitLayout(
         layout(width, maxOf(a.height, b.height)) {
             if (twoPane) { a.place(0, 0); b.place(left, 0) } else {
                 // 列表跟着退后一点，和系统转场的层次一致
-                a.place((-width * 0.3f * slide).roundToInt(), 0)
+                // 被完全盖住后移出屏幕，否则点详情的空白处会点到下面的列表。
+                // 不能用「不放置」：Kuikly 里从没放置过的子项会画在左上角
+                a.place(if (slide < 1f) (-width * 0.3f * slide).roundToInt() else -width, 0)
                 b.place((width * (1 - slide)).roundToInt(), 0)
             }
         }

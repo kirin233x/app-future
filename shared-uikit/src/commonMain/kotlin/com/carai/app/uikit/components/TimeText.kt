@@ -29,6 +29,7 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.geometry.Offset
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.graphics.luminance
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.TextUnit
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -97,7 +98,8 @@ fun CountdownBlocks(endAtMillis: Long, modifier: Modifier = Modifier, color: Col
 @Composable
 private fun TimeBlock(text: String, color: Color) {
     Box(Modifier.height(22.dp).widthIn(min = 24.dp).clip(RoundedCornerShape(5.dp)).background(color).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = AppColors.textOnBrand, fontSize = AppFonts.caption, fontWeight = FontWeight.Medium, maxLines = 1)
+        // 深色模式下传入的底色可能很浅，字改用深色
+        Text(text, color = if (color.luminance() > 0.6f) AppColors.pageBg else AppColors.textOnBrand, fontSize = AppFonts.caption, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
