@@ -50,7 +50,8 @@ fun PlainTextField(
 ) {
     val focused = remember { booleanArrayOf(false) }
     val onIme by rememberUpdatedState(onImeAction)
-    val actions = remember { KeyboardActions { onIme?.invoke() ?: defaultKeyboardAction(it) } }
+    val ime by rememberUpdatedState(imeAction)
+    val actions = remember { KeyboardActions { onIme?.invoke() ?: defaultKeyboardAction(ime) } }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,

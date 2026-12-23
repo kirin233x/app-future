@@ -128,7 +128,7 @@ internal class WidgetsDemoPage : AppPage() {
             section("标签 / 胶囊 / 价格 / 评分") {
                 var sel by remember { mutableStateOf(setOf(0)) }
                 var multi by remember { mutableStateOf(setOf<Int>()) }
-                var rate by remember { mutableStateOf(4) }
+                var rate by remember { mutableStateOf(4f) }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Tag("官方"); Tag("新品", color = AppColors.danger); Tag("#自驾游", color = AppColors.success, filled = false)
                 }

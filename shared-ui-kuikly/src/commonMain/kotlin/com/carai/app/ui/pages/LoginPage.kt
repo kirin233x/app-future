@@ -12,6 +12,7 @@ import com.carai.app.domain.AppGraph
 import com.carai.app.domain.api.MockApi
 import com.carai.app.ui.base.AppPage
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppTextField
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.ui.router.Pages
@@ -28,6 +29,7 @@ import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.text.TextStyle
+import com.tencent.kuikly.compose.ui.text.input.KeyboardType
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.delay
@@ -59,15 +61,15 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
         AppTopBar("登录", topInset)
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("手机号登录", style = TextStyle(fontSize = AppFonts.title, color = AppColors.textPrimary))
-            AppTextField(phone, { phone = it.filter(Char::isDigit) }, "请输入手机号", Modifier.fillMaxWidth(), maxLength = 11)
+            AppTextField(phone, { phone = it.filter(Char::isDigit) }, "请输入手机号", Modifier.fillMaxWidth(), maxLength = 11, keyboardType = KeyboardType.Phone)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppTextField(code, { code = it.filter(Char::isDigit) }, "验证码", Modifier.weight(1f), maxLength = 6)
+                AppTextField(code, { code = it.filter(Char::isDigit) }, "验证码", Modifier.weight(1f), maxLength = 6, keyboardType = KeyboardType.Number)
                 AppButton(
                     if (countdown > 0) "${countdown}s" else "获取验证码",
                     Modifier.width(120.dp),
                     enabled = countdown == 0,
                     loading = sending,
-                    secondary = true,
+                    variant = ButtonVariant.Secondary,
                 ) {
                     scope.launch {
                         sending = true
