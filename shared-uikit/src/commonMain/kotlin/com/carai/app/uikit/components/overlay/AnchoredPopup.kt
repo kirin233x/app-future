@@ -64,26 +64,29 @@ internal fun AnchoredPopup(
                             translationX = (1f - scale) * (at.arrowX + shadow - size.width / 2)
                             translationY = (1f - scale) * (size.height / 2 - shadow) * (if (at.above) 1 else -1)
                         }
-                    }.padding(SHADOW_SPACE),
+                    },
                 ) {
-                    Box(Modifier.padding(vertical = arrowHeight).shadow(ELEVATION, shape).clip(shape).background(color).blockTouches()) { content() }
-                    if (arrow) Canvas(Modifier.matchParentSize()) {
-                        val at = placement ?: return@Canvas
-                        val w = ARROW_WIDTH.toPx() / 2
-                        val h = ARROW_HEIGHT.toPx()
-                        val x = at.arrowX.toFloat()
-                        // 尖角朝向锚点；与气泡重叠 1px，避免接缝
-                        val base = if (at.above) size.height - h - 1f else h + 1f
-                        val tip = if (at.above) size.height else 0f
-                        val shoulder = if (at.above) tip - h * 0.25f else tip + h * 0.25f
-                        val path = Path().apply {
-                            moveTo(x - w, base)
-                            lineTo(x - w * 0.22f, shoulder)
-                            quadraticBezierTo(x, tip, x + w * 0.22f, shoulder)
-                            lineTo(x + w, base)
-                            close()
+                    // padding 要放在单独一层：同一节点上的 padding 不会撑大原生视图
+                    Box(Modifier.padding(SHADOW_SPACE)) {
+                        Box(Modifier.padding(vertical = arrowHeight).shadow(ELEVATION, shape).clip(shape).background(color).blockTouches()) { content() }
+                        if (arrow) Canvas(Modifier.matchParentSize()) {
+                            val at = placement ?: return@Canvas
+                            val w = ARROW_WIDTH.toPx() / 2
+                            val h = ARROW_HEIGHT.toPx()
+                            val x = at.arrowX.toFloat()
+                            // 尖角朝向锚点；与气泡重叠 1px，避免接缝
+                            val base = if (at.above) size.height - h - 1f else h + 1f
+                            val tip = if (at.above) size.height else 0f
+                            val shoulder = if (at.above) tip - h * 0.25f else tip + h * 0.25f
+                            val path = Path().apply {
+                                moveTo(x - w, base)
+                                lineTo(x - w * 0.22f, shoulder)
+                                quadraticBezierTo(x, tip, x + w * 0.22f, shoulder)
+                                lineTo(x + w, base)
+                                close()
+                            }
+                            drawPath(path, color)
                         }
-                        drawPath(path, color)
                     }
                 }
             },

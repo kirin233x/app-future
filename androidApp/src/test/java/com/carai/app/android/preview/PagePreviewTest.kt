@@ -10,6 +10,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import com.carai.app.android.KuiklyRenderActivity
@@ -76,6 +77,7 @@ class PagePreviewTest {
                 "tap" -> arg.split(',').map { it.toFloat() }.let { (x, y) -> gesture(root, x, y, x, y, 60) }
                 "swipe" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320) }
                 "wait" -> advance(arg.toLong())
+                "back" -> { root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)); root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)); advance(FRAME) }
                 "name" -> name = arg
                 "shot" -> { save(root, "$name-${arg.ifEmpty { "${++shots}" }}"); shots++ }
                 else -> error("未知动作 $action")

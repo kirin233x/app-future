@@ -104,7 +104,6 @@ internal fun NoticeLayer(spec: NoticeSpec?, topInset: Float, onDone: (NoticeSpec
     Box(Modifier.fillMaxSize().padding(top = topInset.dp + AppDimens.space2), contentAlignment = Alignment.TopCenter) {
         Row(
             Modifier.padding(horizontal = AppDimens.space3).graphicsLayer {
-                alpha = (presence.value * 2f).coerceAtMost(1f)
                 translationY = (presence.value - 1f) * (topInset + 96f).dp.toPx()
             }.fillMaxWidth().shadow(12.dp, shape).clip(shape).background(AppColors.floatBg)
                 .blockTouches { if (notice === spec) { notice.onClick?.invoke(); onDone(notice) } }

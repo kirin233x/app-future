@@ -84,8 +84,8 @@ internal fun LoadingLayer(spec: LoadingSpec?, onResultTimeout: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(AppDimens.space3, Alignment.CenterVertically),
         ) {
-            if (content.type == ToastType.LOADING) AppSpinner(size = 36.dp, color = DarkPalette.textPrimary)
-            else StatusIcon(content.type, 36.dp)
+            if (content.type == ToastType.LOADING) AppSpinner(size = 36.dp, modifier = Modifier.padding(2.dp), color = DarkPalette.textPrimary)
+            else StatusIcon(content.type, 40.dp)
             if (content.text.isNotEmpty()) Text(
                 content.text, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontSize = AppFonts.caption, lineHeight = AppFonts.caption * 1.4f, color = DarkPalette.textPrimary, textAlign = TextAlign.Center),
