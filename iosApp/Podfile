@@ -9,6 +9,8 @@ target 'iosApp' do
   pod 'MMKV', '2.4.3'
   # 原生网络（共享层 HttpEngine 的实现，见 iosApp/Modules/KRHttpModule.m + Swift/KRAlamofireClient.swift）
   pod 'Alamofire', '~> 5.9'
+  # 图片加载（共享层 AppImage 的 iOS 落地，见 iosApp/KRImageHandler.m）
+  pod 'SDWebImage', '~> 5.19'
   # Kotlin 共享层：只需引入伞形模块（kotlin("native.cocoapods") 生成 shared-umbrella/shared.podspec）
   pod 'shared', :path => '../shared-umbrella'
 end

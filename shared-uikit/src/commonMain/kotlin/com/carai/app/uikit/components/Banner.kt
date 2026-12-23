@@ -29,7 +29,8 @@ data class BannerItem(val imageUrl: String, val link: String? = null, val title:
 
 /**
  * 轮播图：自动播放（用户拖动时暂停）、指示点、点击回调。
- * 用 Int.MAX_VALUE 虚拟页实现无限循环；[items] 只有 1 张时不轮播。
+ * 自动播放到最后一张后回到第一张；[items] 只有 1 张时不轮播。
+ * 不要用 Int.MAX_VALUE 虚拟页做无限循环：Kuikly 的 Pager 把「页码 × 页宽」转成 Int，会溢出导致滚动位置错乱。
  */
 @Composable
 fun Banner(
@@ -41,22 +42,21 @@ fun Banner(
 ) {
     if (items.isEmpty()) return
     val loop = items.size > 1
-    val start = if (loop) (Int.MAX_VALUE / 2).let { it - it % items.size } else 0
-    val state = rememberPagerState(initialPage = start) { if (loop) Int.MAX_VALUE else 1 }
+    val state = rememberPagerState { items.size }
     if (loop && autoPlayMs > 0) {
-        LaunchedEffect(state.currentPage, state.isScrollInProgress) {
+        LaunchedEffect(state.currentPage, state.isScrollInProgress, items.size) {
             if (state.isScrollInProgress) return@LaunchedEffect
             delay(autoPlayMs)
-            state.animateScrollToPage(state.currentPage + 1)
+            state.animateScrollToPage((state.currentPage + 1) % items.size)
         }
     }
     Box(modifier.fillMaxWidth().aspectRatio(aspectRatio).clip(RoundedCornerShape(AppDimens.radiusCard))) {
         HorizontalPager(state, Modifier.fillMaxSize()) { page ->
-            val item = items[page % items.size]
+            val item = items.getOrNull(page) ?: return@HorizontalPager
             AppImage(item.imageUrl, Modifier.fillMaxSize().clickable { onClick(item) })
         }
         if (loop) {
-            PageIndicator(items.size, state.currentPage % items.size, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+            PageIndicator(items.size, state.currentPage, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
         }
     }
 }

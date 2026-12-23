@@ -66,5 +66,6 @@ dependencies {
     implementation(libs.androidx.dynamicanimation)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.exifinterface)
-
+    // 图片加载（adapter/KRImageAdapter）
+    implementation(libs.glide)
 }

@@ -2,26 +2,16 @@ package com.carai.app.android.adapter
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.drawable.Drawable
 import android.util.Log
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.NativeDemoActivity
 import com.carai.app.android.module.KRPermissionModule
-import com.tencent.kuikly.core.render.android.adapter.HRImageLoadOption
-import com.tencent.kuikly.core.render.android.adapter.IKRImageAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRLogAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRRouterAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRThreadAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRUncaughtExceptionHandlerAdapter
 import org.json.JSONObject
 import java.util.concurrent.Executors
-
-/** Demo 不使用网络图片，图片适配器只做空实现 */
-object KRImageAdapter : IKRImageAdapter {
-    override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) {
-        callback(null)
-    }
-}
 
 object KRLogAdapter : IKRLogAdapter {
     override val asyncLogEnable: Boolean get() = true

@@ -17,7 +17,7 @@ class MainApplication : Application() {
         MMKV.initialize(this)
         // Kuikly 要求宿主实现的适配器
         with(KuiklyRenderAdapterManager) {
-            krImageAdapter = KRImageAdapter
+            krImageAdapter = KRImageAdapter(this@MainApplication)
             krLogAdapter = KRLogAdapter
             krUncaughtExceptionHandlerAdapter = KRUncaughtExceptionHandlerAdapter
             krRouterAdapter = KRRouterAdapter

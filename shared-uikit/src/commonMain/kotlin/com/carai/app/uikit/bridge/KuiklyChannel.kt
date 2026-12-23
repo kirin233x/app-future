@@ -36,12 +36,13 @@ class ChannelModule(private val name: String) : Module() {
     }
 }
 
-/** Kuikly 通道：在 Kuikly 线程上经栈顶页面的 [ChannelModule] 调原生 */
+/** Kuikly 通道：在 Kuikly 线程上经页面的 [ChannelModule] 调原生：带回调的走存活最久的页面，其余走栈顶页面（原因见 [KuiklyPlatform]） */
 object KuiklyChannel : NativeChannel {
     private fun m(name: String): ChannelModule = KuiklyPlatform.module(name)
     override fun callSync(module: String, method: String, params: String) = m(module).sync(method, params)
     override fun post(module: String, method: String, params: String) = m(module).post(method, params)
-    override fun call(module: String, method: String, params: String, onEvent: (String) -> Boolean) = m(module).call(method, params, onEvent)
+    override fun call(module: String, method: String, params: String, onEvent: (String) -> Boolean) =
+        KuiklyPlatform.longLivedModule<ChannelModule>(module).call(method, params, onEvent)
 }
 
 /**

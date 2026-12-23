@@ -59,7 +59,7 @@ App 启动后底部三个 Tab：**首页**（AI 助手入口）、**工具箱**�
 
 ```bash
 ./gradlew :shared-umbrella:generateDummyFramework   # 生成占位 framework，pod install 需要
-cd iosApp && pod install                            # 生成 iosApp.xcworkspace（含 MMKV、Alamofire）
+cd iosApp && pod install                            # 生成 iosApp.xcworkspace（含 MMKV、Alamofire、SDWebImage）
 open iosApp.xcworkspace                             # 打开 workspace，不是 xcodeproj
 ```
 

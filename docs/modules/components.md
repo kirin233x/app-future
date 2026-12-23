@@ -72,7 +72,7 @@ scope.launch {
 | 组件 | 签名 | 说明 |
 |---|---|---|
 | `AppIcons` / `AppIcon(icon, modifier, size, tint)` | | 文字字形图标（通用 / 控车 / Tab）；接入设计稿后可整体替换为图片，调用方不变 |
-| `AppImage` | `(url, modifier, contentScale = Crop, shape, placeholder, contentDescription)` | 网络 / 本地图片（`localImageUrl(path)`），加载中显示占位色 |
+| `AppImage` | `(url, modifier, contentScale = Crop, shape, placeholder, contentDescription)` | 网络 / 本地图片（`localImageUrl(path)`），加载中显示占位色。原生加载：Android Glide（`KRImageAdapter.kt`）、iOS SDWebImage（`KRImageHandler.m`）、鸿蒙 Kuikly 内置 |
 | `Avatar` | `(url, name, size)` | 无图时显示名字首字 |
 | `ImageGrid` | `(urls, maxCount = 9, spacing, onClick)` | 帖子九宫格：1 张大图，4 张 2×2，其他 3 列 |
 | `ImagePreview` / `overlay.previewImages(urls, index)` | | 全屏左右滑动预览 |
