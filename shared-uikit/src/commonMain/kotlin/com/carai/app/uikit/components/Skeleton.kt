@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.tencent.kuikly.compose.animation.core.LinearEasing
+import com.tencent.kuikly.compose.animation.core.RepeatMode
 import com.tencent.kuikly.compose.animation.core.animateFloat
 import com.tencent.kuikly.compose.animation.core.infiniteRepeatable
 import com.tencent.kuikly.compose.animation.core.rememberInfiniteTransition
@@ -38,7 +39,7 @@ import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
- * 骨架屏容器：里面摆 [SkeletonBlock] / [SkeletonText] 等占位，一道光从左到右扫过。
+ * 骨架屏容器：里面摆 [SkeletonBlock] / [SkeletonText] 等占位，浅色下一道光从左到右扫过，深色下整组明暗呼吸。
  * 光带的颜色必须等于背景色（所以只在占位块上看得见），放在非卡片背景上时传 [background]。
  * ```
  * StateView(state, loading = { SkeletonList(count = 5) }) { … }
@@ -46,6 +47,12 @@ import com.tencent.kuikly.compose.ui.unit.dp
  */
 @Composable
 fun Skeleton(modifier: Modifier = Modifier, background: Color = AppColors.cardBg, content: @Composable () -> Unit) {
+    // 深色半透明渐变叠在深色底上有取整误差，会露出条纹，所以深色不用扫光
+    if (AppColors.isDark) {
+        val pulse by rememberInfiniteTransition().animateFloat(1f, 0.45f, infiniteRepeatable(tween(SHIMMER_MILLIS / 2), RepeatMode.Reverse))
+        Box(modifier) { Box(Modifier.graphicsLayer { alpha = pulse }) { content() } }
+        return
+    }
     var width by remember { mutableFloatStateOf(0f) }
     // 整组只移动一个视图，比每个占位块各自重绘渐变省
     val shift by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(SHIMMER_MILLIS, easing = LinearEasing)))

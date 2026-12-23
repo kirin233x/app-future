@@ -41,13 +41,19 @@ fun ContentCover(
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 val p = presence.value
-                if (slide) translationY = (1f - p) * size.height else {
-                    alpha = p
-                    scaleX = 0.92f + 0.08f * p
-                    scaleY = scaleX
-                }
+                if (slide) translationY = (1f - p) * size.height else alpha = p
             }.background(containerColor).blockTouches(),
-            content = content,
-        )
+        ) {
+            // 只放大内容，底色铺满不动，否则会露出四边
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    if (!slide) {
+                        scaleX = 0.92f + 0.08f * presence.value
+                        scaleY = scaleX
+                    }
+                },
+                content = content,
+            )
+        }
     }
 }

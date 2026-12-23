@@ -114,7 +114,7 @@ fun ImageGrid(
 @Composable
 fun ImagePreview(urls: List<String>, initialIndex: Int, onDismiss: () -> Unit) {
     val state = rememberPagerState(initialPage = initialIndex.coerceIn(0, (urls.size - 1).coerceAtLeast(0))) { urls.size }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize()) {
         HorizontalPager(state, Modifier.fillMaxSize()) { page ->
             Box(Modifier.fillMaxSize().clickable { onDismiss() }, contentAlignment = Alignment.Center) {
                 AppImage(urls[page], Modifier.fillMaxWidth().aspectRatio(1f), contentScale = ContentScale.Fit, placeholder = Color.Transparent)

@@ -25,7 +25,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.ui.Modifier
 
 internal val skeletonDemo = ComponentDemo(
-    "skeleton", "骨架屏", "Skeleton", AppIcons.TEXT, "首次加载时的占位，扫光动画。优先用预置，也能自由组合。",
+    "skeleton", "骨架屏", "Skeleton", AppIcons.TEXT, "首次加载时的占位，浅色扫光、深色呼吸。优先用预置，也能自由组合。",
     """
     StateView(state, onRetry = ::reload, loading = { SkeletonList(count = 5) }) { … }
 
