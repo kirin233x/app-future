@@ -64,7 +64,7 @@ struct Index {
       this.kuiklyViewDelegate = new KuiklyViewDelegate();
       this.mounted = true;
       // 页面一直可见，系统不会再触发 onPageShow，要自己告诉新的 delegate
-      setTimeout(() => this.kuiklyViewDelegate.pageDidAppear(), 0);
+      setTimeout(() => { this.kuiklyViewDelegate.pageDidAppear(); }, 0);
     }, 50); // 隔几帧，保证旧组件已经销毁
   }
 
