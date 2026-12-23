@@ -110,7 +110,7 @@ internal class InfraDemoPage : AppPage() {
         InfoRow(s.count, "${f.count(1_234_567)}  /  ${f.number(1234567.5, 2)}")
         InfoRow(s.plural, "${s.items(1)}  /  ${s.items(3)}")
         InfoRow(s.server, i18n.remote.text("promo.title", fallback = s.fallback))
-        InfoRow("Accept-Language", i18n.acceptLanguage)
+        InfoRow(s.header, i18n.acceptLanguage)
     }
 
     @Composable
@@ -155,12 +155,12 @@ internal class InfraDemoPage : AppPage() {
     @Composable
     private fun JsonDemo() {
         // 模型字段上的写法见 core 的 LenientSerializers.kt；这里直接用序列化器演示输入与结果
-        InfoRow("LenientInt  \"3\"", AppJson.decodeFromString(LenientIntSerializer, "\"3\"").toString())
-        InfoRow("LenientString  1001", AppJson.decodeFromString(LenientStringSerializer, "1001"))
-        InfoRow("LenientBoolean  1", AppJson.decodeFromString(LenientBooleanSerializer, "1").toString())
-        InfoRow("LenientList  null", AppJson.decodeFromString(LenientListSerializer(LenientStringSerializer), "null").toString())
-        InfoRow("SafeEnum  \"refunding\"", AppJson.decodeFromString(DemoStateSerializer, "\"refunding\"").name)
-        InfoRow("ServerTime  1796891400", DateTimes.format(AppJson.decodeFromString(ServerTimeSerializer, "1796891400")))
+        InfoRow("Int", "\"3\"  →  " + AppJson.decodeFromString(LenientIntSerializer, "\"3\"").toString())
+        InfoRow("String", "1001  →  " + AppJson.decodeFromString(LenientStringSerializer, "1001"))
+        InfoRow("Boolean", "1  →  " + AppJson.decodeFromString(LenientBooleanSerializer, "1").toString())
+        InfoRow("List", "null  →  " + AppJson.decodeFromString(LenientListSerializer(LenientStringSerializer), "null").toString())
+        InfoRow("Enum", "\"refunding\"  →  " + AppJson.decodeFromString(DemoStateSerializer, "\"refunding\"").name)
+        InfoRow("Time", "1796891400  →  " + DateTimes.format(AppJson.decodeFromString(ServerTimeSerializer, "1796891400")))
     }
 
     @Composable

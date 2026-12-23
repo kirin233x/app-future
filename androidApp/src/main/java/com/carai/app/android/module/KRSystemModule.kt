@@ -6,8 +6,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
@@ -17,9 +15,10 @@ import android.util.Log
 import android.view.View
 import com.carai.app.android.adapter.KRRouterAdapter
 import com.carai.app.android.host.HostRuntime
+import com.carai.app.android.host.SystemObserver
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
 
-/** 系统能力 Module（异步；openUrl / canOpenUrl / networkType 单次回调，其余只发不收）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
+/** 系统能力 Module（异步；openUrl / canOpenUrl / networkType 单次回调，observe 多次回调，其余只发不收）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 class KRSystemModule : KuiklyRenderBaseModule() {
     override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
         val a = ModuleSupport.args(params)
@@ -59,7 +58,10 @@ class KRSystemModule : KuiklyRenderBaseModule() {
                 val opened = canOpen(url) && start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                 ModuleSupport.reply(callback, ModuleSupport.ok("opened" to opened))
             }
-            "networkType" -> ModuleSupport.reply(callback, ModuleSupport.ok("type" to networkType()))
+            "networkType" -> ModuleSupport.reply(callback, ModuleSupport.ok("type" to SystemObserver.currentNetwork(appContext)))
+            // 多次回调 {event:"progress", network?, dark?, language?, fontScale?}
+            "observe" -> SystemObserver.start { ModuleSupport.reply(callback, it) }
+            "cancelObserve" -> SystemObserver.stop()
             else -> return super.call(method, params, callback)
         }
         return null
@@ -96,18 +98,6 @@ class KRSystemModule : KuiklyRenderBaseModule() {
             else -> longArrayOf(0, 20)
         }
         if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1)) else vibrator.vibrate(pattern, -1)
-    }
-
-    private fun networkType(): String {
-        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return "unknown"
-        val caps = runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull() ?: return "none"
-        return when {
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> "unknown"
-            else -> "none"
-        }
     }
 
     @Suppress("DEPRECATION")

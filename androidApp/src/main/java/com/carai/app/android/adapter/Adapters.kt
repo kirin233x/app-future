@@ -6,6 +6,7 @@ import android.util.Log
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.NativeDemoActivity
 import com.carai.app.android.module.KRPermissionModule
+import com.carai.app.android.crash.CrashCatcher
 import com.tencent.kuikly.core.render.android.adapter.IKRLogAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRRouterAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRThreadAdapter
@@ -52,5 +53,6 @@ object KRThreadAdapter : IKRThreadAdapter {
 object KRUncaughtExceptionHandlerAdapter : IKRUncaughtExceptionHandlerAdapter {
     override fun uncaughtException(throwable: Throwable) {
         Log.e("KRException", throwable.stackTraceToString())
+        CrashCatcher.onKuiklyException(throwable)
     }
 }

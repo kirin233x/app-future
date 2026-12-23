@@ -41,9 +41,11 @@
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true">
 
+        <!-- configChanges：深色 / 语言 / 字号由共享层实时更新，不重建页面（重建会丢页面状态） -->
         <activity
             android:name=".KuiklyRenderActivity"
             android:exported="true"
+            android:configChanges="uiMode|locale|layoutDirection|fontScale"
             android:windowSoftInputMode="stateUnspecified|adjustNothing">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

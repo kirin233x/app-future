@@ -14,6 +14,7 @@ internal interface InfraStrings {
     val count: String
     val plural: String
     fun items(n: Int): String
+    val header: String
     val server: String
     val fallback: String
     val simulateOffline: String
@@ -47,6 +48,7 @@ private object InfraZh : InfraStrings {
     override val count = "数字"
     override val plural = "数量"
     override fun items(n: Int) = "$n 条"
+    override val header = "请求语言"
     override val server = "服务端文案"
     override val fallback = "未下发，显示本地兜底"
     override val simulateOffline = "模拟断网"
@@ -78,6 +80,7 @@ private object InfraEn : InfraStrings {
     override val count = "Numbers"
     override val plural = "Plurals"
     override fun items(n: Int) = plural(n, "1 item", "$n items")
+    override val header = "Sent as"
     override val server = "Server text"
     override val fallback = "Not set, using fallback"
     override val simulateOffline = "Simulate offline"
