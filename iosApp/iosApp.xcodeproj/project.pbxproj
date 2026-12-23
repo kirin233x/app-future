@@ -13,6 +13,7 @@
 		2BEFF2618FF076D840195CAB /* KRHttpModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 55EA5104A9E2D5067D135B57 /* KRHttpModule.m */; };
 		2C4440127991EC42E052A728 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6691F54230A993DA1291396D /* Foundation.framework */; };
 		31726DAEE4BA55A38402D8A3 /* KRLocationModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 03AD57A2ECBB2927BC0ED3F3 /* KRLocationModule.m */; };
+		499300464DF7487E06462B67 /* KRAppWebView.m in Sources */ = {isa = PBXBuildFile; fileRef = 2472C0D537B1D0CDFEC8C07D /* KRAppWebView.m */; };
 		5E6390EF3C1A669E59FCEE22 /* AppPageData.m in Sources */ = {isa = PBXBuildFile; fileRef = 653D8FA9A5CAB1EB5AFD3F4F /* AppPageData.m */; };
 		60704D88B5D0B1EF278039E1 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 9C5B3EBE9664983AEB7173C1 /* main.m */; };
 		7A85FC7050F4718B4CB1A127 /* KRRouterHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = 0F03CEE01BF61D731378AFD9 /* KRRouterHandler.m */; };
@@ -20,6 +21,7 @@
 		86A4A65C26A09C4F14C6B4D2 /* KRNativeHost.m in Sources */ = {isa = PBXBuildFile; fileRef = 7D28BDC7FABF1240B74D9FCC /* KRNativeHost.m */; };
 		8BA0B34A920F90C1A750842F /* KRCryptoHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9FC1186012F9456BD44F34E /* KRCryptoHelper.swift */; };
 		8F15C5C89D805AA11DC7CDC5 /* KRCryptoModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 515B973A1395BF4EE577B45A /* KRCryptoModule.m */; };
+		92317C5FFD88C2D19D029EC1 /* KRVideoHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = B75B2DDB65F635F13B8C3FA4 /* KRVideoHandler.m */; };
 		AF16A2AF6D5D981FBD5D7789 /* KRPermissionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 2BA2392434ABBEE4C1F9EE89 /* KRPermissionModule.m */; };
 		B17CA7BD0D4C73CA71AD053D /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 47E8E2BC9A9A0A6F5F07575B /* AppDelegate.m */; };
 		BCC7A035C3A0912130556FE5 /* KRModuleSupport.m in Sources */ = {isa = PBXBuildFile; fileRef = E3AC7D82BAD0EB3561D2C816 /* KRModuleSupport.m */; };
@@ -38,8 +40,10 @@
 		116B2B0AEC59F2E169630E9C /* KRBiometricModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRBiometricModule.h; sourceTree = "<group>"; };
 		153DB198FB0A5641EADB1AED /* KRFileModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRFileModule.h; sourceTree = "<group>"; };
 		2467CBBBE721FD14CCF86BEF /* KRImageHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRImageHandler.m; sourceTree = "<group>"; };
+		2472C0D537B1D0CDFEC8C07D /* KRAppWebView.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRAppWebView.m; sourceTree = "<group>"; };
 		2BA2392434ABBEE4C1F9EE89 /* KRPermissionModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRPermissionModule.m; sourceTree = "<group>"; };
 		2D8BE345A0F4B5807164DEF8 /* KRKVModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRKVModule.m; sourceTree = "<group>"; };
+		3A8FE3D99319F49F346CA196 /* KRAppWebView.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRAppWebView.h; sourceTree = "<group>"; };
 		47E8E2BC9A9A0A6F5F07575B /* AppDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
 		490C20FA15F68DF2DD9C793C /* KRFileModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRFileModule.m; sourceTree = "<group>"; };
 		4CFD31042EE797468337CC03 /* KuiklyRenderViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KuiklyRenderViewController.m; sourceTree = "<group>"; };
@@ -65,6 +69,7 @@
 		B133A8BBBBC26B60610274A9 /* KRSystemModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSystemModule.h; sourceTree = "<group>"; };
 		B2EE5A36C767E1C7A67ABD49 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B6E150C62BFAB7750F30BB82 /* KRPermissionModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRPermissionModule.h; sourceTree = "<group>"; };
+		B75B2DDB65F635F13B8C3FA4 /* KRVideoHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRVideoHandler.m; sourceTree = "<group>"; };
 		BA1903790406820A9133902B /* KRMediaModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRMediaModule.m; sourceTree = "<group>"; };
 		D2E5960EA07D9E9A25C8AC9E /* KRKVModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRKVModule.h; sourceTree = "<group>"; };
 		D9FC1186012F9456BD44F34E /* KRCryptoHelper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRCryptoHelper.swift; sourceTree = "<group>"; };
@@ -88,6 +93,17 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		1617BE6A1CC83067C27C7DE2 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				3A8FE3D99319F49F346CA196 /* KRAppWebView.h */,
+				2472C0D537B1D0CDFEC8C07D /* KRAppWebView.m */,
+				B75B2DDB65F635F13B8C3FA4 /* KRVideoHandler.m */,
+			);
+			name = Views;
+			path = Views;
+			sourceTree = "<group>";
+		};
 		2DF824067FE2F2D2B0EC550C /* Host */ = {
 			isa = PBXGroup;
 			children = (
@@ -156,6 +172,7 @@
 				DDBF275467DC5036747CACD7 /* NativeDemoViewController.m */,
 				9C5B3EBE9664983AEB7173C1 /* main.m */,
 				2467CBBBE721FD14CCF86BEF /* KRImageHandler.m */,
+				1617BE6A1CC83067C27C7DE2 /* Views */,
 			);
 			name = iosApp;
 			path = iosApp;
@@ -304,6 +321,8 @@
 				02BA77D0AC565BB6BBD8295D /* NativeDemoViewController.m in Sources */,
 				60704D88B5D0B1EF278039E1 /* main.m in Sources */,
 				2BAB2DAED11D17426CEC3206 /* KRImageHandler.m in Sources */,
+				499300464DF7487E06462B67 /* KRAppWebView.m in Sources */,
+				92317C5FFD88C2D19D029EC1 /* KRVideoHandler.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

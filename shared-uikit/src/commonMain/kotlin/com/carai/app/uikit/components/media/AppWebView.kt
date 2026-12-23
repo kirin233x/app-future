@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -48,7 +49,17 @@ class WebViewState {
         internal set
     internal var view: WebNativeView? = null
 
-    fun reload() { error = null; progress = 0f; loading = true; view?.call("reload") }
+    /** 网页进程崩溃后原生视图不可再用，换一个重建 */
+    internal var generation by mutableStateOf(0)
+
+    fun reload() {
+        val v = view ?: return
+        val crashed = error?.code == WEB_CRASHED
+        error = null
+        progress = 0f
+        loading = true
+        if (crashed) generation++ else v.call("reload")
+    }
     fun goBack() { error = null; view?.call("goBack") }
     fun goForward() { error = null; view?.call("goForward") }
     fun stop() { view?.call("stop") }
@@ -64,6 +75,8 @@ class WebViewState {
      */
     fun postMessage(json: String) = evaluate("window.dispatchEvent(new CustomEvent('carai',{detail:JSON.parse(${jsString(json)})}))")
 }
+
+private const val WEB_CRASHED = -2
 
 @Composable
 fun rememberWebViewState(): WebViewState = remember { WebViewState() }
@@ -109,41 +122,43 @@ fun AppWebView(
     }
     DisposableEffect(state) { onDispose { state.view = null } }
     if (!allowed) { Box(modifier); return }
-    MakeKuiklyComposeNode<WebNativeView>(
-        { WebNativeView() },
-        modifier,
-        viewInit = {
-            state.view = this
-            getViewEvent().run {
-                on("onProgress") { state.progress = it.optDouble("progress").toFloat().coerceIn(0f, 1f) }
-                on("onState") {
-                    val loading = it.optBoolean("loading")
-                    // 开始新的一次加载时清掉上一次的错误
-                    if (loading && !state.loading) state.error = null
-                    state.loading = loading
-                    state.url = it.optString("url")
-                    state.title = it.optString("title")
-                    state.canGoBack = it.optBoolean("canGoBack")
-                    state.canGoForward = it.optBoolean("canGoForward")
+    key(state.generation) {
+        MakeKuiklyComposeNode<WebNativeView>(
+            { WebNativeView() },
+            modifier,
+            viewInit = {
+                state.view = this
+                getViewEvent().run {
+                    on("onProgress") { state.progress = it.optDouble("progress").toFloat().coerceIn(0f, 1f) }
+                    on("onState") {
+                        val loading = it.optBoolean("loading")
+                        // 开始新的一次加载时清掉上一次的错误
+                        if (loading && !state.loading) state.error = null
+                        state.loading = loading
+                        state.url = it.optString("url")
+                        state.title = it.optString("title")
+                        state.canGoBack = it.optBoolean("canGoBack")
+                        state.canGoForward = it.optBoolean("canGoForward")
+                    }
+                    on("onError") {
+                        state.loading = false
+                        state.error = WebError(it.optInt("code"), it.optString("message"), it.optString("url"))
+                    }
+                    on("onMessage") {
+                        val from = it.optString("url")
+                        if (isHtml || currentRules.classify(from) == WebAction.LOAD) message(it.optString("data"))
+                    }
+                    on("onOpenUrl") { open(it.optString("url")) }
                 }
-                on("onError") {
-                    state.loading = false
-                    state.error = WebError(it.optInt("code"), it.optString("message"), it.optString("url"))
+            },
+            viewUpdate = { v ->
+                v.getViewAttr().run {
+                    rules(rules.allowedHosts.joinToString(","), rules.allowHttp)
+                    if (html != null) html(html) else url(url)
                 }
-                on("onMessage") {
-                    val from = it.optString("url")
-                    if (isHtml || currentRules.classify(from) == WebAction.LOAD) message(it.optString("data"))
-                }
-                on("onOpenUrl") { open(it.optString("url")) }
-            }
-        },
-        viewUpdate = { v ->
-            v.getViewAttr().run {
-                rules(rules.allowedHosts.joinToString(","), rules.allowHttp)
-                if (html != null) html(html) else url(url)
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 /** 转成可以安全拼进脚本的 JS 字符串字面量 */
