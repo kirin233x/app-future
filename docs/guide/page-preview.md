@@ -14,6 +14,7 @@ scripts/preview.sh 'home?tab=me' 'component_demo?id=icons'
 |---|---|
 | `tap:x,y` | 点击（dp） |
 | `swipe:x1,y1,x2,y2` | 滑动 |
+| `hold:x1,y1,x2,y2` | 滑动后不松手，用来截按住时的样子（拖动中的抽屉、索引气泡） |
 | `wait:毫秒` | 推进时间。动画中途截图：`tap:200,300 wait:80 shot:mid wait:400 shot:end` |
 | `shot:名字` | 截图；没有 shot 时在最后自动截一张 |
 | `name:前缀` | 改文件名前缀 |

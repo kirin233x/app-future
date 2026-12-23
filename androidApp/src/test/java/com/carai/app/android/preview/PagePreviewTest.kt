@@ -75,6 +75,7 @@ class PagePreviewTest {
             when (action.substringBefore(':')) {
                 "tap" -> arg.split(',').map { it.toFloat() }.let { (x, y) -> gesture(root, x, y, x, y, 60) }
                 "swipe" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320) }
+                "hold" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320, release = false) }
                 "wait" -> advance(arg.toLong())
                 "name" -> name = arg
                 "shot" -> { save(root, "$name-${arg.ifEmpty { "${++shots}" }}"); shots++ }
@@ -92,7 +93,7 @@ class PagePreviewTest {
         Thread.sleep(6)
     }
 
-    private fun gesture(root: View, x1: Float, y1: Float, x2: Float, y2: Float, duration: Long) {
+    private fun gesture(root: View, x1: Float, y1: Float, x2: Float, y2: Float, duration: Long, release: Boolean = true) {
         val d = root.resources.displayMetrics.density
         val down = SystemClock.uptimeMillis()
         fun send(action: Int, x: Float, y: Float) {
@@ -104,7 +105,7 @@ class PagePreviewTest {
         val steps = (duration / FRAME).toInt().coerceAtLeast(1)
         send(MotionEvent.ACTION_DOWN, x1, y1)
         if (x1 != x2 || y1 != y2) for (i in 1..steps) send(MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
-        send(MotionEvent.ACTION_UP, x2, y2)
+        if (release) send(MotionEvent.ACTION_UP, x2, y2)
     }
 
     private fun save(v: View, name: String) {

@@ -2,6 +2,7 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -169,6 +170,7 @@ fun Badge(text: String, modifier: Modifier = Modifier) {
  * ```
  * TabScaffold(tabs, bottomInset) { key -> when (key) { "home" -> HomeTab(); ... } }
  * ```
+ * [requestedKey] 是外部要求切到的 Tab（如 Router.toMain("me")），切换后回调 [onRequestHandled]；不触发 [onTabChanged]，它只表示用户点击。
  */
 @Composable
 fun TabScaffold(
@@ -176,6 +178,8 @@ fun TabScaffold(
     bottomInset: Float = 0f,
     initialKey: String = items.first().key,
     onTabChanged: (TabItem) -> Unit = {},
+    requestedKey: String? = null,
+    onRequestHandled: () -> Unit = {},
     style: TabBarStyle = TabBarStyle.FLOATING,
     state: TabBarState = rememberTabBarState(),
     blur: Boolean = true,
@@ -190,6 +194,15 @@ fun TabScaffold(
             selected.value = it.key
             onTabChanged(it)
         }
+    }
+    LaunchedEffect(requestedKey) {
+        if (requestedKey == null) return@LaunchedEffect
+        if (items.any { it.key == requestedKey }) {
+            visited = visited + requestedKey
+            selected.value = requestedKey
+            state.expand()
+        }
+        onRequestHandled()
     }
     val panes: @Composable (Modifier) -> Unit = { m ->
         Box(m.fillMaxWidth().background(AppColors.pageBg).glassBackdrop(backdrop)) {
