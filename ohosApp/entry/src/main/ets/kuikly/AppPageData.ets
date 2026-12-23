@@ -2,9 +2,9 @@ import { KRRecord } from '@kuikly-open/render';
 import { util } from '@kit.ArkTS';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { resourceManager } from '@kit.LocalizationKit';
 import { bundleManager } from '@kit.AbilityKit';
 import { display } from '@kit.ArkUI';
+import { SystemObserver } from './SystemObserver';
 
 /**
  * 每个 Kuikly 页面都要带的全局配置（接口地址、大模型配置、机型、深色模式），共享层 BasePage / AppPage 用它初始化。
@@ -42,8 +42,11 @@ export function withGlobalConfig(context: Context, pageData: KRRecord | null): K
     data[k] = String(conf[k]);
   });
   data['deviceModel'] = `${deviceInfo.manufacture} ${deviceInfo.productModel}`;
-  // 系统深色模式（共享层 ThemeManager「跟随系统」用）
-  data['isDarkMode'] = context.resourceManager.getConfigurationSync().colorMode === resourceManager.ColorMode.DARK ? '1' : '0';
+  // 系统深色 / 语言 / 字号的初始值；之后的变化由 KRSystemModule.observe 推送
+  const system = SystemObserver.configState();
+  data['isDarkMode'] = system.dark ?? '0';
+  data['language'] = system.language ?? '';
+  data['fontScale'] = system.fontScale ?? '1';
   return data;
 }
 

@@ -2,6 +2,7 @@
 #import "KRModuleSupport.h"
 #import <UIKit/UIKit.h>
 #import "KRPageStack.h"
+#import "KRSystemObserver.h"
 #import <Network/Network.h>
 
 static BOOL gDarkContent = YES;
@@ -140,6 +141,18 @@ static UIViewController *TopController(void) {
         KRReply(cb, KROk(@{@"type": type}));
     });
     nw_path_monitor_start(monitor);
+    return nil;
+}
+
+/// 异步多次：{event:"progress", network, dark, language, fontScale}，只带变化的字段
+- (id)observe:(NSDictionary *)args {
+    KuiklyRenderCallback cb = KRCallback(args);
+    [KRSystemObserver start:^(NSDictionary *state) { KRReply(cb, state); }];
+    return nil;
+}
+
+- (id)cancelObserve:(NSDictionary *)args {
+    [KRSystemObserver stop];
     return nil;
 }
 

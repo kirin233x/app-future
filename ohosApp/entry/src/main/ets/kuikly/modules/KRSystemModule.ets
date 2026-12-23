@@ -6,10 +6,10 @@ import { call } from '@kit.TelephonyKit';
 import { systemShare } from '@kit.ShareKit';
 import { uniformTypeDescriptor } from '@kit.ArkData';
 import { vibrator } from '@kit.SensorServiceKit';
-import { connection } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { NavCommand, PageStack } from '../PageStack';
 import { AppGlobal } from '../AppGlobal';
+import { SystemObserver, SystemState } from '../SystemObserver';
 import { ModuleSupport } from './ModuleSupport';
 
 interface SystemArgs {
@@ -42,7 +42,7 @@ interface NetworkResult {
 /**
  * 系统能力 Module（异步，UI 线程）。协议见 docs/modules/bridge.md，共享层实现在 shared-core 的 bridge/ChannelServices.kt。
  * navigate 是全部页面跳转的唯一落点（PageStack）。
- * canOpenUrl / openUrl / networkType 单次回调；dial / share / vibrate 只发不收。
+ * observe 多次回调（事件名固定 progress）；canOpenUrl / openUrl / networkType 单次回调；dial / share / vibrate 只发不收。
  */
 export class KRSystemModule extends KuiklyRenderBaseModule {
   static readonly MODULE_NAME = 'KRSystemModule';
@@ -88,10 +88,16 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
         this.openUrl(a.url ?? '', callback);
         break;
       case 'networkType': {
-        const r: NetworkResult = { ok: true, type: KRSystemModule.networkType() };
+        const r: NetworkResult = { ok: true, type: SystemObserver.networkType() };
         ModuleSupport.reply(callback, r);
         break;
       }
+      case 'observe':
+        SystemObserver.start((state: SystemState) => ModuleSupport.reply(callback, state));
+        break;
+      case 'cancelObserve':
+        SystemObserver.stop();
+        break;
       default:
         break;
     }
@@ -177,29 +183,6 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
     const effect: vibrator.VibrateTime = { type: 'time', duration: duration };
     const attr: vibrator.VibrateAttribute = { id: 0, usage: 'touch' };
     vibrator.startVibration(effect, attr).catch(() => {});
-  }
-
-  private static networkType(): string {
-    try {
-      const net = connection.getDefaultNetSync();
-      if (!net || net.netId === 0) {
-        return 'none';
-      }
-      const caps = connection.getNetCapabilitiesSync(net);
-      const types = caps.bearerTypes;
-      if (types.includes(connection.NetBearType.BEARER_WIFI)) {
-        return 'wifi';
-      }
-      if (types.includes(connection.NetBearType.BEARER_CELLULAR)) {
-        return 'cellular';
-      }
-      if (types.includes(connection.NetBearType.BEARER_ETHERNET)) {
-        return 'ethernet';
-      }
-      return 'unknown';
-    } catch (e) {
-      return 'unknown';
-    }
   }
 
   private log(level: string, tag: string, message: string): void {

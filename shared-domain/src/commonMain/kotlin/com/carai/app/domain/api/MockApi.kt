@@ -1,6 +1,7 @@
 package com.carai.app.domain.api
 
 import com.carai.app.core.json.AppJson
+import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.HttpResponse
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.net.MockRequest
@@ -25,6 +26,7 @@ object MockApi {
         installCommunity(clock)
         installMall()
         installService()
+        route(HttpMethod.POST, "/client/crashes") { ok(true) }
     }
 }
 

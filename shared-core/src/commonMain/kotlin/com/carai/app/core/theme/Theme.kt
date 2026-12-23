@@ -16,14 +16,33 @@ enum class ThemeMode(val id: String, val label: String) {
     }
 }
 
+/** 字号档位。[scale] 为 null 表示跟随系统 */
+enum class FontSizeMode(val id: String, val scale: Float?) {
+    SYSTEM("system", null),
+    SMALL("small", 0.9f),
+    STANDARD("standard", 1f),
+    LARGE("large", 1.15f),
+    XLARGE("xlarge", 1.3f),
+    ;
+
+    companion object {
+        /** 系统字号可以调到 2 倍以上，固定高度的按钮、导航栏放不下，所以封顶 */
+        const val MIN_SCALE = 0.85f
+        const val MAX_SCALE = 1.3f
+
+        fun of(id: String?): FontSizeMode = entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}
+
 /**
- * 深浅色主题状态（纯逻辑）。颜色定义在 uikit 的 AppPalette，UI 通过 `LocalAppColors` 取色。
- * - 用户选择持久化在 KV；SYSTEM 模式下跟随 [systemDark]
- * - 系统深浅色变化时宿主调用 [onSystemDarkChanged]（Kuikly 页面在创建 / 回到前台时刷新）
+ * 主题状态（纯逻辑）：深浅色、主题包、字号。颜色定义在 uikit 的 AppPalette / AppSkins，UI 通过 `AppColors` 取色。
+ * - 用户选择持久化在 KV；SYSTEM 模式下跟随系统
+ * - 系统深浅色 / 字号变化由 CoreGraph 的系统状态订阅调用 [onSystemDarkChanged] / [onSystemFontScaleChanged]
  */
 class ThemeManager(
     private val kv: KeyValueStore,
     systemDark: Boolean,
+    private var systemFontScale: Float = 1f,
 ) {
     private var systemIsDark = systemDark
     private val _mode = MutableStateFlow(ThemeMode.of(kv.getString(KEY)))
@@ -39,6 +58,37 @@ class ThemeManager(
         _isDark.value = resolve()
     }
 
+    private val _skin = MutableStateFlow(kv.getString(KEY_SKIN) ?: DEFAULT_SKIN)
+    /** 当前主题包 id；有哪些主题包由 uikit 的 AppSkins 决定，未知 id 在那里回落到默认 */
+    val skin: StateFlow<String> = _skin.asStateFlow()
+
+    fun setSkin(id: String) {
+        kv.putString(KEY_SKIN, id)
+        _skin.value = id
+    }
+
+    private val _fontSize = MutableStateFlow(FontSizeMode.of(kv.getString(KEY_FONT)))
+    val fontSize: StateFlow<FontSizeMode> = _fontSize.asStateFlow()
+
+    private val _fontScale = MutableStateFlow(resolveFontScale())
+    /** 生效的字号倍率，已限制在 [FontSizeMode.MIN_SCALE]..[FontSizeMode.MAX_SCALE] */
+    val fontScale: StateFlow<Float> = _fontScale.asStateFlow()
+
+    fun setFontSize(mode: FontSizeMode) {
+        kv.putString(KEY_FONT, mode.id)
+        _fontSize.value = mode
+        _fontScale.value = resolveFontScale()
+    }
+
+    fun onSystemFontScaleChanged(scale: Float) {
+        if (scale <= 0f) return
+        systemFontScale = scale
+        _fontScale.value = resolveFontScale()
+    }
+
+    private fun resolveFontScale(): Float =
+        (_fontSize.value.scale ?: systemFontScale).coerceIn(FontSizeMode.MIN_SCALE, FontSizeMode.MAX_SCALE)
+
     fun onSystemDarkChanged(dark: Boolean) {
         systemIsDark = dark
         _isDark.value = resolve()
@@ -50,7 +100,10 @@ class ThemeManager(
         ThemeMode.DARK -> true
     }
 
-    private companion object {
-        const val KEY = "theme_mode"
+    companion object {
+        const val DEFAULT_SKIN = "default"
+        private const val KEY = "theme_mode"
+        private const val KEY_SKIN = "theme_skin"
+        private const val KEY_FONT = "font_size"
     }
 }

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import com.carai.app.android.crash.PageErrorGuard
 import com.carai.app.android.host.HostRuntime
 import com.carai.app.android.host.RouteActivity
 import com.carai.app.android.module.KRCryptoModule
@@ -35,6 +36,8 @@ open class KuiklyRenderActivity : RouteActivity() {
 
     private lateinit var delegator: KuiklyRenderViewBaseDelegator
 
+    private val errorGuard = PageErrorGuard(this)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 重建前已经被路由退栈（见 PageStack.closed）：不要再创建 Kuikly 页面
@@ -48,6 +51,11 @@ open class KuiklyRenderActivity : RouteActivity() {
                 executeMode: KuiklyRenderCoreExecuteModeBase,
             ) {
                 KuiklyRenderLog.e(TAG, "onUnhandledException $errorReason ${throwable.stackTraceToString()}")
+                errorGuard.onError(throwable)
+            }
+
+            override fun onPageLoadComplete(isSucceed: Boolean, errorReason: ErrorReason?, executeMode: KuiklyRenderCoreExecuteModeBase) {
+                errorGuard.loaded = isSucceed
             }
 
             /** 注册原生 Module：名字必须与共享层 Module.moduleName() 一致 */

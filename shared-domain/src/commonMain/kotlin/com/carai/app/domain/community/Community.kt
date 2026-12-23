@@ -1,15 +1,25 @@
 package com.carai.app.domain.community
 
+import com.carai.app.core.cache.CacheStore
 import com.carai.app.core.event.EventBus
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
+import com.carai.app.core.net.IDEMPOTENCY_KEY_HEADER
 import com.carai.app.core.net.unwrap
+import com.carai.app.core.offline.DropReason
+import com.carai.app.core.offline.OfflineHandler
+import com.carai.app.core.offline.OfflineQueue
+import com.carai.app.core.offline.OfflineTask
 import com.carai.app.core.paging.Page
+import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.api.PageDto
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -43,26 +53,74 @@ interface CommunityRepository {
     suspend fun feed(channel: FeedChannel, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun post(id: String): AppResult<Post>
     suspend fun comments(postId: String, cursor: String?, size: Int): AppResult<Page<Comment>>
-    suspend fun like(postId: String, liked: Boolean): AppResult<Post>
+    /** [idempotencyKey]：离线队列重放时传任务 id */
+    suspend fun like(postId: String, liked: Boolean, idempotencyKey: String? = null): AppResult<Post>
+    /** 当前信息流是离线缓存时为缓存时间（毫秒），是最新数据时为 null；页面据此显示「离线内容」提示 */
+    val feedStaleSince: StateFlow<Long?>
 }
 
-class RemoteCommunityRepository(private val http: HttpClient) : CommunityRepository {
-    override suspend fun feed(channel: FeedChannel, cursor: String?, size: Int) =
-        http.get<ApiEnvelope<PageDto<Post>>>("/posts", mapOf("channel" to channel.id, "cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+/** 离线可看：每页成功后写缓存，断网时用上次的内容（点赞状态与用户有关，按用户隔离） */
+class RemoteCommunityRepository(private val http: HttpClient, cache: CacheStore) : CommunityRepository {
+    private val cache = cache.namespace("community", version = 1, perUser = true)
+    private val _staleSince = MutableStateFlow<Long?>(null)
+    override val feedStaleSince = _staleSince.asStateFlow()
 
-    override suspend fun post(id: String) = http.get<ApiEnvelope<Post>>("/posts/$id").unwrap()
+    override suspend fun feed(channel: FeedChannel, cursor: String?, size: Int) =
+        cache.fetch("feed:${channel.id}:${cursor.orEmpty()}:$size", PageDto.serializer(Post.serializer()), CACHE_AGE_MS) {
+            http.get<ApiEnvelope<PageDto<Post>>>("/posts", mapOf("channel" to channel.id, "cursor" to cursor, "size" to size)).unwrap()
+        }.onSuccess { _staleSince.value = if (it.stale) it.savedAtMillis else null }.map { it.value.toPage() }
+
+    override suspend fun post(id: String) =
+        cache.fetch("post:$id", Post.serializer(), CACHE_AGE_MS) { http.get<ApiEnvelope<Post>>("/posts/$id").unwrap() }.map { it.value }
 
     override suspend fun comments(postId: String, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Comment>>>("/posts/$postId/comments", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
 
-    override suspend fun like(postId: String, liked: Boolean) =
-        http.put<ApiEnvelope<Post>>("/posts/$postId/like", jsonBody(LikeRequest(liked))).unwrap()
+    override suspend fun like(postId: String, liked: Boolean, idempotencyKey: String?) =
+        http.put<ApiEnvelope<Post>>(
+            "/posts/$postId/like", jsonBody(LikeRequest(liked)),
+            headers = idempotencyKey?.let { mapOf(IDEMPOTENCY_KEY_HEADER to it) }.orEmpty(),
+        ).unwrap()
+
+    private companion object {
+        const val CACHE_AGE_MS = 5 * 60_000L
+    }
 }
 
 /** 帖子内容变化（点赞、编辑），列表页与详情页据此互相同步 */
 data class PostChanged(val post: Post)
 
-class ToggleLikeUseCase(private val repo: CommunityRepository, private val events: EventBus) {
-    suspend operator fun invoke(post: Post): AppResult<Post> =
-        repo.like(post.id, !post.liked).onSuccess { events.post(PostChanged(it)) }
+/** 点赞 / 取消。断网时先在界面上生效并进入离线队列，联网后提交 */
+class ToggleLikeUseCase(private val repo: CommunityRepository, private val events: EventBus, private val offline: OfflineQueue) {
+    suspend operator fun invoke(post: Post): AppResult<Post> {
+        val key = LikeHandler.mergeKey(post.id)
+        if (!offline.hasPending(key)) {
+            val r = repo.like(post.id, !post.liked)
+            if (r is AppResult.Success) events.post(PostChanged(r.value))
+            // 只有够不着服务器才入队；服务器明确拒绝时要告诉用户
+            if (r !is AppResult.Failure || r.error !is AppError.Network) return r
+        }
+        val changed = post.toggleLike()
+        offline.enqueue(LikeHandler.TYPE, changed, Post.serializer(), key)
+            ?: return AppResult.Failure(AppError.Network("offline queue is full"))
+        events.post(PostChanged(changed))
+        return AppResult.Success(changed)
+    }
+}
+
+private fun Post.toggleLike() = copy(liked = !liked, likes = (likes + if (liked) -1 else 1).coerceAtLeast(0))
+
+/** 离线点赞的提交；入队参数是点赞后的帖子 */
+class LikeHandler(private val repo: CommunityRepository, private val events: EventBus) : OfflineHandler<Post>(TYPE, Post.serializer()) {
+    override suspend fun execute(payload: Post, task: OfflineTask): AppResult<*> =
+        repo.like(payload.id, payload.liked, task.id).onSuccess { events.post(PostChanged(it)) }
+
+    override fun onDropped(payload: Post, reason: DropReason, error: AppError?) {
+        events.post(PostChanged(payload.toggleLike()))
+    }
+
+    companion object {
+        const val TYPE = "community.like"
+        fun mergeKey(postId: String) = "like:$postId"
+    }
 }

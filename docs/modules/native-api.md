@@ -28,6 +28,9 @@
 | `env.switch` | `{id}` | 同 `env.get`；release 包返回 `env_locked`；切换后会登出 |
 | `theme.get` | — | `{mode: system\|light\|dark, dark}` |
 | `theme.set` | `{mode}` | — |
+| `i18n.get` | — | `{language}`：App 实际使用的语言（`zh-Hans` / `en`） |
+| `crash.import` | — | — 原生写完崩溃文件后调用，立即入库 |
+| `crash.breadcrumb` | `{type, message}` | — 原生页面补充崩溃轨迹 |
 | `tracker.track` | `{name, params?}` | — |
 | `tracker.click` | `{id, params?}` | — |
 | `tracker.pageView` | `{page}` | — |
@@ -51,6 +54,7 @@
 | `session` | 会话或 `null`（未登录） |
 | `env` | 同 `env.get` |
 | `theme` | 同 `theme.get` |
+| `i18n` | 同 `i18n.get` |
 
 ## 错误码
 | code | 含义 |

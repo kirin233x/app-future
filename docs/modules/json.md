@@ -15,6 +15,22 @@
 | `Any?.toJsonElement()` | Map / List / 基础类型 → JsonElement |
 | `JsonElement.toKotlin(): Any?` | JsonElement → Map / List / 基础类型（整数为 Long） |
 
+### 容错序列化器（`LenientSerializers.kt`）
+后端字段类型不稳定时在模型上使用，坏掉一个字段不会让整个响应解析失败。
+
+| 写法 | 说明 |
+|---|---|
+| `LenientString / LenientInt / LenientLong / LenientDouble / LenientBoolean` | 字段类型别名：`"3"` ↔ `3`、`1` / `"true"` → true，解析不了用零值 |
+| `ServerTime` | `Instant`：秒 / 毫秒时间戳、数字或字符串、`yyyy-MM-dd HH:mm:ss`、ISO 都能读；写出毫秒。认不出时抛异常（时间没有合理的零值） |
+| `LenientListSerializer(元素)` | null / 不是数组 → 空列表；坏元素跳过 |
+| `SafeEnumSerializer(name, entries, default) { it.code }` | 未知枚举值回落。`AppJson` 只对有默认值的字段回落，列表元素、Map 值要用它 |
+| `TypedPolymorphicSerializer(基类, 兜底, "banner" to …)` | 按类型字段区分的列表（首页楼层），老版本遇到新类型落到兜底 |
+
+```kotlin
+@Serializable data class Sku(val id: LenientString = "", val stock: LenientInt = 0, val soldAt: ServerTime? = null)
+```
+类型别名要给默认值，否则缺字段时仍会失败。只在确实不稳定的接口上用：它会掩盖后端的错误。
+
 ## 用法示例
 ```kotlin
 @Serializable data class User(val id: String, val name: String)

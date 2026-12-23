@@ -5,7 +5,11 @@ import com.carai.app.core.env.EnvIds
 import com.carai.app.core.env.EnvironmentManager
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.log.LogLevel
+import com.carai.app.core.crash.CrashHttpInterceptor
+import com.carai.app.core.crash.HttpCrashUploader
+import com.carai.app.core.net.DedupeInterceptor
 import com.carai.app.core.net.HeadersInterceptor
+import com.carai.app.core.net.OfflineSimulator
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.LoggingInterceptor
@@ -21,6 +25,7 @@ import com.carai.app.domain.auth.LogoutUseCase
 import com.carai.app.domain.auth.RemoteAuthRepository
 import com.carai.app.domain.auth.SendSmsCodeUseCase
 import com.carai.app.domain.community.CommunityRepository
+import com.carai.app.domain.community.LikeHandler
 import com.carai.app.domain.community.RemoteCommunityRepository
 import com.carai.app.domain.community.ToggleLikeUseCase
 import com.carai.app.domain.env.AppEnvironments
@@ -66,6 +71,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     init {
         // 合规：确认用户已同意隐私协议之前不采集埋点，见 onAppStart
         core.tracker.enabled = false
+        core.currentUserId = { sessionManager.current?.user?.id }
     }
 
     // ---- 全局状态 ----
@@ -84,23 +90,28 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
             it.addListener { _, new ->
                 sessionManager.logout(LogoutReason.ENV_CHANGED)
                 core.cache.clear()
+                core.offline.clear()
+                core.crash.setContext("env", new.id)
                 core.tracker.putCommonParams(mapOf("env" to new.id))
             }
         }
     }
 
     // ---- 网络 ----
-    /** 业务接口客户端：公共头 → 登录态 → 日志 → 重试 */
+    /** 业务接口客户端：公共头 → 登录态 → 并发去重 → 崩溃轨迹 → 日志 → 重试 */
     val apiClient: HttpClient by lazy {
         val engine = if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300), core.clock) else core.httpEngine
         HttpClient(
             engine = engine,
             config = HttpConfig(baseUrlProvider = { env.current.value.apiBaseUrl }),
-            interceptors = listOf(
+            interceptors = listOfNotNull(
                 HeadersInterceptor { commonHeaders() },
                 AuthInterceptor(sessionManager),
+                DedupeInterceptor(),
+                CrashHttpInterceptor(core.crash),
                 LoggingInterceptor(if (config.debug) LogLevel.DEBUG else LogLevel.INFO, logBody = config.debug),
                 RetryInterceptor(),
+                if (config.debug) OfflineSimulator(core.network) else null,
             ),
             json = core.json,
         )
@@ -114,7 +125,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- Repository ----
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock) }
     val userRepository: UserRepository by lazy { RemoteUserRepository(apiClient) }
-    val communityRepository: CommunityRepository by lazy { RemoteCommunityRepository(apiClient) }
+    val communityRepository: CommunityRepository by lazy { RemoteCommunityRepository(apiClient, core.cache) }
     val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
     val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(apiClient) }
 
@@ -122,7 +133,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val sendSmsCode get() = SendSmsCodeUseCase(authRepository)
     val login get() = LoginUseCase(authRepository, sessionManager)
     val logout get() = LogoutUseCase(sessionManager)
-    val toggleLike get() = ToggleLikeUseCase(communityRepository, core.events)
+    val toggleLike get() = ToggleLikeUseCase(communityRepository, core.events, core.offline)
     val createBooking get() = CreateBookingUseCase(serviceRepository, core.clock)
 
     private var started = false
@@ -137,13 +148,28 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         started = true
         core.router.installAppRules(pages, sessionManager, agreements, vehicles)
         settings.recordLaunch()
+        core.offline.register(LikeHandler(communityRepository, core.events))
+        core.crash.setContext("env", env.current.value.id)
+        core.crash.setUser(core.currentUserId())
+        var uid = core.currentUserId()
+        sessionManager.addListener { s ->
+            val next = s?.user?.id
+            if (next == uid) return@addListener
+            uid = next
+            core.crash.setUser(next)
+            core.cache.clearUserData()
+            // 重新登录后继续提交该用户离线时留下的操作
+            core.offline.wake()
+        }
         if (agreements.isAccepted(Agreements.PRIVACY)) startTracking()
-        agreements.addListener { a, ok -> if (a == Agreements.PRIVACY) { if (ok) startTracking() else core.tracker.enabled = false } }
+        agreements.addListener { a, ok -> if (a == Agreements.PRIVACY) { if (ok) startTracking() else stopTracking() } }
     }
 
     /** 隐私协议同意后才执行；依赖用户授权的 SDK 初始化也放这里 */
     private fun startTracking() {
         core.tracker.enabled = true
+        if (core.crash.uploader == null) core.crash.uploader = HttpCrashUploader(apiClient)
+        core.crash.uploadEnabled = true
         if (trackingReady) return
         trackingReady = true
         val d = core.device
@@ -154,12 +180,19 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         sessionManager.addListener { core.tracker.setUserId(it?.user?.id) }
     }
 
+    /** 撤回隐私授权：停止采集与上报，崩溃只留在本地 */
+    private fun stopTracking() {
+        core.tracker.enabled = false
+        core.crash.uploadEnabled = false
+    }
+
     private fun commonHeaders(): Map<String, String> {
         val d = core.device
         return mapOf(
             "X-Platform" to d.platformName,
             "X-OS-Version" to d.osVersion,
             "X-App-Version" to d.appVersion,
+            "Accept-Language" to core.i18n.acceptLanguage,
         )
     }
 }

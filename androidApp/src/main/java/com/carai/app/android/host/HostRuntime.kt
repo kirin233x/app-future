@@ -3,7 +3,6 @@ package com.carai.app.android.host
 import android.app.Activity
 import android.app.Application
 import android.content.Context
-import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -60,7 +59,6 @@ object HostRuntime {
     /** 全局配置：启动 AppRuntime 与每个 Kuikly 页面的 pageData 共用同一套键 */
     fun globalConfig(context: Context): JSONObject {
         val metrics = context.resources.displayMetrics
-        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return JSONObject().apply {
             put("platform", "android")
             put("osVersion", Build.VERSION.RELEASE)
@@ -68,7 +66,10 @@ object HostRuntime {
             put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
             put("screenWidth", (metrics.widthPixels / metrics.density).toString())
             put("screenHeight", (metrics.heightPixels / metrics.density).toString())
-            put("isDarkMode", if (night == Configuration.UI_MODE_NIGHT_YES) "1" else "0")
+            val system = SystemObserver.configState(context.resources.configuration)
+            put("isDarkMode", system["dark"])
+            put("language", system["language"])
+            put("fontScale", system["fontScale"])
             put("apiBaseUrl", BuildConfig.API_BASE_URL)
             put("useMockApi", BuildConfig.USE_MOCK_API.toString())
             put("debug", BuildConfig.DEBUG.toString())

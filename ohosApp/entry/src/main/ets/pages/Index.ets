@@ -1,10 +1,12 @@
 import { KRNativeRenderController, KRRecord, KRRenderNativeMode, Kuikly } from '@kuikly-open/render';
 import router from '@ohos.router';
-import { hilog } from '@kit.PerformanceAnalysisKit';
 import globalNativeManager from '../kuikly/MyNativeManager';
 import { KuiklyViewDelegate } from '../kuikly/KuiklyViewDelegate';
 import { withGlobalConfig } from '../kuikly/AppPageData';
 import { PageStack, RouteParams } from '../kuikly/PageStack';
+import { CrashCatcher } from '../kuikly/CrashCatcher';
+import { PageErrorGuard } from '../kuikly/PageErrorGuard';
+import { ErrorPage } from '../components/ErrorPage';
 
 @Entry
 @Component
@@ -13,6 +15,8 @@ struct Index {
   private kuiklyController: KRNativeRenderController | null = null;
   private pageName: string = 'home';
   private pageData: KRRecord = {};
+  @State private errorStack: string = '';
+  @State private mounted: boolean = true;
 
   aboutToAppear(): void {
     const params = router.getParams() as RouteParams | undefined;
@@ -52,24 +56,42 @@ struct Index {
       .opacity(PageStack.motion.opacity)
   }
 
+  /** 卸载坏掉的页面再重新创建；delegate 就是渲染控制器，不能复用 */
+  private retry(): void {
+    this.errorStack = '';
+    this.mounted = false;
+    setTimeout(() => {
+      this.kuiklyViewDelegate = new KuiklyViewDelegate();
+      this.mounted = true;
+    }, 0);
+  }
+
   build() {
     Stack() {
-      Kuikly({
-        pageName: this.pageName,
-        pageData: this.pageData,
-        delegate: this.kuiklyViewDelegate,
-        contextCode: '',
-        executeMode: KRRenderNativeMode.Native,
-        nativeManager: globalNativeManager,
-        onControllerReadyCallback: (controller) => {
-          this.kuiklyController = controller;
-          controller.registerExceptionCallback((executeMode, stack) => {
-            // Kotlin 未捕获异常：逐行打到 hilog（tag: CarAI），并弹窗显示，避免只看到白屏
-            stack.split('\n').forEach((line) => hilog.error(0x30, 'CarAI', '%{public}s', line));
-            AlertDialog.show({ title: 'Kotlin 异常', message: stack, autoCancel: true });
-          });
-        },
-      })
+      if (this.mounted) {
+        Kuikly({
+          pageName: this.pageName,
+          pageData: this.pageData,
+          delegate: this.kuiklyViewDelegate,
+          contextCode: '',
+          executeMode: KRRenderNativeMode.Native,
+          nativeManager: globalNativeManager,
+          onControllerReadyCallback: (controller) => {
+            this.kuiklyController = controller;
+            const guard = new PageErrorGuard();
+            controller.addKuiklyRenderViewLifecycleCallback(guard);
+            controller.registerExceptionCallback((executeMode, stack) => {
+              const text = CrashCatcher.onKuiklyException(stack);
+              if (guard.shouldShow()) {
+                this.errorStack = text;
+              }
+            });
+          },
+        })
+      }
+      if (this.errorStack.length > 0) {
+        ErrorPage({ stack: this.errorStack, onRetry: () => this.retry(), onDismiss: () => { this.errorStack = ''; } })
+      }
     }
     .width('100%')
     .height('100%')

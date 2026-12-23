@@ -48,7 +48,7 @@ object AppRuntime {
     val scope: CoroutineScope get() = _scope ?: error(NOT_STARTED)
 
     /** 新建一个跑在宿主主线程的作用域：原生页面持有，页面销毁时 cancel（Android 原生页面直接用 Kotlin API 时） */
-    fun newScope(): CoroutineScope = CoroutineScope(SupervisorJob() + (dispatcher ?: error(NOT_STARTED)))
+    fun newScope(): CoroutineScope = CoroutineScope(SupervisorJob() + (dispatcher ?: error(NOT_STARTED)) + Kit.core.crash.handler("native"))
 
     private const val NOT_STARTED = "AppRuntime 未通过宿主启动：请在 Application / AppDelegate / EntryAbility 里调用 AppHost.start"
 
@@ -56,6 +56,7 @@ object AppRuntime {
      * 宿主启动入口（主线程调用）。
      * [config] 是 JSON 字符串，键与 Kuikly pageData 一致：
      * `platform`(android|ios|ohos)、`osVersion`、`appVersion`、`deviceModel`、`screenWidth`、`screenHeight`、`isDarkMode`、
+     * `language`（BCP-47）、`fontScale`（系统字号倍率）、
      * `apiBaseUrl`、`useMockApi`、`debug`、`llmBaseUrl`、`llmApiKey`、`llmModel`
      */
     fun start(host: HostBridge, config: String) {
@@ -63,12 +64,21 @@ object AppRuntime {
         val conf = parseConfig(config)
         RoutingChannel.hostChannel = HostChannel(host)
         dispatcher = HostDispatcher(host)
-        _scope = CoroutineScope(SupervisorJob() + dispatcher!!)
         install(deviceInfoFrom(conf), appConfigFrom { conf[it] })
+        _scope = CoroutineScope(SupervisorJob() + dispatcher!! + Kit.core.crash.handler("runtime"))
         api.scope = _scope
         NativeEndpoints.register(api, graph)
         graph.onAppStart(AppRoutes.guardPages)
+        startBackground(graph.core, scope)
         log.i("started by host: ${graph.core.device.platformName} env=${graph.env.current.value.id}")
+    }
+
+    /** 进程级后台工作，走宿主通道：不依赖任何页面，页面全部关闭后继续有效 */
+    private fun startBackground(core: CoreGraph, scope: CoroutineScope) {
+        core.crash.importNative()
+        core.crash.start(scope)
+        core.observeSystem()
+        core.offline.start(scope)
     }
 
     /** 宿主未接入时由 Kuikly 页面兜底初始化（AppPage.onSetup） */
@@ -101,6 +111,8 @@ object AppRuntime {
         screenWidth = c["screenWidth"]?.toFloatOrNull() ?: 0f,
         screenHeight = c["screenHeight"]?.toFloatOrNull() ?: 0f,
         systemDarkMode = c["isDarkMode"].isTrue(),
+        systemLanguage = c["language"].orEmpty(),
+        systemFontScale = c["fontScale"]?.toFloatOrNull() ?: 1f,
     )
 
     /** 宿主配置 → AppConfig（Kuikly pageData 与宿主启动配置共用同一套键） */

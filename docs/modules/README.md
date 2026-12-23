@@ -15,12 +15,14 @@
 | 权限 | `core.permission` | [permission.md](permission.md) |
 | 定位 | `core.location` | [location.md](location.md) |
 | 加解密 / 摘要 | `core.crypto` | [crypto.md](crypto.md) |
-| JSON | `core.json` | [json.md](json.md) |
-| 主题（深浅色） | `core.theme` + `uikit.theme` | [theme.md](theme.md) |
+| JSON / 容错序列化 | `core.json` | [json.md](json.md) |
+| 主题（深浅色 / 主题包 / 字号） | `core.theme` + `uikit.theme` | [theme.md](theme.md) |
 | 工具（节流防抖 / 日期 / 格式化 / 校验 / 结果类型） | `core.util` `core.time` `core.result` `uikit.util` | [util.md](util.md) |
 | 通用组件（TabBar / 日期 / 城市 / Toast / Dialog …） | `uikit.components` | [components.md](components.md) |
 | 分页（下拉刷新 / 加载更多） | `core.paging` + `uikit.components.PagingList` | [paging.md](paging.md) |
-| 缓存（先缓存后网络） | `core.cache` | [cache.md](cache.md) |
+| 缓存与离线（缓存策略 / 离线写队列 / 网络状态） | `core.cache` `core.offline` `core.net.NetworkMonitor` | [cache.md](cache.md) |
+| 崩溃监控 | `core.crash` | [crash.md](crash.md) |
+| 国际化 | `core.i18n` + `uikit.i18n` | [i18n.md](i18n.md) |
 | 事件总线（跨页面通知） | `core.event` | [event.md](event.md) |
 | 图片选择（相册 / 拍照 / 压缩） | `core.media` | [media.md](media.md) |
 | 生物识别（指纹 / 面容） | `core.biometric` | [biometric.md](biometric.md) |

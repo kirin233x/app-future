@@ -13,6 +13,11 @@ import { KRAppWebView } from './views/KRAppWebView';
 
 /** 注册自定义 View / Module。Module 名必须与共享层 Module.moduleName() 一致 */
 export class KuiklyViewDelegate extends IKuiklyViewDelegate {
+  /** 字号由共享层 AppFonts 统一缩放（含上限）；渲染层再乘一次系统倍率会放大两遍 */
+  fontSizeScaleFollowSystem(): boolean {
+    return false;
+  }
+
   getCustomRenderViewCreatorRegisterMap(): Map<string, KRRenderViewExportCreator> {
     const map: Map<string, KRRenderViewExportCreator> = new Map();
     map.set(KRAppWebView.VIEW_NAME, () => new KRAppWebView());

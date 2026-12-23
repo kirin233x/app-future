@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.util.Log
 import com.carai.app.android.host.PageStack
+import com.carai.app.android.crash.CrashCatcher
 import com.tencent.kuikly.core.render.android.adapter.IKRLogAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRRouterAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRThreadAdapter
@@ -34,5 +35,6 @@ object KRThreadAdapter : IKRThreadAdapter {
 object KRUncaughtExceptionHandlerAdapter : IKRUncaughtExceptionHandlerAdapter {
     override fun uncaughtException(throwable: Throwable) {
         Log.e("KRException", throwable.stackTraceToString())
+        CrashCatcher.onKuiklyException(throwable)
     }
 }
