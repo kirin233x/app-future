@@ -31,7 +31,8 @@ class KRImageAdapter(context: Context) : IKRImageAdapter {
         val sized = option.needResize && option.requestWidth > 0 && option.requestHeight > 0
         val width = if (sized) option.requestWidth else Target.SIZE_ORIGINAL
         val height = if (sized) option.requestHeight else Target.SIZE_ORIGINAL
-        Glide.with(appContext).load(src).into(object : CustomTarget<Drawable>(width, height) {
+        // 毛玻璃（KRBlurView）用软件 Canvas 重画背后内容，硬件位图会直接抛异常
+        Glide.with(appContext).load(src).disallowHardwareConfig().into(object : CustomTarget<Drawable>(width, height) {
             override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) = callback(resource)
             override fun onLoadFailed(errorDrawable: Drawable?) {
                 Log.w("KRImageAdapter", "load failed: ${src.take(120)}")

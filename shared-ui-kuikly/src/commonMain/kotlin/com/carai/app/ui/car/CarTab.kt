@@ -36,6 +36,7 @@ import com.carai.app.uikit.components.RingProgress
 import com.carai.app.uikit.components.SectionHeader
 import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -52,6 +53,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
@@ -113,16 +115,18 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
                         }
                     }, size = 22.dp)
                 }
-                Dashboard(graph, current, status) { attempt++ }
+                Dashboard(graph, current, status, insets.bottom) { attempt++ }
             }
         }
     }
 }
 
 @Composable
-private fun Dashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, onRefresh: () -> Unit) {
+private fun Dashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, bottom: Float, onRefresh: () -> Unit) {
     val navigateTo = rememberMapLauncher(graph)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val list = rememberLazyListState()
+    TabBarScrollEffect(list)
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { AppImage(vehicle.imageUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), shape = RoundedCornerShape(AppDimens.radiusCard)) }
         if (status == null) {
             item { LoadingView(text = "正在获取车况") }

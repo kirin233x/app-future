@@ -11,6 +11,7 @@ import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem
 import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
@@ -21,6 +22,7 @@ import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 
@@ -33,7 +35,9 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
         AppTopBar("服务", insets.top, showBack = false)
         StateView(home.loadState, onRetry = home::reload) {
             val h = home.value ?: return@StateView
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val list = rememberLazyListState()
+            TabBarScrollEffect(list)
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = insets.bottom.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (h.notice.isNotEmpty()) item { NoticeBar(h.notice) }
                 h.groups.forEach { group ->
                     item(key = group.title) {

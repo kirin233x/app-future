@@ -23,6 +23,7 @@ import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.components.PriceText
 import com.carai.app.uikit.components.SearchBar
+import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.rememberResourceFlow
 import com.carai.app.uikit.router.Router
@@ -41,6 +42,7 @@ import com.tencent.kuikly.compose.foundation.layout.aspectRatio
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
@@ -64,11 +66,14 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
         Box(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 16.dp, end = 16.dp, top = (insets.top + 6).dp, bottom = 8.dp)) {
             SearchBar("", {}, placeholder = "搜索商品", onClick = { overlay.toast("敬请期待") })
         }
+        val grid = rememberLazyStaggeredGridState()
+        TabBarScrollEffect(grid)
         PagingStaggeredGrid(
             products,
             Modifier.weight(1f),
+            state = grid,
             key = { it.id },
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp),
             emptyText = "该分类暂无商品",
             header = {
                 val h = home.value

@@ -19,6 +19,7 @@ import com.carai.app.uikit.components.DatePickerSheet
 import com.carai.app.uikit.components.InfoRow
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.TabBarStyle
 import com.carai.app.uikit.components.TabItem
 import com.carai.app.uikit.util.rememberDebouncer
 import com.carai.app.uikit.util.throttleClick
@@ -62,7 +63,7 @@ internal class ComponentsDemoPage : AppPage() {
             section("TabBar") {
                 AppTabBar(
                     listOf(TabItem("a", "车辆", AppIcons.CAR), TabItem("b", "消息", AppIcons.MESSAGE, badge = "3"), TabItem("c", "服务", AppIcons.TAB_SERVICE, badge = "")),
-                    tab,
+                    tab, style = TabBarStyle.FLAT,
                 ) { tab = it.key }
                 InfoRow("选中", tab)
             }

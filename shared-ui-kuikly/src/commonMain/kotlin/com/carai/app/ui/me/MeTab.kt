@@ -18,6 +18,7 @@ import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem
 import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.router.rememberLinkOpener
@@ -32,6 +33,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -42,9 +44,12 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     val session by graph.sessionManager.state.collectAsState()
     val openLink = rememberLinkOpener()
     val user = session?.user
+    val list = rememberLazyListState()
+    TabBarScrollEffect(list)
     LazyColumn(
         Modifier.fillMaxSize().background(AppColors.pageBg),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (insets.top + 16).dp, bottom = 16.dp),
+        state = list,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (insets.top + 16).dp, bottom = insets.bottom.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "user") {

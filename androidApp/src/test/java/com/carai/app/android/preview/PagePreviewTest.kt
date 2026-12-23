@@ -38,7 +38,7 @@ import java.time.Duration
 /** 在 JVM 上渲染真实的 Kuikly 页面并截图，不需要手机 / 模拟器。用法见 docs/guide/page-preview.md 与 scripts/preview.sh */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
+@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi", shadows = [ShadowMMKV::class, ShadowBlur::class], instrumentedPackages = ["com.tencent.mmkv", "com.tencent.kuikly.core.render.android.expand.component.blur"])
 class PagePreviewTest {
     @Test
     fun capture() {
