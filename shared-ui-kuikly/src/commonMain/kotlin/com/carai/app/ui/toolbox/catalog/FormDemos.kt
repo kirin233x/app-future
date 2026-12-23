@@ -139,7 +139,7 @@ internal fun DemoScope.TestDriveFormDemo() {
     var submitting by remember { mutableStateOf(false) }
 
     // 演示页外层已经是滚动列表，这里固定高度；真实页面用 Modifier.weight(1f)
-    Column(Modifier.fillMaxWidth().height(600.dp).clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.subtleBg)) {
+    Column(Modifier.fillMaxWidth().height(600.dp).clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.pageBg)) {
         AppFormPage(form, Modifier.weight(1f), PaddingValues(AppDimens.space3)) {
             AppForm(title = "联系人") {
                 FormTextItem("姓名", form.name, "请输入真实姓名", maxLength = 20)
