@@ -32,8 +32,13 @@
 | `tracker.click` | `{id, params?}` | — |
 | `tracker.pageView` | `{page}` | — |
 | `tracker.pageLeave` | `{page, durationMs}` | — |
-| `router.open` | `{page, params?}` | — 走路由拦截器与前置条件（登录 / 协议 / 绑车不满足时先跳引导页） |
-| `router.openUrl` | `{url}` | — |
+| `router.push` / `router.replace` | `{page, params?, transition?}` | 是否打开（bool）。走拦截器与前置条件，不满足时先跳引导页；`transition`: slide\|bottom\|fade\|none |
+| `router.pushForResult` | 同上 | 目标页返回的结果；用户直接返回时为 `null`。页面关闭后才回调 |
+| `router.back` | `{result?}` | — `result` 交给 pushForResult 的发起方 |
+| `router.backTo` | `{delta}` 或 `{page}` | `{page}` 时返回是否在栈里 |
+| `router.toMain` | `{tab?}` | — 清掉主页之上的页面并切 Tab |
+| `router.openUrl` | `{url, source?}` | 是否处理（bool）。`source`: link\|push\|h5\|scan，缺省为 App 内部；外部得到的链接必须传 |
+| `router.sync` | `{ack, entries}` | — 宿主页面栈专用，业务不要调用（见 [bridge](bridge.md#页面栈协议)） |
 | `kv.get` | `{key, id?}` | 字符串或 `null`（`id` 缺省为 `KvIds.DEFAULT`） |
 | `kv.put` | `{key, value, id?}` | — |
 | `kv.remove` | `{key, id?}` | — |

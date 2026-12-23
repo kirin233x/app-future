@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import com.carai.app.android.KuiklyRenderActivity
+import com.carai.app.android.host.PageStack
 import com.carai.app.core.theme.ThemeMode
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.session.Session
@@ -66,7 +67,7 @@ class PagePreviewTest {
         val data = JSONObject()
         parts[0].substringAfter('?', "").split('&').filter { '=' in it }.forEach { data.put(it.substringBefore('='), it.substringAfter('=')) }
         var name = parts[0].replace(Regex("[^A-Za-z0-9_]+"), "_")
-        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra("pageName", page).putExtra("pageData", data.toString())).setup()
+        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, page).putExtra(PageStack.EXTRA_PARAMS, data.toString())).setup()
         val root = controller.get().window.decorView
         advance(1600)
         var shots = 0

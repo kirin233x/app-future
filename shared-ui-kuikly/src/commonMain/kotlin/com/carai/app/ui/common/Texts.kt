@@ -33,6 +33,6 @@ internal fun HintText(text: String, modifier: Modifier = Modifier, maxLines: Int
 @Composable
 internal fun LoginPrompt(text: String, modifier: Modifier = Modifier) {
     EmptyView(text, modifier, icon = AppIcons.CAR) {
-        AppButton("登录 / 注册", Modifier.width(160.dp)) { Router.open(Pages.LOGIN) }
+        AppButton("登录 / 注册", Modifier.width(160.dp)) { Router.push(Pages.LOGIN) }
     }
 }

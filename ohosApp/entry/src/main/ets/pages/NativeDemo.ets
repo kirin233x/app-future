@@ -1,5 +1,6 @@
 import router from '@ohos.router';
 import { AppHost, ApiResult } from '../kuikly/host/AppHost';
+import { PageStack, RouteParams } from '../kuikly/PageStack';
 
 interface SessionView {
   nickname?: string;
@@ -18,7 +19,7 @@ interface ThemeView {
 
 /**
  * 原生页面 + 共享逻辑示例（「逻辑跨端、页面原生」，见 docs/guide/native-page.md）。
- * Kuikly 里 Router.open(Pages.NATIVE_PROFILE) / Router.openNative("demo") 打开（页面名 native/xxx）。
+ * Kuikly 里 Router.push(Pages.NATIVE_PROFILE) / Router.push("native/demo") 打开（页面名 native/xxx）。
  * 页面是 ArkUI，登录态 / 环境 / 主题 / 埋点 / 路由全部走共享层 AppHost，与 Kuikly 页面是同一份数据。
  */
 @Entry
@@ -35,9 +36,9 @@ struct NativeDemo {
   private enterTime: number = 0;
 
   aboutToAppear(): void {
-    const p = router.getParams() as Record<string, string> | undefined;
-    this.name = p?.name ?? '';
-    this.params = p?.pageData ?? '';
+    const p = router.getParams() as RouteParams | undefined;
+    this.name = (p?.page ?? '').replace('native/', '');
+    this.params = JSON.stringify(p?.data ?? null);
     // 订阅共享状态：Kuikly 页面里登录 / 退出 / 切主题，这里同步刷新
     this.subscriptions.push(AppHost.subscribe('session', (r: ApiResult) => {
       this.session = r.data ? r.data as SessionView : null;
@@ -82,6 +83,20 @@ struct NativeDemo {
     this.output = r.ok ? JSON.stringify(r.data ?? null) : `失败：${r.message}（${r.code}）`;
   }
 
+  /** 转场由 PageStack 按当前栈顶页面决定（右滑 / 底部弹出 / 淡入 / 无），系统每次播放前重新读取 */
+  pageTransition() {
+    PageTransitionEnter({ type: RouteType.Push, duration: PageStack.motion.duration, curve: Curve.FastOutSlowIn })
+      .translate({ x: PageStack.motion.x, y: PageStack.motion.y })
+      .opacity(PageStack.motion.opacity)
+    PageTransitionExit({ type: RouteType.Push, duration: PageStack.motion.duration, curve: Curve.FastOutSlowIn })
+      .translate({ x: PageStack.motion.underX })
+    PageTransitionEnter({ type: RouteType.Pop, duration: PageStack.motion.duration, curve: Curve.FastOutSlowIn })
+      .translate({ x: PageStack.motion.underX })
+    PageTransitionExit({ type: RouteType.Pop, duration: PageStack.motion.duration, curve: Curve.FastOutSlowIn })
+      .translate({ x: PageStack.motion.x, y: PageStack.motion.y })
+      .opacity(PageStack.motion.opacity)
+  }
+
   build() {
     Scroll() {
       Column({ space: 12 }) {
@@ -112,7 +127,7 @@ struct NativeDemo {
         })
         // 经共享层路由：有前置条件（登录 / 协议 / 绑车）的页面会先跳引导页（与 Kuikly 页面同一套规则）
         Button('打开「我的」（需登录）').width('100%').onClick(() => {
-          AppHost.call('router.open', { page: 'profile' });
+          AppHost.call('router.push', { page: 'profile' });
         })
         Button('app.info').width('100%').onClick(() => {
           AppHost.call('app.info').then((r) => this.show(r));
@@ -120,7 +135,12 @@ struct NativeDemo {
         Text(this.output)
           .fontSize(13)
           .width('100%')
-        Button('返回').width('100%').onClick(() => router.back())
+        Button('返回并带结果').width('100%').onClick(() => {
+          AppHost.call('router.back', { result: '来自原生页面' });
+        })
+        Button('回主页「我的」').width('100%').onClick(() => {
+          AppHost.call('router.toMain', { tab: 'me' });
+        })
       }
       .padding(20)
       .width('100%')

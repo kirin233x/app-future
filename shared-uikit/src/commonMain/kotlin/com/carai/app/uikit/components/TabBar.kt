@@ -4,6 +4,7 @@ import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,6 +100,7 @@ fun Badge(text: String, modifier: Modifier = Modifier) {
  * ```
  * TabScaffold(tabs, bottomInset) { key -> when (key) { "home" -> HomeTab(); ... } }
  * ```
+ * [requestedKey] 是外部要求切到的 Tab（如 Router.toMain("me")），切换后回调 [onRequestHandled]。
  */
 @Composable
 fun TabScaffold(
@@ -106,10 +108,20 @@ fun TabScaffold(
     bottomInset: Float = 0f,
     initialKey: String = items.first().key,
     onTabChanged: (TabItem) -> Unit = {},
+    requestedKey: String? = null,
+    onRequestHandled: () -> Unit = {},
     content: @Composable (key: String) -> Unit,
 ) {
     var selected by remember { mutableStateOf(initialKey) }
     val visited = remember { mutableSetOf(initialKey) }
+    LaunchedEffect(requestedKey) {
+        if (requestedKey == null) return@LaunchedEffect
+        if (items.any { it.key == requestedKey }) {
+            visited += requestedKey
+            selected = requestedKey
+        }
+        onRequestHandled()
+    }
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             items.forEach { item ->

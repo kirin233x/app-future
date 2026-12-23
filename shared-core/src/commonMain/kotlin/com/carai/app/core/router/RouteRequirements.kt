@@ -58,10 +58,11 @@ class RouteRequirements {
 /** 「先去 A 满足条件，再继续打开 B」：把 B 序列化在 A 的参数里（无状态，进程被杀重建后仍有效） */
 object RouteResume {
     fun attach(via: RouteRequest, target: RouteRequest): RouteRequest = via.copy(
-        params = via.params + mapOf(
-            RouteParams.REDIRECT to target.page,
-            RouteParams.REDIRECT_PARAMS to (target.params - RouteParams.REPLACE).toJsonElement().toString(),
-        ),
+        params = via.params + buildMap {
+            put(RouteParams.REDIRECT, target.page)
+            put(RouteParams.REDIRECT_PARAMS, target.params.toJsonElement().toString())
+            target.transition?.let { put(RouteParams.REDIRECT_TRANSITION, it.id) }
+        },
     )
 
     /** 没有待继续的页面返回 null */
@@ -69,6 +70,6 @@ object RouteResume {
         val page = param(RouteParams.REDIRECT).orEmpty()
         if (page.isBlank()) return null
         val json = parseJsonOrNull(param(RouteParams.REDIRECT_PARAMS).orEmpty()) as? JsonObject
-        return RouteRequest(page, json?.mapValues { (_, v) -> v.toKotlin() }.orEmpty())
+        return RouteRequest(page, json?.mapValues { (_, v) -> v.toKotlin() }.orEmpty(), RouteTransition.of(param(RouteParams.REDIRECT_TRANSITION)))
     }
 }

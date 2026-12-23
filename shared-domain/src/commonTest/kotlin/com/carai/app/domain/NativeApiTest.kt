@@ -76,7 +76,7 @@ class NativeApiTest {
         api.call("auth.login", """{"phone":"13812345678","code":"000000"}""") { wrongCode = it }
         api.call("auth.login", "{}") { missing = it }
         api.call("nope", "{}") { unknown = it }
-        api.call("router.open", """{"page":"native/profile","params":{"from":"native"}}""") {}
+        api.call("router.push", """{"page":"native/profile","params":{"from":"native"}}""") {}
         advanceUntilIdle()
         assertEquals("false", parseNativeObject(wrongCode)["ok"].asString())
         assertEquals("invalid_params", parseNativeObject(missing)["code"].asString())
@@ -101,5 +101,43 @@ class NativeApiTest {
         assertEquals("true", parseNativeObject(theme).path("data.dark").asString())
         assertTrue(g.core.theme.isDark.value)
         scope.cancel()
+    }
+
+    /** 原生页面用同一个路由：打开页面等结果、退多级、回主页切 Tab；宿主经 router.sync 回报栈 */
+    @Test
+    fun nativePagesDriveTheSameRouter() = runTest {
+        val nav = RecordingNavigator()
+        val (g, api) = setup(nav)
+        api.scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val router = g.core.router
+        router.register(RouteMeta("a"), RouteMeta("b"))
+        nav.attach(router)
+
+        var result = ""
+        api.call("router.pushForResult", """{"page":"a","transition":"bottom"}""") { result = it }
+        advanceUntilIdle()
+        assertEquals("", result, "页面还开着，不能回调")
+        assertEquals("bottom", nav.opened.single().transition?.id)
+        api.call("router.back", """{"result":{"city":"北京"}}""") {}
+        advanceUntilIdle()
+        assertEquals("北京", parseNativeObject(result).path("data.city").asString())
+
+        api.call("router.push", """{"page":"a"}""") {}
+        api.call("router.push", """{"page":"b"}""") {}
+        advanceUntilIdle()
+        var found = ""
+        api.call("router.backTo", """{"page":"zzz"}""") { found = it }
+        advanceUntilIdle()
+        assertEquals("false", parseNativeObject(found)["data"].asString())
+        assertEquals(3, router.stack.size)
+        api.call("router.toMain", """{"tab":"me"}""") {}
+        advanceUntilIdle()
+        assertEquals(listOf("home"), nav.host.entries.map { it.page })
+        assertEquals("me", router.mainTab.value)
+
+        api.call("router.sync", """{"ack":999,"entries":[{"id":"root","page":"home"},{"id":"x","page":"native/SdkPage"}]}""") {}
+        advanceUntilIdle()
+        assertEquals("native/SdkPage", router.stack.top?.page)
+        api.scope?.cancel()
     }
 }

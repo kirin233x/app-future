@@ -3,7 +3,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Kotlin 侧 RouterModule.openPage / closePage 的 iOS 实现
+/// Kuikly 自带 RouterModule 的落地。业务不直接用它（统一走 Router），这里转给 KRPageStack，保证栈记录完整
 @interface KRRouterHandler : NSObject <KRRouterProtocol>
 @end
 

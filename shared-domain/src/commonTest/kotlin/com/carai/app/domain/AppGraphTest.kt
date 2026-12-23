@@ -55,13 +55,13 @@ class AppGraphTest {
         g.core.router.register(RouteMeta("order", requires = setOf(LoginRequired)))
         g.onAppStart(GuardPages("login", "agreement", "bind"))
         g.agreements.accept(Agreements.PRIVACY)
-        g.core.router.open("order", mapOf("id" to 1))
+        g.core.router.push("order", mapOf("id" to 1))
         assertEquals("login", nav.opened.last().page)
         assertEquals("order", nav.opened.last().params["redirect"])
 
         g.login("13812345678", MockApi.MOCK_SMS_CODE)
         assertEquals("u_5678", mem.userId)
-        g.core.router.open("order")
+        g.core.router.push("order")
         assertEquals("order", nav.opened.last().page)
     }
 }

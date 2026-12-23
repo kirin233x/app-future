@@ -56,7 +56,7 @@ import kotlinx.serialization.json.Json
  * | [log] / [memoryLog] | 日志（自动脱敏）、内存日志 |
  * | [kv] / [files] | MMKV 键值存储、沙盒文件 |
  * | [httpClient] | 网络（GET/POST/上传/下载，原生 OkHttp / Alamofire / 鸿蒙 http） |
- * | [router] | 路由（拦截器、URL 跳转、原生页） |
+ * | [router] | 路由（页面栈、拦截器、链接跳转、原生页） |
  * | [tracker] | 埋点（多通道，原生 SDK 预留） |
  * | [permissions] / [location] | 权限、定位 |
  * | [crypto] | 加解密（摘要见 Digest） |
@@ -95,7 +95,11 @@ class CoreGraph(private val platform: PlatformServices) {
     fun httpClient(config: HttpConfig, interceptors: List<Interceptor> = emptyList()): HttpClient =
         HttpClient(httpEngine, config, interceptors, json)
 
-    val router: AppRouter by lazy { AppRouter(platform.navigator) }
+    val router: AppRouter by lazy {
+        AppRouter(platform.navigator, clock).also { r ->
+            r.onLinkOpened = { tracker.track("link_open", mapOf("source" to it.source.id, "page" to (it.page ?: "unknown"))) }
+        }
+    }
 
     val tracker: Tracker by lazy {
         Tracker(clock, listOfNotNull(platform.trackerProvider, if (Log.isLoggable(com.carai.app.core.log.LogLevel.DEBUG)) LogTrackerProvider() else null))

@@ -32,14 +32,15 @@ function loadAppConfig(context: Context): Record<string, string> {
 export function withGlobalConfig(context: Context, pageData: KRRecord | null): KRRecord {
   const data: KRRecord = {};
   const conf = loadAppConfig(context);
-  Object.keys(conf).forEach((k) => {
-    data[k] = String(conf[k]);
-  });
   if (pageData) {
     Object.keys(pageData).forEach((k) => {
       data[k] = pageData[k];
     });
   }
+  // 全局配置优先：页面参数可能来自外部链接，不能改接口地址等配置
+  Object.keys(conf).forEach((k) => {
+    data[k] = String(conf[k]);
+  });
   data['deviceModel'] = `${deviceInfo.manufacture} ${deviceInfo.productModel}`;
   // 系统深色模式（共享层 ThemeManager「跟随系统」用）
   data['isDarkMode'] = context.resourceManager.getConfigurationSync().colorMode === resourceManager.ColorMode.DARK ? '1' : '0';

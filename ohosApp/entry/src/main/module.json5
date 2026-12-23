@@ -49,7 +49,20 @@
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
         "skills": [
-          { "entities": ["entity.system.home"], "actions": ["action.system.home"] }
+          { "entities": ["entity.system.home"], "actions": ["action.system.home"] },
+          // 外部链接：carai://page?k=v
+          {
+            "entities": ["entity.system.browsable"],
+            "actions": ["ohos.want.action.viewData"],
+            "uris": [{ "scheme": "carai" }]
+          },
+          // App Linking。域名是占位，替换步骤见 docs/modules/router.md「接入域名」
+          {
+            "entities": ["entity.system.browsable"],
+            "actions": ["ohos.want.action.viewData"],
+            "uris": [{ "scheme": "https", "host": "app.example.com" }],
+            "domainVerify": true
+          }
         ]
       }
     ]

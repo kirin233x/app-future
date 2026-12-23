@@ -3,9 +3,7 @@ package com.carai.app.android.adapter
 import android.app.Activity
 import android.content.Context
 import android.util.Log
-import com.carai.app.android.KuiklyRenderActivity
-import com.carai.app.android.NativeDemoActivity
-import com.carai.app.android.module.KRPermissionModule
+import com.carai.app.android.host.PageStack
 import com.tencent.kuikly.core.render.android.adapter.IKRLogAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRRouterAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRThreadAdapter
@@ -20,28 +18,12 @@ object KRLogAdapter : IKRLogAdapter {
     override fun e(tag: String, msg: String) { Log.e(tag, msg) }
 }
 
-/**
- * 路由落地：`native/` 前缀的页面名打开原生页面（与 core 的 NativePages 对应），其余打开 Kuikly 容器。
- * 新增原生页面：在 [openNative] 里加一个分支。
- */
+/** Kuikly 自带 RouterModule 的落地。业务不直接用它（统一走 Router），这里转给同一个页面栈，保证栈记录完整 */
 object KRRouterAdapter : IKRRouterAdapter {
-    override fun openPage(context: Context, pageName: String, pageData: JSONObject) {
-        if (pageName.startsWith("native/")) openNative(context, pageName.removePrefix("native/"), pageData)
-        else KuiklyRenderActivity.start(context, pageName, pageData)
-        // 共享层 RouteParams.REPLACE：用新页面替换当前页（登录 / 协议页完成后回到目标页）
-        if (pageData.optString("_replace") == "1") (context as? Activity)?.finish()
-    }
+    override fun openPage(context: Context, pageName: String, pageData: JSONObject) =
+        PageStack.navigate(JSONObject().put("op", "push").put("page", pageName).put("params", pageData))
 
-    private fun openNative(context: Context, name: String, pageData: JSONObject) {
-        when (name) {
-            "app_settings" -> KRPermissionModule.openAppSettings(context)
-            else -> NativeDemoActivity.start(context, name, pageData)
-        }
-    }
-
-    override fun closePage(context: Context) {
-        (context as? Activity)?.finish()
-    }
+    override fun closePage(context: Context) { (context as? Activity)?.finish() }
 }
 
 object KRThreadAdapter : IKRThreadAdapter {

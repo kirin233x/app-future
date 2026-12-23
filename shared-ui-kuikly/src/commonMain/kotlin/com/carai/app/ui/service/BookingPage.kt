@@ -68,7 +68,7 @@ internal class BookingPage : AppPage() {
                 item {
                     AppCard {
                         if (type == BookingType.MAINTENANCE) {
-                            ListItem("车辆", garage.current?.name ?: "去绑定", onClick = { if (garage.current == null) Router.open(Pages.BIND_VEHICLE) })
+                            ListItem("车辆", garage.current?.name ?: "去绑定", onClick = { if (garage.current == null) Router.push(Pages.BIND_VEHICLE) })
                             AppDivider()
                         }
                         ListItem("城市", city, onClick = { showCity = true })

@@ -34,7 +34,10 @@ import com.carai.app.core.permission.PermissionStatus
 import com.carai.app.core.platform.DeviceInfo
 import com.carai.app.core.platform.PlatformServices
 import com.carai.app.core.platform.SystemService
+import com.carai.app.core.router.NavCommand
 import com.carai.app.core.router.Navigator
+import com.carai.app.core.router.RouteEntry
+import com.carai.app.core.router.RouteTransition
 import com.carai.app.core.storage.FileSystem
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.storage.KeyValueStoreFactory
@@ -323,11 +326,25 @@ class NativeBiometricService(private val channel: NativeChannel) : BiometricServ
     }
 }
 
-/** 路由落地：KRSystemModule.openPage / closePage → 宿主的路由适配（`native/` 前缀开原生页，其余开 Kuikly 容器） */
+/**
+ * 路由落地：KRSystemModule.navigate → 宿主的页面栈（`native/` 前缀开原生页，其余开 Kuikly 容器）。
+ * 宿主执行后经 NativeApi `router.sync` 回报栈。
+ */
 class ChannelNavigator(private val channel: NativeChannel) : Navigator {
-    override fun open(page: String, params: Map<String, Any?>) =
-        channel.post(M.SYSTEM, "openPage", nativeArgs("page" to page, "params" to params))
-    override fun back() = channel.post(M.SYSTEM, "closePage")
+    override fun navigate(command: NavCommand) = channel.post(M.SYSTEM, "navigate", args(command))
+
+    private fun args(c: NavCommand): String = when (c) {
+        is NavCommand.Push -> open("push", c.seq, c.entry, c.transition)
+        is NavCommand.Replace -> open("replace", c.seq, c.entry, c.transition)
+        is NavCommand.Back -> nativeArgs("op" to "back", "seq" to c.seq, "delta" to c.delta, "from" to c.from)
+        is NavCommand.BackTo -> nativeArgs("op" to "backTo", "seq" to c.seq, "target" to c.target)
+        is NavCommand.Main -> nativeArgs("op" to "main", "seq" to c.seq, "id" to c.entry.id, "page" to c.entry.page)
+    }
+
+    private fun open(op: String, seq: Int, e: RouteEntry, transition: RouteTransition) = nativeArgs(
+        "op" to op, "seq" to seq, "id" to e.id, "page" to e.page,
+        "params" to e.params.filterValues { it != null }, "transition" to transition.id,
+    )
 }
 
 /** 日志 → KRSystemModule.log → Logcat / NSLog / hilog */

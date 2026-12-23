@@ -1,6 +1,7 @@
 package com.carai.app.core
 
 import com.carai.app.core.router.AppRouter
+import com.carai.app.core.router.NavCommand
 import com.carai.app.core.router.RecordingNavigator
 import com.carai.app.core.router.RouteDecision
 import com.carai.app.core.router.RouteMeta
@@ -45,15 +46,15 @@ class RouterRequirementTest {
 
     @Test
     fun requirementsAreSatisfiedOneByOneThenResume() {
-        router.open("control", mapOf("tab" to 2))
+        router.push("control", mapOf("tab" to 2))
         // 全局条件最先
         assertEquals("agreement" to "privacy", nav.opened.last().let { it.page to it.params["id"] })
-        assertNull(nav.opened.last().params[RouteParams.REPLACE])
+        assertTrue(nav.commands.last() is NavCommand.Push)
         agreed += "privacy"
         finishCurrent()
         // 页面条件按规则登记顺序（Login 在前），而不是 RouteMeta 的书写顺序；替换当前页
         assertEquals("login", nav.opened.last().page)
-        assertEquals("1", nav.opened.last().params[RouteParams.REPLACE])
+        assertTrue(nav.commands.last() is NavCommand.Replace)
         loggedIn = true
         finishCurrent()
         assertEquals("control", nav.opened.last().params["id"])
@@ -87,12 +88,12 @@ class RouterRequirementTest {
         val rejected = mutableListOf<RouteRejection>()
         val job = launch(start = CoroutineStart.UNDISPATCHED) { router.rejections.collect { rejected += it } }
         agreed += "privacy"
-        assertFalse(router.open("broken"))
+        assertFalse(router.push("broken"))
         // 页面下线：不会先要求登录
         val trace = mutableListOf<String>()
         router.addInterceptor(order = 10) { r, _ -> trace += "b"; if (r.page == "control") RouteDecision.Reject("offline", "功能维护中") else RouteDecision.Proceed }
         router.addInterceptor(order = 1) { _, _ -> trace += "a"; RouteDecision.Proceed }
-        assertFalse(router.open("control"))
+        assertFalse(router.push("control"))
         assertEquals(listOf("a", "b"), trace)
         testScheduler.advanceUntilIdle()
         assertEquals(listOf<String?>("页面暂不可用", "功能维护中"), rejected.map { it.userMessage })

@@ -1,0 +1,4 @@
+<resources>
+    <!-- 页面转场时长（ms），与 iOS KRPageStack、鸿蒙 PageStack.ets 一致 -->
+    <integer name="route_transition">300</integer>
+</resources>

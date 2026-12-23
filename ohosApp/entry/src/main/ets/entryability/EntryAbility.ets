@@ -7,6 +7,7 @@ import { AppKRLogAdapter } from '../kuikly/AppKRLogAdapter';
 import { MMKV } from '@tencent/mmkv';
 import { AppGlobal } from '../kuikly/AppGlobal';
 import { AppHost } from '../kuikly/host/AppHost';
+import { PageStack } from '../kuikly/PageStack';
 
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -20,15 +21,35 @@ export default class EntryAbility extends UIAbility {
     KuiklyRenderAdapterManager.krRouterAdapter = new AppKRRouterAdapter();
     // 共享层运行时（登录态 / 环境 / 主题 / 埋点）：ArkUI 原生页面与 Kuikly 页面共用一份。放在 MMKV、适配器之后
     AppHost.start(this.context);
+    // 冷启动带着链接进来：共享层等主页入栈后再打开目标页
+    this.openLink(want);
+  }
+
+  /** App 已在运行时被链接拉起（系统会先把 App 切到前台） */
+  onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    this.openLink(want);
+  }
+
+  /** carai:// 与 App Linking 的 https 链接都在 want.uri；普通点图标启动时为空 */
+  private openLink(want: Want): void {
+    if (want.uri) {
+      PageStack.openLink(want.uri, 'link');
+    }
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         hilog.error(0x30, 'CarAI', 'loadContent failed: %{public}s', JSON.stringify(err));
+        return;
       }
+      PageStack.attach(windowStage.getMainWindowSync().getUIContext(), this.context);
     });
     // 全屏布局，安全区由 Kuikly 页面自己处理（与 Android/iOS 一致）
     windowStage.getMainWindowSync().setWindowLayoutFullScreen(true);
+  }
+
+  onWindowStageDestroy(): void {
+    PageStack.detach(this.context);
   }
 }

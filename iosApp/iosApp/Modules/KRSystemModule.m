@@ -1,7 +1,7 @@
 #import "KRSystemModule.h"
 #import "KRModuleSupport.h"
 #import <UIKit/UIKit.h>
-#import "KRRouterHandler.h"
+#import "KRPageStack.h"
 #import <Network/Network.h>
 
 static BOOL gDarkContent = YES;
@@ -49,21 +49,9 @@ static UIViewController *TopController(void) {
     return nil;
 }
 
-/// 原生页面发起的路由（Kuikly 页面走 Kuikly 自带 RouterModule），落到同一个 KRRouterHandler
-- (id)openPage:(NSDictionary *)args {
-    NSDictionary *a = KRArgs(args);
-    NSString *page = KRStr(a[@"page"]);
-    NSDictionary *params = [a[@"params"] isKindOfClass:[NSDictionary class]] ? a[@"params"] : @{};
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [[KRRouterHandler new] openPageWithName:page pageData:params controller:TopController()];
-    });
-    return nil;
-}
-
-- (id)closePage:(NSDictionary *)args {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [[KRRouterHandler new] closePage:TopController()];
-    });
+- (id)navigate:(NSDictionary *)args {
+    NSDictionary *command = KRArgs(args);
+    dispatch_async(dispatch_get_main_queue(), ^{ [[KRPageStack shared] navigate:command]; });
     return nil;
 }
 

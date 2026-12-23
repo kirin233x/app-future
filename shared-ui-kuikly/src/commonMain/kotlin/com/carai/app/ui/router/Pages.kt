@@ -1,12 +1,15 @@
 package com.carai.app.ui.router
 
 import com.carai.app.core.router.AppRouter
+import com.carai.app.core.router.LaunchMode
 import com.carai.app.core.router.RouteMeta
+import com.carai.app.core.router.RouteTransition
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
+import com.tencent.kuikly.core.manager.BridgeManager
 
 /** 页面名常量：与 @Page("xxx") 一致；宿主默认首页是 [HOME]。原生页面名见 core 的 NativePages */
 object Pages {
@@ -35,43 +38,61 @@ object Pages {
     const val DEMO_CAPABILITY = "demo_capability"  // 车控 App 能力
     const val DEMO_PAGING = "demo_paging"
     const val PROFILE = "profile"    // 需要登录的页面示例
+    const val DEMO_ROUTER = "demo_router"
+    const val NOT_FOUND = "not_found"  // 降级页：页面名写错、未知链接
 
     /**
-     * 原生页面也登记在这里（`native/` 前缀），和 Kuikly 页面一样走 Router.open + 拦截器 + 前置条件。
-     * 宿主的路由适配按前缀分流：Android KRRouterAdapter / iOS KRRouterHandler / 鸿蒙 AppKRRouterAdapter。
+     * 原生页面也登记在这里（`native/` 前缀），和 Kuikly 页面一样走 Router.push + 拦截器 + 前置条件。
+     * 宿主按前缀分流：Android PageStack / iOS KRPageStack / 鸿蒙 PageStack.ets。
      */
     const val NATIVE_PROFILE = "native/profile"   // 原生页面 + 共享逻辑示例（NativeDemo 页）
 }
 
-/** 路由表：页面元信息（标题、前置条件）。新增页面时在这里登记 */
+/**
+ * 路由表。新增页面时在这里登记，没登记的页面会打开降级页。
+ * - `exported = true`：允许浏览器 / 推送 / 扫码直接打开；默认不允许
+ * - `links`：https 链接的 path 规则，完整地址是 `https://<LINK_HOST>/post/12`
+ */
 object AppRoutes {
     /** 用来满足前置条件的页面 */
     val guardPages = GuardPages(login = Pages.LOGIN, agreement = Pages.AGREEMENT, bindVehicle = Pages.BIND_VEHICLE)
 
-    fun register(router: AppRouter) = router.register(
-        RouteMeta(Pages.HOME, "首页"),
-        RouteMeta(Pages.LOGIN, "登录"),
-        RouteMeta(Pages.AGREEMENT, "协议", skipGlobalRequirements = true),
-        RouteMeta(Pages.SETTINGS, "设置"),
-        RouteMeta(Pages.POST_DETAIL, "帖子详情"),
-        RouteMeta(Pages.PRODUCT_DETAIL, "商品详情"),
-        RouteMeta(Pages.VEHICLE_CONTROL, "车辆控制", requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
-        RouteMeta(Pages.BIND_VEHICLE, "绑定车辆", requires = setOf(LoginRequired)),
-        RouteMeta(Pages.CHARGING_STATIONS, "充电站"),
-        RouteMeta(Pages.BOOKING, "预约", requires = setOf(LoginRequired)),
-        RouteMeta(Pages.GENUI, "AI 助手"),
-        RouteMeta(Pages.TOOLBOX, "工具箱"),
-        RouteMeta(Pages.COMPONENT_DEMO, "组件演示"),
-        RouteMeta(Pages.DEBUG, "调试面板"),
-        RouteMeta(Pages.DEMO_NETWORK, "网络"),
-        RouteMeta(Pages.DEMO_STORAGE, "存储"),
-        RouteMeta(Pages.DEMO_SECURITY, "脱敏与加解密"),
-        RouteMeta(Pages.DEMO_DEVICE, "权限 / 定位 / 埋点"),
-        RouteMeta(Pages.DEMO_COMPONENTS, "通用组件"),
-        RouteMeta(Pages.DEMO_WIDGETS, "车控 App 组件"),
-        RouteMeta(Pages.DEMO_CAPABILITY, "车控 App 能力"),
-        RouteMeta(Pages.DEMO_PAGING, "分页列表"),
-        RouteMeta(Pages.PROFILE, "个人资料", requires = setOf(LoginRequired)),
-        RouteMeta(Pages.NATIVE_PROFILE, "原生页面（共享逻辑）", extras = mapOf("native" to "1")),
-    )
+    /** App 链接域名（占位）。替换时三端系统配置一起改，见 docs/modules/router.md「接入域名」 */
+    private const val LINK_HOST = "app.example.com"
+
+    fun register(router: AppRouter) {
+        router.links.hosts = setOf(LINK_HOST)
+        router.notFoundPage = Pages.NOT_FOUND
+        // 首个 Kuikly 页面创建后才注册 @Page，之前无法判断
+        router.pageExists = { !BridgeManager.isDidInit() || BridgeManager.isPageExist(it) }
+        router.register(
+            // 主页自己有 PrivacyGate，不需要全局的隐私协议条件
+            RouteMeta(Pages.HOME, "首页", skipGlobalRequirements = true, exported = true, links = listOf("/", "/home")),
+            RouteMeta(Pages.LOGIN, "登录", transition = RouteTransition.BOTTOM, launchMode = LaunchMode.SINGLE_TOP),
+            RouteMeta(Pages.AGREEMENT, "协议", skipGlobalRequirements = true, launchMode = LaunchMode.SINGLE_TOP),
+            RouteMeta(Pages.NOT_FOUND, "页面不存在", skipGlobalRequirements = true, launchMode = LaunchMode.SINGLE_TOP),
+            RouteMeta(Pages.SETTINGS, "设置"),
+            RouteMeta(Pages.POST_DETAIL, "帖子详情", exported = true, links = listOf("/post/:id")),
+            RouteMeta(Pages.PRODUCT_DETAIL, "商品详情", exported = true, links = listOf("/product/:id")),
+            RouteMeta(Pages.VEHICLE_CONTROL, "车辆控制", exported = true, requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
+            RouteMeta(Pages.BIND_VEHICLE, "绑定车辆", requires = setOf(LoginRequired)),
+            RouteMeta(Pages.CHARGING_STATIONS, "充电站", exported = true, links = listOf("/charging")),
+            RouteMeta(Pages.BOOKING, "预约", exported = true, links = listOf("/booking/:type"), requires = setOf(LoginRequired)),
+            RouteMeta(Pages.GENUI, "AI 助手"),
+            RouteMeta(Pages.TOOLBOX, "工具箱"),
+            RouteMeta(Pages.COMPONENT_DEMO, "组件演示"),
+            RouteMeta(Pages.DEBUG, "调试面板"),
+            RouteMeta(Pages.DEMO_NETWORK, "网络"),
+            RouteMeta(Pages.DEMO_STORAGE, "存储"),
+            RouteMeta(Pages.DEMO_SECURITY, "脱敏与加解密"),
+            RouteMeta(Pages.DEMO_DEVICE, "权限 / 定位 / 埋点"),
+            RouteMeta(Pages.DEMO_COMPONENTS, "通用组件"),
+            RouteMeta(Pages.DEMO_WIDGETS, "车控 App 组件"),
+            RouteMeta(Pages.DEMO_CAPABILITY, "车控 App 能力"),
+            RouteMeta(Pages.DEMO_PAGING, "分页列表"),
+            RouteMeta(Pages.DEMO_ROUTER, "路由与 Deep Link"),
+            RouteMeta(Pages.PROFILE, "个人资料", requires = setOf(LoginRequired)),
+            RouteMeta(Pages.NATIVE_PROFILE, "原生页面（共享逻辑）", extras = mapOf("native" to "1")),
+        )
+    }
 }

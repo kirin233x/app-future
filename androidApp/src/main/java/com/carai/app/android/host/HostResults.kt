@@ -35,7 +35,7 @@ object HostResults {
 }
 
 /** 透明代理页：启动目标 Intent，收到结果后回调并立即关闭 */
-class ResultProxyActivity : Activity() {
+class ResultProxyActivity : Activity(), OffStackActivity {
     private var id = 0
     private var delivered = false
 

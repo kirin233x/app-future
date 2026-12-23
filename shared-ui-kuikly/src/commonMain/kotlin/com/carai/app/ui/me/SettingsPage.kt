@@ -50,7 +50,7 @@ internal class SettingsPage : AppPage() {
                 item {
                     AppCard("协议与隐私") {
                         Agreements.all.forEach { a ->
-                            ListItem(a.title, onClick = { Router.open(Pages.AGREEMENT, mapOf("id" to a.id, "view" to 1)) })
+                            ListItem(a.title, onClick = { Router.push(Pages.AGREEMENT, mapOf("id" to a.id, "view" to 1)) })
                             AppDivider()
                         }
                         ListItem("撤回隐私授权", onClick = {

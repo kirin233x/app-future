@@ -123,9 +123,9 @@ const val NATIVE_PROFILE = "native/profile"
 RouteMeta(Pages.NATIVE_PROFILE, "原生页面（共享逻辑）", extras = mapOf("native" to "1"))
 ```
 
-- Kuikly 页面打开原生页：`Router.open(Pages.NATIVE_PROFILE, params)`，经过同一套拦截器与前置条件（`RouteMeta.requires`，不满足时先去登录 / 协议 / 绑车页）。
-- 原生页面打开任意页面：`AppHost.call("router.open", {page, params})`，同样走拦截器，再由宿主落地（`KRSystemModule.openPage` → 宿主路由适配器）。
-- 宿主落地规则：`native/` 前缀开原生页，其余开 Kuikly 容器。新增原生页面要在宿主路由适配里加分支：Android `adapter/Adapters.kt`（`KRRouterAdapter`）、iOS `KRRouterHandler`、鸿蒙 `AppKRRouterAdapter.ets`（并在 `main_pages.json` 登记）。
+- Kuikly 页面打开原生页：`Router.push(Pages.NATIVE_PROFILE, params)`，经过同一套拦截器与前置条件（`RouteMeta.requires`，不满足时先去登录 / 协议 / 绑车页）。
+- 原生页面跳转：`AppHost.call("router.push", {page, params})`，返回 `router.back {result}`，还有 `router.replace / backTo / toMain / pushForResult`（[native-api](../modules/native-api.md)），规则与 Kuikly 页面完全相同。
+- 新增原生页面要在宿主页面栈里加分支：Android `host/PageStack.kt` 的 `intentFor`（Activity 继承 `RouteActivity`、`exported=false`）、iOS `Host/KRPageStack.m` 的 `controllerForPage:params:`、鸿蒙 `kuikly/PageStack.ets` 的 `urlOf`（并在 `main_pages.json` 登记，复制 `NativeDemo.ets` 的 `pageTransition`）。
 
 ## 6. 埋点
 
@@ -141,6 +141,6 @@ Kuikly 页面的 PV 由 `BasePage` 自动上报；原生页面要自己报（三
 
 ## 7. 注意
 
-- `AppHost.start` 要在 MMKV 初始化、路由 / 日志适配器设置之后调用；只需一次（重复调用忽略）。
+- `AppHost.start` 要在 MMKV 初始化、日志适配器设置之后、第一个页面创建之前调用；只需一次（重复调用忽略）。
 - 原生页面拿到的是共享层的数据，不要在原生侧再缓存一份登录态；需要实时性就订阅 topic。
 - iOS 的 ObjC 方法名由 Kotlin/Native 生成（`SharedAppHost`、`SharedNativeHost`），升级 Kotlin 后如果编译报找不到选择器，打开 `shared.framework/Headers/shared.h` 对照修改 `KRNativeHost.m`。

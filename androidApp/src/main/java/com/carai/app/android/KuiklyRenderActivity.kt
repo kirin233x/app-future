@@ -1,14 +1,12 @@
 package com.carai.app.android
 
-import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
 import com.carai.app.android.host.HostRuntime
+import com.carai.app.android.host.RouteActivity
 import com.carai.app.android.module.KRCryptoModule
 import com.carai.app.android.module.KRFileModule
 import com.carai.app.android.module.KRHttpModule
@@ -27,21 +25,19 @@ import com.tencent.kuikly.core.render.android.css.ktx.toMap
 import com.tencent.kuikly.core.render.android.exception.ErrorReason
 import com.tencent.kuikly.core.render.android.expand.KuiklyRenderViewBaseDelegator
 import com.tencent.kuikly.core.render.android.expand.KuiklyRenderViewBaseDelegatorDelegate
-import org.json.JSONObject
 
 /**
- * Kuikly 页面容器。默认打开首页 "home"。
+ * Kuikly 页面容器，由 [com.carai.app.android.host.PageStack] 打开；主页见 [MainActivity]。
  * 每个页面都会带上全局配置（接口地址、大模型配置、机型、深色模式）；共享层已在 MainApplication 里由 HostRuntime 初始化。
  */
-class KuiklyRenderActivity : AppCompatActivity() {
+open class KuiklyRenderActivity : RouteActivity() {
 
     private lateinit var delegator: KuiklyRenderViewBaseDelegator
 
-    private val pageName: String
-        get() = intent.getStringExtra(KEY_PAGE_NAME).orEmpty().ifEmpty { DEFAULT_PAGE }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 重建前已经被路由退栈（见 PageStack.closed）：不要再创建 Kuikly 页面
+        if (isFinishing) return
         delegator = KuiklyRenderViewBaseDelegator(object : KuiklyRenderViewBaseDelegatorDelegate {
             override fun coreExecuteModeX(): KuiklyRenderCoreExecuteModeBase = KuiklyRenderCoreExecuteModeBase.JVM
 
@@ -75,7 +71,7 @@ class KuiklyRenderActivity : AppCompatActivity() {
     }
 
     private fun createPageData(): Map<String, Any> {
-        val data = intent.getStringExtra(KEY_PAGE_DATA)?.let { JSONObject(it).toMap() } ?: mutableMapOf()
+        val data = pageParams.toMap()
         // 全局配置与 AppRuntime 启动配置同一份（HostRuntime.globalConfig）
         data.putAll(HostRuntime.globalConfig(this).toMap())
         return data
@@ -105,7 +101,7 @@ class KuiklyRenderActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        delegator.onDetach()
+        if (::delegator.isInitialized) delegator.onDetach()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -115,18 +111,5 @@ class KuiklyRenderActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    companion object {
-        private const val TAG = "KuiklyRenderActivity"
-        private const val KEY_PAGE_NAME = "pageName"
-        private const val KEY_PAGE_DATA = "pageData"
-        const val DEFAULT_PAGE = "home"
-
-        fun start(context: Context, pageName: String, pageData: JSONObject) {
-            context.startActivity(Intent(context, KuiklyRenderActivity::class.java).apply {
-                if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra(KEY_PAGE_NAME, pageName)
-                putExtra(KEY_PAGE_DATA, pageData.toString())
-            })
-        }
-    }
+    private companion object { const val TAG = "KuiklyRenderActivity" }
 }

@@ -8,17 +8,13 @@ import { uniformTypeDescriptor } from '@kit.ArkData';
 import { vibrator } from '@kit.SensorServiceKit';
 import { connection } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { KRRecord } from '@kuikly-open/render';
-import router from '@ohos.router';
-import { AppKRRouterAdapter } from '../AppKRRouterAdapter';
+import { NavCommand, PageStack } from '../PageStack';
 import { AppGlobal } from '../AppGlobal';
 import { ModuleSupport } from './ModuleSupport';
 
 interface SystemArgs {
   darkContent?: boolean;
   text?: string;
-  page?: string;
-  params?: Record<string, Object>;
   level?: string;
   tag?: string;
   message?: string;
@@ -45,7 +41,7 @@ interface NetworkResult {
 
 /**
  * 系统能力 Module（异步，UI 线程）。协议见 docs/modules/bridge.md，共享层实现在 shared-core 的 bridge/ChannelServices.kt。
- * openPage / closePage / log 供宿主通道（原生页面 + 共享逻辑，没有 Kuikly 页面时）使用。
+ * navigate 是全部页面跳转的唯一落点（PageStack）。
  * canOpenUrl / openUrl / networkType 单次回调；dial / share / vibrate 只发不收。
  */
 export class KRSystemModule extends KuiklyRenderBaseModule {
@@ -68,20 +64,8 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
         pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, a.text ?? ''))
           .catch(() => {});
         break;
-      case 'openPage': {
-        const ctx = AppGlobal.context;
-        if (ctx && a.page) {
-          const data: KRRecord = {};
-          const p = a.params ?? {};
-          Object.keys(p).forEach((k) => {
-            data[k] = p[k];
-          });
-          new AppKRRouterAdapter().openPage(ctx, a.page, data);
-        }
-        break;
-      }
-      case 'closePage':
-        router.back();
+      case 'navigate':
+        PageStack.navigate(ModuleSupport.parse<NavCommand>(params));
         break;
       case 'log':
         this.log(a.level ?? 'info', a.tag ?? 'CarAI', a.message ?? '');

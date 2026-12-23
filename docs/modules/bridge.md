@@ -103,8 +103,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | setStatusBarStyle | `{darkContent: bool}` |
 | openAppSettings | `{}` |
 | copyToClipboard | `{text}` |
-| openPage | `{page, params:{}}`：交给宿主路由适配（`native/` 前缀开原生页，其余开 Kuikly 容器）；宿主通道下的路由落地。`params._replace = 1` 表示用新页面替换当前页（登录 / 协议 / 绑车完成后继续打开原目标页时使用），三端路由适配都要支持 |
-| closePage | `{}`：关闭当前页 |
+| navigate | 页面栈指令，见[页面栈协议](#页面栈协议) |
 | log | `{level: verbose\|debug\|info\|warn\|error, tag, message}`：宿主通道下的日志落地（Logcat / NSLog / hilog），message 已脱敏 |
 | dial | `{phone}`：打开拨号盘（不直接拨出，无需权限） |
 | share | `{text, url?, title?}`：系统分享面板 |
@@ -116,6 +115,20 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | openUrl | `{url}` | `{ok:true, opened: bool}`：http(s) 用浏览器，其他 scheme 交给系统（地图、电话） |
 | canOpenUrl | `{url}` | `{ok:true, can: bool}`：是否装了能处理该 scheme 的 App（Android `<queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `querySchemes` 要登记） |
 | networkType | `{}` | `{ok:true, type: wifi\|cellular\|ethernet\|none\|unknown}` |
+
+### 页面栈协议
+`navigate` 是全部页面跳转的唯一落点，三端各由一个 `PageStack` 执行。每条带递增的 `seq`；`id` 由共享层生成，标识一个页面实例。
+
+| op | 字段 | 宿主行为 |
+|---|---|---|
+| push / replace | `id, page, params, transition: slide\|bottom\|fade\|none` | 打开 / 替换栈顶。`native/app_settings` 打开系统设置、不入栈（replace 时关闭当前页） |
+| back | `delta, from?` | 退 `delta` 级，最多退到栈底；`from`（发起时的栈顶）已不在栈里则忽略 |
+| backTo | `target` | 退到该 id；不在栈里则忽略 |
+| main | `id, page` | 栈里有主页则退到它；没有则用 `id` 新建并清掉其余 |
+
+- 多级返回一次完成，中间页不能显示出来；返回播放栈顶页面打开时的反向转场。
+- 宿主在三个时机调 `AppHost.call("router.sync", {ack, entries:[{id, page}]})`（栈底在前）：主页创建后、每条指令执行后（栈没变也要）、用户手势 / 返回键 / 原生代码关闭页面后。`ack` 是最后处理的 `seq`。
+- 共享层的当前栈 = 最近一次回报 + 还没 ack 的指令。
 
 ## KRMediaModule（异步单次）
 | 方法 | 参数 | 回调 |

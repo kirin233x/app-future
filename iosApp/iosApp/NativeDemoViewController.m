@@ -49,7 +49,8 @@
     [views addObject:[self button:@"埋点 click（native_demo_btn）" action:@selector(trackClick)]];
     [views addObject:[self button:@"打开 Kuikly 页面「个人资料」（需登录）" action:@selector(openProfile)]];
     [views addObject:[self button:@"app.info（可用接口清单）" action:@selector(appInfo)]];
-    [views addObject:[self button:@"返回" action:@selector(goBack)]];
+    [views addObject:[self button:@"返回并带结果" action:@selector(goBack)]];
+    [views addObject:[self button:@"回主页「我的」" action:@selector(goMain)]];
     [views addObject:_output];
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:views];
@@ -138,7 +139,7 @@
 
 - (void)openProfile {
     // 经共享层路由：有前置条件（登录 / 协议 / 绑车）的页面会先跳引导页（与 Kuikly 页面同一套规则）
-    [KRAppApi call:@"router.open" params:@{@"page": @"profile"} completion:^(NSDictionary *r) {}];
+    [KRAppApi call:@"router.push" params:@{@"page": @"profile"} completion:^(NSDictionary *r) {}];
 }
 
 - (void)appInfo {
@@ -147,7 +148,11 @@
 }
 
 - (void)goBack {
-    [self.navigationController popViewControllerAnimated:YES];
+    [KRAppApi call:@"router.back" params:@{@"result": @"来自原生页面"} completion:^(NSDictionary *r) {}];
+}
+
+- (void)goMain {
+    [KRAppApi call:@"router.toMain" params:@{@"tab": @"me"} completion:^(NSDictionary *r) {}];
 }
 
 @end

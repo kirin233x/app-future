@@ -24,7 +24,8 @@ static NSString *DeviceModel(void) {
 + (NSDictionary *)withGlobalConfig:(NSDictionary *)pageData {
     NSMutableDictionary *data = [NSMutableDictionary dictionaryWithDictionary:pageData ?: @{}];
     [LoadAppConfig() enumerateKeysAndObjectsUsingBlock:^(id key, id obj, BOOL *stop) {
-        if (!data[key]) data[key] = [obj description];
+        // 全局配置优先：页面参数可能来自外部链接，不能改接口地址等配置
+        data[key] = [obj description];
     }];
 #if DEBUG
     data[@"debug"] = @"true";

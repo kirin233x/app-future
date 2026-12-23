@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 被盖住 / 露出来的那一页保持不动；不写会立即消失，露出黑底 -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="@integer/route_transition" android:fromAlpha="1" android:toAlpha="1" />

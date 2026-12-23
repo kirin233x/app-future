@@ -53,6 +53,7 @@ object HostRuntime {
                 if (currentRef?.get() === activity) currentRef = null
             }
         })
+        application.registerActivityLifecycleCallbacks(PageStack.callbacks)
         AppHost.start(AndroidNativeHost, globalConfig(application).toString())
     }
 

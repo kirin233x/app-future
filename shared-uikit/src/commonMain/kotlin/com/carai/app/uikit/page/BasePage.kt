@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.log.Logger
+import com.carai.app.core.router.RouteParams
 import com.carai.app.uikit.bridge.KuiklyPlatform
 import com.carai.app.uikit.bridge.NativeModules
 import com.carai.app.uikit.bridge.kuiklyPlatformServices
@@ -68,7 +69,7 @@ abstract class BasePage : ComposeContainer() {
         }
     }
 
-    /** 登录 / 协议 / 绑车等「前置条件页」完成后调用：继续打开原目标页，没有则返回上一页 */
+    /** 登录 / 协议 / 绑车等「前置条件页」完成后调用：继续打开原目标页，没有则返回上一页（结果为 true） */
     protected fun finishAndResume() = core.router.finishAndResume { params.optString(it) }
 
     /** 跳转被拦截器拒绝且带用户文案时，由当前可见页提示 */
@@ -87,7 +88,9 @@ abstract class BasePage : ComposeContainer() {
         // 返回到本页时让它重新成为栈顶，原生 Module 调用走当前可见页
         KuiklyPlatform.register(this)
         enterTime = core.clock.nowMillis()
-        core.tracker.pageView(trackPageName)
+        // 由推送 / H5 / 扫码等打开的页面带上来源
+        val source = params.optString(RouteParams.SOURCE)
+        core.tracker.pageView(trackPageName, if (source.isEmpty()) emptyMap() else mapOf("source" to source))
     }
 
     override fun pageDidDisappear() {

@@ -102,7 +102,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     }
 }
 
-private fun openPost(post: Post) { Router.open(Pages.POST_DETAIL, mapOf("id" to post.id)) }
+private fun openPost(post: Post) { Router.push(Pages.POST_DETAIL, mapOf("id" to post.id)) }
 
 /** 瀑布流卡片 */
 @Composable

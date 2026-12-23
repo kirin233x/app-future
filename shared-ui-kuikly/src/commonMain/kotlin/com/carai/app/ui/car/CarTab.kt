@@ -89,7 +89,7 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
             session == null -> LoginPrompt("登录并绑定车辆后，可远程查看车况与控车")
             !garage.loaded -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = { attempt++ }) {}
             current == null -> EmptyView("还没有绑定车辆", icon = AppIcons.CAR) {
-                AppButton("绑定车辆", Modifier.width(160.dp)) { Router.open(Pages.BIND_VEHICLE) }
+                AppButton("绑定车辆", Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
             }
             else -> {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -98,7 +98,7 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
                             scope.launch {
                                 val actions = garage.vehicles.map { SheetAction(it.name + if (it.vin == current.vin) "（当前）" else "") } + SheetAction("绑定新车辆")
                                 val i = overlay.actionSheet(actions, "切换车辆") ?: return@launch
-                                garage.vehicles.getOrNull(i)?.let { graph.vehicles.select(it.vin) } ?: Router.open(Pages.BIND_VEHICLE)
+                                garage.vehicles.getOrNull(i)?.let { graph.vehicles.select(it.vin) } ?: Router.push(Pages.BIND_VEHICLE)
                             }
                         },
                     ) {
@@ -149,7 +149,7 @@ private fun Dashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?,
         }
         item {
             AppCard {
-                SectionHeader("快捷控车", moreText = "全部", onMore = { Router.open(Pages.VEHICLE_CONTROL) })
+                SectionHeader("快捷控车", moreText = "全部", onMore = { Router.push(Pages.VEHICLE_CONTROL) })
                 VehicleControls(graph, status, quickControls)
             }
         }

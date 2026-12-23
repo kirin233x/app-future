@@ -42,7 +42,7 @@
         android:usesCleartextTraffic="true">
 
         <activity
-            android:name=".KuiklyRenderActivity"
+            android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="stateUnspecified|adjustNothing">
             <intent-filter>
@@ -51,7 +51,34 @@
             </intent-filter>
         </activity>
 
-        <!-- 原生页面示例：Kuikly 里 Router.openNative("demo") 打开 -->
+        <!-- 其余 Kuikly 页面：不导出，外部只能经 DeepLinkActivity 走路由校验 -->
+        <activity
+            android:name=".KuiklyRenderActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnspecified|adjustNothing" />
+
+        <!-- 外部链接入口。域名是占位，替换步骤见 docs/modules/router.md「接入域名」 -->
+        <activity
+            android:name=".DeepLinkActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/TransparentProxy">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="carai" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.example.com" />
+            </intent-filter>
+        </activity>
+
+        <!-- 原生页面示例：Router.push("native/demo") -->
         <activity android:name=".NativeDemoActivity" android:exported="false" />
 
         <!-- 拿系统页面结果（相册 / 拍照）的透明代理页，见 host/HostResults.kt -->

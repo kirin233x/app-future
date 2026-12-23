@@ -92,7 +92,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
 private fun ProductCard(product: Product) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg)
-            .throttleClick { Router.open(Pages.PRODUCT_DETAIL, mapOf("id" to product.id)) },
+            .throttleClick { Router.push(Pages.PRODUCT_DETAIL, mapOf("id" to product.id)) },
     ) {
         AppImage(product.imageUrl, Modifier.fillMaxWidth().aspectRatio(1f))
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

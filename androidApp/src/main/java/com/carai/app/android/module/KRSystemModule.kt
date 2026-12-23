@@ -15,8 +15,8 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import android.view.View
-import com.carai.app.android.adapter.KRRouterAdapter
 import com.carai.app.android.host.HostRuntime
+import com.carai.app.android.host.PageStack
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
 
 /** 系统能力 Module（异步；openUrl / canOpenUrl / networkType 单次回调，其余只发不收）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
@@ -30,11 +30,8 @@ class KRSystemModule : KuiklyRenderBaseModule() {
                 val cm = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 cm?.setPrimaryClip(ClipData.newPlainText("text", a.optString("text")))
             }
-            // 原生页面发起的路由（Kuikly 页面走 Kuikly 自带 RouterModule），落到同一个 KRRouterAdapter
-            "openPage" -> HostRuntime.runOnMain {
-                KRRouterAdapter.openPage(hostActivity ?: appContext, a.optString("page"), a.optJSONObject("params") ?: org.json.JSONObject())
-            }
-            "closePage" -> HostRuntime.runOnMain { hostActivity?.finish() }
+            // 固定 post：两条通道（Kuikly 线程 / 主线程）发来的指令按到达顺序执行
+            "navigate" -> HostRuntime.postToMain { PageStack.navigate(a) }
             "log" -> {
                 val tag = a.optString("tag")
                 val msg = a.optString("message")

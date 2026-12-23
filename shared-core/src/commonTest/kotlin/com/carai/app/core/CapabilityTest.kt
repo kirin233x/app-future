@@ -94,7 +94,7 @@ class CapabilityTest {
             if (meta?.extras?.get("login") == "1" && !loggedIn) RouteDecision.Redirect(RouteRequest("login", mapOf("redirect" to req.page)))
             else RouteDecision.Proceed
         }
-        assertTrue(router.open("order"))
+        assertTrue(router.push("order"))
         assertEquals("login", nav.opened.last().page)
         assertEquals("order", nav.opened.last().params["redirect"])
         loggedIn = true
@@ -102,7 +102,7 @@ class CapabilityTest {
         assertEquals(mapOf<String, Any?>("id" to "12", "name" to "车"), nav.opened.last().params)
         assertFalse(router.openUrl("https://x.com"))
         router.addInterceptor { _, _ -> RouteDecision.Reject("no") }
-        assertFalse(router.open("order"))
+        assertFalse(router.push("order"))
     }
 
     private val envs = listOf(

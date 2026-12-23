@@ -3,6 +3,7 @@
 #import "KuiklyRenderViewController.h"
 #import <MMKV/MMKV.h>
 #import "KRNativeHost.h"
+#import "KRPageStack.h"
 
 @implementation AppDelegate
 
@@ -16,10 +17,28 @@
     KuiklyRenderViewController *root = [[KuiklyRenderViewController alloc] initWithPageName:@"home" pageData:@{}];
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:root];
     nav.navigationBarHidden = YES;
+    [[KRPageStack shared] attach:nav];
 
     self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
     self.window.rootViewController = nav;
     [self.window makeKeyAndVisible];
+    return YES;
+}
+
+#pragma mark - 外部链接（冷启动时系统在 didFinishLaunching 之后调用，此时主页已在栈底）
+
+/// carai://page?k=v
+- (BOOL)application:(UIApplication *)app openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options {
+    [[KRPageStack shared] openLink:url.absoluteString source:@"link"];
+    return YES;
+}
+
+/// Universal Links（需要 Associated Domains，见 docs/modules/router.md「接入域名」）
+- (BOOL)application:(UIApplication *)application
+    continueUserActivity:(NSUserActivity *)userActivity
+      restorationHandler:(void (^)(NSArray<id<UIUserActivityRestoring>> *restorableObjects))restorationHandler {
+    if (![userActivity.activityType isEqualToString:NSUserActivityTypeBrowsingWeb] || !userActivity.webpageURL) return NO;
+    [[KRPageStack shared] openLink:userActivity.webpageURL.absoluteString source:@"link"];
     return YES;
 }
 

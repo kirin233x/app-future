@@ -8,7 +8,7 @@ import com.carai.app.core.CoreGraph
  *
  * ```
  * Kit.core.tracker.click("btn_unlock")
- * Kit.core.router.open(Pages.ORDER)
+ * Kit.core.router.push(Pages.ORDER)
  * ```
  * 业务层（AppGraph）持有同一个 CoreGraph，通过 `App.graph.core` 访问也一样。
  */

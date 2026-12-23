@@ -2,15 +2,23 @@ package com.carai.app.domain.host
 
 import com.carai.app.core.bridge.NativeApi
 import com.carai.app.core.bridge.NativeApiException
+import com.carai.app.core.bridge.NativeParams
 import com.carai.app.core.env.AppEnvironment
+import com.carai.app.core.json.asString
+import com.carai.app.core.json.toKotlin
 import com.carai.app.core.mask.Masker
 import com.carai.app.core.result.map
+import com.carai.app.core.router.LinkSource
+import com.carai.app.core.router.RouteEntry
+import com.carai.app.core.router.RouteTransition
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.theme.ThemeMode
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.session.Session
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /**
  * 原生页面可调用的共享逻辑接口（[NativeApi] 的默认登记表）。接口清单与返回结构见 docs/modules/native-api.md。
@@ -59,8 +67,20 @@ object NativeEndpoints {
         api.register("tracker.pageLeave") { p -> core.tracker.pageLeave(p.str("page"), p.long("durationMs")) }
 
         // ---- 路由（经过同一套拦截器与前置条件：登录 / 协议 / 绑车）
-        api.register("router.open") { p -> core.router.open(p.str("page"), p.map("params")) }
-        api.register("router.openUrl") { p -> core.router.openUrl(p.str("url")) }
+        val router = core.router
+        fun transition(p: NativeParams) = RouteTransition.of(p.strOrNull("transition"))
+        api.register("router.push") { p -> router.push(p.str("page"), p.map("params"), transition(p)) }
+        api.register("router.replace") { p -> router.replace(p.str("page"), p.map("params"), transition(p)) }
+        api.register("router.pushForResult") { p -> router.pushForResult(p.str("page"), p.map("params"), transition(p)) }
+        api.register("router.back") { p -> router.back(p.raw["result"]?.toKotlin()) }
+        api.register("router.backTo") { p -> p.strOrNull("page")?.let(router::backTo) ?: router.backTo(p.int("delta", 1)) }
+        api.register("router.toMain") { p -> router.toMain(p.strOrNull("tab")) }
+        api.register("router.openUrl") { p -> router.openUrl(p.str("url"), p.strOrNull("source")?.let(LinkSource::of) ?: LinkSource.APP) }
+        // 宿主专用：回报原生页面栈
+        api.register("router.sync") { p ->
+            val entries = (p.raw["entries"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+            router.onHostStack(p.int("ack"), entries.map { RouteEntry(it["id"].asString().orEmpty(), it["page"].asString().orEmpty()) })
+        }
 
         // ---- KV（与 Kuikly 页面共用 MMKV 实例）
         api.register("kv.get") { p -> core.kv(p.strOrNull("id") ?: KvIds.DEFAULT).getString(p.str("key")) }

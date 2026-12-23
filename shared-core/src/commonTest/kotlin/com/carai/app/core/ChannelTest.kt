@@ -21,6 +21,9 @@ import com.carai.app.core.tracker.TrackType
 import com.carai.app.core.util.Codec
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
+import com.carai.app.core.router.NavCommand
+import com.carai.app.core.router.RouteEntry
+import com.carai.app.core.router.RouteTransition
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,8 +94,9 @@ class ChannelTest {
         assertNull(fs.readText("/x"))
         assertEquals(listOf("a", "b"), fs.list("/d"))
         assertFalse(ch.callsOf(NativeModuleNames.FILE, "readText").isNotEmpty())
-        ChannelNavigator(ch).open("native/profile", mapOf("id" to 1))
-        val nav = parseNativeObject(ch.callsOf(NativeModuleNames.SYSTEM, "openPage").single().params)
-        assertEquals("native/profile", nav["page"].asString())
+        ChannelNavigator(ch).navigate(NavCommand.Push(3, RouteEntry("e1", "native/profile", mapOf("id" to 1, "none" to null)), RouteTransition.BOTTOM))
+        val nav = parseNativeObject(ch.callsOf(NativeModuleNames.SYSTEM, "navigate").single().params)
+        assertEquals("push,3,e1,native/profile,bottom", listOf("op", "seq", "id", "page", "transition").joinToString(",") { nav[it].asString().orEmpty() })
+        assertEquals("""{"id":1}""", nav["params"].toString())
     }
 }

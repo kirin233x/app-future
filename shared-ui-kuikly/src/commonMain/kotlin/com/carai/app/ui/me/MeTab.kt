@@ -49,7 +49,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     ) {
         item(key = "user") {
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp).throttleClick { if (user == null) Router.open(Pages.LOGIN) },
+                Modifier.fillMaxWidth().padding(vertical = 8.dp).throttleClick { if (user == null) Router.push(Pages.LOGIN) },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Avatar(user?.avatar, user?.nickname.orEmpty(), size = 56.dp)
@@ -72,12 +72,12 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
         }
         item(key = "more") {
             AppCard {
-                ListItem("设置", onClick = { Router.open(Pages.SETTINGS) })
+                ListItem("设置", onClick = { Router.push(Pages.SETTINGS) })
                 AppDivider()
                 ListItem("联系客服", onClick = { graph.core.system.dial("4000000000") })
                 if (graph.config.debug) {
                     AppDivider()
-                    ListItem("开发工具箱", "仅调试包可见", onClick = { Router.open(Pages.TOOLBOX) })
+                    ListItem("开发工具箱", "仅调试包可见", onClick = { Router.push(Pages.TOOLBOX) })
                 }
             }
         }

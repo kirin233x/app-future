@@ -1,8 +1,5 @@
 package com.carai.app.android
 
-import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -10,7 +7,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.carai.app.android.host.RouteActivity
 import com.carai.app.android.module.PermissionDispatcher
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.result.onFailure
@@ -32,15 +29,13 @@ import org.json.JSONObject
  * 登录态、环境、主题与 Kuikly 页面是同一份，任何一边改动另一边立即同步。
  * 同一套能力也可以走 JSON 接口 [AppHost.call]（iOS / 鸿蒙原生页面用的方式），见「app.info」按钮。
  */
-class NativeDemoActivity : AppCompatActivity() {
+class NativeDemoActivity : RouteActivity() {
     private val graph get() = AppRuntime.graph
     /** 跟随页面生命周期的协程（跑在主线程，onDestroy 取消） */
     private val scope = AppRuntime.newScope()
     private lateinit var status: TextView
     private lateinit var output: TextView
     private var enterTime = 0L
-
-    private val pageName: String get() = "native/" + intent.getStringExtra("name").orEmpty()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,7 +44,7 @@ class NativeDemoActivity : AppCompatActivity() {
             setPadding(48, 120, 48, 48)
         }
         root.addView(TextView(this).apply { text = "Android 原生页面（$pageName）"; textSize = 20f })
-        root.addView(TextView(this).apply { text = "参数：${intent.getStringExtra("params")}"; textSize = 12f; setTextColor(Color.GRAY) })
+        root.addView(TextView(this).apply { text = "参数：$pageParams"; textSize = 12f; setTextColor(Color.GRAY) })
         status = TextView(this).apply { textSize = 15f; setPadding(0, 24, 0, 24) }
         root.addView(status)
 
@@ -76,11 +71,12 @@ class NativeDemoActivity : AppCompatActivity() {
                     .onFailure { show("相机权限：${it.userMessage}") }
             }
         }
-        button(root, "打开 Kuikly 页面「个人资料」（需登录，走路由拦截器）") { graph.core.router.open(Pages.PROFILE) }
+        button(root, "打开 Kuikly 页面「个人资料」（需登录，走路由拦截器）") { graph.core.router.push(Pages.PROFILE) }
         button(root, "JSON 接口 AppHost.call(\"app.info\")") {
             AppHost.call("app.info", "{}") { show(JSONObject(it).toString(2)) }
         }
-        button(root, "返回") { finish() }
+        button(root, "返回并带结果") { graph.core.router.back("来自原生页面") }
+        button(root, "回主页「我的」") { graph.core.router.toMain("me") }
         output = TextView(this).apply { textSize = 12f; setPadding(0, 24, 0, 0) }
         root.addView(output)
         setContentView(ScrollView(this).apply { addView(root) })
@@ -128,15 +124,5 @@ class NativeDemoActivity : AppCompatActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         PermissionDispatcher.onResult(requestCode)
-    }
-
-    companion object {
-        fun start(context: Context, name: String, params: JSONObject) {
-            context.startActivity(Intent(context, NativeDemoActivity::class.java).apply {
-                if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra("name", name)
-                putExtra("params", params.toString())
-            })
-        }
     }
 }

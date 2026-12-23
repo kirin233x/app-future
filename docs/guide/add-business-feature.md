@@ -43,7 +43,7 @@ internal class VehicleListPage : AppPage() {
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("我的车辆", topInset)
-            list.forEach { v -> ListItem(v.name, Masker.plate(v.plate)) { graph.core.tracker.click("vehicle_item"); Router.open(Pages.VEHICLE_DETAIL, mapOf("vin" to v.vin)) } }
+            list.forEach { v -> ListItem(v.name, Masker.plate(v.plate)) { graph.core.tracker.click("vehicle_item"); Router.push(Pages.VEHICLE_DETAIL, mapOf("vin" to v.vin)) } }
         }
     }
 }

@@ -43,7 +43,7 @@ private val mainTabs = listOf(
     MainTab("me", "我的", AppIcons.TAB_ME, badge = { g -> if (g.sessionManager.state.collectAsState().value == null) "" else null }) { g, i -> MeTab(g, i) },
 )
 
-/** App 主页。参数 `tab` 指定初始 Tab（`carai://home?tab=service`），默认「爱车」 */
+/** App 主页，默认「爱车」。切 Tab 用 `Router.toMain("service")` 或 `carai://home?tab=service` */
 @Page(Pages.HOME)
 internal class MainPage : AppPage() {
     @Composable
@@ -57,7 +57,12 @@ internal class MainPage : AppPage() {
         val initial = params.optString("tab").takeIf { key -> mainTabs.any { it.key == key } } ?: "car"
         val insets = remember { MainInsets(topInset) }
         val items = mainTabs.map { TabItem(it.key, it.title, it.icon, badge = it.badge(graph)) }
-        TabScaffold(items, bottomInset, initialKey = initial, onTabChanged = { graph.core.tracker.click("main_tab", mapOf("tab" to it.key)) }) { key ->
+        val requested by graph.core.router.mainTab.collectAsState()
+        TabScaffold(
+            items, bottomInset, initialKey = initial,
+            onTabChanged = { graph.core.tracker.click("main_tab", mapOf("tab" to it.key)) },
+            requestedKey = requested, onRequestHandled = graph.core.router::consumeMainTab,
+        ) { key ->
             mainTabs.first { it.key == key }.content(graph, insets)
         }
     }

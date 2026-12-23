@@ -72,7 +72,7 @@
 | 脱敏 | `Masker` | — | 纯 Kotlin | [mask](modules/mask.md) |
 | 环境 | `EnvironmentManager`（`graph.env`） | — | 纯 Kotlin + KV | [env](modules/env.md) |
 | 埋点 | `Tracker`（`core.tracker`） | `TrackerProvider` | 宿主 `TrackerAdapter`（预留 SDK 接入点） | [tracker](modules/tracker.md) |
-| 路由 | `Router` / `AppRouter` | `Navigator` | Kuikly RouterModule + 宿主 RouterAdapter | [router](modules/router.md) |
+| 路由 | `Router` / `AppRouter` | `Navigator` | `KRSystemModule.navigate` → 宿主 PageStack | [router](modules/router.md) |
 | 权限 | `PermissionManager`（`core.permissions`） | `PermissionService` | ActivityCompat / AVFoundation 等 / abilityAccessCtrl | [permission](modules/permission.md) |
 | 定位 | `LocationService`（`core.location`） | `LocationProvider` | LocationManager / CoreLocation / geoLocationManager | [location](modules/location.md) |
 | 加解密 | `Crypto`（`core.crypto`）、`Digest` | `CipherService` | javax.crypto / CryptoKit+CommonCrypto / cryptoFramework | [crypto](modules/crypto.md) |

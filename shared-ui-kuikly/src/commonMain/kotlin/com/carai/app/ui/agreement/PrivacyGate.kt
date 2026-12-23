@@ -49,7 +49,7 @@ internal fun PrivacyGate(graph: AppGraph, topInset: Float, bottomInset: Float) {
 internal fun AgreementLink(agreement: Agreement) {
     Text(
         "《${agreement.title}》",
-        Modifier.throttleClick { Router.open(Pages.AGREEMENT, mapOf("id" to agreement.id, "view" to 1)) },
+        Modifier.throttleClick { Router.push(Pages.AGREEMENT, mapOf("id" to agreement.id, "view" to 1)) },
         style = TextStyle(fontSize = AppFonts.body, color = AppColors.brand),
     )
 }
