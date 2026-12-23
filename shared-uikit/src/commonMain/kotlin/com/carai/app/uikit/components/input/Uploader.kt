@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -152,7 +153,7 @@ fun Uploader(
     modifier: Modifier = Modifier,
     columns: Int = 4,
     enabled: Boolean = true,
-    addText: String = "添加图片",
+    addText: String = UiStrings.current.addImage,
     onPreview: (Int) -> Unit = {},
     onAdd: () -> Unit,
 ) {
@@ -196,7 +197,7 @@ private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit,
         ) {
             if (failed) {
                 AppIcon(AppIcons.REFRESH, tint = Color.White)
-                Text("重试", Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
+                Text(UiStrings.current.retry, Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
             } else {
                 val p by animateFloatAsState(item.progress, tween(AppMotion.NORMAL))
                 Canvas(Modifier.size(AppDimens.iconL)) {
@@ -204,7 +205,7 @@ private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit,
                     drawCircle(Color.White.copy(alpha = 0.3f), size.minDimension / 2 - w / 2, style = Stroke(w))
                     drawArc(Color.White, -90f, 360f * p, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
                 }
-                Text(if (item.status == UploadStatus.Waiting) "等待中" else "${(item.progress * 100).roundToInt()}%", Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
+                Text(if (item.status == UploadStatus.Waiting) UiStrings.current.waiting else "${(item.progress * 100).roundToInt()}%", Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
             }
         }
         if (enabled) Box(

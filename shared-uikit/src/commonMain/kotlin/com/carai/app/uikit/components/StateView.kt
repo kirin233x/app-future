@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import com.carai.app.core.result.AppError
 import com.carai.app.uikit.icons.AppIcons
@@ -20,7 +21,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 /** 页面 / 区块的加载状态 */
 sealed interface LoadState {
     data object Loading : LoadState
-    data class Empty(val text: String = "暂无内容") : LoadState
+    data class Empty(val text: String = UiStrings.now.empty) : LoadState
     data class Error(val error: AppError) : LoadState
     data object Content : LoadState
 }
@@ -45,7 +46,7 @@ fun StateView(
         LoadState.Loading -> if (loading != null) loading() else LoadingView(modifier)
         is LoadState.Empty -> EmptyView(state.text, modifier)
         is LoadState.Error -> state.error.exceptionType().let { type ->
-            ExceptionView(type, modifier, description = if (type == ExceptionType.NO_NETWORK) type.description else state.error.userMessage, actionText = "重新加载", onAction = onRetry)
+            ExceptionView(type, modifier, description = if (type == ExceptionType.NO_NETWORK) type.description else state.error.userMessage, actionText = UiStrings.current.reload, onAction = onRetry)
         }
     }
 }
@@ -64,10 +65,10 @@ fun LoadingView(modifier: Modifier = Modifier, text: String? = null) {
 
 /** 空占位；[action] 是下方的引导操作（如「去发布」按钮） */
 @Composable
-fun EmptyView(text: String = "暂无内容", modifier: Modifier = Modifier, icon: IconData = AppIcons.EMPTY, action: (@Composable () -> Unit)? = null) =
+fun EmptyView(text: String = UiStrings.current.empty, modifier: Modifier = Modifier, icon: IconData = AppIcons.EMPTY, action: (@Composable () -> Unit)? = null) =
     ExceptionView(ExceptionType.EMPTY, modifier, title = text, icon = icon, extra = action)
 
 /** 只有一句错误文案时用；有 AppError 时用 [StateView] 会给出更具体的画面 */
 @Composable
 fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) =
-    ExceptionView(ExceptionType.ERROR, modifier, description = message, actionText = "重新加载", onAction = onRetry)
+    ExceptionView(ExceptionType.ERROR, modifier, description = message, actionText = UiStrings.current.reload, onAction = onRetry)

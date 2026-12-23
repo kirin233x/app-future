@@ -66,11 +66,11 @@ private fun TimelineRow(item: TimelineItem, next: TimelineItem?, extra: (@Compos
                 Text(
                     item.title, Modifier.weight(1f),
                     color = when (item.state) { TimelineState.CURRENT -> AppColors.brand; TimelineState.DONE -> AppColors.textPrimary; TimelineState.PENDING -> AppColors.textSecondary },
-                    fontSize = AppFonts.body, lineHeight = 20.sp, fontWeight = if (item.state == TimelineState.CURRENT) FontWeight.Bold else FontWeight.Normal,
+                    fontSize = AppFonts.body, lineHeight = 20.sp * AppFonts.scale, fontWeight = if (item.state == TimelineState.CURRENT) FontWeight.Bold else FontWeight.Normal,
                 )
-                if (item.time.isNotEmpty()) Text(item.time, color = AppColors.textSecondary, fontSize = AppFonts.tiny, lineHeight = 20.sp)
+                if (item.time.isNotEmpty()) Text(item.time, color = AppColors.textSecondary, fontSize = AppFonts.tiny, lineHeight = 20.sp * AppFonts.scale)
             }
-            if (item.description.isNotEmpty()) Text(item.description, color = if (pending) AppColors.disabled else AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 18.sp)
+            if (item.description.isNotEmpty()) Text(item.description, color = if (pending) AppColors.disabled else AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 18.sp * AppFonts.scale)
             if (extra != null) Box(Modifier.padding(top = AppDimens.space1)) { extra() }
         }
         if (next != null) Canvas(Modifier.width(1.5.dp)) {

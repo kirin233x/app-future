@@ -30,8 +30,8 @@ import com.tencent.kuikly.compose.ui.unit.sp
 @Composable
 fun InfoRow(label: String, value: String, valueColor: Color = AppColors.textBody) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, Modifier.width(96.dp), color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 20.sp)
-        Text(value, Modifier.weight(1f), color = valueColor, fontSize = AppFonts.caption, lineHeight = 20.sp)
+        Text(label, Modifier.width(96.dp), color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 20.sp * AppFonts.scale)
+        Text(value, Modifier.weight(1f), color = valueColor, fontSize = AppFonts.caption, lineHeight = 20.sp * AppFonts.scale)
     }
 }
 
@@ -57,7 +57,7 @@ fun Descriptions(items: List<DescriptionItem>, modifier: Modifier = Modifier, co
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
             items.forEach { item ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
-                    Text(item.label, color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 20.sp)
+                    Text(item.label, color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 20.sp * AppFonts.scale)
                     DescriptionValue(item, Modifier.weight(1f), TextAlign.End)
                 }
             }
@@ -72,7 +72,7 @@ fun Descriptions(items: List<DescriptionItem>, modifier: Modifier = Modifier, co
                 row.forEach { i ->
                     val item = items[i]
                     Column(Modifier.weight(item.span.coerceIn(1, columns).toFloat()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(item.label, color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 20.sp)
+                        Text(item.label, color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 20.sp * AppFonts.scale)
                         DescriptionValue(item, Modifier.fillMaxWidth(), TextAlign.Start)
                     }
                 }
@@ -85,7 +85,7 @@ fun Descriptions(items: List<DescriptionItem>, modifier: Modifier = Modifier, co
 @Composable
 private fun DescriptionValue(item: DescriptionItem, modifier: Modifier, align: TextAlign) {
     Row(modifier, horizontalArrangement = if (align == TextAlign.End) Arrangement.End else Arrangement.Start) {
-        Text(item.value.ifEmpty { "-" }, Modifier.weight(1f, fill = false), color = AppColors.textPrimary, fontSize = AppFonts.caption, lineHeight = 20.sp, textAlign = align)
+        Text(item.value.ifEmpty { "-" }, Modifier.weight(1f, fill = false), color = AppColors.textPrimary, fontSize = AppFonts.caption, lineHeight = 20.sp * AppFonts.scale, textAlign = align)
         if (item.onCopy != null) {
             Box(Modifier.throttleClick(onClick = item.onCopy).height(20.dp).padding(start = AppDimens.space2), contentAlignment = Alignment.Center) {
                 AppIcon(AppIcons.COPY, size = 14.dp, tint = AppColors.textSecondary)

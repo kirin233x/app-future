@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components.graphics
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -68,8 +69,8 @@ fun DonutChart(
     size: Dp = 144.dp,
     thickness: Dp = 18.dp,
     unit: String = "",
-    centerLabel: String = "合计",
-    emptyText: String = "暂无数据",
+    centerLabel: String = UiStrings.current.total,
+    emptyText: String = UiStrings.current.noData,
 ) {
     val items = remember(slices) { fold(slices.filter { it.value > 0 }) }
     val total = items.sumOf { it.value }
@@ -115,7 +116,7 @@ fun DonutChart(
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(formatValue(current?.value ?: total), style = TextStyle(fontSize = 22.sp, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
+                Text(formatValue(current?.value ?: total), style = TextStyle(fontSize = AppFonts.title * 1.2f, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
                 Text((current?.label ?: centerLabel), style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary), maxLines = 1)
             }
         }
@@ -136,7 +137,7 @@ fun DonutChart(
     }
 }
 
-private const val OTHER = "其他"
+private val OTHER: String get() = UiStrings.now.other
 
 private fun fold(slices: List<ChartSlice>): List<ChartSlice> {
     if (slices.size <= MAX_SLICES) return slices

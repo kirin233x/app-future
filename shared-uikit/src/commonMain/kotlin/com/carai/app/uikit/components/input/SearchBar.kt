@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,7 +52,7 @@ fun SearchBar(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "搜索",
+    placeholder: String = UiStrings.current.search,
     onClick: (() -> Unit)? = null,
     onSearch: ((String) -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
@@ -90,7 +91,7 @@ fun SearchBar(
             exit = shrinkHorizontally(tween(AppMotion.NORMAL, easing = AppMotion.standard)) + fadeOut(tween(AppMotion.FAST)),
         ) {
             Text(
-                "取消",
+                UiStrings.current.cancel,
                 Modifier.plainClick { focusManager.clearFocus(); onCancel() }.padding(start = AppDimens.space3, top = AppDimens.space2, bottom = AppDimens.space2),
                 maxLines = 1,
                 style = textStyle(AppFonts.body, AppColors.brand),

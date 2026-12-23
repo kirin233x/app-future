@@ -28,7 +28,7 @@ fun PriceText(
     modifier: Modifier = Modifier,
     originalCents: Long? = null,
     points: Long? = null,
-    size: TextUnit = 18.sp,
+    size: TextUnit = AppFonts.title,
     color: Color = AppColors.danger,
 ) {
     val text = Formats.price(cents, symbol = "")

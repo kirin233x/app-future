@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import com.carai.app.core.result.AppError
 import com.carai.app.uikit.icons.AppIcon
@@ -29,14 +30,18 @@ import com.tencent.kuikly.compose.ui.text.style.TextAlign
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 异常 / 空页面的类型：决定默认图标与文案 */
-enum class ExceptionType(internal val icon: IconData, internal val title: String, internal val description: String) {
-    EMPTY(AppIcons.EMPTY, "暂无内容", ""),
-    NO_RESULT(AppIcons.SEARCH, "没有找到相关内容", "换个关键词试试"),
-    ERROR(AppIcons.ALERT, "加载失败", "出了点问题，请稍后重试"),
-    NO_NETWORK(AppIcons.NO_NETWORK, "网络连接失败", "请检查网络设置后重试"),
-    NO_PERMISSION(AppIcons.LOCK, "没有访问权限", "授权后即可使用该功能"),
-    NO_LOCATION(AppIcons.LOCATION, "无法获取位置", "请在系统设置中开启定位服务"),
-    MAINTENANCE(AppIcons.WRENCH, "服务维护中", "我们正在升级，请稍后再来"),
+enum class ExceptionType(internal val icon: IconData, private val titleOf: (UiStrings) -> String, private val descriptionOf: (UiStrings) -> String) {
+    EMPTY(AppIcons.EMPTY, { it.empty }, { "" }),
+    NO_RESULT(AppIcons.SEARCH, { it.noResult }, { it.noResultHint }),
+    ERROR(AppIcons.ALERT, { it.loadFailed }, { it.errorHint }),
+    NO_NETWORK(AppIcons.NO_NETWORK, { it.noNetwork }, { it.noNetworkHint }),
+    NO_PERMISSION(AppIcons.LOCK, { it.noPermission }, { it.noPermissionHint }),
+    NO_LOCATION(AppIcons.LOCATION, { it.noLocation }, { it.noLocationHint }),
+    MAINTENANCE(AppIcons.WRENCH, { it.maintenance }, { it.maintenanceHint }),
+    ;
+
+    internal val title: String get() = titleOf(UiStrings.now)
+    internal val description: String get() = descriptionOf(UiStrings.now)
 }
 
 /**

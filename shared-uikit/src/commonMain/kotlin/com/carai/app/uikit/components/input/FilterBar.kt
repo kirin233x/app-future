@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -138,8 +139,8 @@ private fun MultiPanel(menu: FilterMenu, selected: Set<Int>, onCommit: (Set<Int>
     Column(Modifier.fillMaxWidth().padding(AppDimens.space4), verticalArrangement = Arrangement.spacedBy(AppDimens.space5)) {
         ChipGroup(menu.options, draft, { draft = it }, multiSelect = true)
         Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-            AppButton("重置", Modifier.weight(1f), ButtonVariant.Secondary, ButtonSize.Medium) { draft = emptySet() }
-            AppButton(if (draft.isEmpty()) "确定" else "确定（${draft.size}）", Modifier.weight(1f), size = ButtonSize.Medium) { onCommit(draft) }
+            AppButton(UiStrings.current.reset, Modifier.weight(1f), ButtonVariant.Secondary, ButtonSize.Medium) { draft = emptySet() }
+            AppButton(if (draft.isEmpty()) UiStrings.current.ok else "${UiStrings.current.ok}（${draft.size}）", Modifier.weight(1f), size = ButtonSize.Medium) { onCommit(draft) }
         }
     }
 }

@@ -60,7 +60,7 @@ fun IndexBar(letters: List<String>, current: String?, modifier: Modifier = Modif
                     .graphicsLayer { alpha = show.value; scaleX = 0.7f + 0.3f * show.value; scaleY = scaleX }
                     .background(AppColors.brand, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 6.dp)),
                 contentAlignment = Alignment.Center,
-            ) { Text(letters.getOrElse(bubble) { "" }, style = TextStyle(fontSize = 20.sp, color = AppColors.textOnBrand, fontWeight = FontWeight.Bold)) }
+            ) { Text(letters.getOrElse(bubble) { "" }, style = TextStyle(fontSize = AppFonts.title, color = AppColors.textOnBrand, fontWeight = FontWeight.Bold)) }
         }
         Column(
             Modifier.width(28.dp).pointerInput(letters) {

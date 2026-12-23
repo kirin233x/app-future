@@ -72,7 +72,7 @@ fun Statistic(
     decimals: Int = 0,
     trend: Trend? = null,
     color: Color = AppColors.textPrimary,
-    size: TextUnit = 24.sp,
+    size: TextUnit = AppFonts.display * 0.86f,
     align: Alignment.Horizontal = Alignment.Start,
     animated: Boolean = true,
 ) {

@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -87,7 +88,7 @@ fun CountdownBlocks(endAtMillis: Long, modifier: Modifier = Modifier, color: Col
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (p.days > 0) {
             TimeBlock(p.days.toString(), color)
-            Text("天", Modifier.padding(horizontal = AppDimens.space1), color = AppColors.textBody, fontSize = AppFonts.caption)
+            Text(UiStrings.current.days, Modifier.padding(horizontal = AppDimens.space1), color = AppColors.textBody, fontSize = AppFonts.caption)
         }
         TimeBlock(p.hours.pad(), color); BlockColon(color)
         TimeBlock(p.minutes.pad(), color); BlockColon(color)

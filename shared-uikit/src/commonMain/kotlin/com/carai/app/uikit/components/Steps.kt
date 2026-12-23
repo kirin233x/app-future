@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,7 +144,7 @@ fun StepNavigator(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
     canNext: Boolean = true,
-    finishText: String = "完成",
+    finishText: String = UiStrings.current.done,
     content: @Composable (step: Int) -> Unit,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
@@ -161,8 +162,8 @@ fun StepNavigator(
         }
         Box(Modifier.fillMaxWidth().graphicsLayer { alpha = enter.value; translationX = direction * (1f - enter.value) * 40.dp.toPx() }) { content(current) }
         Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-            if (current > 0) AppButton("上一步", Modifier.weight(1f), variant = ButtonVariant.Secondary) { onStep(current - 1) }
-            AppButton(if (current >= items.lastIndex) finishText else "下一步", Modifier.weight(1f), enabled = canNext) { if (current >= items.lastIndex) onFinish() else onStep(current + 1) }
+            if (current > 0) AppButton(UiStrings.current.previous, Modifier.weight(1f), variant = ButtonVariant.Secondary) { onStep(current - 1) }
+            AppButton(if (current >= items.lastIndex) finishText else UiStrings.current.next, Modifier.weight(1f), enabled = canNext) { if (current >= items.lastIndex) onFinish() else onStep(current + 1) }
         }
     }
 }

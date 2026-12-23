@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -78,7 +79,7 @@ fun <T> PagingList(
     key: ((T) -> Any)? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     verticalSpacing: Dp = 0.dp,
-    emptyText: String = "暂无内容",
+    emptyText: String = UiStrings.current.empty,
     prefetch: Int = 3,
     header: (LazyListScope.() -> Unit)? = null,
     itemContent: @Composable LazyItemScope.(T) -> Unit,
@@ -123,7 +124,7 @@ fun <T> PagingStaggeredGrid(
     key: ((T) -> Any)? = null,
     contentPadding: PaddingValues = PaddingValues(8.dp),
     spacing: Dp = 8.dp,
-    emptyText: String = "暂无内容",
+    emptyText: String = UiStrings.current.empty,
     prefetch: Int = 4,
     header: (@Composable () -> Unit)? = null,
     itemContent: @Composable LazyStaggeredGridItemScope.(T) -> Unit,
@@ -175,7 +176,7 @@ fun RefreshIndicator(progress: Float, refreshing: Boolean, modifier: Modifier = 
             val stroke = 2.dp.toPx()
             drawArc(color.copy(alpha = 0.3f + 0.7f * progress), -90f, 320f * progress, false, Offset(stroke / 2, stroke / 2), Size(size.width - stroke, size.height - stroke), style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        Text(if (refreshing) "正在刷新" else if (progress >= 1f) "松开立即刷新" else "下拉刷新", color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
+        Text(if (refreshing) UiStrings.current.refreshing else if (progress >= 1f) UiStrings.current.releaseToRefresh else UiStrings.current.pullToRefresh, color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
     }
 }
 
@@ -184,11 +185,11 @@ fun RefreshIndicator(progress: Float, refreshing: Boolean, modifier: Modifier = 
 fun LoadMoreFooter(state: PagingState<*>, onRetry: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(AppDimens.touchTarget + AppDimens.space1), contentAlignment = Alignment.Center) {
         when (state.append) {
-            AppendStatus.LOADING -> FooterRow { LoadingSpinner(size = 16.dp, color = AppColors.textSecondary, strokeWidth = 2.dp); FooterText("正在加载") }
+            AppendStatus.LOADING -> FooterRow { LoadingSpinner(size = 16.dp, color = AppColors.textSecondary, strokeWidth = 2.dp); FooterText(UiStrings.current.loading) }
             AppendStatus.ERROR -> Box(Modifier.throttleClick(onClick = onRetry).fillMaxHeight().padding(horizontal = AppDimens.space4), contentAlignment = Alignment.Center) {
-                FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText("加载失败，点击重试", AppColors.brand) }
+                FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText(UiStrings.current.loadFailedTapToRetry, AppColors.brand) }
             }
-            AppendStatus.END -> AppDivider(Modifier.width(180.dp), text = "没有更多了")
+            AppendStatus.END -> AppDivider(Modifier.width(180.dp), text = UiStrings.current.noMore)
             AppendStatus.IDLE -> Unit
         }
     }

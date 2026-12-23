@@ -73,7 +73,7 @@ fun CodeInput(
                     val c = value.getOrNull(i)
                     when {
                         c != null && masked -> Box(Modifier.size(10.dp).clip(CircleShape).background(AppColors.textPrimary))
-                        c != null -> Text(c.toString(), style = textStyle(22.sp, AppColors.textPrimary, FontWeight.Medium))
+                        c != null -> Text(c.toString(), style = textStyle(AppFonts.title * 1.2f, AppColors.textPrimary, FontWeight.Medium))
                         current -> BlinkingCursor()
                     }
                 }

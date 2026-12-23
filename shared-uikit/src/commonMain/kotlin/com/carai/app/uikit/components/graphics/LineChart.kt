@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components.graphics
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.carai.app.core.util.ChartScale
@@ -36,7 +37,7 @@ fun LineChart(
     area: Boolean = false,
     includeZero: Boolean = true,
     unit: String = "",
-    emptyText: String = "暂无数据",
+    emptyText: String = UiStrings.current.noData,
 ) {
     val scale = remember(series, area, includeZero) { ChartScale.of(series.flatMap { it.values }.filterNotNull(), includeZero = includeZero || area) }
     val colors = series.colors()

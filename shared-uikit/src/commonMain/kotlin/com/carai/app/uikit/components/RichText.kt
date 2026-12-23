@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -141,11 +142,11 @@ fun ExpandableText(
                 Row(Modifier.height(with(LocalDensity.current) { lineHeight.toDp() }), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(32.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(background.copy(alpha = 0f), background))))
                     Box(Modifier.fillMaxHeight().background(background).throttleClick { expanded = true }.padding(start = AppDimens.space1), contentAlignment = Alignment.Center) {
-                        Text("展开", color = AppColors.brand, fontSize = size)
+                        Text(UiStrings.current.expand, color = AppColors.brand, fontSize = size)
                     }
                 }
             }
         }
-        if (overflow && expanded) Text("收起", Modifier.throttleClick { expanded = false }.padding(top = AppDimens.space1, end = AppDimens.space4, bottom = AppDimens.space1), color = AppColors.brand, fontSize = size)
+        if (overflow && expanded) Text(UiStrings.current.collapse, Modifier.throttleClick { expanded = false }.padding(top = AppDimens.space1, end = AppDimens.space4, bottom = AppDimens.space1), color = AppColors.brand, fontSize = size)
     }
 }

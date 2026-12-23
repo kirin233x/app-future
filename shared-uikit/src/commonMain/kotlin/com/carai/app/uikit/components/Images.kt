@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -114,7 +115,7 @@ fun AppImage(
         if (indicator && phase == ImagePhase.LOADING) ImageShimmer(Modifier.matchParentSize())
         if (indicator && phase == ImagePhase.FAILED) {
             val retry = if (retryable) Modifier.throttleClick { attempt++ } else Modifier
-            Box(Modifier.matchParentSize().then(retry)) { ImageFallback(AppIcons.IMAGE, if (retryable) "点击重试" else null) }
+            Box(Modifier.matchParentSize().then(retry)) { ImageFallback(AppIcons.IMAGE, if (retryable) UiStrings.current.tapToRetry else null) }
         }
     }
 }

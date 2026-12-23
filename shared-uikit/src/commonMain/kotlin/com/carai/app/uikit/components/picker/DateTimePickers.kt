@@ -1,5 +1,8 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.core.i18n.AppLocale
+import com.carai.app.core.i18n.LocaleFormats
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +19,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 
 /**
@@ -31,7 +33,7 @@ fun DatePickerSheet(
     visible: Boolean,
     initial: LocalDate,
     onDismiss: () -> Unit,
-    title: String = "选择日期",
+    title: String = UiStrings.current.pickDate,
     min: LocalDate = LocalDate(1950, 1, 1),
     max: LocalDate = LocalDate(2050, 12, 31),
     onConfirm: (LocalDate) -> Unit,
@@ -63,7 +65,7 @@ fun TimePickerSheet(
     visible: Boolean,
     initial: LocalTime,
     onDismiss: () -> Unit,
-    title: String = "选择时间",
+    title: String = UiStrings.current.pickTime,
     minuteStep: Int = 1,
     min: LocalTime = LocalTime(0, 0),
     max: LocalTime = LocalTime(23, 59),
@@ -104,7 +106,7 @@ fun DateTimePickerSheet(
     min: LocalDateTime,
     max: LocalDateTime,
     onDismiss: () -> Unit,
-    title: String = "选择时间",
+    title: String = UiStrings.current.pickTime,
     minuteStep: Int = 1,
     onConfirm: (LocalDateTime) -> Unit,
 ) {
@@ -114,14 +116,12 @@ fun DateTimePickerSheet(
     val dates = remember(min.date, max.date) { List((min.date.daysUntil(max.date) + 1).coerceAtLeast(1)) { min.date.plus(it, DateTimeUnit.DAY) } }
     PickerSheet(visible, title, onDismiss, { onConfirm(value) }) {
         WheelRow {
-            WheelPicker(remember(dates) { dates.map { "${it.monthNumber}月${it.dayOfMonth}日 ${weekdayName(it)}" } }, dates.indexOf(value.date), { value = of(dates[it], value.time) }, Modifier.weight(1.7f), highlight = false)
+            WheelPicker(UiStrings.current.let { s -> remember(dates, s) { dates.map(s::monthDay) } }, dates.indexOf(value.date), { value = of(dates[it], value.time) }, Modifier.weight(1.7f), highlight = false)
             val (a, b) = range(value.date)
             TimeWheels(value.time, { value = LocalDateTime(value.date, it) }, minuteStep, a, b)
         }
     }
 }
 
-private val WEEKDAYS = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
-
-/** 「周四」 */
-fun weekdayName(date: LocalDate): String = WEEKDAYS[date.dayOfWeek.isoDayNumber - 1]
+/** 「周四」 / 「Thu」，随当前语言 */
+fun weekdayName(date: LocalDate): String = LocaleFormats.of(AppLocale.current).weekday(date.dayOfWeek)

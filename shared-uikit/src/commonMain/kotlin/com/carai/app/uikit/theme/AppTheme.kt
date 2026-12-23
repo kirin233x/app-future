@@ -136,7 +136,9 @@ object AppDimens {
  */
 object AppFonts {
     // 用快照状态而不是 CompositionLocal：TextStyle 常在非 @Composable 的函数里构造
-    private var scale by mutableStateOf(1f)
+    /** 当前字号倍率；行高等跟随字号的尺寸乘它 */
+    var scale by mutableStateOf(1f)
+        private set
     private var applied = 1f
 
     /** 由 [AppTheme] 在组合内容之前写入；用普通变量比较，避免 AppTheme 自己订阅后重复重组 */

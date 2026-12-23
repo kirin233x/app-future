@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,9 +34,9 @@ import com.tencent.kuikly.core.views.LengthLimitType
 data class ConfirmSpec(
     val title: String,
     val message: String = "",
-    val confirmText: String = "确定",
+    val confirmText: String = UiStrings.now.ok,
     /** null = 只有一个按钮 */
-    val cancelText: String? = "取消",
+    val cancelText: String? = UiStrings.now.cancel,
     /** 删除、解绑等不可恢复的操作，主按钮变红 */
     val destructive: Boolean = false,
     val onResult: (Boolean) -> Unit = {},
@@ -46,9 +47,9 @@ data class PromptSpec(
     val title: String,
     val message: String = "",
     val initial: String = "",
-    val placeholder: String = "请输入",
+    val placeholder: String = UiStrings.now.enter,
     val maxLength: Int = 50,
-    val confirmText: String = "确定",
+    val confirmText: String = UiStrings.now.ok,
     val validate: (String) -> String? = { null },
 )
 
@@ -73,7 +74,7 @@ internal fun PromptRequestDialog(spec: PromptSpec, visible: Boolean, onResult: (
     AppDialog(
         visible, onDismiss = { onResult(null) }, title = spec.title, message = spec.message, dismissOnOutside = false, onHidden = onHidden,
         actions = listOf(
-            DialogAction("取消") { onResult(null) },
+            DialogAction(UiStrings.current.cancel) { onResult(null) },
             DialogAction(spec.confirmText, DialogActionStyle.PRIMARY, enabled = text.isNotBlank()) {
                 error = spec.validate(text)
                 if (error == null) onResult(text)

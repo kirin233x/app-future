@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -102,7 +103,7 @@ internal fun MoreLink(text: String, onClick: (() -> Unit)?) {
 
 /** 分区标题：左标题（可带副标题），右「更多 ›」。用在卡片外 */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier, subtitle: String? = null, moreText: String = "更多", onMore: (() -> Unit)? = null) {
+fun SectionHeader(title: String, modifier: Modifier = Modifier, subtitle: String? = null, moreText: String = UiStrings.current.more, onMore: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = AppColors.textPrimary, fontSize = AppFonts.subtitle, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(subtitle.orEmpty(), Modifier.weight(1f).padding(start = AppDimens.space2), color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components.graphics
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -53,7 +54,7 @@ fun RadarChart(
     series: List<ChartSeries>,
     modifier: Modifier = Modifier,
     size: Dp = 240.dp,
-    emptyText: String = "暂无数据",
+    emptyText: String = UiStrings.current.noData,
 ) {
     if (axes.size < 3 || series.all { s -> s.values.all { it == null } }) {
         ChartEmpty(emptyText, modifier.fillMaxWidth().height(size))
@@ -134,7 +135,7 @@ fun RadarChart(
         }
         val i = selected
         ChartLegend(
-            shown.map { s -> if (i == null) s.name else "${s.name} ${axes[i].label} ${s.values.getOrNull(i)?.let(::formatValue) ?: "无数据"}" },
+            shown.map { s -> if (i == null) s.name else "${s.name} ${axes[i].label} ${s.values.getOrNull(i)?.let(::formatValue) ?: UiStrings.now.noValue}" },
             colors,
         )
     }

@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components.graphics
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.carai.app.core.util.ChartScale
@@ -29,7 +30,7 @@ fun BarChart(
     height: Dp = 200.dp,
     stacked: Boolean = false,
     unit: String = "",
-    emptyText: String = "暂无数据",
+    emptyText: String = UiStrings.current.noData,
 ) {
     val scale = remember(series, labels.size, stacked) {
         ChartScale.of(

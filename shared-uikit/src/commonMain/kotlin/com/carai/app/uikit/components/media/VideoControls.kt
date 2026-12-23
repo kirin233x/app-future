@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components.media
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,7 +110,7 @@ internal fun VideoControls(state: VideoState, title: String?, fullscreen: Boolea
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppDimens.space2),
                 ) {
                     AppIcon(AppIcons.REFRESH, size = 28.dp, tint = Color.White)
-                    Text("加载失败，点击重试", style = TextStyle(fontSize = AppFonts.caption, color = Color.White))
+                    Text(UiStrings.current.loadFailedTapToRetry, style = TextStyle(fontSize = AppFonts.caption, color = Color.White))
                 }
                 VideoStatus.PLAYING -> Unit
                 else -> Box(

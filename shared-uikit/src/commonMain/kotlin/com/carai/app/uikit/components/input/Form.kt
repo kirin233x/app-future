@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -200,7 +201,7 @@ fun FormTextItem(
 fun FormPickerItem(
     label: String,
     value: String,
-    placeholder: String = "请选择",
+    placeholder: String = UiStrings.current.choose,
     field: FormField<*>? = null,
     modifier: Modifier = Modifier,
     helper: String? = null,

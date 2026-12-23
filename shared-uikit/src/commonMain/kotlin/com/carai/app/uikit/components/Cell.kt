@@ -66,7 +66,7 @@ fun CellGroup(
         CompositionLocalProvider(LocalInCellGroup provides true) {
             CellStack(Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.cardBg), divider, content)
         }
-        if (footer != null) Text(footer, Modifier.padding(horizontal = CellPadding), color = AppColors.textSecondary, fontSize = AppFonts.tiny, lineHeight = 16.sp)
+        if (footer != null) Text(footer, Modifier.padding(horizontal = CellPadding), color = AppColors.textSecondary, fontSize = AppFonts.tiny, lineHeight = 16.sp * AppFonts.scale)
     }
 }
 
@@ -138,7 +138,7 @@ fun ListItem(
         else if (icon != null) AppIcon(icon, Modifier.padding(end = AppDimens.space3), size = AppDimens.iconL, tint = if (enabled) (if (danger) AppColors.danger else iconTint) else AppColors.disabled)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = titleColor, fontSize = AppFonts.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, color = secondary, fontSize = AppFonts.caption, lineHeight = 18.sp, maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, color = secondary, fontSize = AppFonts.caption, lineHeight = 18.sp * AppFonts.scale, maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
         }
         if (value.isNotEmpty()) {
             Text(value, Modifier.padding(start = AppDimens.space3).widthIn(max = 200.dp), color = secondary, fontSize = AppFonts.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)

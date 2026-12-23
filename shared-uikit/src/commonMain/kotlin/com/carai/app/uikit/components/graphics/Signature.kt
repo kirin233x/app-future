@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components.graphics
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -87,7 +88,7 @@ fun SignaturePad(
     height: Dp = 180.dp,
     strokeWidth: Dp = 3.dp,
     color: Color = AppColors.textPrimary,
-    placeholder: String = "请在此处签名",
+    placeholder: String = UiStrings.current.signHere,
 ) {
     Box(
         modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.subtleBg)

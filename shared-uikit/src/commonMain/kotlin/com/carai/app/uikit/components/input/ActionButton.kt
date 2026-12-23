@@ -1,5 +1,6 @@
 package com.carai.app.uikit.components
 
+import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,7 +80,7 @@ fun ActionButton(
 fun CountdownButton(
     modifier: Modifier = Modifier,
     seconds: Int = 60,
-    text: String = "获取验证码",
+    text: String = UiStrings.current.getCode,
     enabled: Boolean = true,
     onClick: suspend () -> Boolean,
 ) {
@@ -103,7 +104,7 @@ fun CountdownButton(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            when { sending -> "发送中…"; remaining > 0 -> "${remaining}s 后重发"; else -> text },
+            when { sending -> UiStrings.current.sending; remaining > 0 -> UiStrings.current.resendIn(remaining); else -> text },
             maxLines = 1,
             style = textStyle(AppFonts.caption, if (active) AppColors.brand else AppColors.textSecondary, FontWeight.Medium),
         )
