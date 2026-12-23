@@ -88,7 +88,7 @@ internal class ToolboxPage : AppPage() {
                 if (groups.isEmpty()) item(key = "empty") { EmptyView("没有找到「$keyword」", icon = AppIcons.SEARCH) }
                 groups.forEach { group ->
                     item(key = group.title) {
-                        AppCard(group.title, subtitle = "${group.demos.size} 个") {
+                        AppCard("${group.title} · ${group.demos.size}") {
                             EntryGrid(group.demos.map { EntryItem(it.id, it.title, it.icon) }) { Router.push(Pages.COMPONENT_DEMO, mapOf("id" to it.key)) }
                         }
                     }

@@ -1,5 +1,11 @@
 package com.carai.app.ui.community
 
+import com.carai.app.uikit.theme.AppDimens
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.foundation.shape.CircleShape
+import com.tencent.kuikly.compose.ui.draw.clip
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.layout.height
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
@@ -27,7 +33,6 @@ import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.BottomActionBar
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
-import com.carai.app.uikit.components.SearchBar
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.router.Router
@@ -89,9 +94,9 @@ internal class PostDetailPage : AppPage() {
                 }
             }
             BottomActionBar(bottomInset) {
-                SearchBar("", {}, placeholder = "说点什么…", onClick = {
+                CommentEntry {
                     if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("评论功能开发中")
-                })
+                }
             }
         }
     }
@@ -106,5 +111,17 @@ private fun CommentRow(comment: Comment, graph: AppGraph) {
             BodyText(comment.content)
             HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()))
         }
+    }
+}
+
+/** 看起来像输入框的入口，点击后再打开真正的评论输入 */
+@Composable
+private fun CommentEntry(onClick: () -> Unit) {
+    Row(
+        Modifier.throttleClick(onClick = onClick).fillMaxWidth().height(40.dp).clip(CircleShape).background(AppColors.subtleBg).padding(horizontal = AppDimens.space4),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
+    ) {
+        AppIcon(AppIcons.EDIT, size = AppDimens.iconS, tint = AppColors.textSecondary)
+        HintText("说点什么…")
     }
 }

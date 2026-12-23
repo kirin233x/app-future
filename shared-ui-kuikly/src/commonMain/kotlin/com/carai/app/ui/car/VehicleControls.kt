@@ -57,10 +57,12 @@ internal val allControls = listOf(lock, ac, window, trunk, find)
 internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>) {
     val running by graph.vehicles.running.collectAsState()
     val control = rememberVehicleControl(graph)
+    // 正好 5 个时排一行，不让第二行只剩一个
+    val columns = if (specs.size == 5) 5 else 4
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        specs.chunked(4).forEach { row ->
+        specs.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
-                for (i in 0 until 4) {
+                for (i in 0 until columns) {
                     val spec = row.getOrNull(i)
                     if (spec == null) Box(Modifier.weight(1f)) else {
                         val on = spec.isOn(status)

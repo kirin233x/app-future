@@ -25,7 +25,7 @@
     "LOCATION": "p:map-pin", "NAVIGATE": "p:navigation-arrow", "MAP": "p:map-trifold", "ROUTE": "p:path", "ROAD": "p:road-horizon", "PARKING": "p:letter-circle-p", "COMPASS": "p:compass"
   },
   "车控": {
-    "CAR": "p:car-profile", "CAR_FRONT": "p:car", "LOCK": "p:lock-simple", "UNLOCK": "p:lock-simple-open", "KEY": "p:key", "AC": "p:fan", "SNOW": "p:snowflake", "WIND": "p:wind", "HEAT": "p:thermometer-hot", "TEMPERATURE": "p:thermometer-simple",
+    "CAR": "p:car-profile", "CAR_FRONT": "p:car", "LOCK": "p:lock", "UNLOCK": "p:lock-open", "KEY": "p:key", "AC": "p:fan", "SNOW": "p:snowflake", "WIND": "p:wind", "HEAT": "p:thermometer-hot", "TEMPERATURE": "p:thermometer-simple",
     "WINDOW": "d:M4.5 19.5h15a1 1 0 0 0 1 -1v-6.5h-17v6.5a1 1 0 0 0 1 1z M3.5 12l4.6 -6.6a2 2 0 0 1 1.64 -.86h8.76a2 2 0 0 1 2 2v5.46 M12.5 12v-7.4 M15 15.5h2.5",
     "TRUNK": "d:M2.75 16.5v-3.2a2 2 0 0 1 1.5 -1.94l2.75 -.7l2.6 -2.9a2 2 0 0 1 1.5 -.66h4.4 M15.5 7.1l5.4 -3.6 M15.5 7.1l3.2 4.4h1.05a1.5 1.5 0 0 1 1.5 1.5v3.5h-1.75 M15.5 16.5h-6 M5.5 16.5h-2.75 M7 10.7h11.1 M5.5 16.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15.5 16.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
     "DOOR": "t:car-door", "SUNROOF": "p:car-simple", "LIGHT": "p:headlights", "HORN": "p:megaphone-simple", "SEAT": "p:seat", "SEATBELT": "p:seatbelt", "TIRE": "p:tire", "STEERING": "p:steering-wheel", "ENGINE": "p:engine", "GARAGE": "p:garage", "GAUGE": "p:gauge",

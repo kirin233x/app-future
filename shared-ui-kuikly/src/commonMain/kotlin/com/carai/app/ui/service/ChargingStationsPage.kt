@@ -1,13 +1,18 @@
 package com.carai.app.ui.service
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import com.carai.app.core.result.onFailure
+import com.carai.app.core.result.onSuccess
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.Statistic
 import androidx.compose.runtime.Composable
 import com.carai.app.core.location.Geo
-import com.carai.app.core.result.AppResult
-import com.carai.app.core.result.map
 import com.carai.app.core.util.Formats
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
@@ -44,17 +49,19 @@ internal class ChargingStationsPage : AppPage() {
     override fun Content() {
         val navigateTo = rememberMapLauncher(graph)
         val overlay = LocalOverlay.current
-        // 没有定位权限时用默认位置，仍可浏览
-        val stations = rememberResource {
-            val here = when (val r = graph.core.location.current()) {
-                is AppResult.Success -> r.value
-                is AppResult.Failure -> { overlay.toast("${r.error.userMessage}，已显示默认位置附近"); null }
-            }
-            val lat = here?.latitude ?: DEFAULT_LAT
-            val lng = here?.longitude ?: DEFAULT_LNG
-            graph.serviceRepository.chargingStations(lat, lng).map { list ->
-                list.map { it to Geo.distanceMeters(lat, lng, it.latitude, it.longitude) }.sortedBy { it.second }
-            }
+        // 先按上次 / 默认位置出列表，定位成功后只重算距离：定位可能要等授权或搜星，不能让整页空等
+        val location = graph.core.location
+        val initial = remember { location.lastLocation }
+        var here by remember { mutableStateOf(initial) }
+        LaunchedEffect(Unit) {
+            location.current().onSuccess { here = it }.onFailure { if (here == null) overlay.toast("${it.userMessage}，已显示默认位置附近") }
+        }
+        val lat = here?.latitude ?: DEFAULT_LAT
+        val lng = here?.longitude ?: DEFAULT_LNG
+        val stations = rememberResource { graph.serviceRepository.chargingStations(lat, lng) }
+        LaunchedEffect(here) { if (here !== initial) stations.reload() }
+        val sorted = remember(stations.value, lat, lng) {
+            stations.value.orEmpty().map { it to Geo.distanceMeters(lat, lng, it.latitude, it.longitude) }.sortedBy { it.second }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("附近充电站", topInset)
@@ -64,7 +71,7 @@ internal class ChargingStationsPage : AppPage() {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = (bottomInset + 16).dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(stations.value.orEmpty(), key = { it.first.id }) { (s, distance) ->
+                    items(sorted, key = { it.first.id }) { (s, distance) ->
                         AppCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TitleText(s.name, Modifier.weight(1f))
