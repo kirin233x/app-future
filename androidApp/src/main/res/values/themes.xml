@@ -1,6 +1,10 @@
 <resources>
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+    <!-- 启动页：只给 MainActivity，onCreate 里换回 AppTheme -->
+    <style name="SplashTheme" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash</item>
     </style>
     <!-- ResultProxyActivity：完全透明、无动画 -->
     <style name="TransparentProxy" parent="Theme.AppCompat.NoActionBar">

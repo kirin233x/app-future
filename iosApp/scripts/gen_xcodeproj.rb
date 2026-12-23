@@ -1,6 +1,6 @@
 # 重新生成 iosApp.xcodeproj（新增 / 删除 .m / .swift 文件后运行，避免手改 pbxproj）
 #   gem install xcodeproj && ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
-# 规则：iosApp/iosApp 下所有 .m / .swift 进编译，.h / .plist 作为引用；子目录（如 Modules/）自动建组。
+# 规则：iosApp/iosApp 下所有 .m / .swift 进编译，.h / .plist 作为引用，Assets.xcassets 进资源；子目录（如 Modules/）自动建组。
 require 'xcodeproj'
 
 root = File.expand_path('..', __dir__)
@@ -16,7 +16,11 @@ groups = { '.' => main_group }
 sources = []
 Dir.chdir(src_dir) do
   Dir.glob('**/*').sort.each do |f|
-    next if File.directory?(f)
+    if f == 'Assets.xcassets' # 图标、启动图（tools/app-icon/generate.js 生成）
+      target.add_resources([main_group.new_reference(f)])
+      next
+    end
+    next if File.directory?(f) || f.start_with?('Assets.xcassets/')
     next unless %w[.m .h .plist .swift].include?(File.extname(f))
     next if File.basename(f) == 'AppConfig.plist' # 本地配置，不入工程（由 Run Script 拷贝）
     dir = File.dirname(f)
@@ -44,7 +48,7 @@ target.build_configurations.each do |c|
   s['CLANG_ENABLE_MODULES'] = 'YES'
   s['SWIFT_OBJC_INTERFACE_HEADER_NAME'] = 'iosApp-Swift.h'
   s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks']
-  s.delete('ASSETCATALOG_COMPILER_APPICON_NAME')
+  s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
 end
 
 phase = target.new_shell_script_build_phase('Copy AppConfig.plist (optional)')

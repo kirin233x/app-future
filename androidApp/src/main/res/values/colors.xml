@@ -1,0 +1,5 @@
+<resources>
+    <!-- 启动图与页面首帧前的背景，和共享层 AppPalette 的 pageBg 一致 -->
+    <color name="window_background">#FFF3F5F9</color>
+    <color name="brand">#FF2F6BFF</color>
+</resources>

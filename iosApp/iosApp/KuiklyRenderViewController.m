@@ -21,7 +21,7 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = [UIColor whiteColor];
+    self.view.backgroundColor = [UIColor colorNamed:@"LaunchBackground"];
     [self.delegator viewDidLoadWithView:self.view];
     [self.navigationController setNavigationBarHidden:YES animated:NO];
 }
@@ -61,13 +61,13 @@
 
 - (UIView *)createLoadingView {
     UIView *v = [[UIView alloc] init];
-    v.backgroundColor = [UIColor whiteColor];
+    v.backgroundColor = [UIColor colorNamed:@"LaunchBackground"];
     return v;
 }
 
 - (UIView *)createErrorView {
     UIView *v = [[UIView alloc] init];
-    v.backgroundColor = [UIColor whiteColor];
+    v.backgroundColor = [UIColor colorNamed:@"LaunchBackground"];
     return v;
 }
 

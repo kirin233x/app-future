@@ -1,0 +1,7 @@
+<resources>
+    <!-- Android 12+ 系统自带启动页，图标放中间 -->
+    <style name="SplashTheme" parent="AppTheme">
+        <item name="android:windowSplashScreenBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+    </style>
+</resources>

@@ -13,6 +13,7 @@ class MainActivity : KuiklyRenderActivity() {
     override val pageParams: JSONObject get() = JSONObject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.AppTheme) // 启动图到此为止
         // 从应用市场 / 安装器点「打开」后再点桌面图标，系统会在已有页面上再叠一个入口页：直接关掉，露出原来的页面
         if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) finish()
         super.onCreate(savedInstanceState)
