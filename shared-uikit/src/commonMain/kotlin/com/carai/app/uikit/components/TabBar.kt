@@ -16,9 +16,6 @@ import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
-import com.carai.app.uikit.theme.AppMotion
-import com.tencent.kuikly.compose.animation.core.animateFloatAsState
-import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -35,7 +32,6 @@ import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Brush
-import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.IntOffset
@@ -204,13 +200,13 @@ fun TabScaffold(
     }
 }
 
-/** 未选中的页移出可视区但保留状态。只在布局 / 图层阶段读选中项，切换时不重组页面内容 */
+/**
+ * 未选中的页移出可视区但保留状态。只在布局阶段读选中项，切换时不重组页面内容。
+ * 切换不做整页淡入：整页半透明要离屏合成，首次进入时又正好在创建页面，反而显得卡。
+ */
 @Composable
 private fun TabPane(key: String, selected: State<String>, content: @Composable (String) -> Unit) {
-    val shown = animateFloatAsState(if (selected.value == key) 1f else 0f, tween(AppMotion.NORMAL, easing = AppMotion.enter))
-    Box(
-        Modifier.fillMaxSize().offset { IntOffset(if (selected.value == key) 0 else 20000, 0) }.graphicsLayer { alpha = 0.3f + 0.7f * shown.value },
-    ) { TabPaneContent(key, content) }
+    Box(Modifier.fillMaxSize().offset { IntOffset(if (selected.value == key) 0 else 20000, 0) }) { TabPaneContent(key, content) }
 }
 
 @Composable

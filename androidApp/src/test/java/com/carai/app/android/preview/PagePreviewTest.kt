@@ -49,7 +49,7 @@ import java.time.Duration
 /** 在 JVM 上渲染真实的 Kuikly 页面并截图，不需要手机 / 模拟器。用法见 docs/guide/page-preview.md 与 scripts/preview.sh */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi", shadows = [ShadowMMKV::class, ShadowBlur::class], instrumentedPackages = ["com.tencent.mmkv", "com.tencent.kuikly.core.render.android.expand.component.blur"])
+@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
 class PagePreviewTest {
     @Test
     fun capture() {
@@ -102,12 +102,16 @@ class PagePreviewTest {
                 "hold" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320, release = false) }
                 "pinch" -> arg.split(',').map { it.toFloat() }.let { (x, y, from, to) -> pinch(root, x, y, from, to) }
                 "wait" -> advance(arg.toLong())
+                // 分段计量每帧开销：perf:名称 开始一段，perf 结束并打印
+                "perf" -> { perf?.report(); perf = if (arg.isEmpty()) null else FrameMeter(arg) }
                 "back" -> { root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)); root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)); advance(FRAME) }
                 "name" -> name = arg
                 "shot" -> { save(root, "$name-${arg.ifEmpty { "${++shots}" }}"); shots++ }
                 else -> error("未知动作 $action")
             }
         }
+        perf?.report()
+        perf = null
         if (shots == 0) save(root, name)
         controller.pause().stop().destroy()
         advance(100)
@@ -115,10 +119,14 @@ class PagePreviewTest {
 
     /** 推进虚拟时间；每帧让出一点真实时间，等 Kuikly 线程把这一帧处理完 */
     private fun advance(ms: Long) = repeat((ms / FRAME).toInt().coerceAtLeast(1)) {
+        val start = System.nanoTime()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME))
-        Thread.sleep(6)
+        val main = System.nanoTime() - start
+        Thread.sleep(if (perf == null) 6 else 14)
+        perf?.endFrame(main)
     }
 
+    private var perf: FrameMeter? = null
     private var held = floatArrayOf(0f, 0f)
     private var heldSince = 0L
 

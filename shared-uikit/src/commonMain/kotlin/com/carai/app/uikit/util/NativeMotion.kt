@@ -1,0 +1,96 @@
+package com.carai.app.uikit.util
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import com.tencent.kuikly.compose.extension.nativeRef
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.core.base.Animation
+import com.tencent.kuikly.core.base.Attr
+import com.tencent.kuikly.core.base.DeclarativeBaseView
+import com.tencent.kuikly.core.base.nativeCubic
+import com.tencent.kuikly.core.manager.PagerManager
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+
+/** 原生动画的时长与曲线（三阶贝塞尔，y 可以大于 1 做出轻微回弹） */
+@Immutable
+class MotionCurve(val durationMs: Int, val x1: Float, val y1: Float, val x2: Float, val y2: Float) {
+    companion object {
+        /** 快进慢停，与 AppMotion.enter 同一条曲线 */
+        val Smooth = MotionCurve(300, 0.2f, 0f, 0f, 1f)
+        /** 到位时轻微越过再收回 */
+        val Bouncy = MotionCurve(360, 0.3f, 1.3f, 0.5f, 1f)
+        val Quick = MotionCurve(150, 0.2f, 0f, 0f, 1f)
+    }
+}
+
+/**
+ * 两个状态之间的动画交给系统执行：[key] 变化时，本节点 graphicsLayer 的透明度 / 位移 / 缩放 / 旋转从屏幕上的当前值过渡到新值。
+ * 共享层只写一次终值、不逐帧计算，所以列表正在滑动、页面正在加载时也不会卡顿。点击区域立即按终值计算。
+ * ```
+ * Box(rememberNativeMotion(expanded).graphicsLayer { scaleX = if (expanded) 1f else 0.8f })
+ * ```
+ * - [key] 必须包含 graphicsLayer 用到的所有状态；graphicsLayer 里直接写终值，不要再套 animate*AsState。
+ * - [key] 变了，图层的值也必须真的变，否则进行中的动画会被取消并停在半路。
+ * - 这个节点的位置和大小不要同时变化，否则也会被一起动画。
+ * - 需要跟手，或要驱动颜色、尺寸、Canvas 时仍用 animate*AsState。
+ */
+@Composable
+fun rememberNativeMotion(key: Any?, curve: MotionCurve = MotionCurve.Smooth): Modifier {
+    val motion = remember { NativeMotion(key) }
+    // 在本帧布局、绘制之前打开动画开关，绘制时写下去的终值就会由系统插值
+    SideEffect { motion.begin(key, curve) }
+    LaunchedEffect(key) {
+        withFrameNanos { }
+        motion.commit()
+    }
+    return motion.modifier
+}
+
+private class NativeMotion(private var key: Any?) {
+    private var view: DeclarativeBaseView<*, *>? = null
+    private var pending = false
+    private var runningUntil: TimeMark? = null
+    val modifier = Modifier.nativeRef { view = this }
+
+    fun begin(newKey: Any?, curve: MotionCurve) {
+        if (newKey == key) return
+        key = newKey
+        // 上一次还没提交就又变了：先提交，否则两段动画同时开始，停在哪个终值不确定
+        commit()
+        if (runningUntil?.hasPassedNow() == false && PagerManager.getCurrentPager().pageData.isAndroid) stopRunning(curve)
+        set(curve.serialize())
+        pending = true
+        runningUntil = TimeSource.Monotonic.markNow() + (curve.durationMs + START_SLACK).milliseconds
+    }
+
+    /**
+     * Android 渲染层的动画每帧也走 setProp：旧动画还在跑时打开新动画，它写的中间值会被当成新动画的终值（停在半路，甚至类型转换崩溃）。
+     * 清空动画开关会取消进行中的动画，但开关已经是空值，相同的值会被去重，所以先放一个不带属性的动画再清空。
+     */
+    private fun stopRunning(curve: MotionCurve) {
+        set(curve.serialize())
+        set("")
+    }
+
+    fun commit() {
+        if (!pending) return
+        pending = false
+        set("")
+    }
+
+    private fun set(animation: String) { view?.getViewAttr()?.setProp(Attr.StyleConst.ANIMATION, animation) }
+
+    private fun MotionCurve.serialize(): String =
+        Animation.nativeCubic(durationS = durationMs / 1000f, delayS = 0f, x1 = x1, y1 = y1, x2 = x2, y2 = y2, key = "").toString()
+
+    private companion object {
+        /** 原生真正开始播放可能比提交晚一点 */
+        const val START_SLACK = 500
+    }
+}

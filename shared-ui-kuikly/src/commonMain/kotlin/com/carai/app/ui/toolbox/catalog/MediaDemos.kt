@@ -51,7 +51,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 媒体与图形；图表、二维码等图形类演示在 GraphicsDemos.kt */
 internal val mediaDemos = DemoGroup("媒体与图形", listOf(
-    ComponentDemo("image", "图片", "AppImage", AppIcons.IMAGE, "网络 / 本地图片，自带加载骨架、失败占位、淡入与重试；GIF 自动播放。",
+    ComponentDemo("image", "图片", "AppImage", AppIcons.IMAGE, "网络 / 本地图片，自带加载占位、失败占位、淡入与重试；GIF 自动播放。",
         code = "AppImage(url, Modifier.size(80.dp), shape = CircleShape)\nAppImage(url, Modifier.fillMaxWidth().aspectRatio(2f), retryable = true)") { ImageDemo() },
     ComponentDemo("image_preview", "大图预览", "ImagePreview", AppIcons.FULLSCREEN, "左右滑动、双指缩放、双击放大、单击关闭。",
         code = "val overlay = LocalOverlay.current\nImageGrid(urls) { index -> overlay.previewImages(urls, index) }") { ImagePreviewDemo() },

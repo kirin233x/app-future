@@ -18,6 +18,7 @@ scripts/preview.sh 'home?tab=me' 'component_demo?id=icons'
 | `down:x,y` / `move:x,y` / `up` | 按住、拖动、松手分开执行，中间可以 `wait` / `shot`，用来看长按和拖动中途的样子 |
 | `hold:x1,y1,x2,y2` | 滑动后不松手，用来截按住时的样子（拖动中的抽屉、索引气泡） |
 | `pinch:x,y,from,to` | 双指缩放：以 (x,y) 为中心，两指间距从 from 变到 to |
+| `perf:名称` … `perf` | 计量这一段每帧发给原生的指令数、两个线程的耗时（名称用英文）。例：`perf:scroll swipe:200,700,200,200 wait:900 perf`。滑动中的单帧指令应在几十以内；耗时只用来前后对比，不代表真机帧率 |
 | `wait:毫秒` | 推进时间。动画中途截图：`tap:200,300 wait:80 shot:mid wait:400 shot:end` |
 | `shot:名字` | 截图；没有 shot 时在最后自动截一张 |
 | `name:前缀` | 改文件名前缀 |

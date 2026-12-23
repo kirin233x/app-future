@@ -19,6 +19,7 @@ import com.carai.app.android.module.KRMediaModule
 import com.carai.app.android.module.KRBiometricModule
 import com.carai.app.android.module.KRTrackerModule
 import com.carai.app.android.module.PermissionDispatcher
+import com.carai.app.android.view.GlassBlurView
 import com.carai.app.android.view.KRAppWebView
 import com.tencent.kuikly.core.render.android.IKuiklyRenderExport
 import com.tencent.kuikly.core.render.android.adapter.KuiklyRenderLog
@@ -77,6 +78,7 @@ open class KuiklyRenderActivity : RouteActivity() {
             override fun registerExternalRenderView(kuiklyRenderExport: IKuiklyRenderExport) {
                 super.registerExternalRenderView(kuiklyRenderExport)
                 kuiklyRenderExport.renderViewExport(KRAppWebView.VIEW_NAME, { context -> KRAppWebView(context) })
+                kuiklyRenderExport.renderViewExport(GlassBlurView.VIEW_NAME, { context -> GlassBlurView(context) })
             }
         })
         setContentView(R.layout.activity_kuikly)

@@ -84,6 +84,11 @@ window.addEventListener('carai', e => console.log(e.detail))     // 收 App 的�
 | 方法 | `reload` `stop` `goBack` `goForward` | 无参数 |
 | | `evaluate` | 参数为脚本，回调 `{result}`：字符串原样，其他类型 JSON 文本，无值为空串 |
 
+## 毛玻璃 GlassBackground
+
+共享层用 Kuikly 的 `BlurView`。iOS / 鸿蒙由系统合成；Android 自带实现每帧在主线程用软件画布重画背后的页面，会让滑动掉帧，所以宿主用同名的 `GlassBlurView` 替换（`KuiklyRenderActivity.registerExternalRenderView`），由 GPU 模糊。
+Android 11 及以下没有 GPU 模糊，自动改用接近不透明的底色；Android 上没传 `backdrop` 时也一样。
+
 ## 新增一个原生视图
 
 1. **共享侧**（`uikit/components/media/`）：`class XxxView : DeclarativeBaseView<XxxAttr, XxxEvent>()`，`viewName()` 返回 `KRXxxView`。属性写 `"key" with value`，事件写 `register("onX") { it as? JSONObject }`，方法写 `performTaskWhenRenderViewDidLoad { renderView?.callMethod(...) }`。

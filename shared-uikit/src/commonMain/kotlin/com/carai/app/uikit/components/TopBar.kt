@@ -185,7 +185,8 @@ private fun FadingButton(progress: () -> Float, onMedia: Boolean, icon: IconData
         Box(Modifier.size(34.dp).graphicsLayer { alpha = 1f - progress() }.background(Color(0x52000000), CircleShape), contentAlignment = Alignment.Center) {
             AppIcon(icon, size = AppDimens.iconM, tint = Color.White)
         }
-        AppIcon(icon, Modifier.graphicsLayer { alpha = progress() }, size = AppDimens.iconL)
+        // 透明度放在外层：直接加在图标上，滑动时每帧都会重画矢量路径
+        Box(Modifier.graphicsLayer { alpha = progress() }) { AppIcon(icon, size = AppDimens.iconL) }
         badge?.let { Box(Modifier.size(AppDimens.iconL)) { TabBadge(it) } }
     }
 }

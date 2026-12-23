@@ -28,6 +28,7 @@ import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.base.Attr
 import com.tencent.kuikly.core.base.BoxShadow
+import com.tencent.kuikly.core.manager.PagerManager
 import com.tencent.kuikly.core.utils.PlatformUtils
 import com.tencent.kuikly.core.views.BlurView
 import com.tencent.kuikly.core.views.DivView
@@ -35,7 +36,7 @@ import com.tencent.kuikly.core.base.Color as KColor
 
 /**
  * 玻璃背后的内容。给内容容器加 [glassBackdrop]，再传给 [GlassBackground]：
- * Android 的模糊是每帧把背后内容重画进小位图，指定目标后只画这一块，不用扫整个窗口。iOS / 鸿蒙由系统合成，忽略它。
+ * Android 需要知道模糊的是哪个视图（12 以上由 GPU 模糊，见宿主 GlassBlurView），不传就用不透明底。iOS / 鸿蒙由系统合成，忽略它。
  */
 @Stable
 class GlassBackdrop {
@@ -65,10 +66,11 @@ fun GlassBackground(modifier: Modifier = Modifier, cornerRadius: Dp = 28.dp, bac
         Box(modifier.clip(shape).liquidGlass(LiquidGlassStyle.REGULAR, tintColor = fill.copy(alpha = if (dark) 0.5f else 0.3f), interactive = false))
         return
     }
+    val blurred = blur && (backdrop != null || !remember { isAndroid() }) && remember { blurSupported() }
     Box(modifier) {
         GlassShadow(Modifier.fillMaxSize().background(Color.Transparent, shape), dark)
         Box(Modifier.fillMaxSize().clip(shape)) {
-            if (blur) MakeKuiklyComposeNode<BlurView>(
+            if (blurred) MakeKuiklyComposeNode<BlurView>(
                 factory = { BlurView() },
                 modifier = Modifier.fillMaxSize(),
                 viewUpdate = { v ->
@@ -80,11 +82,16 @@ fun GlassBackground(modifier: Modifier = Modifier, cornerRadius: Dp = 28.dp, bac
                     }
                 },
             )
-            Box(Modifier.fillMaxSize().background(fill.copy(alpha = if (!blur) 0.96f else if (dark) 0.66f else 0.7f)))
+            Box(Modifier.fillMaxSize().background(fill.copy(alpha = if (!blurred) 0.96f else if (dark) 0.66f else 0.7f)))
         }
         GlassRim(Modifier.fillMaxSize(), cornerRadius, dark)
     }
 }
+
+private fun isAndroid(): Boolean = PagerManager.getCurrentPager().pageData.isAndroid
+
+/** Android 11 及以下没有 GPU 模糊，软件模糊会让滑动掉帧，直接用不透明底 */
+private fun blurSupported(): Boolean = !isAndroid() || (PlatformUtils.getOSVersion().toIntOrNull() ?: 0) >= 31
 
 /** 只在轮廓外投影（fill = false）：半透明玻璃下面不能透出阴影本身，Modifier.shadow 做不到 */
 @Composable

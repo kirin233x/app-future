@@ -413,7 +413,7 @@ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag
 ## 媒体与图形
 | 组件 | 说明 | 演示 id |
 |---|---|---|
-| **图片** `AppImage` | 网络 / 本地图片，自带加载骨架、失败占位、淡入与重试；GIF 自动播放。 | `image` |
+| **图片** `AppImage` | 网络 / 本地图片，自带加载占位、失败占位、淡入与重试；GIF 自动播放。 | `image` |
 | **大图预览** `ImagePreview` | 左右滑动、双指缩放、双击放大、单击关闭。 | `image_preview` |
 | **帧动画** `FrameAnimation` | 按固定帧率切换内容或图片，适合充电、扫描这类少量帧的动效。 | `frame_animation` |
 | **视频** `AppVideo` | 封面、进度拖动、静音、全屏、失败重试；滑出屏幕自动暂停。 | `video` |

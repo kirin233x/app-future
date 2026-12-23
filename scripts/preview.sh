@@ -10,5 +10,5 @@ PAGES=$(IFS=';'; echo "$*")
   -Ppreview.pages="$PAGES" -Ppreview.out="$OUT" -Ppreview.theme="${THEME:-light}" -Ppreview.guest="${GUEST:-0}" \
   -Ppreview.lang="${UI_LANG:-zh-Hans}" -Ppreview.skin="${SKIN:-default}" -Ppreview.font="${FONT:-standard}" >"$LOG" 2>&1
 CODE=$?
-grep -E "PREVIEW |^e: |FAILED|KRException|onUnhandledException|error:|went wrong" "$LOG" | sort -u | cut -c1-300 | head -60
+grep -E "PREVIEW |^e: |FAILED|KRException|onUnhandledException|error:|went wrong" "$LOG" | awk '!s[$0]++' | cut -c1-300 | head -200
 echo "exit $CODE（完整日志 $LOG）"; exit $CODE
