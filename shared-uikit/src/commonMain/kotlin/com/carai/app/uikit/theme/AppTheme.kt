@@ -34,6 +34,10 @@ data class AppPalette(
     val warning: Color,
     val danger: Color,
     val mask: Color,
+    /** 输入框占位文字、未选中的描边：比 textSecondary 更浅，和已填内容拉开 */
+    val textHint: Color,
+    /** 控件轨道：开关关闭态、滑块未选段、描边按钮的边框 */
+    val track: Color,
 )
 
 val LightPalette = AppPalette(
@@ -42,6 +46,7 @@ val LightPalette = AppPalette(
     textPrimary = Color(0xFF1A1D23), textBody = Color(0xFF3A3F47), textSecondary = Color(0xFF8A8F99), textOnBrand = Color.White,
     brand = Color(0xFF2F6BFF), brandSoft = Color(0xFFEAF0FF), disabled = Color(0xFFB8C2D6),
     success = Color(0xFF1FA35C), warning = Color(0xFFE08600), danger = Color(0xFFE5484D), mask = Color(0x80000000),
+    textHint = Color(0xFFA9AFBA), track = Color(0xFFDCE0E8),
 )
 
 val DarkPalette = AppPalette(
@@ -50,6 +55,7 @@ val DarkPalette = AppPalette(
     textPrimary = Color(0xFFF2F3F5), textBody = Color(0xFFD0D3D9), textSecondary = Color(0xFF8A8F99), textOnBrand = Color.White,
     brand = Color(0xFF4D82FF), brandSoft = Color(0xFF1E2A47), disabled = Color(0xFF4A5060),
     success = Color(0xFF2FBF71), warning = Color(0xFFF0A020), danger = Color(0xFFF0605F), mask = Color(0xA0000000),
+    textHint = Color(0xFF666D7A), track = Color(0xFF3D434F),
 )
 
 val LocalAppPalette = staticCompositionLocalOf { LightPalette }
@@ -76,6 +82,8 @@ object AppColors {
     val warning: Color @Composable @ReadOnlyComposable get() = current.warning
     val danger: Color @Composable @ReadOnlyComposable get() = current.danger
     val mask: Color @Composable @ReadOnlyComposable get() = current.mask
+    val textHint: Color @Composable @ReadOnlyComposable get() = current.textHint
+    val track: Color @Composable @ReadOnlyComposable get() = current.track
 }
 
 /**
@@ -104,10 +112,14 @@ object AppDimens {
     val gap = 12.dp
     val topBarHeight = 48.dp
     val buttonHeight = 46.dp
+    val buttonHeightM = 36.dp
+    val buttonHeightS = 28.dp
     val tabBarHeight = 56.dp
 }
 
 object AppFonts {
+    /** 金额、验证码等大号数字 */
+    val display = 28.sp
     val title = 18.sp
     val subtitle = 16.sp
     val body = 15.sp

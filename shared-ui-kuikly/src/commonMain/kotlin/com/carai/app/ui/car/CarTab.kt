@@ -26,6 +26,7 @@ import com.carai.app.ui.common.rememberMapLauncher
 import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.EmptyView
@@ -156,7 +157,7 @@ private fun Dashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?,
         item {
             AppCard("车辆位置") {
                 BodyText(status.address)
-                AppButton("导航到车", Modifier.fillMaxWidth(), secondary = true) { navigateTo(status.latitude, status.longitude, vehicle.name) }
+                AppButton("导航到车", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { navigateTo(status.latitude, status.longitude, vehicle.name) }
             }
         }
         item { TireInfo(status) }

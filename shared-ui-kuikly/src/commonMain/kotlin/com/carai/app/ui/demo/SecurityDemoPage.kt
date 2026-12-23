@@ -12,6 +12,7 @@ import com.carai.app.core.result.flatMap
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppTextField
 import com.carai.app.uikit.components.InfoRow
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,7 @@ internal class SecurityDemoPage : AppPage() {
                 AppButton("自动识别脱敏 maskText", Modifier.fillMaxWidth()) { out = Masker.maskText(text) }
             }
             section("摘要（纯 Kotlin）") {
-                AppButton("MD5 / SHA-256 / HMAC", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("MD5 / SHA-256 / HMAC", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     out = "md5: ${Digest.md5Hex(text)}\nsha256: ${Digest.sha256Hex(text)}\nhmac: ${Digest.hmacSha256Hex("secret", text)}"
                 }
             }
@@ -66,10 +67,10 @@ internal class SecurityDemoPage : AppPage() {
                     val dec = enc.flatMap { crypto.aesGcmDecrypt(it, key) }
                     out = "密文：${enc.text()}\n解密：${dec.text()}"
                 }
-                AppButton("RSA 公钥加密", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("RSA 公钥加密", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     out = "密文：" + crypto.rsaEncrypt(text.take(100), DEMO_RSA_PUBLIC_KEY).text()
                 }
-                AppButton("16 字节随机数", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("16 字节随机数", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     out = com.carai.app.core.util.Codec.hex(crypto.randomBytes(16))
                 }
             }

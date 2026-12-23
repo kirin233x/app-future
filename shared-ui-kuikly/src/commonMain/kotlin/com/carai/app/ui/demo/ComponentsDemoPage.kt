@@ -11,6 +11,7 @@ import com.carai.app.core.region.Region
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppDivider
 import com.carai.app.uikit.components.AppTabBar
 import com.carai.app.uikit.components.AppTextField
@@ -75,11 +76,11 @@ internal class ComponentsDemoPage : AppPage() {
             }
             section("Toast / Dialog / Loading") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton("Toast", Modifier.weight(1f), secondary = true) { overlay.toast("这是一条 Toast") }
-                    AppButton("确认框", Modifier.weight(1f), secondary = true) {
+                    AppButton("Toast", Modifier.weight(1f), variant = ButtonVariant.Secondary) { overlay.toast("这是一条 Toast") }
+                    AppButton("确认框", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         scope.launch { overlay.toast(if (overlay.confirm("确认解锁车辆？", "请确保车辆周围安全")) "已确认" else "已取消") }
                     }
-                    AppButton("Loading", Modifier.weight(1f), secondary = true) {
+                    AppButton("Loading", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         scope.launch { overlay.withLoading("提交中") { delay(1500) }; overlay.toast("完成") }
                     }
                 }
@@ -96,15 +97,15 @@ internal class ComponentsDemoPage : AppPage() {
             }
         }
 
-        DatePickerSheet(showDate, initial = date, onDismiss = { showDate = false }, max = LocalDate(today.year + 5, 12, 31), bottomInset = bottomInset) {
+        DatePickerSheet(showDate, initial = date, onDismiss = { showDate = false }, max = LocalDate(today.year + 5, 12, 31)) {
             date = it
             showDate = false
         }
-        CityPickerSheet(showCity, onDismiss = { showCity = false }, initial = city.map { it.name }, bottomInset = bottomInset) {
+        CityPickerSheet(showCity, onDismiss = { showCity = false }, initial = city.map { it.name }) {
             city = it
             showCity = false
         }
-        CityPickerSheet(showDistrict, onDismiss = { showDistrict = false }, levels = 3, initial = listOf("广东省", "深圳市", "南山区"), bottomInset = bottomInset) {
+        CityPickerSheet(showDistrict, onDismiss = { showDistrict = false }, levels = 3, initial = listOf("广东省", "深圳市", "南山区")) {
             overlay.toast(it.joinToString(" ") { r -> r.name })
             showDistrict = false
         }

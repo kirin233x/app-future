@@ -8,6 +8,7 @@ import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.BottomActionBar
 import com.carai.app.uikit.components.EmptyView
@@ -49,7 +50,7 @@ internal class AgreementPage : AppPage() {
             if (!readOnly) {
                 BottomActionBar(bottomInset) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppButton("不同意", Modifier.weight(1f), secondary = true) { Router.back() }
+                        AppButton("不同意", Modifier.weight(1f), variant = ButtonVariant.Secondary) { Router.back() }
                         AppButton("同意并继续", Modifier.weight(1f)) {
                             // 按账号记录的协议需要登录态；极端情况下（停留期间登录失效）先去登录
                             if (graph.agreements.accept(agreement)) finishAndResume() else Router.ensure(LoginRequired)

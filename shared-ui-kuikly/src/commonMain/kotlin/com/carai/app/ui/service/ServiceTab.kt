@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import com.carai.app.domain.AppGraph
 import com.carai.app.ui.main.MainInsets
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.EntryGrid
@@ -46,7 +47,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
                     }
                 }
                 if (h.hotline.isNotEmpty()) item {
-                    AppCard("客服与救援") { AppButton("拨打 ${h.hotline}", Modifier.fillMaxWidth(), secondary = true) { graph.core.system.dial(h.hotline) } }
+                    AppCard("客服与救援") { AppButton("拨打 ${h.hotline}", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { graph.core.system.dial(h.hotline) } }
                 }
             }
         }

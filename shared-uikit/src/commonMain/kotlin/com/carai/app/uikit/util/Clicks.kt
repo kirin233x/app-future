@@ -11,7 +11,7 @@ import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.composed
 
-private fun nowMillis(): Long = if (Kit.isInstalled) Kit.core.clock.nowMillis() else 0L
+internal fun nowMillis(): Long = if (Kit.isInstalled) Kit.core.clock.nowMillis() else 0L
 
 /** 防连点：[intervalMs] 内只响应第一次点击（下单、控车指令等） */
 fun Modifier.throttleClick(intervalMs: Long = 600, enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {

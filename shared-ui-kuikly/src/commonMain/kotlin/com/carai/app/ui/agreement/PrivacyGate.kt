@@ -8,6 +8,7 @@ import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.TitleText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
@@ -41,7 +42,7 @@ internal fun PrivacyGate(graph: AppGraph, topInset: Float, bottomInset: Float) {
         AgreementLink(privacy)
         Box(Modifier.weight(1f))
         AppButton("同意并继续", Modifier.fillMaxWidth()) { graph.agreements.accept(privacy) }
-        AppButton("暂不同意", Modifier.fillMaxWidth(), secondary = true) { overlay.toast("需要同意后才能使用 CarAI") }
+        AppButton("暂不同意", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { overlay.toast("需要同意后才能使用 CarAI") }
     }
 }
 

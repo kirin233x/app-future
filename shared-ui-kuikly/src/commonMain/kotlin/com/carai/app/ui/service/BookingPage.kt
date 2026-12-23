@@ -100,11 +100,11 @@ internal class BookingPage : AppPage() {
                 }
             }
         }
-        CityPickerSheet(showCity, onDismiss = { showCity = false }, bottomInset = bottomInset) { path ->
+        CityPickerSheet(showCity, onDismiss = { showCity = false }) { path ->
             showCity = false
             path.lastOrNull()?.name?.let { if (it != city) { city = it; store = null } }
         }
-        DatePickerSheet(showDate, date ?: tomorrow, onDismiss = { showDate = false }, min = tomorrow, max = tomorrow.plus(60, DateTimeUnit.DAY), bottomInset = bottomInset) {
+        DatePickerSheet(showDate, date ?: tomorrow, onDismiss = { showDate = false }, min = tomorrow, max = tomorrow.plus(60, DateTimeUnit.DAY)) {
             date = it
             showDate = false
         }

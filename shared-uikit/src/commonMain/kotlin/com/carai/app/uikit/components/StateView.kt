@@ -66,6 +66,6 @@ fun EmptyView(text: String = "暂无内容", modifier: Modifier = Modifier, icon
 @Composable
 fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
     EmptyView(message, modifier, icon = AppIcons.ERROR) {
-        if (onRetry != null) Box(Modifier.width(120.dp)) { AppButton("重试", Modifier.fillMaxWidth(), secondary = true, onClick = onRetry) }
+        if (onRetry != null) Box(Modifier.width(120.dp)) { AppButton("重试", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary, onClick = onRetry) }
     }
 }

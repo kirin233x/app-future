@@ -188,9 +188,9 @@ fun ConfirmDialog(spec: ConfirmSpec, onResult: (Boolean) -> Unit) {
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 spec.cancelText?.let {
-                    AppButton(it, Modifier.weight(1f), secondary = true) { onResult(false) }
+                    AppButton(it, Modifier.weight(1f), variant = ButtonVariant.Secondary) { onResult(false) }
                 }
-                AppButton(spec.confirmText, Modifier.weight(1f), danger = spec.destructive) { onResult(true) }
+                AppButton(spec.confirmText, Modifier.weight(1f), variant = if (spec.destructive) ButtonVariant.Danger else ButtonVariant.Primary) { onResult(true) }
             }
         }
     }

@@ -2,6 +2,7 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
@@ -15,6 +16,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.lazy.LazyRow
 import com.tencent.kuikly.compose.foundation.lazy.itemsIndexed
@@ -98,23 +100,5 @@ fun TabPager(
         AppTabRow(titles, state.currentPage, scrollable = scrollableTabs) { scope.launch { state.animateScrollToPage(it) } }
         AppDivider()
         HorizontalPager(state, Modifier.fillMaxWidth().weight(1f), key = { it }) { index -> page(index) }
-    }
-}
-
-/** 分段选择器（两到四个选项的切换，如「日 / 周 / 月」） */
-@Composable
-fun SegmentedControl(options: List<String>, selectedIndex: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    Row(modifier.clip(RoundedCornerShape(8.dp)).background(AppColors.subtleBg).padding(2.dp)) {
-        options.forEachIndexed { i, text ->
-            val selected = i == selectedIndex
-            Box(
-                Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(6.dp))
-                    .background(if (selected) AppColors.cardBg else AppColors.subtleBg).clickable { onSelect(i) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text, style = TextStyle(fontSize = AppFonts.caption, color = if (selected) AppColors.textPrimary else AppColors.textSecondary,
-                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal))
-            }
-        }
     }
 }

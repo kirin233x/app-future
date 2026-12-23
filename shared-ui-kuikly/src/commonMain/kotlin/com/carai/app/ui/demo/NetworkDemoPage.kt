@@ -18,6 +18,7 @@ import com.carai.app.core.util.Ids
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.InfoRow
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -59,13 +60,13 @@ internal class NetworkDemoPage : AppPage() {
                 AppButton("GET /get", Modifier.fillMaxWidth(), loading = busy) {
                     run { httpbin.requestText(HttpMethod.GET, "/get", mapOf("q" to "kuikly")).show(::pretty) }
                 }
-                AppButton("POST JSON /post", Modifier.fillMaxWidth(), loading = busy, secondary = true) {
+                AppButton("POST JSON /post", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
                     run {
                         httpbin.requestText(HttpMethod.POST, "/post", body = mapOf("vin" to "LSVAB1234", "cmd" to "unlock").toJsonElement())
                             .show(::pretty)
                     }
                 }
-                AppButton("上传文件（multipart）", Modifier.fillMaxWidth(), loading = busy, secondary = true) {
+                AppButton("上传文件（multipart）", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
                     run {
                         val files = graph.core.files
                         val path = Paths.join(files.cacheDir, "upload_demo.txt")
@@ -77,7 +78,7 @@ internal class NetworkDemoPage : AppPage() {
                         ).show { "status=${it.status}\n" + pretty(it.body.decodeToString()) }
                     }
                 }
-                AppButton("下载 100KB", Modifier.fillMaxWidth(), loading = busy, secondary = true) {
+                AppButton("下载 100KB", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
                     run {
                         val save = Paths.join(graph.core.files.cacheDir, "download_${Ids.short()}.bin")
                         httpbin.download("https://httpbin.org/bytes/102400", save, onProgress = { progress = "下载 ${it.bytes / 1024}KB / ${it.total / 1024}KB" })

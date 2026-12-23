@@ -10,6 +10,7 @@ import com.carai.app.domain.agreement.Agreements
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppDivider
 import com.carai.app.uikit.components.AppTopBar
@@ -73,7 +74,7 @@ internal class SettingsPage : AppPage() {
                     }
                 }
                 if (session != null) item {
-                    AppButton("退出登录", Modifier.fillMaxWidth(), danger = true) {
+                    AppButton("退出登录", Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
                         scope.launch {
                             if (overlay.confirm("确定退出登录？", destructive = true, confirmText = "退出")) {
                                 graph.logout()
