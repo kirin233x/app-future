@@ -70,12 +70,10 @@ fun ImagePreview(urls: List<String>, initialIndex: Int, onLongPress: ((index: In
             )
         }
         if (urls.size > 1) {
-            Text(
-                "${state.currentPage + 1} / ${urls.size}",
+            Box(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = AppDimens.space6 * 2).clip(CircleShape)
                     .background(Color(0x66000000)).padding(horizontal = AppDimens.space3, vertical = AppDimens.space1),
-                style = TextStyle(fontSize = AppFonts.caption, color = Color.White),
-            )
+            ) { Text("${state.currentPage + 1} / ${urls.size}", style = TextStyle(fontSize = AppFonts.caption, color = Color.White)) }
         }
     }
 }
