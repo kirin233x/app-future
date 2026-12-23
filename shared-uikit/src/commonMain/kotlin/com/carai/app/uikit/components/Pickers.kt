@@ -104,8 +104,8 @@ fun PickerSheet(
     bottomInset: Float = 0f,
     content: @Composable () -> Unit,
 ) {
-    AppBottomSheet(visible, onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(bottom = bottomInset.dp)) {
+    AppBottomSheet(visible, onDismiss, bottomInset = bottomInset) {
+        Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("取消", Modifier.clickable { onDismiss() }.padding(horizontal = 16.dp),
                     style = TextStyle(fontSize = AppFonts.body, color = AppColors.textSecondary))

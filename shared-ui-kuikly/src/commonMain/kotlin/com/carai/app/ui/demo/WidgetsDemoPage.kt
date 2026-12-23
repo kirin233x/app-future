@@ -43,7 +43,6 @@ import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
-import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
@@ -159,8 +158,8 @@ internal class WidgetsDemoPage : AppPage() {
                 }
             }
             section("空态 / 错误态") {
-                EmptyView("还没有发布过帖子", Modifier.height(160.dp))
-                ErrorView(AppError.Network("timeout").userMessage, Modifier.height(160.dp)) { overlay.toast("重试") }
+                EmptyView("还没有发布过帖子")
+                ErrorView(AppError.Network("timeout").userMessage) { overlay.toast("重试") }
             }
         }
     }

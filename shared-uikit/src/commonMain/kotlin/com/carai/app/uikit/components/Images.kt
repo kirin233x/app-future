@@ -1,10 +1,6 @@
 package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -36,8 +32,6 @@ import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
-import com.tencent.kuikly.compose.ui.window.Dialog
-import com.tencent.kuikly.compose.ui.window.DialogProperties
 
 /**
  * 网络 / 本地图片：加载中和失败时显示占位底色（不闪白）。
@@ -116,36 +110,25 @@ fun ImageGrid(
     }
 }
 
-/** 全屏大图预览（左右滑动、点击关闭）。一般通过 `LocalOverlay.current.previewImages(urls, index)` 调起 */
+/** 全屏大图内容（左右滑动、点击关闭），进出场由 OverlayHost 负责。通过 `LocalOverlay.current.previewImages(urls, index)` 调起 */
 @Composable
 fun ImagePreview(urls: List<String>, initialIndex: Int, onDismiss: () -> Unit) {
     val state = rememberPagerState(initialPage = initialIndex.coerceIn(0, (urls.size - 1).coerceAtLeast(0))) { urls.size }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            HorizontalPager(state, Modifier.fillMaxSize()) { page ->
-                Box(Modifier.fillMaxSize().clickable { onDismiss() }, contentAlignment = Alignment.Center) {
-                    AppImage(urls[page], Modifier.fillMaxWidth().aspectRatio(1f), contentScale = ContentScale.Fit, placeholder = Color.Transparent)
-                }
+    Box(Modifier.fillMaxSize()) {
+        HorizontalPager(state, Modifier.fillMaxSize()) { page ->
+            Box(Modifier.fillMaxSize().clickable { onDismiss() }, contentAlignment = Alignment.Center) {
+                AppImage(urls[page], Modifier.fillMaxWidth().aspectRatio(1f), contentScale = ContentScale.Fit, placeholder = Color.Transparent)
             }
-            if (urls.size > 1) {
-                Text(
-                    "${state.currentPage + 1} / ${urls.size}",
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp),
-                    style = TextStyle(fontSize = AppFonts.body, color = Color.White),
-                )
-            }
+        }
+        if (urls.size > 1) {
+            Text(
+                "${state.currentPage + 1} / ${urls.size}",
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp),
+                style = TextStyle(fontSize = AppFonts.body, color = Color.White),
+            )
         }
     }
 }
 
 /** 预览状态（OverlayController 内部使用） */
 internal class PreviewSpec(val urls: List<String>, val index: Int)
-
-/** 页面内自己控制显隐的简单用法 */
-@Composable
-fun rememberImagePreview(): Pair<(List<String>, Int) -> Unit, @Composable () -> Unit> {
-    var spec by remember { mutableStateOf<PreviewSpec?>(null) }
-    val open: (List<String>, Int) -> Unit = { urls, i -> spec = PreviewSpec(urls, i) }
-    val host: @Composable () -> Unit = { spec?.let { s -> ImagePreview(s.urls, s.index) { spec = null } } }
-    return open to host
-}

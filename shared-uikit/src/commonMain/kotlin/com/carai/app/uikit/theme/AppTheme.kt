@@ -34,6 +34,10 @@ data class AppPalette(
     val warning: Color,
     val danger: Color,
     val mask: Color,
+    /** 菜单、气泡、通知等「浮起来」的面 */
+    val floatBg: Color,
+    /** Toast / Loading / Snackbar 的深色底，两套主题里都用浅色文字 */
+    val inverseBg: Color,
 )
 
 val LightPalette = AppPalette(
@@ -42,6 +46,7 @@ val LightPalette = AppPalette(
     textPrimary = Color(0xFF1A1D23), textBody = Color(0xFF3A3F47), textSecondary = Color(0xFF8A8F99), textOnBrand = Color.White,
     brand = Color(0xFF2F6BFF), brandSoft = Color(0xFFEAF0FF), disabled = Color(0xFFB8C2D6),
     success = Color(0xFF1FA35C), warning = Color(0xFFE08600), danger = Color(0xFFE5484D), mask = Color(0x80000000),
+    floatBg = Color.White, inverseBg = Color(0xF5202329),
 )
 
 val DarkPalette = AppPalette(
@@ -50,6 +55,7 @@ val DarkPalette = AppPalette(
     textPrimary = Color(0xFFF2F3F5), textBody = Color(0xFFD0D3D9), textSecondary = Color(0xFF8A8F99), textOnBrand = Color.White,
     brand = Color(0xFF4D82FF), brandSoft = Color(0xFF1E2A47), disabled = Color(0xFF4A5060),
     success = Color(0xFF2FBF71), warning = Color(0xFFF0A020), danger = Color(0xFFF0605F), mask = Color(0xA0000000),
+    floatBg = Color(0xFF2A2F38), inverseBg = Color(0xFA3A404B),
 )
 
 val LocalAppPalette = staticCompositionLocalOf { LightPalette }
@@ -76,6 +82,8 @@ object AppColors {
     val warning: Color @Composable @ReadOnlyComposable get() = current.warning
     val danger: Color @Composable @ReadOnlyComposable get() = current.danger
     val mask: Color @Composable @ReadOnlyComposable get() = current.mask
+    val floatBg: Color @Composable @ReadOnlyComposable get() = current.floatBg
+    val inverseBg: Color @Composable @ReadOnlyComposable get() = current.inverseBg
 }
 
 /**
