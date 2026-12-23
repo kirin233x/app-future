@@ -1,25 +1,20 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.icons.AppIcon
-import com.carai.app.uikit.icons.AppIcons
-import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import com.carai.app.core.result.AppError
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
-import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
-import com.tencent.kuikly.compose.foundation.layout.size
-import com.tencent.kuikly.compose.foundation.layout.width
-import com.tencent.kuikly.compose.material3.CircularProgressIndicator
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.text.TextStyle
-import com.tencent.kuikly.compose.ui.text.style.TextAlign
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 页面 / 区块的加载状态 */
@@ -31,41 +26,48 @@ sealed interface LoadState {
 }
 
 /**
- * 加载 / 空 / 错误占位；[LoadState.Content] 时显示 [content]。
+ * 加载 / 空 / 错误占位；[LoadState.Content] 时显示 [content]。错误类型自动对应断网、无权限等画面。
  * ```
- * StateView(state, onRetry = { load() }) { List(...) }
+ * StateView(state, onRetry = { load() }, loading = { SkeletonList() }) { List(...) }
  * ```
+ * @param loading 自定义加载态，通常传骨架屏；默认转圈
  */
 @Composable
-fun StateView(state: LoadState, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun StateView(
+    state: LoadState,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
+    loading: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     when (state) {
         LoadState.Content -> content()
-        LoadState.Loading -> LoadingView(modifier)
+        LoadState.Loading -> if (loading != null) loading() else LoadingView(modifier)
         is LoadState.Empty -> EmptyView(state.text, modifier)
-        is LoadState.Error -> ErrorView(state.error.userMessage, modifier, onRetry)
+        is LoadState.Error -> state.error.exceptionType().let { type ->
+            ExceptionView(type, modifier, description = if (type == ExceptionType.NO_NETWORK) type.description else state.error.userMessage, actionText = "重新加载", onAction = onRetry)
+        }
     }
 }
 
+/** 转圈占位，[text] 说明在等什么 */
 @Composable
 fun LoadingView(modifier: Modifier = Modifier, text: String? = null) {
-    Column(modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        CircularProgressIndicator(Modifier.size(28.dp), color = AppColors.brand, strokeWidth = 2.5.dp)
+    Column(
+        modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppDimens.space3, Alignment.CenterVertically),
+    ) {
+        AppSpinner(size = 28.dp)
         if (text != null) Text(text, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary))
     }
 }
 
+/** 空占位；[action] 是下方的引导操作（如「去发布」按钮） */
 @Composable
-fun EmptyView(text: String = "暂无内容", modifier: Modifier = Modifier, icon: IconData = AppIcons.EMPTY, action: (@Composable () -> Unit)? = null) {
-    Column(modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AppIcon(icon, size = 48.dp, tint = AppColors.disabled)
-        Text(text, style = TextStyle(fontSize = AppFonts.body, color = AppColors.textSecondary, textAlign = TextAlign.Center))
-        action?.invoke()
-    }
-}
+fun EmptyView(text: String = "暂无内容", modifier: Modifier = Modifier, icon: IconData = AppIcons.EMPTY, action: (@Composable () -> Unit)? = null) =
+    ExceptionView(ExceptionType.EMPTY, modifier, title = text, icon = icon, extra = action)
 
+/** 只有一句错误文案时用；有 AppError 时用 [StateView] 会给出更具体的画面 */
 @Composable
-fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
-    EmptyView(message, modifier, icon = AppIcons.ERROR) {
-        if (onRetry != null) Box(Modifier.width(120.dp)) { AppButton("重试", Modifier.fillMaxWidth(), secondary = true, onClick = onRetry) }
-    }
-}
+fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) =
+    ExceptionView(ExceptionType.ERROR, modifier, description = message, actionText = "重新加载", onAction = onRetry)
