@@ -170,10 +170,12 @@ private fun SliderTrack(fractions: List<Float>, ticks: Int, active: Int, labels:
                 }
             }
         },
-        modifier = modifier.fillMaxWidth().height(36.dp),
+        // 有气泡时上方预留位置：卡片会裁剪内容，气泡不能画到外面
+        modifier = modifier.fillMaxWidth().height(if (labels != null) TRACK_HEIGHT + LABEL_SPACE else TRACK_HEIGHT),
     ) { m, c ->
         val w = c.maxWidth
-        val h = c.maxHeight
+        val h = TRACK_HEIGHT.roundToPx()
+        val top = c.maxHeight - h
         val thumb = THUMB.roundToPx()
         val line = 4.dp.roundToPx()
         val usable = w - thumb
@@ -182,15 +184,15 @@ private fun SliderTrack(fractions: List<Float>, ticks: Int, active: Int, labels:
         val track = m[0].measure(Constraints.fixed(w, line))
         val fill = m[1].measure(Constraints.fixed((center(to) - left).coerceAtLeast(0), line))
         val rest = m.drop(2).map { it.measure(Constraints()) }
-        layout(w, h) {
-            val y = (h - line) / 2
+        layout(w, c.maxHeight) {
+            val y = top + (h - line) / 2
             track.place(0, y)
             fill.place(left, y)
-            for (i in 0 until ticks) rest[i].let { it.place(center(i / (ticks - 1f)) - it.width / 2, (h - it.height) / 2) }
-            fractions.forEachIndexed { i, f -> rest[ticks + i].let { it.place(center(f) - it.width / 2, (h - it.height) / 2) } }
+            for (i in 0 until ticks) rest[i].let { it.place(center(i / (ticks - 1f)) - it.width / 2, top + (h - it.height) / 2) }
+            fractions.forEachIndexed { i, f -> rest[ticks + i].let { it.place(center(f) - it.width / 2, top + (h - it.height) / 2) } }
             for (i in ticks + fractions.size until rest.size) {
                 val p = rest[i]
-                p.place(center(fractions[i - ticks - fractions.size]) - p.width / 2, (h - thumb) / 2 - p.height - 6.dp.roundToPx())
+                p.place(center(fractions[i - ticks - fractions.size]) - p.width / 2, top + (h - thumb) / 2 - p.height - 6.dp.roundToPx())
             }
         }
     }
@@ -214,5 +216,7 @@ private fun SliderMarks(marks: List<String>, fraction: Float?) {
     }
 }
 
+private val TRACK_HEIGHT = 36.dp
+private val LABEL_SPACE = 24.dp
 private val THUMB = 22.dp
 private val TICK = 4.dp

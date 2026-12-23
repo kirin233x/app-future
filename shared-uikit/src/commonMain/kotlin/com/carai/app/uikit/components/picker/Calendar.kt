@@ -40,8 +40,8 @@ import com.tencent.kuikly.compose.ui.unit.sp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
-/** 日历里一天的状态 */
-private class DayState(val start: Boolean, val end: Boolean, val inside: Boolean, val enabled: Boolean, val today: Boolean, val marked: Boolean)
+/** 日历里一天的状态。[linked]：区间两端都选好了，首尾各画半格底色与中间相连 */
+private class DayState(val start: Boolean, val end: Boolean, val inside: Boolean, val enabled: Boolean, val today: Boolean, val marked: Boolean, val linked: Boolean = false)
 
 private val WEEK_TITLES = listOf("日", "一", "二", "三", "四", "五", "六")
 private val DAY_HEIGHT = 48.dp
@@ -123,7 +123,7 @@ fun DateRangePickerSheet(
                             if (f == null || t != null || d < f) { from = d; to = null } else to = d
                         }) { d ->
                             val tooFar = f != null && t == null && d > f && f.daysUntil(d) >= maxDays
-                            DayState(d == f, d == t, f != null && t != null && d > f && d < t, d in min..max && !tooFar, d == today, false)
+                            DayState(d == f, d == t, f != null && t != null && d > f && d < t, d in min..max && !tooFar, d == today, false, linked = t != null)
                         }
                     }
                 }
@@ -166,6 +166,9 @@ private fun DayCell(date: LocalDate, s: DayState, onClick: () -> Unit) {
     Box(Modifier.fillMaxSize().plainClick(s.enabled, onClick), contentAlignment = Alignment.Center) {
         // 区间底色：中间整格，首尾各半格，连成一条
         if (s.inside) Box(Modifier.fillMaxWidth().height(DAY_CIRCLE).background(AppColors.brandSoft))
+        else if (s.linked && s.start != s.end) {
+            Box(Modifier.align(if (s.start) Alignment.CenterEnd else Alignment.CenterStart).fillMaxWidth(0.5f).height(DAY_CIRCLE).background(AppColors.brandSoft))
+        }
         if (edge) Box(
             Modifier.size(DAY_CIRCLE).clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.brand),
         )

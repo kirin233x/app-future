@@ -66,7 +66,7 @@ fun AppFab(
     Row(
         modifier.pressable(scale = 0.94f, interactionSource = source, onClick = onClick)
             .semantics { contentDescription = label }
-            .shadow(AppDimens.space2, CircleShape, spotColor = color.copy(alpha = 0.5f))
+            .shadow(AppDimens.space2, CircleShape, spotColor = if (color == AppColors.cardBg) Color.Black.copy(alpha = 0.3f) else color.copy(alpha = 0.5f))
             .height(FAB_SIZE).defaultMinSize(minWidth = FAB_SIZE).clip(CircleShape).background(pressedColor(color, pressed))
             .padding(horizontal = (FAB_SIZE - AppDimens.iconL) / 2),
         verticalAlignment = Alignment.CenterVertically,

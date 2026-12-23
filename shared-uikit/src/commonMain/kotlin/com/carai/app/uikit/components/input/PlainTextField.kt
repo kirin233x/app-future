@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.carai.app.uikit.theme.AppColors
 import com.tencent.kuikly.compose.extension.placeHolder
+import com.tencent.kuikly.compose.foundation.layout.heightIn
 import com.tencent.kuikly.compose.foundation.text.BasicTextField
 import com.tencent.kuikly.compose.foundation.text.KeyboardActions
 import com.tencent.kuikly.compose.foundation.text.KeyboardOptions
@@ -17,6 +18,7 @@ import com.tencent.kuikly.compose.ui.focus.focusRequester
 import com.tencent.kuikly.compose.ui.focus.onFocusChanged
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.SolidColor
+import com.tencent.kuikly.compose.ui.platform.LocalDensity
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.input.ImeAction
 import com.tencent.kuikly.compose.ui.text.input.KeyboardType
@@ -52,10 +54,13 @@ fun PlainTextField(
     val onIme by rememberUpdatedState(onImeAction)
     val ime by rememberUpdatedState(imeAction)
     val actions = remember { KeyboardActions { onIme?.invoke() ?: defaultKeyboardAction(ime) } }
+    // Kuikly 用空格测行高，比中文实际需要的矮：字顶会被裁掉且整体偏高。给足高度后由原生垂直居中
+    val minHeight = with(LocalDensity.current) { (style.fontSize * 1.75f).toDp() }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.placeHolder(placeholder, AppColors.textHint)
+        modifier = modifier.let { if (singleLine) it.heightIn(min = minHeight) else it }
+            .placeHolder(placeholder, AppColors.textHint)
             .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
             .onFocusChanged { if (it.isFocused != focused[0]) { focused[0] = it.isFocused; onFocusChange(it.isFocused) } }
             .let { if (maxLength < Int.MAX_VALUE) it.maxLength(maxLength, LengthLimitType.CHARACTER) else it },

@@ -71,13 +71,19 @@ fun WheelPicker(
     val cyclic = loop && count > visibleCount
     val scope = rememberCoroutineScope()
     val itemPx = with(LocalDensity.current) { itemHeight.toPx() }
-    val pos = remember { Animatable(selectedIndex.coerceIn(0, (count - 1).coerceAtLeast(0)).toFloat()) }
+    // 选项范围变了但选中的还是同一项（换年份后日列从 23–31 变成 1–31）：直接换位置，不滚动
+    val label = items.getOrNull(selectedIndex)
+    val anchor = remember { object { var label = label; var count = count; var version = 0 } }
+    if (anchor.count != count && anchor.label == label) anchor.version++
+    anchor.label = label
+    anchor.count = count
+    val pos = remember(anchor.version) { Animatable(selectedIndex.coerceIn(0, (count - 1).coerceAtLeast(0)).toFloat()) }
     // 正要停到的位置。循环模式下 pos 不取模，所以可能超出 0..count
-    val target = remember { intArrayOf(pos.value.roundToInt()) }
+    val target = remember(pos) { intArrayOf(pos.value.roundToInt()) }
     val report by rememberUpdatedState(onSelected)
     val size by rememberUpdatedState(count)
     val isCyclic by rememberUpdatedState(cyclic)
-    val center by remember { derivedStateOf { pos.value.roundToInt() } }
+    val center by remember(pos) { derivedStateOf { pos.value.roundToInt() } }
 
     fun settle(to: Float, duration: Int) {
         if (size == 0) return
@@ -88,7 +94,7 @@ fun WheelPicker(
     }
 
     // 外部改了选中项，或选项变少（2 月没有 30 日）→ 滚到新位置
-    LaunchedEffect(selectedIndex, count, cyclic) {
+    LaunchedEffect(selectedIndex, count, cyclic, pos) {
         if (count == 0) return@LaunchedEffect
         val want = selectedIndex.coerceIn(0, count - 1)
         val now = target[0]
@@ -106,7 +112,7 @@ fun WheelPicker(
     }
     Box(
         modifier.fillMaxWidth().height(itemHeight * visibleCount).clipToBounds()
-            .pointerInput(itemPx) {
+            .pointerInput(itemPx, pos) {
                 detectTapGestures { p ->
                     val d = ((p.y - this.size.height / 2f) / itemPx).roundToInt()
                     settle(pos.value.roundToInt() + d.toFloat(), AppMotion.NORMAL)

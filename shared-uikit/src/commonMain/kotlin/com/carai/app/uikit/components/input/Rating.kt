@@ -15,13 +15,14 @@ import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
+import com.tencent.kuikly.compose.foundation.layout.wrapContentSize
+import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clipToBounds
+import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.input.pointer.pointerInput
-import com.tencent.kuikly.compose.ui.layout.layout
 import com.tencent.kuikly.compose.ui.unit.Dp
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 /**
  * 评分。[onRate] 为 null 时只读（可显示任意小数，如 4.3）；可编辑时支持点按和横向滑动。
@@ -61,11 +62,11 @@ fun RatingBar(
 private fun Star(fraction: Float, size: Dp) {
     Box(Modifier.size(size)) {
         AppIcon(AppIcons.STAR, size = size, tint = AppColors.track, filled = true)
-        if (fraction > 0f) Box(
-            Modifier.clipToBounds().layout { m, c ->
-                val p = m.measure(c.copy(minWidth = 0))
-                layout((p.width * fraction).roundToInt(), p.height) { p.place(0, 0) }
-            },
-        ) { AppIcon(AppIcons.STAR, size = size, tint = AppColors.warning, filled = true) }
+        if (fraction > 0f) Box(Modifier.width(size * fraction).height(size).clipToBounds()) {
+            AppIcon(AppIcons.STAR, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true), size = size, tint = StarColor, filled = true)
+        }
     }
 }
+
+/** 星星固定用金黄色：主题里的 warning 偏橙，大面积排开显脏 */
+private val StarColor = Color(0xFFFFB300)

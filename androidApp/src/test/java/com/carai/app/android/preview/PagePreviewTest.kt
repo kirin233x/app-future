@@ -75,6 +75,14 @@ class PagePreviewTest {
             when (action.substringBefore(':')) {
                 "tap" -> arg.split(',').map { it.toFloat() }.let { (x, y) -> gesture(root, x, y, x, y, 60) }
                 "swipe" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320) }
+                // 按住不放：配合 wait / shot 看长按、拖动中途的样子，用 up 松手
+                "down" -> arg.split(',').map { it.toFloat() }.let { (x, y) -> held = floatArrayOf(x, y); touch(root, MotionEvent.ACTION_DOWN, x, y) }
+                "move" -> arg.split(',').map { it.toFloat() }.let { (x, y) ->
+                    val (x0, y0) = held
+                    for (i in 1..12) touch(root, MotionEvent.ACTION_MOVE, x0 + (x - x0) * i / 12, y0 + (y - y0) * i / 12)
+                    held = floatArrayOf(x, y)
+                }
+                "up" -> touch(root, MotionEvent.ACTION_UP, held[0], held[1])
                 "wait" -> advance(arg.toLong())
                 "name" -> name = arg
                 "shot" -> { save(root, "$name-${arg.ifEmpty { "${++shots}" }}"); shots++ }
@@ -90,6 +98,18 @@ class PagePreviewTest {
     private fun advance(ms: Long) = repeat((ms / FRAME).toInt().coerceAtLeast(1)) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME))
         Thread.sleep(6)
+    }
+
+    private var held = floatArrayOf(0f, 0f)
+    private var heldSince = 0L
+
+    private fun touch(root: View, action: Int, x: Float, y: Float) {
+        val d = root.resources.displayMetrics.density
+        if (action == MotionEvent.ACTION_DOWN) heldSince = SystemClock.uptimeMillis()
+        val e = MotionEvent.obtain(heldSince, SystemClock.uptimeMillis(), action, x * d, y * d, 0)
+        root.dispatchTouchEvent(e)
+        e.recycle()
+        advance(FRAME)
     }
 
     private fun gesture(root: View, x1: Float, y1: Float, x2: Float, y2: Float, duration: Long) {

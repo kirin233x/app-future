@@ -188,7 +188,7 @@ private fun ButtonDemo() {
             AppButton("导航到店", Modifier.weight(1f), icon = AppIcons.NAVIGATE, pill = true) {}
             AppButton("查看更多", Modifier.weight(1f), ButtonVariant.Secondary, trailingIcon = AppIcons.ARROW_RIGHT, pill = true) {}
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3), verticalAlignment = Alignment.CenterVertically) {
             AppButton("充电", size = ButtonSize.Medium, icon = AppIcons.CHARGE) {}
             AppButton("关注", variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.ADD, pill = true) {}
             AppButton("编辑", variant = ButtonVariant.Outline, size = ButtonSize.Small, icon = AppIcons.EDIT) {}
@@ -397,7 +397,7 @@ private fun FilterDemo() {
     DemoSection("点开条件试试", plain = true) {
         FilterBar(menus, filters, { filters = it }, Modifier.height(420.dp).clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.cardBg)) {
             Column(Modifier.fillMaxSize().padding(AppDimens.space4), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                repeat(6) { Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(AppDimens.radiusSmall)).background(AppColors.subtleBg), contentAlignment = Alignment.Center) { DemoValue("列表项 ${it + 1}") } }
+                repeat(5) { Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(AppDimens.radiusSmall)).background(AppColors.subtleBg), contentAlignment = Alignment.Center) { DemoValue("列表项 ${it + 1}") } }
             }
         }
         DemoValue("当前条件：" + menus.joinToString("；") { m -> m.title + " " + (filters[m.key]?.joinToString("、") { m.options[it] } ?: "—") })

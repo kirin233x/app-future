@@ -138,7 +138,7 @@ fun FormItem(
             Column(Modifier.fillMaxWidth().padding(vertical = AppDimens.space3)) {
                 FormLabel(label, required, Modifier)
                 Box(Modifier.fillMaxWidth().padding(top = AppDimens.space2), content = content)
-                FieldMessage(field?.error, helper)
+                FieldMessage(field?.error, helper, Modifier.padding(top = AppDimens.space1))
             }
         } else {
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
