@@ -19,7 +19,7 @@ shared-domain/      业务域（纯 Kotlin）：AppGraph、登录态、环境列
 shared-uikit/       Kuikly 底座：Kuikly 通道（bridge/）、BasePage、路由门面、深浅色主题、通用组件
 shared-ui-kuikly/   页面：主 Tab、工具箱（每项能力的演示）、调试面板、登录、GenUI
 shared-umbrella/    伞形导出模块：iOS shared.framework / 鸿蒙 libshared.so；宿主入口 AppHost
-androidApp/ iosApp/ ohosApp/   三端宿主：10 个原生 KR*Module + 宿主通道 + 页面栈与 Deep Link + 配置注入 + 原生页面示例
+androidApp/ iosApp/ ohosApp/   三端宿主：15 个原生 KR*Module + 宿主通道 + 页面栈与 Deep Link + 配置注入 + 原生页面示例
 ```
 
 | 能力 | 共享层入口 | Android | iOS | 鸿蒙 |
@@ -35,10 +35,15 @@ androidApp/ iosApp/ ohosApp/   三端宿主：10 个原生 KR*Module + 宿主通
 | 系统（拨号 / 分享 / 震动 / 外链 / 网络类型） | `SystemService` | Intent / ConnectivityManager | UIApplication / UIActivityViewController / Network | call / systemShare / vibrator / connection |
 | 图片选择（相册 / 拍照 / 压缩） | `MediaService` | Photo Picker / 相机 Intent | PHPicker / UIImagePickerController | PhotoViewPicker / cameraPicker |
 | 生物识别 | `BiometricAuth` | androidx.biometric | LocalAuthentication | UserAuthenticationKit |
+| 安全存储 | `SecureStore` | Keystore | Keychain | Asset Store |
+| 通知与推送 | `Notifications` | NotificationManager + 推送 SDK 接入点 | UserNotifications / APNs | NotificationKit / PushKit |
+| 扫码 | `ScanService` | zxing | AVFoundation | ScanKit |
+| 长连接 | `SocketClient` | OkHttp | NSURLSession | NetworkKit |
+| 数据库 | `Database` | SQLite | SQLite | relationalStore |
 | 崩溃捕获 | `CrashReporter` | UncaughtExceptionHandler | NSSetUncaughtExceptionHandler | errorManager |
-| 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 / 分页 / 缓存 / 事件 / 轮询 / 地图导航 | 纯 Kotlin | ✓ | ✓ | ✓ |
+| 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 / 分页 / 缓存 / 事件 / 轮询 / 地图导航 / 远程配置 / 升级检查 / 性能 / 草稿 | 纯 Kotlin | ✓ | ✓ | ✓ |
 
-App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。debug 包在「我的 → 开发工具箱」里有 82 个组件的可搜索演示、每项能力的演示和调试面板（切环境、看日志 / 埋点 / 崩溃记录）。
+App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。debug 包在「我的 → 开发工具箱」里有 92 个组件的可搜索演示、每项能力的演示和调试面板（切环境、看日志 / 埋点 / 崩溃记录）。
 
 ## 快速开始
 

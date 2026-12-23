@@ -86,6 +86,9 @@ val job = scope.launch { client.download(...) }; job.cancel()
 ## 测试
 `MockHttpEngine().on(HttpMethod.GET, "/path") { MockHttpEngine.json(200, "...") }`，会模拟进度回调与下载结果。路径带参数用模板 `route(HttpMethod.GET, "/posts/{id}") { req -> … }`，`req.path("id")` / `query()` / `header()` / `bodyText` 取值。参考 `CapabilityTest.httpBaseUrlFollowsEnvironmentAndUploadDownload`。
 
+## 令牌刷新
+`AuthInterceptor` 在令牌快过期时先换新再发请求，收到 401 时换新后重试一次；多个请求同时遇到过期只换一次。换不到（`refreshToken` 失效）才登出，网络失败不登出。接口 `POST /auth/refresh {refreshToken}` → `{token, refreshToken, expiresIn, refreshExpiresIn}`（秒）；登录接口返回同样的字段。
+
 ## 离线
 网络状态、缓存策略、离线写队列见 [cache.md](cache.md)。公共头自动带 `Accept-Language`（[i18n.md](i18n.md)）。
 

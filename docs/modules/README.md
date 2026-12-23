@@ -26,7 +26,14 @@
 | 事件总线（跨页面通知） | `core.event` | [event.md](event.md) |
 | 图片选择（相册 / 拍照 / 压缩） | `core.media` | [media.md](media.md) |
 | 生物识别（指纹 / 面容） | `core.biometric` | [biometric.md](biometric.md) |
-| 原生桥接协议（10 个 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
+| 安全存储（令牌、密钥） | `core.secure` | [secure.md](secure.md) |
+| 通知与推送 | `core.notify` + `domain.push` | [notify.md](notify.md) |
+| 扫码 | `core.scan` | [scan.md](scan.md) |
+| 长连接 | `core.net.socket` + `domain.realtime` | [socket.md](socket.md) |
+| 数据库 | `core.db` | [database.md](database.md) |
+| 远程配置 / 功能开关 / 版本升级 | `core.config` `core.update` + `domain.config` | [config.md](config.md) |
+| 性能监控 | `core.perf` | [perf.md](perf.md) |
+| 原生桥接协议（15 个 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
 | 原生视图（视频 / 内嵌网页） | `uikit.components.media` + 三端宿主 | [native-view.md](native-view.md) |
 | 原生页面接口（原生页面调共享逻辑） | `core.bridge.NativeApi` + `domain.host` + `AppHost` | [native-api.md](native-api.md) |
 

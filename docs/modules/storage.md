@@ -25,7 +25,7 @@
 | id | 用途 |
 |---|---|
 | `KvIds.DEFAULT` | 普通数据 |
-| `KvIds.SESSION` | 登录态（退出登录整体清空） |
+| `KvIds.SESSION` | 安全存储不可用时登录态的退路（退出登录整体清空） |
 | `KvIds.SETTINGS` | 用户设置、环境选择、主题模式 |
 
 新增实例：在 `KvIds` 加常量即可，原生侧按 id 自动创建 MMKV 实例。
@@ -40,6 +40,12 @@
 | `delete(path)`（目录递归）/ `list(dir)` / `mkdirs(path)` | |
 
 `Paths.join(a, b)` / `Paths.fileName` / `Paths.parent` / `Paths.extension`：路径工具。
+
+### 草稿与最近使用 `core.recent`
+| 入口 | 说明 |
+|---|---|
+| `core.drafts.save / load / remove(key, .., serializer)` | 草稿箱：按登录用户隔离，30 天作废；输入时配合防抖保存，提交成功后删除 |
+| `graph.searchHistory(scene)`（`RecentList`） | 搜索历史：新的在前、去重、最多 10 条；`items` 是 StateFlow |
 
 ## 用法示例
 ```kotlin
@@ -69,4 +75,4 @@ MMKV 在宿主启动时初始化：`MainApplication` / `AppDelegate` / `EntryAbi
 
 ## 注意
 - `BasePage.willInit` 阶段不能读写（Module 未初始化），放进 `LaunchedEffect`。
-- 敏感数据（token）放 `KvIds.SESSION`；需要加密存储时用 `graph.core.crypto` 加密后再存。
+- 敏感数据（令牌、密钥）放 [`core.secure`](secure.md)，不要放 KV。

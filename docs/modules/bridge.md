@@ -109,6 +109,10 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | log | `{level: verbose\|debug\|info\|warn\|error, tag, message}`：宿主通道下的日志落地（Logcat / NSLog / hilog），message 已脱敏 |
 | dial | `{phone}`：打开拨号盘（不直接拨出，无需权限） |
 | share | `{text, url?, title?}`：系统分享面板 |
+| setKeepScreenOn | `{on: bool}` |
+| setSecureScreen | `{on: bool}`：禁止截屏；iOS 只能在切到后台时遮住画面 |
+| setBrightness | `{value: 0..1}`，`-1` 恢复系统亮度 |
+| setOrientation | `{orientation: auto\|landscape\|portrait}`；大屏上系统可能忽略 |
 | vibrate | `{type: light\|medium\|heavy\|success\|warning\|error\|selection}`：触感反馈 |
 
 异步单次（`await`，5 秒超时）：
@@ -144,6 +148,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | 方法 | 参数 | 回调 |
 |---|---|---|
 | pickImages | `{source: album\|camera, maxCount, maxSide, quality}` | `{ok:true, images:[{path, width, height, size, mimeType}]}`；取消 `{ok:false, code:"cancelled"}`；失败 `{ok:false, code, message}` |
+| saveToAlbum | `{path}` | `{ok:true}`；`{ok:false, code: cancelled\|denied\|io, message}` |
 
 图片已压缩为 JPEG 写到 App 缓存目录（`picked/`），已按 EXIF 方向转正。详见 [media](media.md)。
 
@@ -155,6 +160,47 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 详见 [biometric](biometric.md)。
 
+## KRSecureModule（同步，返回 JSON 字符串）
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| get | `{key}` | `{ok:true, value}`；不存在或解不开 `{ok:false}` |
+| put | `{key, value}` | `{ok}` |
+| remove / clear | `{key}` / `{}` | `{ok}` |
+
+详见 [secure](secure.md)。
+
+## KRPushModule
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| register（异步单次） | `{}` | `{ok:true, provider, token}` 或 `{ok:false, code: not_configured\|failed, message}` |
+| show | `{id, title, body, channel: vehicle\|service\|marketing, link?}` | 无 |
+| cancel / cancelAll / setBadge | `{id}` / `{}` / `{count}` | 无 |
+
+通知点击由宿主直接交给页面栈的 `openLink(link, "push")`，不回到这个 Module。Kuikly 自带 `KRNotifyModule`，所以这里不叫那个名字。详见 [notify](notify.md)。
+
+## KRScanModule（异步单次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| scan | `{}` | `{ok:true, text}` 或 `{ok:false, code: cancelled\|unavailable\|error, message}` |
+
+相机权限由共享层先申请。详见 [scan](scan.md)。
+
+## KRSocketModule（异步多次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| open | `{id, url, headers}` | 多次 `{event:"progress", type:"open"}`、`{event:"progress", type:"text", text}`；终态 `{event:"complete", code, reason}` 或 `{event:"error", message}` |
+| send / close | `{id, text}` / `{id}` | 无 |
+
+连接按 id 存在进程级的表里：`send` / `close` 可能来自另一条通道的 Module 实例。详见 [socket](socket.md)。
+
+## KRDatabaseModule（异步单次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| query | `{db, sql, args:[]}` | `{ok:true, rows:[{列名: 值}]}` |
+| batch | `{db, statements:[{sql, args}]}` | `{ok:true}`，失败整体回滚 |
+
+失败 `{ok:false, code:"sql", message}`；`db` 只能用字母、数字、下划线、横线；同一个库按到达顺序串行执行。详见 [database](database.md)。
+
 ## 崩溃文件
 原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：
 `{source: android|ios|ohos|kuikly, kind: FATAL|NON_FATAL|ANR, type, message, stack, time(毫秒)}`。
@@ -162,7 +208,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 ## 宿主 → 共享层：配置
 - 宿主打开每个 Kuikly 页面时注入 pageData：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`isDarkMode`、`language`（系统语言，BCP-47）、`fontScale`（系统字号倍率）、`llmBaseUrl`、`llmApiKey`、`llmModel`。
-- App 启动时 `AppHost.start(host, configJson)` 的配置是同一套键，再加 `platform`、`osVersion`、`appVersion`、`screenWidth`、`screenHeight`（Android `HostRuntime.globalConfig`、iOS `AppPageData.runtimeConfigJSON`、鸿蒙 `AppPageData.runtimeConfig`）。
+- App 启动时 `AppHost.start(host, configJson)` 的配置是同一套键，再加 `platform`、`osVersion`、`appVersion`、`screenWidth`、`screenHeight`、`processStartMs`（进程启动时刻，统计冷启动）（Android `HostRuntime.globalConfig`、iOS `AppPageData.runtimeConfigJSON`、鸿蒙 `AppPageData.runtimeConfig`）。
 - 新增全局配置：三端宿主 + `AppRuntime.appConfigFrom` + `AppConfig` 一起改。
 
 ## 宿主通道接口（`NativeHost`）

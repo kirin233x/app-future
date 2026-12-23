@@ -66,6 +66,17 @@ val r: AppResult<CommandResult> = poll(intervalMs = 2_000, timeoutMs = 30_000) {
 ```
 `PollStep.Done(value) / Fail(error) / Continue`；超时返回 `AppError.Platform("timeout", timeoutMessage)`；协程取消立即停止（页面关闭自动停）。
 
+## 屏幕控制 `uikit.util`
+写在页面里，页面被盖住、切后台或关闭时自动还原；多处同时使用时最后加入的生效。
+
+| Composable | 用途 |
+|---|---|
+| `KeepScreenOn(enabled)` | 屏幕常亮：视频、充电大屏 |
+| `SecureScreen(enabled)` | 禁止截屏：数字钥匙、证件（iOS 只能遮住任务列表画面） |
+| `ScreenBrightness(value, enabled)` | 出示二维码时调亮 |
+| `LockOrientation(orientation, enabled)` | 视频横屏；大屏上系统可能忽略 |
+| `rememberPageVisible()` | 页面是否可见：暂停播放、停止定时刷新 |
+
 ## 跨端注意
 - 不用 JVM 专有 API（`String.format`、`java.*`、`System.currentTimeMillis`）。
 - 正则在 Android 上是 ICU 引擎：字符类里的 `-` `]` `}` 要转义。

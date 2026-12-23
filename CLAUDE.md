@@ -10,8 +10,8 @@ Kuikly（Kotlin Multiplatform）跨端 App：一份 Kotlin 代码跑在 **Androi
 ```
 shared-core/        能力层（纯 Kotlin，不依赖 Kuikly）：每个能力 = SPI 接口 + 门面 + Fake；CoreGraph 容器
    ↑                  net storage log mask env tracker permission location crypto router theme json region time util
-   ↑                  paging cache event media biometric
-   ↑                  bridge：NativeChannel 协议实现（10 个原生 Module）+ NativeApi（原生页面 JSON 接口）
+   ↑                  paging cache event media biometric secure notify scan db config update perf recent window lifecycle
+   ↑                  bridge：NativeChannel 协议实现（15 个原生 Module）+ NativeApi（原生页面 JSON 接口）
    ├──────────────┐
 shared-domain/    shared-uikit/      domain：业务（Model/Repository/UseCase、登录态、环境列表、AppGraph、host/NativeEndpoints、GenUI 引擎）
    ↑              ↑                  uikit：Kuikly 底座（bridge/ Kuikly 通道 + 通道路由、BasePage、Kit、Router、主题、通用组件）
@@ -20,7 +20,7 @@ shared-ui-kuikly/   页面（AppPage、主 Tab、工具箱演示、调试面板�
    ↑
 shared-umbrella/    伞形模块：KSP 主模块，打包成 iOS shared.framework / 鸿蒙 libshared.so；只有宿主入口 host/AppHost（+ 鸿蒙 N-API 导出）
    ↑
-androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 10 个原生 KR*Module + 宿主通道（NativeHost）+ 原生 SDK 初始化 + AppHost.start + 路由适配
+androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 15 个原生 KR*Module + 宿主通道（NativeHost）+ 原生 SDK 初始化 + AppHost.start + 路由适配
 ```
 
 **硬性规则**
@@ -88,6 +88,15 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 系统 | `core.system`：`dial` / `share` / `vibrate(HapticType)` / `openUrl` / `canOpenUrl` / `networkType()` / 剪贴板 / 状态栏 | [bridge](docs/modules/bridge.md) |
 | 图片选择 | `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径 | [media](docs/modules/media.md) |
 | 生物识别 | `core.biometric.authenticate("原因")`（控车敏感操作前） | [biometric](docs/modules/biometric.md) |
+| 安全存储 | `core.secure`：令牌、密钥（KV 不放敏感数据） | [secure](docs/modules/secure.md) |
+| 通知 / 推送 | `core.notifications.show(..)` / `requestPermission()`；推送 SDK 接 `KRPushModule` | [notify](docs/modules/notify.md) |
+| 扫码 | 页面用 `rememberScanner(graph)`；只取结果用 `core.scanner.scan()` | [scan](docs/modules/scan.md) |
+| 长连接 | `graph.socket`，消息类型加在 `RealtimeDispatcher`；断开期间不补发 | [socket](docs/modules/socket.md) |
+| 数据库 | `core.database(name, migrations)`，升级脚本只追加；几十条以内用 cache | [database](docs/modules/database.md) |
+| 远程配置 / 升级 | `graph.remoteConfig[Flags.X]`，开关登记在 `domain/config/Flags.kt`；`graph.updates` | [config](docs/modules/config.md) |
+| 性能 | `core.perf.trace("x")`；启动 / 页面 / 慢请求自动采集 | [perf](docs/modules/perf.md) |
+| 草稿 / 搜索历史 | `core.drafts`、`graph.searchHistory(scene)` | [storage](docs/modules/storage.md) |
+| 屏幕控制 | `KeepScreenOn` / `SecureScreen` / `ScreenBrightness` / `LockOrientation` / `rememberPageVisible`（离开页面自动还原） | [util](docs/modules/util.md) |
 | 分页 | `Paginator(scope, keyOf) { key, size -> repo.page(key, size) }` + UI `PagingList` / `PagingStaggeredGrid` | [paging](docs/modules/paging.md) |
 | 缓存 | `core.cache.load(key, serializer, maxAgeMs, CachePolicy.CACHE_THEN_NETWORK) { fetch }` | [cache](docs/modules/cache.md) |
 | 离线 | `core.offline`（`OfflineQueue`，断网时的写操作排队，联网后重放）；`core.network` 网络状态；列表用 `OfflineBanner` 提示 | [cache](docs/modules/cache.md) |
@@ -99,7 +108,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](docs/modules/util.md) |
 | 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](docs/modules/util.md) |
 | 组件 | 92 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
-| 原生协议 | 10 个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
+| 原生协议 | 15 个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
 | 原生页面 | `AppHost.call(api, json)` / `subscribe(topic)`；Android 可直接用 `AppRuntime.graph`；接口登记在 `NativeEndpoints` | [native-api](docs/modules/native-api.md)、[native-page](docs/guide/native-page.md) |
 | 测试 | `CoreGraph.forTest()`、`MockHttpEngine`、`InMemoryKeyValueStore`、`FixedClock`、`FakeNativeChannel`、各能力 `Fake*` | |
 
@@ -114,7 +123,8 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 
 约定：
 - 全局状态（登录态、设置、环境、主题）用 `StateFlow` 暴露，UI 里 `collectAsState()`；单一数据源在 domain / core，不在页面里复制一份。
-- 登录态：`SessionManager`（持久化在 `KvIds.SESSION`）；`AuthInterceptor` 自动加 `Authorization`，收到 401 自动登出；声明了前置条件的路由会依次引导登录 / 同意协议 / 绑车，完成后 `finishAndResume()` 继续打开原页面。
+- 登录态：`SessionManager`（持久化在 `core.secure`）；`AuthInterceptor` 自动加 `Authorization`，过期自动换新令牌，换不到才登出；声明了前置条件的路由会依次引导登录 / 同意协议 / 绑车，完成后 `finishAndResume()` 继续打开原页面。
+- 进程级后台任务（推送登记、远程配置、长连接）放 `AppGraph.startBackground`，隐私协议同意后才联网。
 - 协议：`graph.agreements`（`Agreements` 里登记，改内容要升 `version`）；未同意隐私协议前埋点关闭，依赖授权的 SDK 初始化放 `AppGraph.startTracking`。
 - 车辆：`graph.vehicles`（`VehicleManager`）是车库 / 车况 / 控车的唯一数据源，页面不要直接调 `VehicleRepository`。
 - 依赖注入是手写的 `CoreGraph`（平台能力）+ `AppGraph`（业务），不用 Koin（鸿蒙不支持）。全进程一份，由 `AppRuntime` 创建（宿主启动时 `AppHost.start`，或第一个 Kuikly 页面兜底），Kuikly 页面与原生页面共用；页面通过 `AppPage.graph` 取；单测里直接 `AppGraph(CoreGraph.forTest(), AppConfig())`，不要用全局 `App` / `Kit`。

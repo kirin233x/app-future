@@ -15,6 +15,10 @@
 | `PickedImage(path, width, height, size, mimeType)` | `path` 是 App 缓存目录下的文件；显示用 `AppImage(localImageUrl(path))` |
 | `MediaSource` | `ALBUM` / `CAMERA` |
 
+### 保存到相册
+`core.media.saveToAlbum(path)` 保存本地图片；`core.saveImageToAlbum(url)`（uikit）先下载再保存。`overlay.previewImages` 打开的大图长按即可保存，不用自己做。
+鸿蒙由系统弹窗确认，不需要权限；iOS 首次使用会申请「添加照片」；Android 10 起不需要权限。
+
 ## 用法示例
 ```kotlin
 scope.launch {

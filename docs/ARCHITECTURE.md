@@ -19,7 +19,7 @@
 │ shared-core   能力层（纯 Kotlin，可在 JVM 单测）                                │
 │ net  storage  log  mask  env  tracker  router  permission  location        │
 │ crypto  json  theme  region  time  util  result  platform(SPI)  CoreGraph  │
-│ bridge  NativeChannel 协议实现（10 个原生 Module）+ NativeApi（原生页面接口）  │
+│ bridge  NativeChannel 协议实现（15 个原生 Module）+ NativeApi（原生页面接口）  │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ 三端宿主  androidApp / iosApp / ohosApp                                      │
 │ Kuikly 容器 + 原生 Module 实现（OkHttp / Alamofire / 鸿蒙 http、MMKV、定位…）   │
@@ -78,16 +78,24 @@
 | 加解密 | `Crypto`（`core.crypto`）、`Digest` | `CipherService` | javax.crypto / CryptoKit+CommonCrypto / cryptoFramework | [crypto](modules/crypto.md) |
 | JSON | `AppJson` + `JsonExt` | — | kotlinx.serialization | [json](modules/json.md) |
 | 主题 | `ThemeManager`（`core.theme`）+ `AppColors` | `SystemService` | 状态栏 API ×3 | [theme](modules/theme.md) |
-| 系统 | `SystemService`（`core.system`）：状态栏、剪贴板、拨号、分享、震动、外链、网络类型 | 同左 | Intent / UIApplication / Want 等 | [bridge](modules/bridge.md) |
+| 系统 | `SystemService`（`core.system`）：状态栏、剪贴板、拨号、分享、震动、外链、网络类型、常亮 / 防截屏 / 亮度 / 方向 | 同左 | Intent / UIApplication / Want 等 | [bridge](modules/bridge.md) |
 | 图片选择 | `MediaService`（`core.media`） | `MediaPicker` | 系统照片选择器 + 相机，原生压缩 | [media](modules/media.md) |
 | 生物识别 | `BiometricAuth`（`core.biometric`） | `BiometricService` | androidx.biometric / LocalAuthentication / userAuth | [biometric](modules/biometric.md) |
+| 安全存储 | `SecureStore`（`core.secure`） | 同左 | Keystore / Keychain / Asset Store | [secure](modules/secure.md) |
+| 通知与推送 | `Notifications`（`core.notifications`） | `NotificationService` | NotificationManager + `PushAdapter` / UserNotifications + APNs / NotificationKit + PushKit | [notify](modules/notify.md) |
+| 扫码 | `ScanService`（`core.scanner`） | `CodeScanner` | zxing / AVFoundation / ScanKit | [scan](modules/scan.md) |
+| 长连接 | `SocketClient`（`graph.socket`） | `SocketEngine` | OkHttp / NSURLSession / NetworkKit | [socket](modules/socket.md) |
+| 数据库 | `Database`（`core.database()`） | `SqlEngine` | SQLite / SQLite / relationalStore | [database](modules/database.md) |
+| 远程配置 / 升级 | `RemoteConfig`、`UpdateChecker`（`graph.remoteConfig` / `updates`） | — | 纯 Kotlin + KV | [config](modules/config.md) |
+| 性能监控 | `PerfMonitor`（`core.perf`） | — | 纯 Kotlin，宿主提供进程启动时刻 | [perf](modules/perf.md) |
+| 草稿 / 最近使用 | `DraftBox`（`core.drafts`）、`RecentList`（`core.recent()`） | — | 纯 Kotlin + KV | [storage](modules/storage.md) |
 | 分页 | `Paginator`（`core.paging`）+ `PagingList` | `PageSource` | 纯 Kotlin | [paging](modules/paging.md) |
 | 缓存 | `CacheStore`（`core.cache`） | — | 纯 Kotlin + KV | [cache](modules/cache.md) |
 | 事件 | `EventBus`（`core.events`） | — | 纯 Kotlin | [event](modules/event.md) |
 | 地理 / 导航 | `Geo`、`MapNavigation` | — | 纯 Kotlin + `system.openUrl` | [location](modules/location.md) |
 | 工具 | 节流 / 防抖 / 日期 / 校验 / 格式化（`Formats`）/ 轮询（`poll`） | — | 纯 Kotlin | [util](modules/util.md) |
 | 组件 | TabBar / 日期 / 城市 / Toast / Dialog / Loading / ActionSheet；Banner / 宫格 / Tab 翻页 / 分页列表 / 控车按钮 / 电量环 / 标签 / 价格 / 九宫格… | — | Kuikly Compose | [components](modules/components.md) |
-| 桥接协议 | 10 个原生 Module 的方法与参数 | — | — | [bridge](modules/bridge.md) |
+| 桥接协议 | 15 个原生 Module 的方法与参数 | — | — | [bridge](modules/bridge.md) |
 | 原生页面接口 | `AppHost.call / subscribe`（JSON） | — | 三端原生页面调用 | [native-api](modules/native-api.md) |
 
 ## 4. 两个容器：CoreGraph 与 AppGraph
