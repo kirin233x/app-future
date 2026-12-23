@@ -1,5 +1,7 @@
 package com.carai.app.ui.mall
 
+import com.carai.app.uikit.util.pressable
+import com.carai.app.uikit.components.TabRowStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,9 +82,9 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
                 val h = home.value
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (h != null) {
-                        Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }) { openLink(it.link) }
+                        Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, showTitle = true) { openLink(it.link) }
                         if (h.notice.isNotEmpty()) NoticeBar(h.notice)
-                        AppTabRow(listOf("全部") + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true) { i ->
+                        AppTabRow(listOf("全部") + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true, style = TabRowStyle.CAPSULE) { i ->
                             category = h.categories.getOrNull(i - 1)?.id
                         }
                     } else if (home.error != null) {
@@ -97,8 +99,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
 @Composable
 private fun ProductCard(product: Product) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg)
-            .throttleClick { Router.push(Pages.PRODUCT_DETAIL, mapOf("id" to product.id)) },
+        Modifier.pressable { Router.push(Pages.PRODUCT_DETAIL, mapOf("id" to product.id)) }.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg),
     ) {
         AppImage(product.imageUrl, Modifier.fillMaxWidth().aspectRatio(1f))
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

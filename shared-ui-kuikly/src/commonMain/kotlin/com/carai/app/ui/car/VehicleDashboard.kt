@@ -1,0 +1,185 @@
+package com.carai.app.ui.car
+
+import androidx.compose.runtime.Composable
+import com.carai.app.core.time.DateTimes
+import com.carai.app.core.util.Formats
+import com.carai.app.domain.AppGraph
+import com.carai.app.domain.vehicle.TirePressure
+import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.rememberMapLauncher
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppImage
+import com.carai.app.uikit.components.ButtonSize
+import com.carai.app.uikit.components.ButtonVariant
+import com.carai.app.uikit.components.ProgressBar
+import com.carai.app.uikit.components.Skeleton
+import com.carai.app.uikit.components.SkeletonAvatar
+import com.carai.app.uikit.components.SkeletonBlock
+import com.carai.app.uikit.components.Statistic
+import com.carai.app.uikit.components.StatisticRow
+import com.carai.app.uikit.components.TabBarScrollEffect
+import com.carai.app.uikit.components.Tag
+import com.carai.app.uikit.components.TagSize
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.throttleClick
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.aspectRatio
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.height
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.layout.width
+import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
+import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
+import com.tencent.kuikly.compose.material3.Text
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.text.TextStyle
+import com.tencent.kuikly.compose.ui.text.font.FontWeight
+import com.tencent.kuikly.compose.ui.unit.dp
+
+/** 爱车面板：续航与车辆 → 快捷控车 → 位置 → 胎压 → 行驶数据 */
+@Composable
+internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, bottom: Float, onRefresh: () -> Unit) {
+    if (status == null) {
+        DashboardSkeleton()
+        return
+    }
+    val navigateTo = rememberMapLauncher(graph)
+    val list = rememberLazyListState()
+    TabBarScrollEffect(list)
+    LazyColumn(
+        Modifier.fillMaxSize(), state = list,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom.dp),
+        verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
+    ) {
+        item(key = "hero") { Hero(graph, vehicle, status, onRefresh) }
+        item(key = "controls") {
+            AppCard("快捷控车", action = "全部", onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) }
+        }
+        item(key = "location") {
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
+                    AppIcon(AppIcons.LOCATION, size = AppDimens.iconL, tint = AppColors.brand, filled = true)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        BodyText(status.address.ifEmpty { "暂时没有位置信息" }, maxLines = 2)
+                        HintText("车辆停放位置")
+                    }
+                    AppButton("导航", variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
+                        navigateTo(status.latitude, status.longitude, vehicle.name)
+                    }
+                }
+            }
+        }
+        item(key = "tires") { TireInfo(status) }
+        item(key = "stats") {
+            AppCard {
+                StatisticRow(2) { i ->
+                    if (i == 0) Statistic("总里程", status.odometerKm, unit = "km", align = Alignment.CenterHorizontally)
+                    else Statistic("车内温度", status.cabinCelsius, unit = "°C", align = Alignment.CenterHorizontally)
+                }
+            }
+        }
+    }
+}
+
+/** 续航大数字 + 电量条 + 车辆图 */
+@Composable
+private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRefresh: () -> Unit) {
+    val low = status.batteryPercent <= 20
+    val energy = when {
+        status.charging -> AppColors.success
+        low -> AppColors.danger
+        else -> AppColors.brand
+    }
+    Column(Modifier.fillMaxWidth().padding(top = AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Statistic("预计续航", status.rangeKm, Modifier.weight(1f), unit = "km", size = AppFonts.display * 1.6f)
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
+                Tag(if (status.locked) "已上锁" else "未上锁", color = if (status.locked) AppColors.success else AppColors.warning, size = TagSize.MEDIUM, icon = if (status.locked) AppIcons.LOCK else AppIcons.UNLOCK, pill = true)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
+                    AppIcon(if (status.charging) AppIcons.BATTERY_CHARGING else AppIcons.BATTERY, size = AppDimens.iconS, tint = energy)
+                    Text("${status.batteryPercent}%", style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary, fontWeight = FontWeight.SemiBold))
+                }
+            }
+        }
+        ProgressBar(status.batteryPercent / 100f, Modifier.fillMaxWidth(), color = energy, trackColor = AppColors.track)
+        if (vehicle.imageUrl.isEmpty()) {
+            CarSideArt(Modifier.fillMaxWidth().padding(horizontal = AppDimens.space2, vertical = AppDimens.space4), lightsOn = !status.locked)
+        } else {
+            AppImage(vehicle.imageUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), shape = RoundedCornerShape(AppDimens.radiusCard))
+        }
+        Row(
+            Modifier.align(Alignment.CenterHorizontally).throttleClick(onClick = onRefresh).padding(AppDimens.space1),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
+        ) {
+            AppIcon(AppIcons.REFRESH, size = 14.dp, tint = AppColors.textSecondary)
+            val updated = "更新于 ${DateTimes.relative(DateTimes.fromMillis(status.updatedAtMillis), graph.clock.now())}"
+            HintText(if (status.charging) "充电中 · 约 ${status.chargeMinutesLeft} 分钟充满 · $updated" else updated)
+        }
+    }
+}
+
+/** 胎压：俯视车身 + 四个轮位的数值，异常标红 */
+@Composable
+internal fun TireInfo(status: VehicleStatus) {
+    if (status.tires.isEmpty()) return
+    val bad = status.tires.count { !it.normal }
+    AppCard("胎压", subtitle = if (bad == 0) "四轮正常" else "$bad 个轮胎异常，请尽快检查") {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TireColumn(status.tires.getOrNull(0), status.tires.getOrNull(2), Modifier.weight(1f), Alignment.End)
+            CarTopArt(Modifier.width(92.dp).padding(horizontal = AppDimens.space1), alerts = status.tires.map { !it.normal })
+            TireColumn(status.tires.getOrNull(1), status.tires.getOrNull(3), Modifier.weight(1f), Alignment.Start)
+        }
+    }
+}
+
+@Composable
+private fun TireColumn(front: TirePressure?, rear: TirePressure?, modifier: Modifier, align: Alignment.Horizontal) {
+    Column(modifier.padding(horizontal = AppDimens.space3), horizontalAlignment = align, verticalArrangement = Arrangement.spacedBy(44.dp)) {
+        listOf(front, rear).forEach { tire ->
+            if (tire != null) Statistic(
+                tire.position, tire.kpa.toDouble(), unit = "kPa", size = AppFonts.title * 1.1f, align = align,
+                color = if (tire.normal) AppColors.textPrimary else AppColors.danger,
+            )
+        }
+    }
+}
+
+/** 首次加载占位，轮廓与 [VehicleDashboard] 一致，避免内容出来时跳动 */
+@Composable
+internal fun DashboardSkeleton() {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
+        AppCard {
+            Skeleton(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
+                    SkeletonBlock(Modifier.width(140.dp).height(40.dp))
+                    SkeletonBlock(Modifier.fillMaxWidth().height(6.dp))
+                    SkeletonBlock(Modifier.fillMaxWidth().height(110.dp), RoundedCornerShape(AppDimens.radiusCard))
+                }
+            }
+        }
+        AppCard {
+            Skeleton(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(4) { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SkeletonAvatar(56.dp) } }
+                }
+            }
+        }
+    }
+}

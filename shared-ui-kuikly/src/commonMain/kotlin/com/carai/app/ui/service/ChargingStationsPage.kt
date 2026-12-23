@@ -1,5 +1,9 @@
 package com.carai.app.ui.service
 
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.components.ButtonSize
+import com.carai.app.uikit.components.Statistic
 import androidx.compose.runtime.Composable
 import com.carai.app.core.location.Geo
 import com.carai.app.core.result.AppResult
@@ -64,12 +68,13 @@ internal class ChargingStationsPage : AppPage() {
                         AppCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TitleText(s.name, Modifier.weight(1f))
-                                Tag(if (s.fast) "快充" else "慢充")
+                                Tag(if (s.fast) "快充" else "慢充", color = if (s.fast) AppColors.success else AppColors.textSecondary, icon = AppIcons.CHARGE)
                             }
                             HintText("${s.address} · ${Formats.distance(distance)}")
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                BodyText("空闲 ${s.freePiles}/${s.totalPiles} · ${Formats.price(s.centsPerKwh)}/度", Modifier.weight(1f))
-                                AppButton("导航", variant = ButtonVariant.Secondary) { navigateTo(s.latitude, s.longitude, s.name) }
+                                Statistic("空闲 / 共 ${s.totalPiles} 桩", s.freePiles.toDouble(), Modifier.weight(1f), size = AppFonts.title * 1.2f, color = if (s.freePiles > 0) AppColors.success else AppColors.textSecondary)
+                                Statistic("每度电", s.centsPerKwh / 100.0, Modifier.weight(1f), prefix = "¥", decimals = 2, size = AppFonts.title * 1.2f)
+                                AppButton("导航", variant = ButtonVariant.Secondary, size = ButtonSize.Medium, icon = AppIcons.NAVIGATE, pill = true) { navigateTo(s.latitude, s.longitude, s.name) }
                             }
                         }
                     }

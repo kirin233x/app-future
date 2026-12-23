@@ -35,8 +35,6 @@ object Pages {
     const val DEMO_STORAGE = "demo_storage"
     const val DEMO_SECURITY = "demo_security"
     const val DEMO_DEVICE = "demo_device"
-    const val DEMO_COMPONENTS = "demo_components"
-    const val DEMO_WIDGETS = "demo_widgets"        // 车控 App 组件
     const val DEMO_CAPABILITY = "demo_capability"  // 车控 App 能力
     const val DEMO_PAGING = "demo_paging"
     const val DEMO_INFRA = "demo_infra"            // 崩溃 / 语言 / 离线 / 序列化 / 主题
@@ -93,8 +91,6 @@ object AppRoutes {
             RouteMeta(Pages.DEMO_STORAGE, "存储"),
             RouteMeta(Pages.DEMO_SECURITY, "脱敏与加解密"),
             RouteMeta(Pages.DEMO_DEVICE, "权限 / 定位 / 埋点"),
-            RouteMeta(Pages.DEMO_COMPONENTS, "通用组件"),
-            RouteMeta(Pages.DEMO_WIDGETS, "车控 App 组件"),
             RouteMeta(Pages.DEMO_CAPABILITY, "车控 App 能力"),
             RouteMeta(Pages.DEMO_PAGING, "分页列表"),
             RouteMeta(Pages.DEMO_INFRA, "横切能力"),

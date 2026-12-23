@@ -1,41 +1,52 @@
 package com.carai.app.ui.me
 
-import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import com.carai.app.core.util.Formats
 import com.carai.app.core.util.maskPhone
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.session.User
 import com.carai.app.ui.common.HintText
-import com.carai.app.ui.common.TitleText
 import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.CellGroup
+import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.Avatar
+import com.carai.app.uikit.components.AvatarSize
+import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem
 import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.components.Statistic
+import com.carai.app.uikit.components.StatisticRow
 import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
+import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.graphics.Brush
+import com.tencent.kuikly.compose.ui.text.TextStyle
+import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 我的：账号 + 资产 + 常用功能 + 设置 */
@@ -46,41 +57,48 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     val user = session?.user
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
-    LazyColumn(
-        Modifier.fillMaxSize().background(AppColors.pageBg),
-        state = list,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (insets.top + 16).dp, bottom = insets.bottom.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "user") {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp).throttleClick { if (user == null) Router.push(Pages.LOGIN) },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Avatar(user?.avatar, user?.nickname.orEmpty(), size = 56.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TitleText(user?.nickname ?: "登录 / 注册")
-                    HintText(user?.phone?.maskPhone() ?: "登录后同步车辆、订单与权益")
+    Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+        Box(Modifier.fillMaxWidth().height(260.dp).background(Brush.verticalGradient(listOf(AppColors.brandSoft, AppColors.pageBg))))
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = list,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = (insets.top + 4).dp, bottom = insets.bottom.dp),
+            verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
+        ) {
+            item(key = "bar") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    AppIconButton(AppIcons.SCAN, "扫一扫") { openLink(null) }
+                    AppIconButton(AppIcons.SETTINGS, "设置") { Router.push(Pages.SETTINGS) }
                 }
             }
-        }
-        if (user != null) item(key = "assets") { AssetsCard(graph, user.id) }
-        item(key = "entries") {
-            AppCard("常用功能") {
-                EntryGrid(
-                    listOf(
-                        EntryItem("garage", "我的车辆", AppIcons.CAR), EntryItem("orders", "我的订单", AppIcons.TAB_MALL),
-                        EntryItem("posts", "我的发布", AppIcons.COMMENT), EntryItem("favorites", "我的收藏", AppIcons.STAR),
-                    ),
-                ) { openLink(if (it.key == "garage") "carai://${Pages.VEHICLE_CONTROL}" else null) }
+            item(key = "user") { UserHeader(user) }
+            item(key = "assets") { AssetsCard(graph, user?.id) }
+            item(key = "entries") {
+                AppCard("常用功能") {
+                    EntryGrid(
+                        listOf(
+                            EntryItem("garage", "我的车辆", AppIcons.CAR), EntryItem("orders", "我的订单", AppIcons.ORDER),
+                            EntryItem("posts", "我的发布", AppIcons.EDIT), EntryItem("favorites", "我的收藏", AppIcons.STAR),
+                            EntryItem("booking", "预约试驾", AppIcons.STEERING), EntryItem("charging", "充电地图", AppIcons.CHARGING_STATION),
+                            EntryItem("coupons", "优惠券", AppIcons.COUPON), EntryItem("medals", "车主勋章", AppIcons.MEDAL),
+                        ),
+                    ) {
+                        openLink(
+                            when (it.key) {
+                                "garage" -> "carai://${Pages.VEHICLE_CONTROL}"
+                                "booking" -> "carai://${Pages.BOOKING}?type=test_drive"
+                                "charging" -> "carai://${Pages.CHARGING_STATIONS}"
+                                else -> null
+                            },
+                        )
+                    }
+                }
             }
-        }
-        item(key = "more") {
-            CellGroup {
-                ListItem("设置", icon = AppIcons.SETTINGS, onClick = { Router.push(Pages.SETTINGS) })
-                ListItem("联系客服", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
-                if (graph.config.debug) {
-                    ListItem("开发工具箱", "仅调试包可见", icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
+            item(key = "more") {
+                CellGroup {
+                    ListItem("联系客服", "4000000000", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
+                    ListItem("设置", icon = AppIcons.SETTINGS, onClick = { Router.push(Pages.SETTINGS) })
+                    if (graph.config.debug) ListItem("开发工具箱", "仅调试包可见", icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
                 }
             }
         }
@@ -88,17 +106,27 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
 }
 
 @Composable
-private fun AssetsCard(graph: AppGraph, uid: String) {
-    val assets = rememberResource(uid) { graph.userRepository.assets() }
-    val a = assets.value
-    AppCard {
-        Row(Modifier.fillMaxWidth()) {
-            listOf("积分" to a?.points, "优惠券" to a?.coupons?.toLong(), "订单" to a?.orders?.toLong(), "消息" to a?.unreadMessages?.toLong()).forEach { (label, n) ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TitleText(n?.let { Formats.count(it) } ?: "-")
-                    HintText(label)
-                }
-            }
+private fun UserHeader(user: User?) {
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = AppDimens.space2).throttleClick { if (user == null) Router.push(Pages.LOGIN) },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space4),
+    ) {
+        Avatar(user?.avatar, user?.nickname.orEmpty(), size = AvatarSize.XL)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
+            Text(user?.nickname ?: "登录 / 注册", style = TextStyle(fontSize = AppFonts.title * 1.2f, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
+            HintText(user?.phone?.maskPhone() ?: "登录后同步车辆、订单与权益")
         }
+        if (user == null) AppIcon(AppIcons.ARROW_RIGHT, tint = AppColors.textSecondary)
+    }
+}
+
+/** 未登录时显示「–」，位置不变，登录后不跳动 */
+@Composable
+private fun AssetsCard(graph: AppGraph, uid: String?) {
+    val assets = rememberResource(uid) { graph.userRepository.assets() }
+    val a = assets.value.takeIf { uid != null }
+    val items = listOf("积分" to a?.points, "优惠券" to a?.coupons?.toLong(), "订单" to a?.orders?.toLong(), "消息" to a?.unreadMessages?.toLong())
+    AppCard {
+        StatisticRow(items.size) { i -> Statistic(items[i].first, items[i].second?.toDouble(), size = AppFonts.title * 1.1f, align = Alignment.CenterHorizontally) }
     }
 }

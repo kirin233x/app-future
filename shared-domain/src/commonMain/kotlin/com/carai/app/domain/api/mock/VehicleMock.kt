@@ -19,7 +19,7 @@ import com.carai.app.domain.vehicle.VehicleStatus
 /** 车辆：内存中保存车库与车况，指令第 2 次查询时执行成功并改变车况 */
 internal fun MockHttpEngine.installVehicle(clock: AppClock) {
     val garage = mutableListOf(
-        Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345", "https://picsum.photos/seed/carai-s1/800/450"),
+        Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345"),
     )
     val status = HashMap<String, VehicleStatus>()
     val pending = HashMap<String, Pair<ControlRequest, Int>>()
@@ -38,7 +38,7 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
         req.authed {
             val vin = req.body<BindVehicleRequest>().vin
             if (garage.any { it.vin == vin }) fail(40901, "该车辆已绑定")
-            else ok(Vehicle(vin, "新车 ${vin.takeLast(4)}", "CarAI X1", imageUrl = "https://picsum.photos/seed/$vin/800/450").also { garage += it })
+            else ok(Vehicle(vin, "新车 ${vin.takeLast(4)}", "CarAI X1").also { garage += it })
         }
     }
     route(HttpMethod.DELETE, "/vehicles/{vin}") { req -> req.authed { ok(garage.removeAll { it.vin == req.path("vin") }) } }

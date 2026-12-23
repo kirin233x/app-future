@@ -1,5 +1,9 @@
 package com.carai.app.ui.service
 
+import com.tencent.kuikly.compose.ui.graphics.Color
+import com.carai.app.uikit.components.ButtonSize
+import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import com.carai.app.domain.AppGraph
@@ -43,7 +47,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
                 h.groups.forEach { group ->
                     item(key = group.title) {
                         AppCard(group.title) {
-                            EntryGrid(group.entries.map { EntryItem(it.key, it.title, AppIcons.of(it.icon), badge = it.badge) }) { item ->
+                            EntryGrid(group.entries.map { EntryItem(it.key, it.title, AppIcons.of(it.icon), badge = it.badge, tint = entryTints[it.icon]) }) { item ->
                                 graph.core.tracker.click("service_entry", mapOf("key" to item.key))
                                 openLink(group.entries.first { it.key == item.key }.link)
                             }
@@ -51,9 +55,19 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
                     }
                 }
                 if (h.hotline.isNotEmpty()) item {
-                    AppCard("客服与救援") { AppButton("拨打 ${h.hotline}", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { graph.core.system.dial(h.hotline) } }
+                    CellGroup("客服与救援") {
+                        ListItem("道路救援", icon = AppIcons.RESCUE, iconTint = AppColors.danger, subtitle = "24 小时，事故与抛锚均可呼叫", trailing = {
+                            AppButton("呼叫", variant = ButtonVariant.Danger, size = ButtonSize.Small, icon = AppIcons.PHONE, pill = true) { graph.core.system.dial(h.hotline) }
+                        }, showArrow = false)
+                        ListItem("在线客服", h.hotline, icon = AppIcons.HEADSET, onClick = { graph.core.system.dial(h.hotline) })
+                    }
                 }
             }
         }
     }
 }
+
+/** 高频入口用语义色区分，其余跟随品牌色 */
+private val entryTints = mapOf(
+    "charge" to Color(0xFF1FA35C), "charging_station" to Color(0xFF1FA35C), "wrench" to Color(0xFFE08600), "rescue" to Color(0xFFE5484D),
+)

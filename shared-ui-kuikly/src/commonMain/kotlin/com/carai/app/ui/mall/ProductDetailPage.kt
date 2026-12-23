@@ -1,5 +1,7 @@
 package com.carai.app.ui.mall
 
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.components.Tag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,11 +63,12 @@ internal class ProductDetailPage : AppPage() {
                             AppCard {
                                 PriceText(p.priceCents, originalCents = p.originalCents, points = p.points)
                                 TitleText(p.title)
+                                if (p.tags.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) { p.tags.forEach { Tag(it) } }
                                 HintText(p.description)
                             }
                         }
                         item {
-                            AppCard("规格") {
+                            AppCard("规格", subtitle = "已选：${spec.mapNotNull { p.specs.getOrNull(it) }.joinToString().ifEmpty { "默认" }} × ${count.toInt()}") {
                                 ChipGroup(p.specs, spec, { spec = it })
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     BodyText("数量", Modifier.weight(1f))

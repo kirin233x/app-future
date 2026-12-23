@@ -1,5 +1,8 @@
 package com.carai.app.ui.community
 
+import com.carai.app.uikit.util.pressable
+import com.carai.app.uikit.components.TagSize
+import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
@@ -85,9 +88,9 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp)
 
     Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { overlay.toast("敬请期待") })
-            AppIcon(AppIcons.ADD, Modifier.padding(start = 14.dp).throttleClick { if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("发帖功能开发中") }, size = 24.dp)
+            AppIconButton(AppIcons.ADD, "发帖") { if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("发帖功能开发中") }
         }
         OfflineBanner(graph.communityRepository.feedStaleSince.collectAsState().value)
         TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
@@ -116,7 +119,7 @@ private fun openPost(post: Post) { Router.push(Pages.POST_DETAIL, mapOf("id" to 
 /** 瀑布流卡片 */
 @Composable
 private fun PostCard(post: Post, onLike: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg).throttleClick { openPost(post) }) {
+    Column(Modifier.pressable { openPost(post) }.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg)) {
         post.images.firstOrNull()?.let { AppImage(it, Modifier.fillMaxWidth().aspectRatio(1f)) }
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BodyText(post.content, maxLines = if (post.images.isEmpty()) 5 else 2)
@@ -132,7 +135,7 @@ private fun PostCard(post: Post, onLike: () -> Unit) {
 /** 列表样式 */
 @Composable
 private fun PostRow(post: Post, graph: AppGraph, onLike: () -> Unit) {
-    AppCard(modifier = Modifier.throttleClick { openPost(post) }) { PostBody(post, graph, onLike, maxLines = 4) }
+    AppCard(onClick = { openPost(post) }) { PostBody(post, graph, onLike, maxLines = 4) }
 }
 
 /** 作者 + 正文 + 九宫格 + 互动栏，列表与详情共用 */
@@ -151,7 +154,7 @@ internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines:
         BodyText(post.content, maxLines = maxLines)
         ImageGrid(post.images) { overlay.previewImages(post.images, it) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.weight(1f)) { if (post.topic.isNotEmpty()) Tag("#${post.topic}") }
+            Box(Modifier.weight(1f)) { if (post.topic.isNotEmpty()) Tag(post.topic, icon = AppIcons.HASH, size = TagSize.MEDIUM, pill = true) }
             AppIcon(AppIcons.COMMENT, size = 16.dp, tint = AppColors.textSecondary)
             HintText(" ${Formats.count(post.comments)}")
             LikeButton(post, onLike)

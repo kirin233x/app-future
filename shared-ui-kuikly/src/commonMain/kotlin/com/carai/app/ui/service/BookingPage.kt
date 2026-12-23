@@ -1,5 +1,7 @@
 package com.carai.app.ui.service
 
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.components.CellGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,22 +68,19 @@ internal class BookingPage : AppPage() {
             AppTopBar(type.title, topInset)
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    AppCard {
+                    CellGroup {
                         if (type == BookingType.MAINTENANCE) {
-                            ListItem("车辆", garage.current?.name ?: "去绑定", onClick = { if (garage.current == null) Router.push(Pages.BIND_VEHICLE) })
-                            AppDivider()
+                            ListItem("车辆", garage.current?.name ?: "去绑定", icon = AppIcons.CAR, onClick = { if (garage.current == null) Router.push(Pages.BIND_VEHICLE) })
                         }
-                        ListItem("城市", city, onClick = { showCity = true })
-                        AppDivider()
-                        ListItem("门店", store?.name ?: "请选择", onClick = {
+                        ListItem("城市", city, icon = AppIcons.LOCATION, onClick = { showCity = true })
+                        ListItem("门店", store?.name ?: "请选择", icon = AppIcons.STORE, onClick = {
                             scope.launch {
                                 overlay.withLoading { graph.serviceRepository.stores(city) }
-                                    .onSuccess { list -> overlay.actionSheet(list.map { SheetAction(it.name) }, "选择门店")?.let { store = list[it] } }
+                                    .onSuccess { list -> overlay.actionSheet(list.map { SheetAction(it.name, description = it.address, selected = it.id == store?.id) }, "选择门店")?.let { store = list[it] } }
                                     .onFailure { overlay.toast(it.userMessage) }
                             }
                         })
-                        AppDivider()
-                        ListItem("日期", date?.let { DateTimes.format(it) } ?: "请选择", onClick = { showDate = true })
+                        ListItem("日期", date?.let { DateTimes.format(it) } ?: "请选择", icon = AppIcons.CALENDAR, onClick = { showDate = true })
                     }
                 }
                 item { AppCard("备注") { AppTextArea(remark, { remark = it }, "选填", maxLength = 100, minHeight = 80.dp) } }
