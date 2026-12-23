@@ -1,5 +1,6 @@
 package com.carai.app.android.preview
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -22,7 +23,12 @@ import com.carai.app.domain.session.User
 import com.carai.app.ui.runtime.AppRuntime
 import com.tencent.kuikly.core.render.android.adapter.HRImageLoadOption
 import com.tencent.kuikly.core.render.android.adapter.IKRImageAdapter
+import com.tencent.kuikly.core.render.android.adapter.IKRVideoView
+import com.tencent.kuikly.core.render.android.adapter.IKRVideoViewAdapter
+import com.tencent.kuikly.core.render.android.adapter.IKRVideoViewListener
 import com.tencent.kuikly.core.render.android.adapter.KuiklyRenderAdapterManager
+import com.tencent.kuikly.core.render.android.expand.component.KRVideoPlayState
+import com.tencent.kuikly.core.render.android.expand.component.KRVideoViewContentMode
 import org.json.JSONObject
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -51,6 +57,7 @@ class PagePreviewTest {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(FRAME))
         ShadowLog.stream = System.out
         KuiklyRenderAdapterManager.krImageAdapter = PlaceholderImages
+        KuiklyRenderAdapterManager.krVideoViewAdapter = PlaceholderVideos
         val graph = AppRuntime.graph
         if (System.getProperty("preview.guest") != "1") {
             graph.agreements.accept(Agreements.PRIVACY)
@@ -86,6 +93,7 @@ class PagePreviewTest {
                 }
                 "up" -> touch(root, MotionEvent.ACTION_UP, held[0], held[1])
                 "hold" -> arg.split(',').map { it.toFloat() }.let { (x1, y1, x2, y2) -> gesture(root, x1, y1, x2, y2, 320, release = false) }
+                "pinch" -> arg.split(',').map { it.toFloat() }.let { (x, y, from, to) -> pinch(root, x, y, from, to) }
                 "wait" -> advance(arg.toLong())
                 "back" -> { root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)); root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)); advance(FRAME) }
                 "name" -> name = arg
@@ -131,6 +139,26 @@ class PagePreviewTest {
         if (release) send(MotionEvent.ACTION_UP, x2, y2)
     }
 
+    /** 以 (x, y) 为中心，两指间距从 from 变到 to（dp） */
+    private fun pinch(root: View, x: Float, y: Float, from: Float, to: Float) {
+        val d = root.resources.displayMetrics.density
+        val down = SystemClock.uptimeMillis()
+        val props = Array(2) { MotionEvent.PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+        fun send(action: Int, count: Int, gap: Float) {
+            val coords = Array(count) { i -> MotionEvent.PointerCoords().apply { this.x = (x + (i * 2 - 1) * gap / 2) * d; this.y = y * d; pressure = 1f; size = 1f } }
+            val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, count, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0)
+            root.dispatchTouchEvent(e)
+            e.recycle()
+            advance(FRAME)
+        }
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        send(MotionEvent.ACTION_DOWN, 1, from)
+        send(MotionEvent.ACTION_POINTER_DOWN or second, 2, from)
+        for (i in 1..20) send(MotionEvent.ACTION_MOVE, 2, from + (to - from) * i / 20)
+        send(MotionEvent.ACTION_POINTER_UP or second, 2, to)
+        send(MotionEvent.ACTION_UP, 1, to)
+    }
+
     private fun save(v: View, name: String) {
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(b))
@@ -143,13 +171,64 @@ class PagePreviewTest {
     private companion object { const val FRAME = 16L }
 }
 
-/** 预览不联网：按 URL 生成稳定的渐变色块代替图片 */
+/** 预览不联网：按 URL 生成稳定的渐变色块代替图片；文件名以 fail / loading 开头的分别模拟加载失败、一直加载中 */
 private object PlaceholderImages : IKRImageAdapter {
     override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) {
+        val name = imageLoadOption.src.substringAfterLast('/')
+        if (name.startsWith("loading")) return
+        if (name.startsWith("fail")) { callback(null); return }
         val hue = (imageLoadOption.src.hashCode() and 0xffff) % 360f
         val b = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888)
         val colors = intArrayOf(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.35f, 0.85f)), android.graphics.Color.HSVToColor(floatArrayOf((hue + 40) % 360, 0.55f, 0.6f)))
         Canvas(b).drawRect(0f, 0f, 300f, 200f, Paint().apply { shader = LinearGradient(0f, 0f, 300f, 200f, colors, null, Shader.TileMode.CLAMP) })
         callback(BitmapDrawable(null, b))
     }
+}
+
+/** 预览里没有解码器：用色块模拟一段 10 秒的视频，按真实协议回调状态与进度；地址含 invalid 时模拟失败 */
+private object PlaceholderVideos : IKRVideoViewAdapter {
+    override fun createVideoView(context: Context, src: String, listener: IKRVideoViewListener): IKRVideoView = FakeVideo(context, src, listener)
+
+    private class FakeVideo(context: Context, private val src: String, private val listener: IKRVideoViewListener) : View(context), IKRVideoView {
+        private var position = 0L
+        private var playing = false
+        private val tick = object : Runnable {
+            override fun run() {
+                if (!playing) return
+                position = (position + 250).coerceAtMost(TOTAL)
+                listener.playTimeDidChangedWithCurrentTime(position, TOTAL)
+                if (position >= TOTAL) { playing = false; listener.videoPlayStateDidChangedWithState(KRVideoPlayState.KRVideoPlayStatePlayEnd, emptyMap()) } else postDelayed(this, 250)
+            }
+        }
+
+        init { setBackgroundColor(0xFF3A5A78.toInt()) }
+
+        override fun preplay() = Unit
+        override fun play() {
+            post {
+                if ("invalid" in src) { listener.videoPlayStateDidChangedWithState(KRVideoPlayState.KRVideoPlayStateFaild, emptyMap()); return@post }
+                playing = true
+                listener.videoFirstFrameDidDisplay()
+                listener.videoPlayStateDidChangedWithState(KRVideoPlayState.KRVideoPlayStatePlaying, emptyMap())
+                removeCallbacks(tick)
+                post(tick)
+            }
+        }
+        override fun pause() { if (playing) { playing = false; listener.videoPlayStateDidChangedWithState(KRVideoPlayState.KRVideoPlayStatePaused, emptyMap()) } }
+        override fun stop() { playing = false }
+        override fun setVideoContentMode(videoViewContentMode: KRVideoViewContentMode) = Unit
+        override fun setMuted(muted: Boolean) = Unit
+        override fun setRate(rate: Float) = Unit
+        override fun seekToTime(seekToTimeMs: Long) { position = seekToTimeMs; listener.playTimeDidChangedWithCurrentTime(position, TOTAL) }
+        override fun setProp(propKey: String, propValue: Any): Boolean {
+            if (propKey != "seekTo") return false
+            val parts = propValue.toString().split('#')
+            seekToTime(parts[0].toLong())
+            if (parts[2] == "1" && !playing) play()
+            return true
+        }
+        override fun call(method: String, params: String?) = Unit
+    }
+
+    private const val TOTAL = 10_000L
 }

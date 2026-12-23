@@ -24,6 +24,8 @@ object Pages {
     const val CHARGING_STATIONS = "charging_stations"
     const val BOOKING = "booking"                // type=maintenance|test_drive
     const val GENUI = "genui"
+    const val WEB = "web"                        // url（https）；title 可选，不传显示网页标题
+    const val VIDEO = "video"                    // url；title / cover / start（毫秒）可选
 
     // ---- 开发工具 ----
     const val TOOLBOX = "toolbox"
@@ -63,6 +65,7 @@ object AppRoutes {
     fun register(router: AppRouter) {
         router.links.hosts = setOf(LINK_HOST)
         router.notFoundPage = Pages.NOT_FOUND
+        router.webPage = Pages.WEB
         // 首个 Kuikly 页面创建后才注册 @Page，之前无法判断
         router.pageExists = { !BridgeManager.isDidInit() || BridgeManager.isPageExist(it) }
         router.register(
@@ -79,6 +82,9 @@ object AppRoutes {
             RouteMeta(Pages.CHARGING_STATIONS, "充电站", exported = true, links = listOf("/charging")),
             RouteMeta(Pages.BOOKING, "预约", exported = true, links = listOf("/booking/:type"), requires = setOf(LoginRequired)),
             RouteMeta(Pages.GENUI, "AI 助手"),
+            // 不对外开放：外部链接不能让 App 打开任意网页
+            RouteMeta(Pages.WEB, "网页"),
+            RouteMeta(Pages.VIDEO, "视频播放", transition = RouteTransition.FADE),
             RouteMeta(Pages.TOOLBOX, "工具箱"),
             RouteMeta(Pages.COMPONENT_DEMO, "组件演示"),
             RouteMeta(Pages.DEBUG, "调试面板"),

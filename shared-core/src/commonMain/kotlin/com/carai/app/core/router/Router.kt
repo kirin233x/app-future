@@ -49,6 +49,9 @@ class AppRouter(
     /** 降级页：页面名没登记、Kuikly 里没有这个 @Page、外部链接无效时打开它（参数 `page` 是原页面名）。null = 不检查 */
     var notFoundPage: String? = null
 
+    /** 应用内打开 https 网页的页面，收参数 `url`；null 时用系统浏览器 */
+    var webPage: String? = null
+
     /** Kuikly 是否注册了该页面（ui 层提供）：路由表登记了但 @Page 名字写错时，不至于白屏 */
     var pageExists: (String) -> Boolean = { true }
 

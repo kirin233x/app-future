@@ -9,11 +9,14 @@ import { KRCryptoModule } from './modules/KRCryptoModule';
 import { KRSystemModule } from './modules/KRSystemModule';
 import { KRMediaModule } from './modules/KRMediaModule';
 import { KRBiometricModule } from './modules/KRBiometricModule';
+import { KRAppWebView } from './views/KRAppWebView';
 
 /** 注册自定义 View / Module。Module 名必须与共享层 Module.moduleName() 一致 */
 export class KuiklyViewDelegate extends IKuiklyViewDelegate {
   getCustomRenderViewCreatorRegisterMap(): Map<string, KRRenderViewExportCreator> {
-    return new Map();
+    const map: Map<string, KRRenderViewExportCreator> = new Map();
+    map.set(KRAppWebView.VIEW_NAME, () => new KRAppWebView());
+    return map;
   }
 
   getCustomRenderModuleCreatorRegisterMap(): Map<string, KRRenderModuleExportCreator> {

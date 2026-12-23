@@ -49,6 +49,13 @@ object Router {
     /** 打开链接；不是本 App 的链接返回 false。扫码 / H5 / 推送得到的链接必须传对应 [source] */
     fun openUrl(url: String, source: LinkSource = LinkSource.APP): Boolean = core.openUrl(url, source)
 
+    /** 应用内打开网页；没有配置网页页面时返回 false */
+    fun openWeb(url: String, title: String = ""): Boolean {
+        val page = core.webPage ?: return false
+        push(page, mapOf("url" to url, "title" to title))
+        return true
+    }
+
     /** 按钮级前置条件：`if (!Router.ensure(LoginRequired)) return`，见 [AppRouter.ensure] */
     fun ensure(vararg required: RouteRequirement): Boolean = core.ensure(*required)
 }
