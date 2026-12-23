@@ -15,6 +15,7 @@ import com.carai.app.ui.demo.Output
 import com.carai.app.ui.demo.section
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppDivider
 import com.carai.app.uikit.components.InfoRow
 import com.carai.app.uikit.components.ListItem
@@ -60,20 +61,20 @@ internal class DebugPage : AppPage() {
             }
             section("日志（最近 500 条，已脱敏）") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton("查看", Modifier.weight(1f), secondary = true) {
+                    AppButton("查看", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         out = core.memoryLog.entries().takeLast(60).joinToString("\n") {
                             "${DateTimes.format(Instant.fromEpochMilliseconds(it.timeMillis), "HH:mm:ss")} ${it.level.name.first()}/${it.tag}: ${it.message.take(200)}"
                         }
                     }
-                    AppButton("复制全部", Modifier.weight(1f), secondary = true) {
+                    AppButton("复制全部", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         core.system.copyToClipboard(core.memoryLog.dump())
                         overlay.toast("已复制")
                     }
-                    AppButton("清空", Modifier.weight(1f), secondary = true) { core.memoryLog.clear(); out = "" }
+                    AppButton("清空", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.memoryLog.clear(); out = "" }
                 }
             }
             section("埋点（进入本页后的事件）") {
-                AppButton("查看事件", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("查看事件", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     out = trackerMemory.events.toList().takeLast(50).joinToString("\n") { "${it.type} ${it.name} ${it.params}" }
                         .ifEmpty { "（暂无，去别的页面点点再回来）" } + "\n\n公共参数：${trackerMemory.commonParams}"
                 }

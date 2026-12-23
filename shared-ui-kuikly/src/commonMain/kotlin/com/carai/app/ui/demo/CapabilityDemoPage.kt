@@ -20,6 +20,7 @@ import com.carai.app.core.util.poll
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SheetAction
@@ -56,7 +57,7 @@ internal class CapabilityDemoPage : AppPage() {
         DemoScaffold("车控 App 能力", topInset, bottomInset) {
             section("图片选择（MediaService → KRMediaModule）") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton("相册（最多 9 张）", Modifier.weight(1f), secondary = true) {
+                    AppButton("相册（最多 9 张）", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         scope.launch {
                             when (val r = core.media.pickImages(PickOptions(MediaSource.ALBUM, maxCount = 9))) {
                                 is AppResult.Success -> { picked = r.value.map { localImageUrl(it.path) }; out = r.value.joinToString("\n") { "${it.width}x${it.height} ${Formats.trimZero((it.size / 1024.0).toString().take(6))}KB" } }
@@ -64,7 +65,7 @@ internal class CapabilityDemoPage : AppPage() {
                             }
                         }
                     }
-                    AppButton("拍照", Modifier.weight(1f), secondary = true) {
+                    AppButton("拍照", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         scope.launch {
                             when (val r = core.media.takePhoto()) {
                                 is AppResult.Success -> picked = r.value.map { localImageUrl(it.path) }
@@ -89,12 +90,12 @@ internal class CapabilityDemoPage : AppPage() {
             }
             section("系统（SystemService）") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton("拨打客服", Modifier.weight(1f), secondary = true) { core.system.dial("4000000000") }
-                    AppButton("分享", Modifier.weight(1f), secondary = true) { core.system.share("来看看 CarAI", "https://example.com/share", "CarAI") }
+                    AppButton("拨打客服", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.system.dial("4000000000") }
+                    AppButton("分享", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.system.share("来看看 CarAI", "https://example.com/share", "CarAI") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton("震动", Modifier.weight(1f), secondary = true) { core.system.vibrate(HapticType.MEDIUM) }
-                    AppButton("网络类型", Modifier.weight(1f), secondary = true) {
+                    AppButton("震动", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.system.vibrate(HapticType.MEDIUM) }
+                    AppButton("网络类型", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         scope.launch { val t = core.system.networkType(); out = "网络：${t.id}（${if (t.isOnline) "在线" else "离线"}）" }
                     }
                 }
@@ -109,14 +110,14 @@ internal class CapabilityDemoPage : AppPage() {
                         if (!core.system.openUrl(installed[i].url)) overlay.toast("打开失败")
                     }
                 }
-                AppButton("距离 / 方位计算", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("距离 / 方位计算", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     val d = Geo.distanceMeters(39.9088, 116.3975, 39.9990, 116.3270)
                     val b = Geo.bearingDegrees(39.9088, 116.3975, 39.9990, 116.3270)
                     out = "天安门 → 颐和园附近：${Formats.distance(d)}，方位 ${Geo.directionName(b)}"
                 }
             }
             section("缓存（CacheStore）/ 事件（EventBus）/ 轮询（poll）") {
-                AppButton("缓存优先再刷新（CACHE_THEN_NETWORK）", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("缓存优先再刷新（CACHE_THEN_NETWORK）", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     scope.launch {
                         val lines = mutableListOf<String>()
                         core.cache.load("demo:list", ListSerializer(String.serializer()), maxAgeMs = 60_000, policy = CachePolicy.CACHE_THEN_NETWORK) {
@@ -131,8 +132,8 @@ internal class CapabilityDemoPage : AppPage() {
                     }
                 }
                 var pings by remember { mutableStateOf(0) }
-                AppButton("发事件（跨页面通知，如发帖成功刷新列表）", Modifier.fillMaxWidth(), secondary = true) { core.events.post(DemoPinged(++pings)) }
-                AppButton("轮询控车指令结果（第 3 次成功）", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("发事件（跨页面通知，如发帖成功刷新列表）", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { core.events.post(DemoPinged(++pings)) }
+                AppButton("轮询控车指令结果（第 3 次成功）", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     scope.launch {
                         val r = overlay.withLoading("执行中") {
                             poll(intervalMs = 500, timeoutMs = 5_000) { attempt -> if (attempt >= 2) PollStep.Done("已锁车") else PollStep.Continue }

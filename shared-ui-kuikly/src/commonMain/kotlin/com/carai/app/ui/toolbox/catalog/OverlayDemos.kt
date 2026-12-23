@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.carai.app.uikit.components.ActionSheet
 import com.carai.app.uikit.components.AppBottomSheet
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppDialog
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppMenu
@@ -191,7 +192,7 @@ internal val popoverDemo = ComponentDemo(
     DemoSection("自定义内容") {
         val anchor = rememberOverlayAnchor()
         var show by remember { mutableStateOf(false) }
-        Box(Modifier.overlayAnchor(anchor)) { AppButton("查看胎压", secondary = true) { show = true } }
+        Box(Modifier.overlayAnchor(anchor)) { AppButton("查看胎压", variant = ButtonVariant.Secondary) { show = true } }
         AppPopover(show, anchor, { show = false }) {
             Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                 Text("胎压正常", style = TextStyle(fontSize = AppFonts.subtitle, color = AppColors.textPrimary))
@@ -243,7 +244,7 @@ internal val menuDemo = ComponentDemo(
 private fun MenuButton(text: String, items: List<MenuItem>, onSelect: (Int) -> Unit) {
     val anchor = rememberOverlayAnchor()
     var show by remember { mutableStateOf(false) }
-    Box(Modifier.overlayAnchor(anchor)) { AppButton(text, secondary = true) { show = true } }
+    Box(Modifier.overlayAnchor(anchor)) { AppButton(text, variant = ButtonVariant.Secondary) { show = true } }
     AppMenu(show, anchor, items, { show = false }, onSelect = onSelect)
 }
 

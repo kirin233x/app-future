@@ -3,6 +3,7 @@ package com.carai.app.ui.toolbox.catalog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppSpinner
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LoadingView
@@ -72,7 +73,7 @@ internal fun DemoButtons(vararg buttons: Pair<String, () -> Unit>) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
         buttons.toList().chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                row.forEach { (text, onClick) -> AppButton(text, Modifier.weight(1f), secondary = true, onClick = onClick) }
+                row.forEach { (text, onClick) -> AppButton(text, Modifier.weight(1f), variant = ButtonVariant.Secondary, onClick = onClick) }
                 if (row.size == 1) Box(Modifier.weight(1f))
             }
         }

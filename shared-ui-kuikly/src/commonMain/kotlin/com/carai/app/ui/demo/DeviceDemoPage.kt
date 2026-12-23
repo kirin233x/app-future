@@ -15,6 +15,7 @@ import com.carai.app.core.util.format
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.InfoRow
 import com.carai.app.uikit.components.LocalOverlay
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -38,14 +39,14 @@ internal class DeviceDemoPage : AppPage() {
 
         DemoScaffold("权限 / 定位 / 埋点", topInset, bottomInset) {
             section("权限（PermissionManager）") {
-                AppButton("查询全部权限状态", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("查询全部权限状态", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     scope.launch {
                         statuses = Permission.entries.map { it to core.permissions.status(it) }.joinToString("\n") { "${it.first.label}：${it.second.id}" }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(Permission.CAMERA, Permission.MICROPHONE, Permission.PHOTOS, Permission.NOTIFICATIONS).forEach { p ->
-                        AppButton(p.label, Modifier.weight(1f), secondary = true) {
+                        AppButton(p.label, Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                             scope.launch {
                                 when (val r = core.permissions.require(p)) {
                                     is AppResult.Success -> overlay.toast("${p.label}已授权")
@@ -78,7 +79,7 @@ internal class DeviceDemoPage : AppPage() {
                 }
             }
             section("埋点（Tracker → 原生 TrackerAdapter）") {
-                AppButton("上报点击事件 demo_click", Modifier.fillMaxWidth(), secondary = true) {
+                AppButton("上报点击事件 demo_click", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     core.tracker.click("demo_click", mapOf("from" to "device_demo"))
                     overlay.toast("已上报，可在调试面板 / 原生日志查看")
                 }
@@ -88,11 +89,11 @@ internal class DeviceDemoPage : AppPage() {
                 InfoRow("机型", core.device.deviceModel.ifBlank { "-" })
                 InfoRow("系统深色", if (core.device.systemDarkMode) "是" else "否")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppButton("复制设备信息", Modifier.weight(1f), secondary = true) {
+                    AppButton("复制设备信息", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         core.system.copyToClipboard(core.device.toString())
                         overlay.toast("已复制")
                     }
-                    AppButton("打开系统设置", Modifier.weight(1f), secondary = true) { core.system.openAppSettings() }
+                    AppButton("打开系统设置", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.system.openAppSettings() }
                 }
             }
             section("结果") { Output(out) }

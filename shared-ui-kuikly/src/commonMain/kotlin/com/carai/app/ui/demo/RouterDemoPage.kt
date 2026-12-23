@@ -14,6 +14,7 @@ import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.icons.AppIcon
@@ -81,7 +82,7 @@ internal class RouterDemoPage : AppPage() {
                 EXTERNAL_LINKS.forEach { (title, url) -> LinkItem(title, url) { if (!Router.openUrl(url, LinkSource.SCAN)) overlay.toast("不是本 App 的链接") } }
             }
             section("页面名写错") {
-                AppButton("push(\"typo_page\")", Modifier.fillMaxWidth(), secondary = true) { Router.push("typo_page") }
+                AppButton("push(\"typo_page\")", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { Router.push("typo_page") }
             }
         }
     }
@@ -140,6 +141,6 @@ private fun LinkItem(title: String, url: String, onClick: () -> Unit) {
 @Composable
 private fun ButtonRow(vararg buttons: Pair<String, () -> Unit>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        buttons.forEach { (label, onClick) -> AppButton(label, Modifier.weight(1f), secondary = true, onClick = onClick) }
+        buttons.forEach { (label, onClick) -> AppButton(label, Modifier.weight(1f), variant = ButtonVariant.Secondary, onClick = onClick) }
     }
 }

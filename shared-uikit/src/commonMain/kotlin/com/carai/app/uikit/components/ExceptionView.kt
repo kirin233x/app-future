@@ -70,7 +70,7 @@ fun ExceptionView(
         )
         when {
             extra != null -> Box(Modifier.padding(top = AppDimens.space5)) { extra() }
-            actionText != null && onAction != null -> AppButton(actionText, Modifier.padding(top = AppDimens.space5).width(140.dp), secondary = true, onClick = onAction)
+            actionText != null && onAction != null -> AppButton(actionText, Modifier.padding(top = AppDimens.space5).width(140.dp), variant = ButtonVariant.Secondary, onClick = onAction)
         }
     }
 }

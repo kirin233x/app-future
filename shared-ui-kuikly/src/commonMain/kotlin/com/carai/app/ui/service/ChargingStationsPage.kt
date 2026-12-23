@@ -12,6 +12,7 @@ import com.carai.app.ui.common.TitleText
 import com.carai.app.ui.common.rememberMapLauncher
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.LocalOverlay
@@ -68,7 +69,7 @@ internal class ChargingStationsPage : AppPage() {
                             HintText("${s.address} · ${Formats.distance(distance)}")
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 BodyText("空闲 ${s.freePiles}/${s.totalPiles} · ${Formats.price(s.centsPerKwh)}/度", Modifier.weight(1f))
-                                AppButton("导航", secondary = true) { navigateTo(s.latitude, s.longitude, s.name) }
+                                AppButton("导航", variant = ButtonVariant.Secondary) { navigateTo(s.latitude, s.longitude, s.name) }
                             }
                         }
                     }

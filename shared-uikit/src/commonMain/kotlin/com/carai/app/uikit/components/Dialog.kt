@@ -112,7 +112,7 @@ private fun DialogMessage(message: String, maxHeight: Dp) {
 @Composable
 private fun DialogActions(actions: List<DialogAction>, stacked: Boolean) {
     val button: @Composable (DialogAction, Modifier) -> Unit = { a, m ->
-        AppButton(a.text, m, enabled = a.enabled, loading = a.loading, secondary = a.style == DialogActionStyle.NORMAL, danger = a.style == DialogActionStyle.DANGER, onClick = a.onClick)
+        AppButton(a.text, m, enabled = a.enabled, loading = a.loading, secondary = a.style == DialogActionStyle.NORMAL, variant = if (a.style) ButtonVariant.Danger else ButtonVariant.Primary == DialogActionStyle.DANGER, onClick = a.onClick)
     }
     if (stacked) Column(Modifier.fillMaxWidth().padding(top = AppDimens.space3), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
         actions.asReversed().forEach { button(it, Modifier.fillMaxWidth()) }

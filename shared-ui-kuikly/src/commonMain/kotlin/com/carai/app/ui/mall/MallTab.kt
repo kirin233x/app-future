@@ -14,6 +14,7 @@ import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppTabRow
 import com.carai.app.uikit.components.Banner
@@ -80,7 +81,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
                             category = h.categories.getOrNull(i - 1)?.id
                         }
                     } else if (home.error != null) {
-                        AppButton("首页加载失败，点击重试", Modifier.fillMaxWidth(), secondary = true) { home.reload() }
+                        AppButton("首页加载失败，点击重试", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { home.reload() }
                     }
                 }
             },
