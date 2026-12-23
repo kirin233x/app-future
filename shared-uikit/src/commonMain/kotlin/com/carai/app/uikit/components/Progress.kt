@@ -14,11 +14,13 @@ import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
+import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.geometry.CornerRadius
 import com.tencent.kuikly.compose.ui.geometry.Offset
 import com.tencent.kuikly.compose.ui.geometry.Size
 import com.tencent.kuikly.compose.ui.graphics.Brush
@@ -69,7 +71,8 @@ fun ProgressBar(
             val value = p()
             if (value > 0f) {
                 val end = Offset(r + length * value, r)
-                if (brush != null) drawLine(brush, start, end, size.height, StrokeCap.Round) else drawLine(color, start, end, size.height, StrokeCap.Round)
+                // 水平线的包围盒高度为 0，渐变画不出来，改画圆角矩形
+                if (brush != null) drawRoundRect(brush, Offset.Zero, Size(end.x + r, size.height), CornerRadius(r, r)) else drawLine(color, start, end, size.height, StrokeCap.Round)
             }
         }
         if (label != null) Text(label, Modifier.width(44.dp), color = AppColors.textSecondary, fontSize = AppFonts.caption, textAlign = TextAlign.End, maxLines = 1)
@@ -135,15 +138,16 @@ fun GaugeProgress(
     val track = AppColors.divider
     val tickColor = AppColors.disabled
     val knob = AppColors.cardBg
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+    // 240° 弧下方是空的：高度裁到弧底，内容仍以圆心居中
+    Box(modifier.size(size, size * 0.8f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val start = 150f
             val sweep = 240f
             val stroke = strokeWidth.toPx()
             val inset = Offset(stroke / 2, stroke / 2)
-            val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
+            val arcSize = Size(this.size.width - stroke, this.size.width - stroke)
             val style = Stroke(stroke, cap = StrokeCap.Round)
-            val center = Offset(this.size.width / 2, this.size.height / 2)
+            val center = Offset(this.size.width / 2, this.size.width / 2)
             val radius = arcSize.width / 2
             fun at(angle: Float, r: Float): Offset {
                 val rad = angle * PI.toFloat() / 180f
@@ -161,6 +165,6 @@ fun GaugeProgress(
             }
             drawCircle(knob, stroke * 0.28f, at(start + sweep * v, radius))
         }
-        content()
+        Box(Modifier.padding(top = size * 0.2f)) { content() }
     }
 }

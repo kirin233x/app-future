@@ -68,9 +68,10 @@ fun ProportionBar(parts: List<ProportionPart>, modifier: Modifier = Modifier, he
             drawRect(track)
             val gap = 2.dp.toPx()
             var x = 0f
-            parts.filter { it.value > 0f }.forEach { part ->
+            val visible = parts.filter { it.value > 0f }
+            visible.forEachIndexed { i, part ->
                 val w = size.width * (part.value / sum) * grow()
-                drawRect(part.color, Offset(x, 0f), Size((w - gap).coerceAtLeast(1f), size.height))
+                drawRect(part.color, Offset(x, 0f), Size((if (i < visible.lastIndex) w - gap else w).coerceAtLeast(1f), size.height))
                 x += w
             }
         }

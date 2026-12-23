@@ -10,7 +10,6 @@ import com.carai.app.domain.agreement.Agreements
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
-import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.ListItem
@@ -25,6 +24,7 @@ import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -42,10 +42,10 @@ internal class SettingsPage : AppPage() {
         val session by graph.sessionManager.state.collectAsState()
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("设置", topInset)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 item {
-                    AppCard("外观") {
-                        SegmentedControl(ThemeMode.entries.map { it.label }, ThemeMode.entries.indexOf(mode), Modifier.fillMaxWidth()) { graph.core.theme.setMode(ThemeMode.entries[it]) }
+                    CellGroup("外观") {
+                        SegmentedControl(ThemeMode.entries.map { it.label }, ThemeMode.entries.indexOf(mode), Modifier.fillMaxWidth().padding(vertical = 12.dp)) { graph.core.theme.setMode(ThemeMode.entries[it]) }
                     }
                 }
                 item {

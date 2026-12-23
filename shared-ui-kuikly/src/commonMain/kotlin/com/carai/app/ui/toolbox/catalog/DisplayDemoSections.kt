@@ -227,7 +227,7 @@ internal fun DescriptionsDemo() {
     }
     DemoSection("参数表（两列）") {
         Descriptions(
-            listOf(DescriptionItem("续航里程", "602 km"), DescriptionItem("零百加速", "4.5 s"), DescriptionItem("电池容量", "82 kWh"), DescriptionItem("车身尺寸", "4,980 × 1,915 × 1,490 mm", span = 2), DescriptionItem("驱动方式", "双电机四驱")),
+            listOf(DescriptionItem("续航里程", "602 km"), DescriptionItem("零百加速", "4.5 s"), DescriptionItem("电池容量", "82 kWh"), DescriptionItem("驱动方式", "双电机四驱"), DescriptionItem("车身尺寸", "4,980 × 1,915 × 1,490 mm", span = 2)),
             columns = 2,
         )
     }

@@ -95,7 +95,7 @@ fun RichText(
     modifier: Modifier = Modifier,
     color: Color = AppColors.textBody,
     size: TextUnit = AppFonts.body,
-    lineHeight: TextUnit = size * 1.5f,
+    lineHeight: TextUnit = TextUnit.Unspecified,
     align: TextAlign = TextAlign.Start,
     maxLines: Int = Int.MAX_VALUE,
     content: @Composable RichTextScope.() -> Unit,
@@ -105,7 +105,9 @@ fun RichText(
     val inline = scope.icons.mapValues { (_, i) ->
         InlineTextContent(Placeholder(i.size, i.size)) { AppIcon(i.icon, size = i.size.value.dp, tint = i.tint) }
     }
-    Text(scope.builder.toAnnotatedString(), modifier, color = color, fontSize = size, lineHeight = lineHeight, textAlign = align, maxLines = maxLines, overflow = TextOverflow.Ellipsis, inlineContent = inline)
+    // Android 上指定行高时，占位图标按去掉行距后的行居中，会比文字高：有图标就用自然行高
+    val line = if (lineHeight != TextUnit.Unspecified) lineHeight else if (inline.isEmpty()) size * 1.5f else TextUnit.Unspecified
+    Text(scope.builder.toAnnotatedString(), modifier, color = color, fontSize = size, lineHeight = line, textAlign = align, maxLines = maxLines, overflow = TextOverflow.Ellipsis, inlineContent = inline)
 }
 
 /**

@@ -86,7 +86,7 @@ fun Avatar(
 
 @Composable
 private fun avatarTone(name: String): Color {
-    val tones = listOf(AppColors.brand, AppColors.success, AppColors.warning, AppColors.danger)
+    val tones = listOf(AppColors.brand, AppColors.success, AppColors.warning)
     return if (name.isBlank()) AppColors.brand else tones[name.sumOf { it.code } % tones.size]
 }
 
