@@ -61,11 +61,11 @@ struct NativeDemo {
 
   onPageShow(): void {
     this.enterTime = Date.now();
-    AppHost.call('tracker.pageView', { page: this.pageName() });
+    AppHost.call('tracker.pageView', { 'page': this.pageName() } as Record<string, Object>);
   }
 
   onPageHide(): void {
-    AppHost.call('tracker.pageLeave', { page: this.pageName(), durationMs: Date.now() - this.enterTime });
+    AppHost.call('tracker.pageLeave', { 'page': this.pageName(), 'durationMs': Date.now() - this.enterTime } as Record<string, Object>);
   }
 
   private pageName(): string {
@@ -113,21 +113,22 @@ struct NativeDemo {
           .backgroundColor('#F2F3F5')
           .borderRadius(8)
         Button('登录（mock：13812345678 / 123456）').width('100%').onClick(() => {
-          AppHost.call('auth.login', { phone: '13812345678', code: '123456' }).then((r) => this.show(r));
+          AppHost.call('auth.login', { 'phone': '13812345678', 'code': '123456' } as Record<string, Object>).then((r) => this.show(r));
         })
         Button('退出登录').width('100%').onClick(() => {
           AppHost.call('auth.logout').then((r) => this.show(r));
         })
         Button('切换深色 / 浅色').width('100%').onClick(() => {
-          AppHost.call('theme.set', { mode: this.theme?.dark ? 'light' : 'dark' });
+          AppHost.call('theme.set', { 'mode': this.theme?.dark ? 'light' : 'dark' } as Record<string, Object>);
         })
         Button('上报点击埋点').width('100%').onClick(() => {
-          AppHost.call('tracker.click', { id: 'native_demo_btn', params: { page: this.pageName() } })
+          const extra = { 'page': this.pageName() } as Record<string, Object>;
+          AppHost.call('tracker.click', { 'id': 'native_demo_btn', 'params': extra } as Record<string, Object>)
             .then((r) => this.show(r));
         })
         // 经共享层路由：有前置条件（登录 / 协议 / 绑车）的页面会先跳引导页（与 Kuikly 页面同一套规则）
         Button('打开「我的」（需登录）').width('100%').onClick(() => {
-          AppHost.call('router.push', { page: 'profile' });
+          AppHost.call('router.push', { 'page': 'profile' } as Record<string, Object>);
         })
         Button('app.info').width('100%').onClick(() => {
           AppHost.call('app.info').then((r) => this.show(r));
@@ -136,10 +137,10 @@ struct NativeDemo {
           .fontSize(13)
           .width('100%')
         Button('返回并带结果').width('100%').onClick(() => {
-          AppHost.call('router.back', { result: '来自原生页面' });
+          AppHost.call('router.back', { 'result': '来自原生页面' } as Record<string, Object>);
         })
         Button('回主页「我的」').width('100%').onClick(() => {
-          AppHost.call('router.toMain', { tab: 'me' });
+          AppHost.call('router.toMain', { 'tab': 'me' } as Record<string, Object>);
         })
       }
       .padding(20)

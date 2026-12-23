@@ -24,7 +24,7 @@ export class AppGlobal {
       bundleName: 'com.huawei.hmos.settings',
       abilityName: 'com.huawei.hmos.settings.MainAbility',
       uri: 'application_info_entry',
-      parameters: { pushParams: ctx.abilityInfo.bundleName } as Record<string, Object>
+      parameters: { 'pushParams': ctx.abilityInfo.bundleName } as Record<string, Object>
     };
     ctx.startAbility(want).catch(() => {});
   }

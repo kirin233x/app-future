@@ -69,7 +69,8 @@ fun AppVideo(
                             playTimeDidChanged { cur, total ->
                                 if (total > 0) state.durationMs = total
                                 // 播完后有的平台还会补一次时间回调，不能把进度又改回去
-                                if (state.status != VideoStatus.ENDED) state.positionMs = cur
+                                // 首帧前各端会先报一次 0，不能覆盖起播 / 续播位置
+                                if (state.status != VideoStatus.ENDED && (firstFrame || state.positionMs == 0)) state.positionMs = cur
                             }
                             firstFrameDidDisplay { if (!firstFrame) { firstFrame = true; state.onFirstFrame() } }
                         }

@@ -64,7 +64,7 @@ window.addEventListener('carai', e => console.log(e.detail))     // 收 App 的�
 此外：禁用文件访问、定位和混合内容，证书错误一律不放行；iframe 里的非网页链接不会触发跳转。消息只接收规则允许的页面。
 
 已知限制：
-- Android 的 `CarAI` 对 iframe 也可见，来源按主页面地址判断。页面会嵌第三方 iframe 时，敏感操作不要只凭网页消息执行。
+- Android 与鸿蒙的 `CarAI` 对 iframe 也可见，来源按主页面地址判断。页面会嵌第三方 iframe 时，敏感操作不要只凭网页消息执行。
 - 不支持 `<input type=file>` 选文件、下载（转 `onExternal`）；iOS 不弹 `alert/confirm`。
 - 键盘弹起时网页不会自动上移（宿主窗口是 `adjustNothing`）。
 - 打开的是 http 或白名单外的地址时，`state.error.code == WEB_NOT_ALLOWED`。

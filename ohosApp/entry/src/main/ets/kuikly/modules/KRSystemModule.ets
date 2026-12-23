@@ -126,7 +126,7 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
       ModuleSupport.reply(callback, r);
       return;
     }
-    const done = (opened: boolean) => {
+    const done = (opened: boolean): void => {
       const r: OpenedResult = { ok: true, opened: opened };
       ModuleSupport.reply(callback, r);
     };

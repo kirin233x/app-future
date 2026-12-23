@@ -138,8 +138,8 @@ static KRRouteInfo *RouteInfo(UIViewController *vc) {
 - (void)execute:(NSDictionary *)c {
     NSString *op = KRStr(c[@"op"]);
     NSArray<UIViewController *> *stack = self.nav.viewControllers;
-    // 分享面板等系统弹层盖在上面时先收起，否则新页面会开在它下面
-    if (self.nav.presentedViewController) [self.nav dismissViewControllerAnimated:NO completion:nil];
+    // 分享面板盖在上面时先收起，否则新页面会开在它下面。选图、拍照不能收：它们被收起时没有回调，共享层会一直等
+    if ([self.nav.presentedViewController isKindOfClass:UIActivityViewController.class]) [self.nav dismissViewControllerAnimated:NO completion:nil];
     if ([op isEqualToString:@"push"] || [op isEqualToString:@"replace"]) {
         [self open:c replace:[op isEqualToString:@"replace"]];
     } else if ([op isEqualToString:@"back"]) {

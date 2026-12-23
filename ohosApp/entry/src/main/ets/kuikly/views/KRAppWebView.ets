@@ -46,7 +46,7 @@ export class KRAppWebView extends KuiklyRenderBaseView {
     }
     switch (propKey) {
       case 'allowedHosts':
-        this.hosts = (propValue as string).split(',').map((h: string) => h.trim().toLowerCase()).filter((h: string) => h.length > 0);
+        this.hosts = (propValue as string).split(',').map((h: string) => h.trim().toLowerCase().replace(/^\.+|\.+$/g, '')).filter((h: string) => h.length > 0);
         return true;
       case 'allowHttp':
         this.allowHttp = Number(propValue) === 1;

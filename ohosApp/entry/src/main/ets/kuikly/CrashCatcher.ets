@@ -1,6 +1,7 @@
 import { errorManager } from '@kit.AbilityKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { hiAppEvent, hilog } from '@kit.PerformanceAnalysisKit';
+import BuildProfile from 'BuildProfile';
 import { AppHost } from './host/AppHost';
 
 /** 与 Android / iOS 相同的崩溃文件格式，见 docs/modules/bridge.md */
@@ -31,15 +32,21 @@ const MAX_STACK = 20000;
  */
 export class CrashCatcher {
   private static dir: string = '';
+  private static installed: boolean = false;
 
   /** EntryAbility.onCreate 第一行调用 */
   static install(filesDir: string): void {
     CrashCatcher.dir = `${filesDir}/crash`;
+    // Ability 重建而进程还在时会再次调用，重复注册会让同一个错误记两次
+    if (CrashCatcher.installed) {
+      return;
+    }
+    CrashCatcher.installed = true;
     try {
       errorManager.on('error', {
         // 同一个错误系统先后回调两个方法；onException 能拿到结构化的错误，这里只打日志避免记两次
         onUnhandledException: (message: string) => {
-          hilog.error(0x30, 'CarAI', 'ArkTS error: %{public}s', message);
+          CrashCatcher.print(message);
         },
         onException: (e: Error) => {
           CrashCatcher.write('ohos', 'FATAL', e.name, e.message, e.stack ?? '', Date.now());
@@ -63,11 +70,20 @@ export class CrashCatcher {
     const name = error.name ?? 'KotlinException';
     const stack = error.stack ?? '';
     const text = `${name}: ${error.message ?? ''}\n${stack}`;
-    // hilog 单行有长度限制，逐行打
-    text.split('\n').forEach((line) => hilog.error(0x30, 'CarAI', '%{public}s', line));
+    CrashCatcher.print(text);
     CrashCatcher.write('kuikly', 'FATAL', name, error.message ?? '', stack, Date.now());
     CrashCatcher.importNow();
     return text;
+  }
+
+  /** 异常信息可能带用户数据，正式包不写进系统日志（崩溃记录里有脱敏后的完整内容） */
+  private static print(text: string): void {
+    if (!BuildProfile.DEBUG) {
+      hilog.error(0x30, 'CarAI', '%{public}s', 'uncaught exception, see crash record');
+      return;
+    }
+    // hilog 单行有长度限制，逐行打
+    text.split('\n').forEach((line) => hilog.error(0x30, 'CarAI', '%{public}s', line));
   }
 
   private static importNow(): void {

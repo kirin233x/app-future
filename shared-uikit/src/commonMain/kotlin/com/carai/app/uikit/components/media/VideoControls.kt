@@ -86,7 +86,7 @@ internal fun VideoControls(state: VideoState, title: String?, fullscreen: Boolea
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Scrim))).padding(horizontal = AppDimens.space1),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ControlButton(if (state.wantPlay) AppIcons.PAUSE else AppIcons.PLAY, filled = true) { state.toggle(); touch++ }
+                    ControlButton(if (state.wantPlay && !state.interrupted) AppIcons.PAUSE else AppIcons.PLAY, filled = true) { state.toggle(); touch++ }
                     val shown = dragging?.let { (it * state.durationMs).toInt() } ?: state.positionMs
                     TimeText(videoTime(shown))
                     VideoSeekBar(

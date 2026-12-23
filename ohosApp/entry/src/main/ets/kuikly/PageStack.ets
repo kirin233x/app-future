@@ -120,9 +120,14 @@ export class PageStack {
       if (command.seq !== undefined) {
         PageStack.ack = command.seq;
       }
-      if (PageStack.ui) {
-        PageStack.applyMotion(PageStack.topTransition());
-        PageStack.sync(PageStack.entries());
+      // 单独保护：这里抛异常会让 busy 一直为 true，之后再也跳转不了
+      try {
+        if (PageStack.ui) {
+          PageStack.applyMotion(PageStack.topTransition());
+          PageStack.sync(PageStack.entries());
+        }
+      } catch (e) {
+        hilog.error(0x30, 'CarAI', '%{public}s', 'sync page stack failed');
       }
     }
     PageStack.busy = false;

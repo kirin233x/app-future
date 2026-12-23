@@ -162,7 +162,11 @@
     }
 }
 
-- (void)krv_setMuted:(BOOL)muted { _muted = muted; _player.muted = muted; }
+- (void)krv_setMuted:(BOOL)muted {
+    _muted = muted;
+    _player.muted = muted;
+    if (!muted && _wantPlay) [[AVAudioSession sharedInstance] setCategory:AVAudioSessionCategoryPlayback error:nil];
+}
 
 - (void)krv_setRate:(CGFloat)rate {
     _rate = rate > 0 ? rate : 1;

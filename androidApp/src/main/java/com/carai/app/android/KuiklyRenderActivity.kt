@@ -50,7 +50,7 @@ open class KuiklyRenderActivity : RouteActivity() {
                 errorReason: ErrorReason,
                 executeMode: KuiklyRenderCoreExecuteModeBase,
             ) {
-                KuiklyRenderLog.e(TAG, "onUnhandledException $errorReason ${throwable.stackTraceToString()}")
+                KuiklyRenderLog.e(TAG, "onUnhandledException $errorReason ${if (BuildConfig.DEBUG) throwable.stackTraceToString() else throwable.javaClass.name}")
                 errorGuard.onError(throwable)
             }
 

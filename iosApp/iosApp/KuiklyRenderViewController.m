@@ -84,7 +84,12 @@
 
 /// Kotlin 未捕获异常：先打日志（Xcode 控制台搜 [CarAI]），框架回调后会 crash
 - (void)onUnhandledException:(NSString *)exReason stack:(NSString *)callstackStr mode:(KuiklyContextMode)mode {
+    // 异常信息可能带用户数据，正式包不写进系统日志
+#if DEBUG
     NSLog(@"[CarAI] Kotlin exception: %@\n%@", exReason, callstackStr);
+#else
+    NSLog(@"[CarAI] Kotlin exception, see crash record");
+#endif
 }
 
 - (UIWindow *)viewControllerHostWindow {

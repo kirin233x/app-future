@@ -61,7 +61,7 @@ export class AppHost {
   static subscribe(topic: string, handler: ReplyHandler): number {
     const id = AppHost.nextId++;
     AppHost.handlers.set(id, handler);
-    const subscriptionId = Napi.apiSubscribe(topic, id);
+    const subscriptionId: number = Napi.apiSubscribe(topic, id);
     AppHost.subscriptions.set(subscriptionId, id);
     return subscriptionId;
   }
@@ -117,7 +117,7 @@ export class AppHost {
       if (!creator) {
         return undefined;
       }
-      m = creator();
+      m = creator() as KuiklyRenderBaseModule;
       AppHost.modules.set(name, m);
     }
     return m;

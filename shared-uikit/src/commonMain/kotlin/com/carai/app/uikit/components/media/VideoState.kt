@@ -33,6 +33,8 @@ class VideoState(autoPlay: Boolean = false, muted: Boolean = false, startMs: Int
 
     /** 用户想播放；实际是否在播还取决于是否在屏幕内、缓冲情况 */
     internal var wantPlay by mutableStateOf(autoPlay)
+    /** 没点暂停却停了：来电或别的 App 抢走了声音。再点一次要能继续播 */
+    internal val interrupted: Boolean get() = wantPlay && status == VideoStatus.PAUSED
     /** 第一次播放时才创建原生播放器，列表里的一堆视频不会同时占用解码器 */
     internal var created by mutableStateOf(autoPlay)
     internal var attempt by mutableStateOf(0)
@@ -42,14 +44,16 @@ class VideoState(autoPlay: Boolean = false, muted: Boolean = false, startMs: Int
     fun play() {
         val replay = status == VideoStatus.ENDED
         if (status == VideoStatus.FAILED) { retry(); return }
+        // wantPlay 本来就是 true 时属性没有变化，不会重新下发，借跳转让原生继续
+        val resume = interrupted
         wantPlay = true
         if (!created) { created = true; status = VideoStatus.LOADING }
-        if (replay) seekTo(0)
+        if (replay) seekTo(0) else if (resume) seekTo(positionMs)
     }
 
     fun pause() { wantPlay = false }
 
-    fun toggle() { if (wantPlay && status != VideoStatus.ENDED && status != VideoStatus.FAILED) pause() else play() }
+    fun toggle() { if (wantPlay && !interrupted && status != VideoStatus.ENDED && status != VideoStatus.FAILED) pause() else play() }
 
     fun seekTo(ms: Int) {
         positionMs = ms.coerceAtLeast(0)
