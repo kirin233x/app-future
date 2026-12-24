@@ -1,6 +1,10 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.community.AuthorRepository
+import com.carai.app.domain.community.BlockAuthorUseCase
 import com.carai.app.domain.community.DeletePostUseCase
+import com.carai.app.domain.community.RemoteAuthorRepository
+import com.carai.app.domain.community.ToggleFollowUseCase
 import com.carai.app.domain.community.ToggleFavoriteUseCase
 import com.carai.app.domain.community.Post
 import com.carai.app.core.CoreGraph
@@ -230,7 +234,14 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- Repository ----
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
     val userRepository: UserRepository by lazy { RemoteUserRepository(apiClient) }
-    val communityRepository: CommunityRepository by lazy { RemoteCommunityRepository(apiClient, core.cache) { id -> core.offline.pending(LikeHandler.mergeKey(id), Post.serializer()) } }
+    val communityRepository: CommunityRepository by lazy { 
+        RemoteCommunityRepository(
+            apiClient, core.cache,
+            pendingLike = { id -> core.offline.pending(LikeHandler.mergeKey(id), Post.serializer()) },
+            isBlocked = { notificationSettings.prefs.value.isBlocked(it) },
+        )
+    }
+    val authorRepository: AuthorRepository by lazy { RemoteAuthorRepository(apiClient) }
     val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
     val orderRepository: OrderRepository by lazy { RemoteOrderRepository(apiClient) }
     val addressRepository: AddressRepository by lazy { RemoteAddressRepository(apiClient) }
@@ -294,6 +305,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
     val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
     val deletePost get() = DeletePostUseCase(communityRepository, core.events)
+    val toggleFollow get() = ToggleFollowUseCase(authorRepository, core.events)
+    val blockAuthor get() = BlockAuthorUseCase(notificationSettings, core.events)
     val addComment get() = AddCommentUseCase(communityRepository, core.events)
     val createPost get() = CreatePostUseCase(communityRepository, core.events)
     val submitFeedback get() = SubmitFeedbackUseCase(feedbackRepository)

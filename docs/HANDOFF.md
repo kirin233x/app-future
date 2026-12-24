@@ -78,6 +78,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 网页域名规则 | `shared-domain/.../web/AppWeb.kt` 的 `WebSites`，也可用远程配置下发（[web](modules/web.md)） |
 | 网页免登录 | 后端要提供 `POST /auth/web-ticket`（[web](modules/web.md)） |
 | 通知屏蔽 | 推送要由服务端按用户的通知设置过滤，App 只能过滤前台消息（[business](modules/business.md)） |
+| 举报处理 | `POST /reports` 只负责提交；审核后台和 24 小时内处理的流程要由运营和后端提供（App Store 对用户内容的要求） |
 | 埋点 / 推送 SDK | 三端 `KRTrackerModule.adapter`、Android `KRPushModule.adapter`（[tracker](modules/tracker.md)、[notify](modules/notify.md)） |
 | Android release 签名 | 目前用 debug 签名（`androidApp/build.gradle.kts`），上架前换掉；R8 未开启 |
 | 版本号 | 三端各自维护且目前不一致：Android `build.gradle.kts` 0.1.0、iOS `Info.plist` 1.0、鸿蒙 `app.json5` 1.0.0。启用版本升级提示前先统一 |

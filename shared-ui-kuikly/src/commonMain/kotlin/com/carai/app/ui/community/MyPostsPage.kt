@@ -38,7 +38,7 @@ internal class MyPostsPage : AppPage() {
                 else list.updateItem({ it.id == e.post.id }) { e.post }
             }
         }
-        PostDeletedEffect(graph, list)
+        PostRemovedEffect(graph, list)
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(type.title, topInset)
             PagingList(

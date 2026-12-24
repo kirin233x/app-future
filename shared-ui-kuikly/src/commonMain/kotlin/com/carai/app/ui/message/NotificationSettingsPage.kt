@@ -118,7 +118,7 @@ internal class NotificationSettingsPage : AppPage() {
                     }
                 }
                 item(key = "blocked") {
-                    CellGroup("屏蔽的用户", footer = if (prefs.blockedSenders.isEmpty()) "在消息中心左滑一条消息，点「更多」可以屏蔽发送者。" else null) {
+                    CellGroup("屏蔽的用户", footer = if (prefs.blockedSenders.isEmpty()) "在消息中心左滑消息，或在帖子、评论的「更多」里可以屏蔽用户。" else "他们的消息、帖子和评论都不会显示。") {
                         if (prefs.blockedSenders.isEmpty()) ListItem("没有屏蔽任何人", showArrow = false)
                         prefs.blockedSenders.forEach { s ->
                             ListItem(s.name, showArrow = false, leading = { Avatar(s.avatar, s.name, size = 32.dp) }, trailing = {

@@ -33,6 +33,7 @@ object Pages {
     const val BOOKING = "booking"                // type=maintenance|test_drive
     const val GENUI = "genui"
     const val SEARCH = "search"                  // scene=community|mall；q 可选，直接搜索
+    const val AUTHOR = "author"                  // id
     const val MY_POSTS = "my_posts"              // type=published|favorites
     const val POST_EDITOR = "post_editor"        // content 可选，预填内容
     const val MESSAGE_CENTER = "message_center"  // category 可选：vehicle|interaction|service|activity
@@ -106,6 +107,7 @@ object AppRoutes {
             RouteMeta(Pages.CHARGING_STATIONS, "充电站", exported = true, links = listOf("/charging")),
             RouteMeta(Pages.BOOKING, "预约", exported = true, links = listOf("/booking/:type"), requires = setOf(LoginRequired)),
             RouteMeta(Pages.SEARCH, "搜索", transition = RouteTransition.FADE),
+            RouteMeta(Pages.AUTHOR, "作者主页", exported = true),
             RouteMeta(Pages.MY_POSTS, "我的帖子", requires = setOf(LoginRequired)),
             RouteMeta(Pages.POST_EDITOR, "发动态", transition = RouteTransition.BOTTOM, requires = setOf(LoginRequired, AgreementRequired(Agreements.COMMUNITY))),
             RouteMeta(Pages.MESSAGE_CENTER, "消息中心", exported = true, requires = setOf(LoginRequired)),

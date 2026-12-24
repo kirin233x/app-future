@@ -34,7 +34,7 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
             val id = "${ch.id}-$i"
             posts[id] = Post(
                 id = id,
-                author = Author("a${i % 7}", if (ch == FeedChannel.NEWS) "CarAI 官方" else "车主${1001 + i % 7}", badge = if (ch == FeedChannel.NEWS) "官方" else ""),
+                author = Author(if (ch == FeedChannel.NEWS) "official" else "a${i % 7}", if (ch == FeedChannel.NEWS) "CarAI 官方" else "车主${1001 + i % 7}", badge = if (ch == FeedChannel.NEWS) "官方" else ""),
                 content = texts[i % texts.size],
                 images = List(listOf(1, 3, 0, 4, 2)[i % 5]) { n -> "https://picsum.photos/seed/$id-$n/600/${if (i % 2 == 0) 600 else 800}" },
                 topic = topics[i % topics.size],
@@ -45,6 +45,8 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
         }.toMutableList()
     }
 
+    val followed = mutableSetOf("a0", "a1")
+    installAuthor(posts, followed)
     // 收藏的帖子 id，后收藏的在后
     val favorites = mutableListOf<String>()
     // 新发的评论，排在固定评论前面
@@ -76,7 +78,9 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
         }
     }
     route(HttpMethod.GET, "/posts") { req ->
-        ok(channels[req.query("channel")].orEmpty().map { posts.getValue(it) }.pageOf(req))
+        val channel = req.query("channel")
+        if (channel == FeedChannel.FOLLOWING.id) ok(posts.values.filter { it.author.id in followed }.sortedByDescending { it.createdAtMillis }.pageOf(req))
+        else ok(channels[channel].orEmpty().map { posts.getValue(it) }.pageOf(req))
     }
     route(HttpMethod.POST, "/posts") { req ->
         req.authed {
@@ -92,14 +96,14 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
         val post = posts[req.path("id")]
         val mine = added[post?.id].orEmpty()
         ok((mine + List((post?.comments ?: 0) - mine.size) { i ->
-            Comment("${post!!.id}-c$i", Author("a${i % 9}", "车主${2001 + i % 9}"), listOf("写得真好，收藏了", "同款车型，确实如此", "请问用的什么轮胎？")[i % 3], post.createdAtMillis + i * 60_000L)
+            Comment("${post!!.id}-c$i", Author("c${i % 9}", "车主${2001 + i % 9}"), listOf("写得真好，收藏了", "同款车型，确实如此", "请问用的什么轮胎？")[i % 3], post.createdAtMillis + i * 60_000L)
         }).pageOf(req))
     }
     route(HttpMethod.POST, "/posts/{id}/comments") { req ->
         req.authed {
             val post = posts[req.path("id")] ?: return@authed fail(40401, "帖子不存在或已删除")
             val mine = added[post.id].orEmpty()
-            val comment = Comment("${post.id}-mine${mine.size}", Author("me", "我"), req.body<CreateCommentRequest>().content, clock.nowMillis())
+            val comment = Comment("${post.id}-mine${mine.size}", Author("me", "我"), req.body<CreateCommentRequest>().content, clock.nowMillis(), mine = true)
             added[post.id] = listOf(comment) + mine
             posts[post.id] = post.copy(comments = post.comments + 1)
             ok(comment)

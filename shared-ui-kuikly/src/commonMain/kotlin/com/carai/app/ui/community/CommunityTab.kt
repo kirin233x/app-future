@@ -31,6 +31,8 @@ import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.Post
 import com.carai.app.domain.community.PostPublished
+import com.carai.app.domain.community.AuthorBlocked
+import com.carai.app.domain.community.AuthorFollowChanged
 import com.carai.app.domain.community.PostChanged
 import com.carai.app.domain.community.PostDeleted
 import com.carai.app.domain.router.AgreementRequired
@@ -95,7 +97,10 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     LaunchedEffect(feeds) {
         graph.core.events.events<PostPublished>().collect { e -> feeds[FeedChannel.RECOMMEND.ordinal].let { f -> if (f.state.value.loaded) f.update { old -> listOf(e.post) + old } } }
     }
-    PostDeletedEffect(graph, *feeds.toTypedArray())
+    PostRemovedEffect(graph, *feeds.toTypedArray())
+    LaunchedEffect(feeds) {
+        graph.core.events.events<AuthorFollowChanged>().collect { feeds[FeedChannel.FOLLOWING.ordinal].let { f -> if (f.state.value.loaded) f.refresh() } }
+    }
     val onLike = rememberLikeAction(graph)
     val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp)
 
@@ -108,7 +113,6 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         // 停在别的 Tab 时折叠：只收起右栏，不能突然弹出一个页面
         if (!split && id != null) { openId = null; if (active.value) Router.push(Pages.POST_DETAIL, mapOf("id" to id)) }
     }
-    LaunchedEffect(Unit) { graph.core.events.events<PostDeleted>().collect { if (it.id == openId) openId = null } }
     val open: (Post) -> Unit = { if (split) openId = it.id else Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }
 
     SplitLayout(false, Modifier.fillMaxSize(), ratio = 0.46f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
@@ -145,16 +149,18 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
             if (id == null) Box(Modifier.fillMaxSize().background(AppColors.pageBg), contentAlignment = Alignment.Center) { EmptyView("选一篇帖子，在这里阅读", icon = AppIcons.TAB_COMMUNITY) }
             // 右栏按自己的宽度排版
             else CompositionLocalProvider(LocalWindowInfo provides LocalWindowInfo.current.let { it.inset(left = it.widthDp * 0.46f) }) {
-                PostDetail(graph, id, insets.top, insets.bottom - 16f, showBack = false)
+                PostDetail(graph, id, insets.top, insets.bottom - 16f, showBack = false, onClose = { openId = null })
             }
         }
     })
 }
 
-/** 帖子删除后从这些列表里移除 */
+/** 帖子删除、作者被屏蔽后，从这些列表里移除 */
 @Composable
-internal fun PostDeletedEffect(graph: AppGraph, vararg lists: Paginator<Post>) = LaunchedEffect(*lists) {
-    graph.core.events.events<PostDeleted>().collect { e -> lists.forEach { l -> if (l.state.value.loaded) l.update { old -> old.filterNot { it.id == e.id } } } }
+internal fun PostRemovedEffect(graph: AppGraph, vararg lists: Paginator<Post>) {
+    fun remove(match: (Post) -> Boolean) = lists.forEach { l -> if (l.state.value.loaded) l.update { old -> old.filterNot(match) } }
+    LaunchedEffect(*lists) { graph.core.events.events<PostDeleted>().collect { e -> remove { it.id == e.id } } }
+    LaunchedEffect(*lists) { graph.core.events.events<AuthorBlocked>().collect { e -> remove { it.author.id == e.authorId } } }
 }
 
 /** 点赞 / 取消；结果通过 [PostChanged] 事件同步到各个列表 */
@@ -187,20 +193,25 @@ private fun PostCard(post: Post, onOpen: (Post) -> Unit, onLike: () -> Unit) {
 
 /** 列表样式 */
 @Composable
-internal fun PostRow(post: Post, graph: AppGraph, onOpen: (Post) -> Unit, onLike: () -> Unit) {
-    AppCard(onClick = { onOpen(post) }) { PostBody(post, graph, onLike, maxLines = 4) }
+internal fun PostRow(post: Post, graph: AppGraph, onOpen: (Post) -> Unit, openAuthor: Boolean = true, onLike: () -> Unit) {
+    AppCard(onClick = { onOpen(post) }) { PostBody(post, graph, onLike, maxLines = 4, openAuthor = openAuthor) }
 }
 
-/** 作者 + 正文 + 九宫格 + 互动栏，列表与详情共用 */
+/** 作者 + 正文 + 九宫格 + 互动栏，列表与详情共用；[openAuthor] 点作者打开主页，已经在主页时关掉 */
 @Composable
-internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines: Int = Int.MAX_VALUE) {
+internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines: Int = Int.MAX_VALUE, openAuthor: Boolean = true) {
     val overlay = LocalOverlay.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Avatar(post.author.avatar, post.author.name, size = 36.dp)
-            Column(Modifier.weight(1f)) {
-                BodyText(post.author.name, maxLines = 1)
-                HintText(DateTimes.relative(DateTimes.fromMillis(post.createdAtMillis), graph.clock.now()))
+            Row(
+                Modifier.weight(1f).let { m -> if (post.mine || !openAuthor) m else m.throttleClick { Router.push(Pages.AUTHOR, mapOf("id" to post.author.id)) } },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Avatar(post.author.avatar, post.author.name, size = 36.dp)
+                Column {
+                    BodyText(post.author.name, maxLines = 1)
+                    HintText(DateTimes.relative(DateTimes.fromMillis(post.createdAtMillis), graph.clock.now()))
+                }
             }
             if (post.author.badge.isNotEmpty()) Tag(post.author.badge)
         }

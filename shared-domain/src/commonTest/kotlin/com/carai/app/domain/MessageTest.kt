@@ -147,6 +147,30 @@ class MessageTest {
     }
 
     @Test
+    fun followingFeedFollowsAuthor() = runTest {
+        val g = graph()
+        suspend fun following() = g.communityRepository.feed(FeedChannel.FOLLOWING, null, 100).getOrNull()!!.items.map { it.author.id }.toSet()
+        assertFalse("a3" in following())
+        val p = g.toggleFollow(g.authorRepository.profile("a3").getOrNull()!!).getOrNull()!!
+        assertTrue(p.followed && "a3" in following())
+    }
+
+    @Test
+    fun blockedAuthorDisappearsEverywhere() = runTest {
+        val g = graph()
+        suspend fun feed() = g.communityRepository.feed(FeedChannel.RECOMMEND, null, 50).getOrNull()!!.items
+        val author = feed().first().author
+        val commenter = g.communityRepository.comments("recommend-1", null, 50).getOrNull()!!.items.first().author
+        g.blockAuthor(author)
+        g.blockAuthor(commenter)
+        assertTrue(feed().isNotEmpty() && feed().none { it.author.id == author.id })
+        assertTrue(g.communityRepository.search(author.name, null, 50).getOrNull()!!.items.isEmpty())
+        assertTrue(g.communityRepository.comments("recommend-1", null, 50).getOrNull()!!.items.none { it.author.id == commenter.id })
+        g.notificationSettings.unblock(author.id)
+        assertTrue(feed().any { it.author.id == author.id })
+    }
+
+    @Test
     fun searchPostsAndProducts() = runTest {
         val g = graph()
         val posts = g.communityRepository.search("露营", null, 5).getOrNull()!!

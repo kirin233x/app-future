@@ -42,7 +42,7 @@ data class Post(
 )
 
 @Serializable
-data class Comment(val id: String, val author: Author, val content: String, val createdAtMillis: Long = 0)
+data class Comment(val id: String, val author: Author, val content: String, val createdAtMillis: Long = 0, val mine: Boolean = false)
 
 /** 社区频道（顶部 Tab）；[id] 为接口参数 */
 enum class FeedChannel(val id: String, val title: String) {
@@ -90,6 +90,8 @@ class RemoteCommunityRepository(
     cache: CacheStore,
     /** 还没提交的离线点赞；服务端和缓存都不知道它，返回前要盖上去 */
     private val pendingLike: (postId: String) -> Post? = { null },
+    /** 屏蔽的作者。服务端也会过滤，这里再过滤一遍，保证离线缓存和刚屏蔽时也看不到 */
+    private val isBlocked: (authorId: String) -> Boolean = { false },
 ) : CommunityRepository {
     private val cache = cache.namespace("community", version = 1, perUser = true)
     private val _staleSince = MutableStateFlow<Long?>(null)
@@ -98,23 +100,25 @@ class RemoteCommunityRepository(
     override suspend fun feed(channel: FeedChannel, cursor: String?, size: Int) =
         cache.fetch("feed:${channel.id}:${cursor.orEmpty()}:$size", PageDto.serializer(Post.serializer()), CACHE_AGE_MS) {
             http.get<ApiEnvelope<PageDto<Post>>>("/posts", mapOf("channel" to channel.id, "cursor" to cursor, "size" to size)).unwrap()
-        }.onSuccess { _staleSince.value = if (it.stale) it.savedAtMillis else null }.map { r -> r.value.copy(items = r.value.items.map(::withPendingLike)).toPage() }
+        }.onSuccess { _staleSince.value = if (it.stale) it.savedAtMillis else null }.map { r -> r.value.visible().toPage() }
 
     override suspend fun post(id: String) =
         cache.fetch("post:$id", Post.serializer(), CACHE_AGE_MS) { http.get<ApiEnvelope<Post>>("/posts/$id").unwrap() }.map { withPendingLike(it.value) }
 
     override suspend fun search(keyword: String, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Post>>>("/search/posts", mapOf("q" to keyword, "cursor" to cursor, "size" to size)).unwrap()
-            .map { r -> r.copy(items = r.items.map(::withPendingLike)).toPage() }
+            .map { it.visible().toPage() }
 
     override suspend fun mine(list: MyPostList, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Post>>>(list.path, mapOf("cursor" to cursor, "size" to size)).unwrap()
-            .map { r -> r.copy(items = r.items.map(::withPendingLike)).toPage() }
+            .map { it.visible().toPage() }
 
     override suspend fun favorite(postId: String, favorited: Boolean) =
         http.put<ApiEnvelope<Post>>("/posts/$postId/favorite", jsonBody(FavoriteRequest(favorited))).unwrap().map(::withPendingLike)
 
     override suspend fun delete(postId: String) = http.delete<ApiEnvelope<Boolean>>("/posts/$postId").unwrap().map { }
+
+    private fun PageDto<Post>.visible() = copy(items = items.filterNot { isBlocked(it.author.id) }.map(::withPendingLike))
 
     private fun withPendingLike(post: Post): Post {
         val pending = pendingLike(post.id) ?: return post
@@ -122,7 +126,8 @@ class RemoteCommunityRepository(
     }
 
     override suspend fun comments(postId: String, cursor: String?, size: Int) =
-        http.get<ApiEnvelope<PageDto<Comment>>>("/posts/$postId/comments", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+        http.get<ApiEnvelope<PageDto<Comment>>>("/posts/$postId/comments", mapOf("cursor" to cursor, "size" to size)).unwrap()
+            .map { r -> r.copy(items = r.items.filterNot { isBlocked(it.author.id) }).toPage() }
 
     override suspend fun addComment(postId: String, content: String) =
         http.post<ApiEnvelope<Comment>>("/posts/$postId/comments", jsonBody(CreateCommentRequest(content))).unwrap()

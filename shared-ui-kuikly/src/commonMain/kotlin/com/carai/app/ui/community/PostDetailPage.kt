@@ -36,6 +36,9 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PromptSpec
 import com.carai.app.domain.community.AddCommentUseCase
+import com.carai.app.domain.community.AuthorBlocked
+import com.carai.app.domain.community.ReportTarget
+import com.carai.app.uikit.components.ButtonSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -64,9 +67,9 @@ internal class PostDetailPage : AppPage() {
     override fun Content() = PostDetail(graph, params.optString("id"), topInset, bottomInset)
 }
 
-/** 详情内容。独立页面与社区宽屏右栏共用；[showBack] = false 时不显示返回键 */
+/** 详情内容。独立页面与社区宽屏右栏共用；[showBack] = false 时不显示返回键；帖子删除、作者被屏蔽后调 [onClose] */
 @Composable
-internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInset: Float, showBack: Boolean = true) {
+internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInset: Float, showBack: Boolean = true, onClose: () -> Unit = { Router.back() }) {
     val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
     val post = rememberResource(id) { graph.communityRepository.post(id) }
@@ -74,6 +77,14 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
     LaunchedEffect(comments) { comments.refresh() }
     // 发布失败的内容留着，再次打开时接着写
     var unsent by remember(id) { mutableStateOf("") }
+
+    val moderation = rememberModeration(graph)
+    LaunchedEffect(id) {
+        graph.core.events.events<AuthorBlocked>().collect { e ->
+            if (post.value?.author?.id == e.authorId) onClose()
+            else comments.update { old -> old.filterNot { it.author.id == e.authorId } }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         AppTopBar("帖子详情", topInset, showBack = showBack) {
@@ -83,7 +94,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                     scope.launch {
                         if (!overlay.confirm("删除这条动态？", "删除后不能恢复", confirmText = "删除")) return@launch
                         overlay.withLoading { graph.deletePost(p) }
-                            .onSuccess { overlay.toast("已删除"); if (showBack) Router.back() }.onFailure { overlay.toast(it.userMessage) }
+                            .onSuccess { overlay.toast("已删除"); onClose() }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
                 AppIconButton(AppIcons.STAR, if (p.favorited) "取消收藏" else "收藏", tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
@@ -92,6 +103,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                     }
                 }
                 AppIconButton(AppIcons.SHARE, "分享") { graph.core.system.share(p.content, "https://example.com/post/$id", "CarAI 社区") }
+                if (!p.mine) AppIconButton(AppIcons.MORE, "更多") { moderation(ReportTarget.POST, id, p.author) }
             }
         }
         Box(Modifier.weight(1f)) {
@@ -115,7 +127,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                         }
                         item(key = "comments_title") { TitleText("评论 ${Formats.count(p.comments)}") }
                     },
-                ) { CommentRow(it, graph) }
+                ) { c -> CommentRow(c, graph) { moderation(ReportTarget.COMMENT, c.id, c.author) } }
             }
         }
         BottomActionBar(bottomInset) {
@@ -134,7 +146,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
 }
 
 @Composable
-private fun CommentRow(comment: Comment, graph: AppGraph) {
+private fun CommentRow(comment: Comment, graph: AppGraph, onMore: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Avatar(comment.author.avatar, comment.author.name, size = 30.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -142,6 +154,7 @@ private fun CommentRow(comment: Comment, graph: AppGraph) {
             BodyText(comment.content)
             HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()))
         }
+        if (!comment.mine) AppIconButton(AppIcons.MORE, "更多", size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
     }
 }
 
