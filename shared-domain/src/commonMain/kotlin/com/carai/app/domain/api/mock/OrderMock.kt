@@ -16,6 +16,8 @@ import com.carai.app.domain.order.Order
 import com.carai.app.domain.order.OrderCoupon
 import com.carai.app.domain.order.OrderStatus
 import com.carai.app.domain.order.Recipient
+import com.carai.app.domain.order.Shipping
+import com.carai.app.domain.order.ShippingEvent
 
 /** 订单：不含支付 */
 internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product>, coupons: MutableList<Coupon>, reviews: MockReviews) {
@@ -75,6 +77,25 @@ internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product
                 i < 0 -> fail(40401, "订单不存在")
                 orders[i].status != OrderStatus.UNPAID -> fail(40901, "订单状态已变化，请刷新")
                 else -> { orders[i] = orders[i].copy(status = OrderStatus.CANCELLED); usedCoupons.remove(orders[i].id)?.let { mark(it, CouponStatus.USABLE) }; ok(orders[i]) }
+            }
+        }
+    }
+    route(HttpMethod.POST, "/orders/{id}/confirm") { req ->
+        req.authed {
+            val i = orders.indexOfFirst { it.id == req.path("id") }
+            when {
+                i < 0 -> fail(40401, "订单不存在")
+                orders[i].status != OrderStatus.SHIPPED -> fail(40901, "订单状态已变化，请刷新")
+                else -> { orders[i] = orders[i].copy(status = OrderStatus.DONE); ok(orders[i]) }
+            }
+        }
+    }
+    route(HttpMethod.GET, "/orders/{id}/shipping") { req ->
+        req.authed {
+            val o = orders.firstOrNull { it.id == req.path("id") }
+            if (o?.shipped != true) fail(40401, "还没有物流信息") else {
+                val texts = listOf("商家已发货，等待揽收", "快件已揽收", "快件到达【深圳转运中心】", "快件正在派送，请保持电话畅通") + if (o.status == OrderStatus.DONE) listOf("已签收，感谢使用") else emptyList()
+                ok(Shipping("示例快递", "SF${o.id}0001", texts.mapIndexed { i, t -> ShippingEvent(t, o.createdAtMillis + (i + 1) * 9 * 3_600_000L) }.reversed()))
             }
         }
     }

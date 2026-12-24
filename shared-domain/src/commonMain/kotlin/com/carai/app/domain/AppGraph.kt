@@ -62,6 +62,7 @@ import com.carai.app.domain.order.AddressRepository
 import com.carai.app.domain.order.RemoteAddressRepository
 import com.carai.app.domain.order.SaveAddressUseCase
 import com.carai.app.domain.order.CancelOrderUseCase
+import com.carai.app.domain.order.ConfirmReceiptUseCase
 import com.carai.app.domain.order.CreateOrderUseCase
 import com.carai.app.domain.order.OrderRepository
 import com.carai.app.domain.order.OrderSkill
@@ -311,6 +312,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
     val saveAddress get() = SaveAddressUseCase(addressRepository)
     val submitReview get() = SubmitReviewUseCase(reviewRepository, core.events)
+    val confirmReceipt get() = ConfirmReceiptUseCase(orderRepository, core.events)
     val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
     val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
     val deletePost get() = DeletePostUseCase(communityRepository, core.events)

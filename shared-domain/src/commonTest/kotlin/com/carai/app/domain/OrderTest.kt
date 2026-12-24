@@ -51,6 +51,21 @@ class OrderTest {
     }
 
     @Test
+    fun receivedOrderBecomesReviewable() = runTest {
+        val g = graph()
+        val shipped = g.orderRepository.list(OrderStatus.SHIPPED, null, 20).getOrNull()!!.items.first()
+        val events = g.orderRepository.shipping(shipped.id).getOrNull()!!.events
+        assertEquals(events.sortedByDescending { it.timeMillis }, events)
+        val done = g.confirmReceipt(shipped).getOrNull()!!
+        assertTrue(done.reviewable)
+        // 重复点击、数据过期都不会再改状态
+        assertIs<AppResult.Failure>(g.confirmReceipt(done))
+        assertIs<AppResult.Failure>(g.confirmReceipt(shipped))
+        val unpaid = g.createOrder(request).getOrNull()!!
+        assertIs<AppResult.Failure>(g.orderRepository.shipping(unpaid.id))
+    }
+
+    @Test
     fun blockedUsersReviewsAreHidden() = runTest {
         val g = graph()
         suspend fun reviews() = g.reviewRepository.reviews("p3", null, 50).getOrNull()!!.items

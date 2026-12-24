@@ -24,6 +24,7 @@ object Pages {
     const val REVIEWS = "reviews"                // id=商品 id
     const val REVIEW_EDITOR = "review_editor"    // id=订单 id
     const val ORDER_DETAIL = "order_detail"      // id
+    const val SHIPPING = "shipping"              // id=订单 id
     const val ADDRESSES = "addresses"            // pick=1：点一条把地址 id 交回上一页
     const val ADDRESS_EDIT = "address_edit"      // id 可选，不传为新增；保存后交回地址 id
     const val COUPONS = "coupons"
@@ -104,6 +105,7 @@ object AppRoutes {
             RouteMeta(Pages.PRODUCT_DETAIL, "商品详情", exported = true, links = listOf("/product/:id")),
             RouteMeta(Pages.ORDER_CONFIRM, "确认订单", requires = setOf(LoginRequired)),
             RouteMeta(Pages.ORDERS, "我的订单", exported = true, requires = setOf(LoginRequired)),
+            RouteMeta(Pages.SHIPPING, "物流信息", requires = setOf(LoginRequired)),
             RouteMeta(Pages.REVIEWS, "商品评价"),
             RouteMeta(Pages.REVIEW_EDITOR, "评价商品", requires = setOf(LoginRequired)),
             RouteMeta(Pages.ORDER_DETAIL, "订单详情", exported = true, requires = setOf(LoginRequired)),

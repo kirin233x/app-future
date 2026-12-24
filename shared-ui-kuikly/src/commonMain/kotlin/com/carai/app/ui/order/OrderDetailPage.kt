@@ -40,6 +40,9 @@ import com.carai.app.domain.order.OrderChanged
 import com.carai.app.domain.order.OrderStatus
 import com.carai.app.ui.common.TitleText
 import com.carai.app.uikit.components.ButtonVariant
+import com.carai.app.uikit.components.CellGroup
+import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.components.DescriptionItem
 import com.carai.app.uikit.components.Descriptions
 
@@ -53,6 +56,7 @@ internal class OrderDetailPage : AppPage() {
         val scope = rememberSafeScope()
         val order = rememberResource(id) { graph.orderRepository.order(id) }
         var cancelling by remember { mutableStateOf(false) }
+        var confirming by remember { mutableStateOf(false) }
         LaunchedEffect(id) { graph.core.events.events<OrderChanged>().collect { if (it.order.id == id) order.reload() } }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -73,6 +77,16 @@ internal class OrderDetailPage : AppPage() {
                 // 支付渠道确定后在这里拉起支付，结果以服务端订单状态为准
                 AppButton("去支付", Modifier.weight(1f)) { overlay.toast("支付功能尚未接入") }
             }
+            if (o?.status == OrderStatus.SHIPPED) BottomActionBar(bottomInset) {
+                AppButton("确认收货", Modifier.weight(1f), loading = confirming) {
+                    scope.launch {
+                        if (!overlay.confirm("确认已收到商品？", "请检查商品没有问题后再确认", confirmText = "确认收货")) return@launch
+                        confirming = true
+                        graph.confirmReceipt(o).onSuccess { overlay.toast("已确认收货") }.onFailure { overlay.toast(it.userMessage); order.reload() }
+                        confirming = false
+                    }
+                }
+            }
             if (o?.reviewable == true) BottomActionBar(bottomInset) {
                 AppButton("评价商品", Modifier.weight(1f)) { Router.push(Pages.REVIEW_EDITOR, mapOf("id" to o.id)) }
             }
@@ -88,6 +102,9 @@ internal class OrderDetailPage : AppPage() {
                     TitleText(o.status.title)
                     if (o.recipient.address.isNotEmpty()) HintText("${o.recipient.name}  ${o.recipient.phone}\n${o.recipient.address}")
                 }
+            }
+            if (o.shipped) item {
+                CellGroup { ListItem("查看物流", icon = AppIcons.PACKAGE, onClick = { Router.push(Pages.SHIPPING, mapOf("id" to o.id)) }) }
             }
             item {
                 AppCard(onClick = { Router.push(Pages.PRODUCT_DETAIL, mapOf("id" to o.productId)) }) { OrderItemRow(o.imageUrl, o.title, o.spec, o.count, o.unitCents) }

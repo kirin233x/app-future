@@ -48,8 +48,17 @@ data class Order(
     val discountCents: Long = 0,
     val reviewed: Boolean = false,
 ) {
+    val shipped: Boolean get() = status == OrderStatus.SHIPPED || status == OrderStatus.DONE
     val reviewable: Boolean get() = status == OrderStatus.DONE && !reviewed
 }
+
+/** 一条物流动态 */
+@Serializable
+data class ShippingEvent(val text: String, val timeMillis: Long)
+
+/** 物流信息，[events] 新的在前；刚发货时可能还没有动态 */
+@Serializable
+data class Shipping(val company: String, val trackingNo: String, val events: List<ShippingEvent> = emptyList())
 
 /** 本单可用的券，[discountCents] 是能减多少 */
 @Serializable
@@ -70,6 +79,8 @@ interface OrderRepository {
     suspend fun list(status: OrderStatus?, cursor: String?, size: Int): AppResult<Page<Order>>
     suspend fun order(id: String): AppResult<Order>
     suspend fun cancel(id: String): AppResult<Order>
+    suspend fun confirmReceipt(id: String): AppResult<Order>
+    suspend fun shipping(id: String): AppResult<Shipping>
 }
 
 class RemoteOrderRepository(private val http: HttpClient) : OrderRepository {
@@ -80,6 +91,8 @@ class RemoteOrderRepository(private val http: HttpClient) : OrderRepository {
         http.get<ApiEnvelope<PageDto<Order>>>("/orders", mapOf("status" to status?.id, "cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
     override suspend fun order(id: String) = http.get<ApiEnvelope<Order>>("/orders/$id").unwrap()
     override suspend fun cancel(id: String) = http.post<ApiEnvelope<Order>>("/orders/$id/cancel").unwrap()
+    override suspend fun confirmReceipt(id: String) = http.post<ApiEnvelope<Order>>("/orders/$id/confirm").unwrap()
+    override suspend fun shipping(id: String) = http.get<ApiEnvelope<Shipping>>("/orders/$id/shipping").unwrap()
 }
 
 class CreateOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
@@ -97,4 +110,10 @@ class CancelOrderUseCase(private val repo: OrderRepository, private val events: 
     suspend operator fun invoke(order: Order): AppResult<Order> =
         if (order.status != OrderStatus.UNPAID) AppResult.Failure(AppError.Validation("只有待付款的订单可以取消"))
         else repo.cancel(order.id).onSuccess { events.post(OrderChanged(it)) }
+}
+
+class ConfirmReceiptUseCase(private val repo: OrderRepository, private val events: EventBus) {
+    suspend operator fun invoke(order: Order): AppResult<Order> =
+        if (order.status != OrderStatus.SHIPPED) AppResult.Failure(AppError.Validation("只有待收货的订单可以确认收货"))
+        else repo.confirmReceipt(order.id).onSuccess { events.post(OrderChanged(it)) }
 }
