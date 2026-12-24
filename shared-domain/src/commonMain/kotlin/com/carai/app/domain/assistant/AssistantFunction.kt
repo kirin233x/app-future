@@ -41,7 +41,7 @@ data class FunctionCall(val name: String, val args: Map<String, String> = emptyM
  * @param examples 用户原话。完全一致时直接命中，不经过模型；第一条还会作为引导语展示
  * @param patterns 带参数的固定句式，如 `搜索{keyword}`、`充到{percent:number}就停`。整句对上就直接命中，不经过模型；写在前面的优先。
  *   `{参数名}` 取任意内容，`{参数名:number}` 只取数字（含「八十」「百分之八十」）。只写不会有第二种意思的说法
- * @param openers 只说了一半的话，如「搜索」「屏蔽消息」：完全一致时直接反问缺的必填参数
+ * @param openers 只说了一半的话，如「搜索」「屏蔽消息」：完全一致时直接反问缺的必填参数；第一条会展示在「能做什么」里
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
 class AssistantFunction(
@@ -62,6 +62,9 @@ class AssistantFunction(
         require(openers.isEmpty() || params.any { it.required }) { "功能 $name 没有必填参数，openers 直接写在 examples 里" }
         sentences.forEach { s -> require(s.params.all { n -> params.any { it.name == n } }) { "功能 $name 的句式里有没登记的参数" } }
     }
+
+    /** 「能做什么」列表里点一下替用户说的话。有 [openers] 的先反问，不能照着示例里的取值直接改用户的设置 */
+    val suggestion: String get() = openers.firstOrNull() ?: examples.first()
 
     /** [text] 符合某个句式时，返回带参数的调用 */
     fun matchPattern(text: String): FunctionCall? = sentences.firstNotNullOfOrNull { s -> s.match(text)?.takeIf(::plausible) }?.let { FunctionCall(name, it) }

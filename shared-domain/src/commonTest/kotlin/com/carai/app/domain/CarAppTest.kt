@@ -35,6 +35,7 @@ import com.carai.app.core.location.Location
 import com.carai.app.core.location.LocationException
 import com.carai.app.core.location.LocationOptions
 import com.carai.app.core.location.LocationProvider
+import com.carai.app.domain.assistant.FunctionRisk
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
@@ -276,6 +277,16 @@ class CarAppTest {
         assertIs<AssistantReply.Failed>(say("每天8点到8点充电"))
         g.assistant["charge_schedule_off"]!!.execute(FunctionCall("charge_schedule_off"))
         assertEquals(ChargeSettings(80, false, 12 * 60, 14 * 60), now())
+    }
+
+    /** 点能力列表里的一条，不能照着示例里的取值直接改用户的设置 */
+    @Test
+    fun abilityListNeverChangesSettingsWithSampleValues() {
+        val g = graph()
+        g.assistant.functions.filter { f -> f.risk != FunctionRisk.QUERY && f.params.any { it.required } }.forEach { f ->
+            assertTrue(f.suggestion in f.openers, "${f.name} 要写 openers")
+            assertEquals(f.name, g.assistant.matchExample(f.suggestion)?.name)
+        }
     }
 
     @Test

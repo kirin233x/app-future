@@ -29,7 +29,7 @@ internal fun AbilityList(groups: List<Pair<SkillGroup, List<AssistantFunction>>>
             Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                 HintText(group.title)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-                    functions.filter { it.name != AppSkill.HELP }.forEach { f -> Chip(f.examples.first(), selected = false, icon = AppIcons.SHIELD.takeIf { f.risk == FunctionRisk.HIGH }) { onSay(f.examples.first()) } }
+                    functions.filter { it.name != AppSkill.HELP }.forEach { f -> Chip(f.suggestion, selected = false, icon = AppIcons.SHIELD.takeIf { f.risk == FunctionRisk.HIGH }) { onSay(f.suggestion) } }
                 }
             }
         }
