@@ -61,6 +61,7 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
             is AppResult.Success -> AssistantReply.Text(
                 if (command == ControlCommand.AC_ON) "空调已打开，目标 ${Formats.temperature(r.value.acTargetCelsius)}，车内现在 ${Formats.temperature(r.value.cabinCelsius)}"
                 else "${command.label}成功",
+                if (command == ControlCommand.AC_ON) listOf("关闭空调") else emptyList(),
             )
         }
     }

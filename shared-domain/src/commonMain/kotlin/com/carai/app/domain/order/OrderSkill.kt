@@ -41,7 +41,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
     private suspend fun latest(): AssistantReply = when (val r = orders.list(null, null, 1)) {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
         is AppResult.Success -> r.value.items.firstOrNull()
-            ?.let { AssistantReply.Text("最近一笔订单「${it.title}」× ${it.count}：${it.status.title}", listOf("打开我的订单")) }
+            ?.let { AssistantReply.Text("最近一笔订单「${it.title}」× ${it.count}：${it.status.title}", listOfNotNull("查物流".takeIf { _ -> it.status == OrderStatus.SHIPPED }, "打开我的订单")) }
             ?: AssistantReply.Text("还没有订单", listOf("打开精选商城"))
     }
 }

@@ -30,20 +30,20 @@ class AppSkill(private val core: CoreGraph, private val config: RemoteConfig, pr
             }
         },
         AssistantFunction(HELP, "介绍功能", "用户打招呼、问你能做什么时调用", FunctionRisk.LOW, listOf("你能做什么", "你好")) {
-            val samples = registry.functions.filter { it.name != HELP }
-            AssistantReply.Text("我能帮你：" + samples.joinToString("、") { it.title } + "。直接说就行。", samples.shuffledPick())
+            val groups = registry.grouped.map { (g, all) -> g to all.filter { it.name != HELP } }.filter { it.second.isNotEmpty() }
+            val lines = groups.map { (g, all) -> "${g.title}：" + all.take(PER_GROUP).joinToString("、") { it.title } + if (all.size > PER_GROUP) "等" else "" }
+            // 从不同分组里各挑一句，免得全是控车
+            AssistantReply.Text("想做什么直接说就行，比如：\n" + lines.joinToString("\n"), groups.take(SAMPLES).map { it.second.first().examples.first() })
         },
     )
 
     private suspend fun open(url: String, latest: String): AssistantReply =
         if (core.system.openUrl(url)) AssistantReply.Text("发现新版本 $latest，已打开下载页") else AssistantReply.Failed("打不开下载页，请到应用商店更新")
 
-    /** 从不同模块里各挑一句，免得全是控车 */
-    private fun List<AssistantFunction>.shuffledPick() = indices.step((size / SAMPLES).coerceAtLeast(1)).take(SAMPLES).map { this[it].examples.first() }
-
     companion object {
         /** 介绍自己的功能，列举能做什么时要跳过它 */
         const val HELP = "help"
         private const val SAMPLES = 4
+        private const val PER_GROUP = 2
     }
 }

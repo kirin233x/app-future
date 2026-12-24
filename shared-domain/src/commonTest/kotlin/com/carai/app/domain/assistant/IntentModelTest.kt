@@ -104,6 +104,18 @@ class IntentModelTest {
     }
 
     @Test
+    fun helpIsShortAndCoversEveryGroup() = runTest {
+        val reply = assertIs<AssistantReply.Text>(registry["help"]!!.execute(FunctionCall("help")))
+        val lines = reply.text.lines()
+        registry.grouped.forEach { (group, functions) ->
+            val line = lines.single { it.startsWith("${group.title}：") }
+            assertTrue(functions.first().title in line && "介绍功能" !in line, line)
+        }
+        assertTrue(lines.all { it.length <= 40 }, "一行放不下就没人看了：$lines")
+        assertEquals(registry.grouped.size.coerceAtMost(4), reply.suggestions.size)
+    }
+
+    @Test
     fun halfSentencesAreAskedBack() {
         mapOf("屏蔽消息" to "notify_mute", "帮我搜索一下" to "search", "打开页面" to "open_page").forEach { (text, name) ->
             assertEquals(FunctionCall(name), assertIs<LocalPlan.Run>(local.understand(text), text).calls.single())
