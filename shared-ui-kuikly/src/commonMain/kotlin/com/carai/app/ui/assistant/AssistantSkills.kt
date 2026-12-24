@@ -33,6 +33,7 @@ internal object AssistantSkills {
         PageTarget(Pages.MEDALS, "车主勋章", "勋章"),
         PageTarget(Pages.DRIVING_REPORT, "行车报告", "驾驶报告", "驾驶评分", "电耗统计"),
         PageTarget(Pages.VEHICLE_CONTROL, "车辆控制", "控车", "远程控车", "车控"),
+        PageTarget(Pages.GARAGE, "我的车辆", "车库", "车辆管理", "管理车辆"),
         PageTarget(Pages.BIND_VEHICLE, "绑定车辆", "绑车", "添加车辆"),
         PageTarget(Pages.CHARGING_STATIONS, "充电地图", "充电站", "充电桩"),
         PageTarget(Pages.BOOKING, "维保预约", "预约保养", "保养", "维保", "维修", params = mapOf("type" to "maintenance")),

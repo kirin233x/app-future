@@ -67,7 +67,7 @@
 |---|---|
 | `AuthMock` | `POST /auth/sms-code`、`POST /auth/login`、`POST /auth/refresh`、`GET /user/profile` |
 | `AppMock` | `GET /app/config`、`POST /push/bind`、`POST /client/crashes` |
-| 车辆 | `GET·POST /vehicles`、`DELETE /vehicles/{vin}`、`GET /vehicles/{vin}/status`、`POST /vehicles/{vin}/commands`、`GET /vehicles/{vin}/commands/{id}` |
+| 车辆 | `GET·POST /vehicles`、`PUT /vehicles/{vin}`（`name` / `plate`，只传要改的）、`DELETE /vehicles/{vin}`、`GET /vehicles/{vin}/status`、`POST /vehicles/{vin}/commands`、`GET /vehicles/{vin}/commands/{id}` |
 | 消息 | `GET /messages?category&cursor&size`、`GET /messages/unread`、`POST /messages/read`、`DELETE /messages/{id}`、`GET·PUT /notification/prefs` |
 | 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`） |
 | 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |

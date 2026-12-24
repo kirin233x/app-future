@@ -126,9 +126,10 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
         AppIconButton(AppIcons.SPARKLE, "助手") { Router.push(Pages.ASSISTANT) }
         AppIconButton(AppIcons.MORE, "更多") {
             scope.launch {
-                if (overlay.actionSheet(listOf(SheetAction("解绑车辆", icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin)) == 0 &&
-                    overlay.confirm("解绑「${current.name}」？", "解绑后将无法远程控车", confirmText = "解绑", destructive = true)
-                ) overlay.withLoading { graph.vehicles.unbind(current.vin) }.onFailure { overlay.toast(it.userMessage) }
+                when (overlay.actionSheet(listOf(SheetAction("管理车辆", icon = AppIcons.SETTINGS), SheetAction("解绑车辆", icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
+                    0 -> Router.push(Pages.GARAGE)
+                    1 -> unbindVehicle(graph, overlay, current)
+                }
             }
         }
     }

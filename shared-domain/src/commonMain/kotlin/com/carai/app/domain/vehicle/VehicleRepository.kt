@@ -10,10 +10,15 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class BindVehicleRequest(val vin: String)
 
+/** 只提交要改的字段；[plate] 传空串表示清空车牌 */
+@Serializable
+data class UpdateVehicleRequest(val name: String? = null, val plate: String? = null)
+
 /** 车辆接口（无状态）。页面用 [VehicleManager]，不要直接调这里 */
 interface VehicleRepository {
     suspend fun vehicles(): AppResult<List<Vehicle>>
     suspend fun bind(vin: String): AppResult<Vehicle>
+    suspend fun update(vin: String, request: UpdateVehicleRequest): AppResult<Vehicle>
     suspend fun unbind(vin: String): AppResult<Boolean>
     suspend fun status(vin: String): AppResult<VehicleStatus>
     suspend fun sendCommand(vin: String, request: ControlRequest): AppResult<CommandTicket>
@@ -23,6 +28,7 @@ interface VehicleRepository {
 class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository {
     override suspend fun vehicles() = http.get<ApiEnvelope<List<Vehicle>>>("/vehicles").unwrap()
     override suspend fun bind(vin: String) = http.post<ApiEnvelope<Vehicle>>("/vehicles", jsonBody(BindVehicleRequest(vin))).unwrap()
+    override suspend fun update(vin: String, request: UpdateVehicleRequest) = http.put<ApiEnvelope<Vehicle>>("/vehicles/$vin", jsonBody(request)).unwrap()
     override suspend fun unbind(vin: String) = http.delete<ApiEnvelope<Boolean>>("/vehicles/$vin").unwrap()
     override suspend fun status(vin: String) = http.get<ApiEnvelope<VehicleStatus>>("/vehicles/$vin/status").unwrap()
     override suspend fun sendCommand(vin: String, request: ControlRequest) =

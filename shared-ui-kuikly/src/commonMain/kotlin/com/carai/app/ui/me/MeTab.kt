@@ -97,7 +97,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
                     ) {
                         openLink(
                             when (it.key) {
-                                "garage" -> "carai://${Pages.VEHICLE_CONTROL}"
+                                "garage" -> "carai://${Pages.GARAGE}"
                                 "posts" -> "carai://${Pages.MY_POSTS}?type=published"
                                 "favorites" -> "carai://${Pages.MY_POSTS}?type=favorites"
                                 "coupons" -> "carai://${Pages.COUPONS}"

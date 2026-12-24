@@ -585,7 +585,7 @@ PulseRings(running = searching) { AppIcon(AppIcons.BLUETOOTH) }
 | `toast(text)` / `toastSuccess(text)` / `toastError(text)` | 屏幕居中提示，连续调用只显示最后一条 |
 | `suspend withLoading(text) { }` | 加载遮罩，块结束自动关闭 |
 | `suspend confirm(title, message, confirmText, cancelText, destructive)` | `Boolean`；`cancelText = null` 只显示一个按钮 |
-| `suspend prompt(title, initial, placeholder)` | `String?` |
+| `suspend prompt(title, initial, placeholder)`；校验、字数、允许清空（`allowEmpty`）用 `prompt(PromptSpec(..))` | `String?` |
 | `suspend actionSheet(actions, title)` | 选中下标，取消为 `null` |
 | `previewImages(urls, index)` | 全屏图片预览 |
 

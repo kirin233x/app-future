@@ -1,5 +1,6 @@
 package com.carai.app.domain.vehicle
 
+import com.carai.app.core.util.Validators
 import com.carai.app.core.cache.CacheStore
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -97,6 +98,17 @@ class VehicleManager(
         }
     }
 
+    /** 改名称、车牌；null 表示不改，车牌传空串表示清空 */
+    suspend fun update(vin: String, name: String? = null, plate: String? = null): AppResult<Vehicle> {
+        val request = UpdateVehicleRequest(name?.trim(), plate?.trim()?.uppercase())
+        val error = request.name?.let(::nameError) ?: request.plate?.let(::plateError)
+        if (error != null) return AppResult.Failure(AppError.Validation(error))
+        val owner = uid
+        return repo.update(vin, request).onSuccess { new ->
+            if (owner == uid) _garage.value = _garage.value.let { g -> g.copy(vehicles = g.vehicles.map { if (it.vin == vin) new else it }) }
+        }
+    }
+
     suspend fun unbind(vin: String): AppResult<Boolean> =
         repo.unbind(vin).onSuccess { setVehicles(_garage.value.vehicles.filterNot { it.vin == vin }) }
 
@@ -132,9 +144,21 @@ class VehicleManager(
     private fun cacheKey(vin: String) = "${CACHE_PREFIX}status:$vin"
     private fun noVehicle() = AppResult.Failure(AppError.Validation("请先绑定车辆"))
 
-    private companion object {
-        const val CACHE_PREFIX = "vehicle:"
-        const val KEY_CURRENT = "current_vin"
-        val VIN_REGEX = Regex("[A-HJ-NPR-Z0-9]{17}")
+    companion object {
+        const val MAX_NAME = 12
+
+        /** 不合格时的提示，合格时为 null */
+        fun nameError(text: String): String? = when {
+            text.isBlank() -> "名称不能为空"
+            text.trim().length > MAX_NAME -> "最多 $MAX_NAME 个字"
+            else -> null
+        }
+
+        /** 可以为空：新车还没上牌 */
+        fun plateError(text: String): String? = if (text.isBlank() || Validators.isPlate(text)) null else "请输入正确的车牌号"
+
+        private const val CACHE_PREFIX = "vehicle:"
+        private const val KEY_CURRENT = "current_vin"
+        private val VIN_REGEX = Regex("[A-HJ-NPR-Z0-9]{17}")
     }
 }

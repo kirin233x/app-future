@@ -50,6 +50,8 @@ data class PromptSpec(
     val placeholder: String = UiStrings.now.enter,
     val maxLength: Int = 50,
     val confirmText: String = UiStrings.now.ok,
+    /** 允许提交空内容（用来清空已填的值） */
+    val allowEmpty: Boolean = false,
     val validate: (String) -> String? = { null },
 )
 
@@ -75,7 +77,7 @@ internal fun PromptRequestDialog(spec: PromptSpec, visible: Boolean, onResult: (
         visible, onDismiss = { onResult(null) }, title = spec.title, message = spec.message, dismissOnOutside = false, onHidden = onHidden,
         actions = listOf(
             DialogAction(UiStrings.current.cancel) { onResult(null) },
-            DialogAction(spec.confirmText, DialogActionStyle.PRIMARY, enabled = text.isNotBlank()) {
+            DialogAction(spec.confirmText, DialogActionStyle.PRIMARY, enabled = spec.allowEmpty || text.isNotBlank()) {
                 error = spec.validate(text)
                 if (error == null) onResult(text)
             },

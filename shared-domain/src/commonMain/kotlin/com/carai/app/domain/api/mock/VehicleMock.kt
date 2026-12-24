@@ -13,6 +13,7 @@ import com.carai.app.domain.vehicle.CommandTicket
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.ControlRequest
 import com.carai.app.domain.vehicle.TirePressure
+import com.carai.app.domain.vehicle.UpdateVehicleRequest
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleStatus
 
@@ -39,6 +40,14 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
             val vin = req.body<BindVehicleRequest>().vin
             if (garage.any { it.vin == vin }) fail(40901, "该车辆已绑定")
             else ok(Vehicle(vin, "新车 ${vin.takeLast(4)}", "CarAI X1").also { garage += it })
+        }
+    }
+    route(HttpMethod.PUT, "/vehicles/{vin}") { req ->
+        req.authed {
+            val i = garage.indexOfFirst { it.vin == req.path("vin") }
+            val r = req.body<UpdateVehicleRequest>()
+            if (i < 0) fail(40401, "车辆不存在或已解绑")
+            else ok(garage[i].copy(name = r.name ?: garage[i].name, plate = r.plate ?: garage[i].plate).also { garage[i] = it })
         }
     }
     route(HttpMethod.DELETE, "/vehicles/{vin}") { req -> req.authed { ok(garage.removeAll { it.vin == req.path("vin") }) } }

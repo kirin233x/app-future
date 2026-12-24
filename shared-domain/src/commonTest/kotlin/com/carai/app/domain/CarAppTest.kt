@@ -185,6 +185,22 @@ class CarAppTest {
     }
 
     @Test
+    fun vehicleCanBeRenamed() = runTest {
+        val g = graph()
+        g.signIn()
+        g.vehicles.refresh()
+        val vin = g.vehicles.garage.value.current!!.vin
+        assertIs<AppError.Validation>(g.vehicles.update(vin, name = " ").errorOrNull())
+        assertIs<AppError.Validation>(g.vehicles.update(vin, plate = "12345").errorOrNull())
+        val plate = g.vehicles.garage.value.current!!.plate
+        g.vehicles.update(vin, name = " 小白 ")
+        assertEquals("小白" to plate, g.vehicles.garage.value.current!!.let { it.name to it.plate })
+        g.vehicles.update(vin, plate = "")
+        assertEquals("小白" to "", g.vehicles.garage.value.current!!.let { it.name to it.plate })
+        assertIs<AppError.Business>(g.vehicles.update("LCARA100000000008", name = "x").errorOrNull())
+    }
+
+    @Test
     fun mallAndBooking() = runTest {
         val g = graph()
         assertTrue(g.mallRepository.home().first().getOrNull()!!.banners.isNotEmpty())
