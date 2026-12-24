@@ -290,6 +290,13 @@ class CarAppTest {
     }
 
     @Test
+    fun offeredAnswersAreAcceptable() {
+        val params = graph().assistant.functions.flatMap { it.params }.filter { it.replies.isNotEmpty() }
+        assertTrue(params.isNotEmpty())
+        params.forEach { p -> p.replies.forEach { assertTrue(p.isAnswer(it) && p.problem(it) == null, "${p.name}: $it") } }
+    }
+
+    @Test
     fun assistantSaysWhyLocationIsMissing() = runTest {
         var waited = 0L
         val slow = object : LocationProvider {

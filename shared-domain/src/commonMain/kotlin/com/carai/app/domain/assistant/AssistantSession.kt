@@ -171,7 +171,7 @@ class AssistantSession(
         if (call == null) {
             val missing = f.params.first { p -> p.required && raw.arg(p.name).let { it == null || (p.options.isNotEmpty() && it !in p.options) } }
             asked = Question.Missing(raw, missing)
-            add { AssistantMessage.Reply(it, missing.ask, source = source) }
+            add { AssistantMessage.Reply(it, missing.ask, missing.replies, source) }
             return false
         }
         f.problem(call)?.let { reason ->

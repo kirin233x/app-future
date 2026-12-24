@@ -41,7 +41,7 @@ class ChargeSkill(private val vehicles: VehicleManager) : AssistantSkill {
             name = "charge_schedule", title = "预约充电", risk = FunctionRisk.LOW,
             description = "设置车辆每天的充电时段并打开预约充电",
             examples = listOf("每天晚上十一点到早上七点充电"), openers = listOf("预约充电", "定时充电", "设置预约充电"),
-            params = listOf(clockParam("from", "从几点开始充"), clockParam("to", "充到几点")),
+            params = listOf(clockParam("from", "从几点开始充", listOf("晚上十点", "晚上十一点")), clockParam("to", "充到几点", listOf("早上六点", "早上七点"))),
             patterns = listOf("每天{from}到{to}充电", "预约{from}到{to}充电", "{from}到{to}充电", "预约充电改成{from}到{to}"),
             requires = CONTROL,
         ) { call -> schedule(call.arg("from").orEmpty(), call.arg("to").orEmpty()) },

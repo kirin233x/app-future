@@ -2,9 +2,9 @@ package com.carai.app.domain.assistant
 
 import com.carai.app.domain.assistant.understand.SpokenTime
 
-/** 必填的钟点参数，取值用 [SpokenTime] 解析。[what] 是「从几点开始」这样的说法，用来反问和提示 */
-fun clockParam(name: String, what: String) = FunctionParam(
-    name, "$what，如 22:00", required = true, ask = "$what？比如晚上十点、早上七点半",
+/** 必填的钟点参数，取值用 [SpokenTime] 解析。[what] 是「从几点开始」这样的说法，用来反问和提示；[replies] 是可以直接点的常用时间 */
+fun clockParam(name: String, what: String, replies: List<String>) = FunctionParam(
+    name, "$what，如 22:00", required = true, ask = "$what？", replies = replies,
     isAnswer = { SpokenTime.parse(it) != null }, problem = { if (SpokenTime.parse(it) == null) "没听清$what，可以说「晚上十点」或「22:00」" else null },
 )
 
