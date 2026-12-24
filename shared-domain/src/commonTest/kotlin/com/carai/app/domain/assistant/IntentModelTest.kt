@@ -102,6 +102,13 @@ class IntentModelTest {
     }
 
     @Test
+    fun halfSentencesAreAskedBack() {
+        mapOf("屏蔽消息" to "notify_mute", "帮我搜索一下" to "search", "打开页面" to "open_page").forEach { (text, name) ->
+            assertEquals(FunctionCall(name), assertIs<LocalPlan.Run>(local.understand(text), text).calls.single())
+        }
+    }
+
+    @Test
     fun sentencePatternsRejectMistakes() {
         assertFailsWith<IllegalArgumentException> { SentencePattern("查订单") }
         assertFailsWith<IllegalArgumentException> { SentencePattern("搜(.*){keyword}") }

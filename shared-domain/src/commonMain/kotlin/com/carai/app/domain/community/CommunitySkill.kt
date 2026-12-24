@@ -29,8 +29,8 @@ class CommunitySkill : AssistantSkill {
         AssistantFunction(
             name = "search", title = "搜索帖子和商品", risk = FunctionRisk.LOW,
             description = "在 App 里搜索社区帖子和商城商品。不用于查找充电站、订单，也不能搜索互联网",
-            examples = listOf("搜一下自驾游"),
-            params = listOf(FunctionParam("keyword", "要搜的词，去掉「帮我搜」这类话", required = true)),
+            examples = listOf("搜一下自驾游"), openers = listOf("搜索", "搜一下", "搜东西"),
+            params = listOf(FunctionParam("keyword", "要搜的词，去掉「帮我搜」这类话", required = true, ask = "想搜什么？")),
             patterns = listOf("搜索一下{keyword}", "搜索{keyword}", "搜一下{keyword}", "搜一搜{keyword}", "搜搜{keyword}", "搜{keyword}"),
         ) { call -> search(call.arg("keyword").orEmpty()) },
     )

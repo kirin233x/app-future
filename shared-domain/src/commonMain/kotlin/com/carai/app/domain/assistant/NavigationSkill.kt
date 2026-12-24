@@ -12,8 +12,8 @@ class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
         AssistantFunction(
             name = "open_page", title = "打开页面", risk = FunctionRisk.LOW,
             description = "打开 App 里的某个页面，可选：" + targets.joinToString("、") { it.names.first() },
-            examples = listOf("打开设置"),
-            params = listOf(FunctionParam("page", "页面名称", required = true)),
+            examples = listOf("打开设置"), openers = listOf("打开页面"),
+            params = listOf(FunctionParam("page", "页面名称", required = true, ask = "想打开哪个页面？")),
         ) { call -> open(call.arg("page").orEmpty()) },
     )
 

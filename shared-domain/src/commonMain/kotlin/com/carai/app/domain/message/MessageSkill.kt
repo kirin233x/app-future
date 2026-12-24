@@ -17,7 +17,7 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
     override val id = "message"
     override val group = SkillGroup.MESSAGE
 
-    private val category = FunctionParam("category", "消息类型，如：活动消息、点赞消息、评论提醒、充电提醒", required = true)
+    private val category = FunctionParam("category", "消息类型，如：活动消息、点赞消息、评论提醒、充电提醒", required = true, ask = "哪一类消息？比如活动消息、点赞、评论提醒")
 
     override val functions = listOf(
         AssistantFunction(
@@ -61,12 +61,12 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
         AssistantFunction(
             name = "notify_mute", title = "屏蔽一类消息", risk = FunctionRisk.LOW,
             description = "不再接收某一类消息", params = listOf(category),
-            examples = listOf("屏蔽活动消息"),
+            examples = listOf("屏蔽活动消息"), openers = listOf("屏蔽消息", "屏蔽通知", "屏蔽一类消息"),
         ) { setMode(it, ReceiveMode.BLOCK) },
         AssistantFunction(
             name = "notify_unmute", title = "恢复一类消息", risk = FunctionRisk.LOW,
             description = "恢复接收某一类消息", params = listOf(category),
-            examples = listOf("恢复活动消息"),
+            examples = listOf("恢复活动消息"), openers = listOf("恢复消息", "恢复一类消息"),
         ) { setMode(it, ReceiveMode.NOTIFY) },
     )
 

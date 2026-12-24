@@ -31,18 +31,22 @@ class AssistantRegistry {
         }
     }
 
-    /** 用户原话和 examples 一致（忽略标点、空格、语气词） */
+    /** 用户原话和 examples / openers 一致（忽略标点、空格、语气词） */
     fun matchExample(text: String): AssistantFunction? {
         val key = simplify(text)
         // 有必填参数的功能，原话里带着参数，要交给模型去取
         return if (key.isEmpty()) null else functions.firstOrNull { f -> f.params.none { it.required } && f.examples.any { simplify(it) == key } }
+            ?: functions.firstOrNull { f -> f.openers.any { simplify(it) == key } }
     }
 
     /** 用户原话符合某个功能的句式（忽略首尾的标点和语气词）；参数里的标点和空格保留 */
     fun matchPattern(text: String): FunctionCall? {
-        val said = text.trim { !it.isLetterOrDigit() && it != '%' && it != '％' }.replace(FILLER, "").trim()
+        val said = clean(text)
         return functions.firstNotNullOfOrNull { it.matchPattern(said) }
     }
+
+    /** 去掉首尾的标点和语气词 */
+    fun clean(text: String): String = text.trim { !it.isLetterOrDigit() && it != '%' && it != '％' }.replace(FILLER, "").trim()
 
     /** 只保留登记过的参数，枚举参数取值不对的丢弃。返回 null 表示缺必填参数 */
     fun sanitize(call: FunctionCall): FunctionCall? {

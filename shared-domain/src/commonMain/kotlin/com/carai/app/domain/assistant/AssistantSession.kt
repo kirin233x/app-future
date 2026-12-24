@@ -67,11 +67,15 @@ class AssistantSession(
 
     private var nextId = 1
 
+    /** 刚反问过的调用，和等用户回答的参数名 */
+    private var asked: Pair<FunctionCall, String>? = null
+
     init { greet() }
 
     fun clear() {
         if (_busy.value) return
         _messages.value = emptyList()
+        asked = null
         cloud()?.clear()
         greet()
     }
@@ -86,7 +90,17 @@ class AssistantSession(
         if (input.isEmpty()) return
         exclusive {
             add { AssistantMessage.User(it, input) }
-            when (val plan = local.understand(input)) {
+            val question = asked.also { asked = null }
+            val plan = local.understand(input)
+            // 一句明确的新指令优先；其余的当作在回答刚才的问题
+            if (question != null && plan !is LocalPlan.Run) {
+                val (call, param) = question
+                val answer = registry.clean(input)
+                if (answer in GIVE_UP) { add { AssistantMessage.Reply(it, "好的，有需要再叫我", source = AnswerSource.LOCAL) }; return@exclusive }
+                invoke(call.copy(args = call.args + (param to answer)), input, AnswerSource.LOCAL)
+                return@exclusive
+            }
+            when (plan) {
                 is LocalPlan.Run -> {
                     log.i("local: ${plan.calls.joinToString { it.name }} confidence=${plan.confidence}")
                     for (c in plan.calls) if (!invoke(c, input, AnswerSource.LOCAL)) break
@@ -136,8 +150,9 @@ class AssistantSession(
         val f = registry[raw.name] ?: return unknown().let { false }
         val call = registry.sanitize(raw)
         if (call == null) {
-            val missing = f.params.filter { it.required && raw.arg(it.name) == null }.joinToString("、") { it.description }
-            add { AssistantMessage.Reply(it, "还需要告诉我：$missing", source = source) }
+            val missing = f.params.first { p -> p.required && raw.arg(p.name).let { it == null || (p.options.isNotEmpty() && it !in p.options) } }
+            asked = raw to missing.name
+            add { AssistantMessage.Reply(it, missing.ask, source = source) }
             return false
         }
         f.problem(call)?.let { reason ->
@@ -226,6 +241,7 @@ class AssistantSession(
     private companion object {
         /** 引导语展示哪些功能，没注册的自动跳过 */
         val STARTERS = listOf("vehicle_status", "driving_report", "ac_on", "charging_search", "post_create", "feedback_create")
+        val GIVE_UP = setOf("算了", "不用了", "不要了", "取消", "没事了", "没事")
         const val MAX_INPUT = 500
         const val MAX_MESSAGES = 200
         const val CONFIRM_TTL_MS = 2 * 60_000L

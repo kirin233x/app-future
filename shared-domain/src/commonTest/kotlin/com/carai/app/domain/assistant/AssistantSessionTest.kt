@@ -46,6 +46,7 @@ class AssistantSessionTest {
                 },
                 fn("mute", FunctionRisk.LOW, "屏蔽", params = listOf(FunctionParam("category", "类型", required = true))) { AssistantReply.Text("好") },
                 fn("dim", FunctionRisk.LOW, "调亮度", params = listOf(FunctionParam("level", "亮度", problem = { v -> "亮度最高 10".takeIf { v.toInt() > 10 } }))) { AssistantReply.Text("好") },
+                fn("color", FunctionRisk.LOW, "换颜色", params = listOf(FunctionParam("name", "颜色", required = true, options = listOf("红", "蓝"), ask = "红还是蓝？"))) { AssistantReply.Text("好") },
                 fn("go", FunctionRisk.LOW, "去设置") { AssistantReply.Open("settings", "打开") },
                 fn("boom", FunctionRisk.LOW, "崩溃") { error("x") },
             )
@@ -143,6 +144,51 @@ class AssistantSessionTest {
         intent = Understanding("mute", 0.95f, mapOf("category" to "活动", "evil" to "1"))
         s.send("屏蔽活动")
         assertEquals(mapOf("category" to "活动"), ran.single().args)
+    }
+
+    @Test
+    fun answerToAQuestionFillsTheMissingArgument() = runTest {
+        val s = session()
+        suspend fun ask() {
+            intent = Understanding("mute", 0.95f)
+            s.send("屏蔽掉")
+        }
+        ask()
+        // 单看这半句会认成别的功能，但它是在回答刚才的问题
+        intent = Understanding("light_on", 0.7f)
+        s.send("活动消息。")
+        assertEquals(FunctionCall("mute", mapOf("category" to "活动消息")), ran.single())
+        // 答过一次就结束，不影响后面的话
+        intent = Understanding(null, 1f)
+        s.send("点赞")
+        assertEquals(1, ran.size)
+
+        // 改主意了：明确的新指令照常执行，原来的问题作废
+        ask()
+        s.send("开灯")
+        assertEquals("light_on", ran.last().name)
+        intent = Understanding(null, 1f)
+        s.send("点赞")
+        assertEquals(2, ran.size)
+
+        ask()
+        intent = Understanding(null, 1f)
+        s.send("算了")
+        assertEquals("好的，有需要再叫我", assertIs<AssistantMessage.Reply>(s.last).text)
+        // 不在可选范围里的答案会再问一次
+        intent = Understanding("color", 0.95f, mapOf("name" to "绿"))
+        s.send("换个绿色")
+        assertEquals("红还是蓝？", assertIs<AssistantMessage.Reply>(s.last).text)
+        intent = Understanding(null, 1f)
+        s.send("紫")
+        s.send("蓝")
+        assertEquals(FunctionCall("color", mapOf("name" to "蓝")), ran.removeAt(ran.lastIndex))
+
+        ask()
+        s.clear()
+        intent = Understanding(null, 1f)
+        s.send("点赞")
+        assertEquals(2, ran.size)
     }
 
     @Test

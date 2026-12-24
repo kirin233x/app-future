@@ -45,6 +45,8 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 参数有取值范围时，在 `FunctionParam` 里写 `problem`（返回不合理的原因）：不合理的值不会执行；本地模型给出这种值多半是整句听错了，会改问云端，没有云端就说明原因并反问。
 
+缺必填参数时助手会反问，文案写在 `FunctionParam.ask`（如「想搜什么？」），用户的下一句当作答案；说「算了」或说了另一句明确的指令就作废。「搜索」「屏蔽消息」这种只说了一半的话写进 `openers`，完全一致时直接反问。
+
 | 风险 | 什么时候用 | 执行方式 |
 |---|---|---|
 | `QUERY` | 只读 | 直接执行；大模型可以拿结果继续回答 |

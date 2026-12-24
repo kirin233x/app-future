@@ -15,10 +15,12 @@ enum class FunctionRisk {
 
 /**
  * [options] 非空时只接受这些取值。
+ * [ask] 缺这个必填参数时问用户的话，如「想搜什么？」。用户接着说的下一句会当作答案
  * [problem] 检查取值是否合理，不合理时返回给用户看的原因，功能不会执行。本地模型识别出不合理的值，多半是整句听错了，会改问云端或反问用户
  */
 data class FunctionParam(
     val name: String, val description: String, val required: Boolean = false, val options: List<String> = emptyList(),
+    val ask: String = "还需要告诉我：$description",
     val problem: (String) -> String? = { null },
 )
 
@@ -37,6 +39,7 @@ data class FunctionCall(val name: String, val args: Map<String, String> = emptyM
  * @param examples 用户原话。完全一致时直接命中，不经过模型；第一条还会作为引导语展示
  * @param patterns 带参数的固定句式，如 `搜索{keyword}`、`充到{percent:number}就停`。整句对上就直接命中，不经过模型；写在前面的优先。
  *   `{参数名}` 取任意内容，`{参数名:number}` 只取数字（含「八十」「百分之八十」）。只写不会有第二种意思的说法
+ * @param openers 只说了一半的话，如「搜索」「屏蔽消息」：完全一致时直接反问缺的必填参数
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
 class AssistantFunction(
@@ -48,11 +51,13 @@ class AssistantFunction(
     val params: List<FunctionParam> = emptyList(),
     val requires: Set<RouteRequirement> = emptySet(),
     val patterns: List<String> = emptyList(),
+    val openers: List<String> = emptyList(),
     private val action: suspend (FunctionCall) -> AssistantReply,
 ) {
     private val sentences = patterns.map(::SentencePattern)
 
     init {
+        require(openers.isEmpty() || params.any { it.required }) { "功能 $name 没有必填参数，openers 直接写在 examples 里" }
         sentences.forEach { s -> require(s.params.all { n -> params.any { it.name == n } }) { "功能 $name 的句式里有没登记的参数" } }
     }
 
