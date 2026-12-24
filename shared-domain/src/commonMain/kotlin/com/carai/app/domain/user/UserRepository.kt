@@ -21,6 +21,19 @@ data class UserAssets(val points: Long = 0, val coupons: Int = 0, val orders: In
 @Serializable
 data class PointRecord(val id: String, val title: String, val points: Long, val createdAtMillis: Long = 0)
 
+/**
+ * 签到进度，规则由服务端定：[rewards] 是一轮里每天的积分（一轮签满后从头开始），[streak] 是已连续签到的天数。
+ * 「今天」按服务端的日期算，手机改时间不影响。
+ */
+@Serializable
+data class CheckIn(val streak: Int = 0, val checkedToday: Boolean = false, val rewards: List<Long> = emptyList()) {
+    /** 今天是这一轮的第几天，从 0 开始 */
+    val todayIndex: Int get() = if (rewards.isEmpty()) 0 else (if (checkedToday) streak - 1 else streak).coerceAtLeast(0) % rewards.size
+    val todayReward: Long get() = rewards.getOrElse(todayIndex) { 0 }
+    /** 这一轮里第 [index] 天签过没有 */
+    fun done(index: Int): Boolean = index < todayIndex || index == todayIndex && checkedToday
+}
+
 /** 只提交要改的字段，null 表示不改 */
 @Serializable
 data class UpdateProfileRequest(val nickname: String? = null, val avatar: String? = null)
@@ -31,6 +44,9 @@ interface UserRepository {
     suspend fun assets(): AppResult<UserAssets>
     /** 积分明细，新的在前 */
     suspend fun pointRecords(cursor: String?, size: Int): AppResult<Page<PointRecord>>
+    suspend fun checkInStatus(): AppResult<CheckIn>
+    /** 签到，返回签完之后的进度。今天已经签过时返回业务错误 */
+    suspend fun checkIn(): AppResult<CheckIn>
 }
 
 class RemoteUserRepository(private val http: HttpClient) : UserRepository {
@@ -38,6 +54,8 @@ class RemoteUserRepository(private val http: HttpClient) : UserRepository {
     override suspend fun assets() = http.get<ApiEnvelope<UserAssets>>("/user/assets").unwrap()
     override suspend fun pointRecords(cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<PointRecord>>>("/user/points", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+    override suspend fun checkInStatus() = http.get<ApiEnvelope<CheckIn>>("/user/check-in").unwrap()
+    override suspend fun checkIn() = http.post<ApiEnvelope<CheckIn>>("/user/check-in").unwrap()
 }
 
 /** 改头像、昵称，成功后同步到登录态 */

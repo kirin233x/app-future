@@ -58,7 +58,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 | `Card(text, dataKey, data, dsl)` | 动态卡片。DSL 与组件见 `domain/genui/registry/ComponentRegistry.kt`，例子见 `VehicleSkill` |
 | `Failed(text)` | 失败原因 |
 
-**本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）。没有云端时只认 `examples` 里的原话；换种说法可能答非所问，例如「充到 80 就停」会被当成调空调（温度不合理，不会执行，会反问）。攒到真实语料后加进 `intent-model/` 重训。
+**本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）、`check_in`（签到）。没有云端时只认 `examples` 里的原话；换种说法可能答非所问，例如「充到 80 就停」会被当成调空调（温度不合理，不会执行，会反问）。攒到真实语料后加进 `intent-model/` 重训。
 
 ## 动态卡片
 

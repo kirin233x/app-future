@@ -19,7 +19,16 @@ class PointsSkill(private val users: UserRepository) : AssistantSkill {
         ) {
             when (val r = users.assets()) {
                 is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
-                is AppResult.Success -> AssistantReply.Text("你现在有 ${r.value.points} 积分", listOf("打开我的积分"))
+                is AppResult.Success -> AssistantReply.Text("你现在有 ${r.value.points} 积分", listOf("签到", "打开我的积分"))
+            }
+        },
+        AssistantFunction(
+            name = "check_in", title = "签到", risk = FunctionRisk.LOW, description = "每日签到领积分",
+            examples = listOf("签到", "帮我签到", "每日签到"), requires = setOf(LoginRequired),
+        ) {
+            when (val r = users.checkIn()) {
+                is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
+                is AppResult.Success -> AssistantReply.Text("签到成功，获得 ${r.value.todayReward} 积分，已连续签到 ${r.value.streak} 天", listOf("查积分"))
             }
         },
     )

@@ -11,6 +11,7 @@ import com.carai.app.domain.benefit.CouponStatus
 import com.carai.app.domain.benefit.Medal
 import com.carai.app.domain.report.DrivingReport
 import com.carai.app.domain.report.ReportPeriod
+import com.carai.app.domain.user.CheckIn
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +40,33 @@ class BenefitTest {
         assertEquals(all.size, all.map { it.id }.toSet().size)
         assertEquals(all.sortedByDescending { it.createdAtMillis }, all)
         assertTrue(all.any { it.points > 0 } && all.any { it.points < 0 })
+    }
+
+    @Test
+    fun checkInOncePerDayAddsPoints() = runTest {
+        val users = graph().userRepository
+        val before = users.assets().getOrNull()!!.points
+        val status = users.checkInStatus().getOrNull()!!
+        assertFalse(status.checkedToday)
+        val after = users.checkIn().getOrNull()!!
+        assertEquals(status.streak + 1, after.streak)
+        assertEquals(status.todayReward, after.todayReward, "签到前后显示的是同一天的奖励")
+        assertEquals(before + after.todayReward, users.assets().getOrNull()!!.points)
+        assertEquals("每日签到", users.pointRecords(null, 1).getOrNull()!!.items.single().title)
+        assertIs<AppResult.Failure>(users.checkIn())
+        assertEquals(before + after.todayReward, users.assets().getOrNull()!!.points)
+    }
+
+    @Test
+    fun checkInRoundStartsOver() {
+        val rewards = listOf(1L, 2L, 3L)
+        fun done(c: CheckIn) = rewards.indices.count(c::done)
+        assertEquals(0 to 0, CheckIn(0, false, rewards).let { it.todayIndex to done(it) })
+        assertEquals(2 to 3, CheckIn(3, true, rewards).let { it.todayIndex to done(it) })
+        // 签满一轮，第二天从头开始
+        assertEquals(0 to 0, CheckIn(3, false, rewards).let { it.todayIndex to done(it) })
+        assertEquals(0 to 1, CheckIn(4, true, rewards).let { it.todayIndex to done(it) })
+        assertEquals(0L, CheckIn(5, true).todayReward)
     }
 
     @Test
