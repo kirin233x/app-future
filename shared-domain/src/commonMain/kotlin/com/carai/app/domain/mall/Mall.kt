@@ -41,6 +41,9 @@ data class Product(
     val images: List<String> = emptyList(),
     val specs: List<String> = emptyList(),
     val favorited: Boolean = false,
+    val reviewCount: Int = 0,
+    /** 平均分，1 到 5；没有评价时为 0 */
+    val rating: Float = 0f,
 )
 
 @Serializable

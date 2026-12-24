@@ -68,6 +68,9 @@ import com.carai.app.domain.order.OrderSkill
 import com.carai.app.domain.order.RemoteOrderRepository
 import com.carai.app.domain.mall.MallRepository
 import com.carai.app.domain.mall.RemoteMallRepository
+import com.carai.app.domain.mall.RemoteReviewRepository
+import com.carai.app.domain.mall.ReviewRepository
+import com.carai.app.domain.mall.SubmitReviewUseCase
 import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.router.installAppRules
 import com.carai.app.domain.service.CreateBookingUseCase
@@ -248,6 +251,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val authorRepository: AuthorRepository by lazy { RemoteAuthorRepository(apiClient) }
     val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
     val orderRepository: OrderRepository by lazy { RemoteOrderRepository(apiClient) }
+    val reviewRepository: ReviewRepository by lazy { RemoteReviewRepository(apiClient, isBlocked = { notificationSettings.prefs.value.isBlocked(it) }) }
     val addressRepository: AddressRepository by lazy { RemoteAddressRepository(apiClient) }
     val benefitRepository: BenefitRepository by lazy { RemoteBenefitRepository(apiClient) }
     val drivingReportRepository: DrivingReportRepository by lazy { RemoteDrivingReportRepository(apiClient) }
@@ -306,6 +310,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- UseCase ----
     val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
     val saveAddress get() = SaveAddressUseCase(addressRepository)
+    val submitReview get() = SubmitReviewUseCase(reviewRepository, core.events)
     val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
     val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
     val deletePost get() = DeletePostUseCase(communityRepository, core.events)

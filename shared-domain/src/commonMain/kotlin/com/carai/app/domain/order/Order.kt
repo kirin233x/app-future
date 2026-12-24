@@ -46,7 +46,10 @@ data class Order(
     val recipient: Recipient = Recipient(), val createdAtMillis: Long = 0,
     /** 优惠券减免；[totalCents] 是减免之后的 */
     val discountCents: Long = 0,
-)
+    val reviewed: Boolean = false,
+) {
+    val reviewable: Boolean get() = status == OrderStatus.DONE && !reviewed
+}
 
 /** 本单可用的券，[discountCents] 是能减多少 */
 @Serializable

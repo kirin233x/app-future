@@ -73,6 +73,9 @@ internal class OrderDetailPage : AppPage() {
                 // 支付渠道确定后在这里拉起支付，结果以服务端订单状态为准
                 AppButton("去支付", Modifier.weight(1f)) { overlay.toast("支付功能尚未接入") }
             }
+            if (o?.reviewable == true) BottomActionBar(bottomInset) {
+                AppButton("评价商品", Modifier.weight(1f)) { Router.push(Pages.REVIEW_EDITOR, mapOf("id" to o.id)) }
+            }
         }
     }
 

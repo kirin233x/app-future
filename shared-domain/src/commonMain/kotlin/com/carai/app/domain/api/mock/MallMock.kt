@@ -14,7 +14,7 @@ import com.carai.app.domain.mall.MallHome
 import com.carai.app.domain.mall.Product
 
 /** 商城：首页配置 + 商品；返回商品供订单使用 */
-internal fun MockHttpEngine.installMall(): List<Product> {
+internal fun MockHttpEngine.installMall(reviews: MockReviews): List<Product> {
     val categories = listOf(
         MallCategory("interior", "车内用品", "seat"), MallCategory("charge", "充电装备", "charge"),
         MallCategory("camp", "露营", "heat"), MallCategory("care", "养护", "wrench"),
@@ -56,7 +56,7 @@ internal fun MockHttpEngine.installMall(): List<Product> {
         ok(products.filter { category == null || it.categoryId == category }.pageOf(req))
     }
     val favorites = mutableListOf<String>()
-    fun mark(p: Product) = p.copy(favorited = p.id in favorites)
+    fun mark(p: Product) = reviews.summarize(p).copy(favorited = p.id in favorites)
     route(HttpMethod.GET, "/user/favorite-products") { req -> req.authed { ok(favorites.asReversed().mapNotNull { id -> products.firstOrNull { it.id == id }?.let(::mark) }.pageOf(req)) } }
     route(HttpMethod.PUT, "/products/{id}/favorite") { req ->
         req.authed {

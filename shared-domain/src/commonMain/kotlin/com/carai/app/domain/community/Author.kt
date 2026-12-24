@@ -23,7 +23,7 @@ data class AuthorProfile(val author: Author, val bio: String = "", val followers
 data class FollowRequest(val followed: Boolean)
 
 @Serializable
-enum class ReportTarget { @SerialName("post") POST, @SerialName("comment") COMMENT, @SerialName("author") AUTHOR }
+enum class ReportTarget { @SerialName("post") POST, @SerialName("comment") COMMENT, @SerialName("author") AUTHOR, @SerialName("review") REVIEW }
 
 @Serializable
 enum class ReportReason(val title: String) {

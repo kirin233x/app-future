@@ -10,6 +10,7 @@ import com.carai.app.domain.api.mock.installApp
 import com.carai.app.domain.api.mock.installAuth
 import com.carai.app.domain.api.mock.installCommunity
 import com.carai.app.domain.api.mock.installFeedback
+import com.carai.app.domain.api.mock.MockReviews
 import com.carai.app.domain.api.mock.installAddress
 import com.carai.app.domain.api.mock.installBenefit
 import com.carai.app.domain.api.mock.installMall
@@ -31,7 +32,8 @@ object MockApi {
         installAuth()
         installVehicle(clock)
         installCommunity(clock)
-        installOrder(clock, installMall(), installBenefit(clock))
+        val reviews = MockReviews(clock)
+        installOrder(clock, installMall(reviews), installBenefit(clock), reviews)
         installAddress()
         installReport(clock)
         installService(clock)

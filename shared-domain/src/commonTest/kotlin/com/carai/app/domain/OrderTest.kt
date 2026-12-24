@@ -6,6 +6,7 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.FunctionCall
+import com.carai.app.domain.mall.CreateReviewRequest
 import com.carai.app.domain.order.Address
 import com.carai.app.domain.order.CreateOrderRequest
 import com.carai.app.domain.order.Order
@@ -29,6 +30,34 @@ class OrderTest {
         assertEquals(first.unitCents * 2, first.totalCents)
         assertEquals(first.id, g.createOrder(request).getOrNull()!!.id)
         assertEquals(listOf(first.id), g.orderRepository.list(OrderStatus.UNPAID, null, 20).getOrNull()!!.items.map { it.id })
+    }
+
+    @Test
+    fun finishedOrderCanBeReviewedOnce() = runTest {
+        val g = graph()
+        val done = g.orderRepository.list(OrderStatus.DONE, null, 20).getOrNull()!!.items.first()
+        val shipped = g.orderRepository.list(OrderStatus.SHIPPED, null, 20).getOrNull()!!.items.first()
+        val before = g.mallRepository.product(done.productId).getOrNull()!!
+        val review = CreateReviewRequest(5, " 很好用 ", anonymous = true)
+        assertIs<AppResult.Failure>(g.submitReview(done, review.copy(rating = 0)))
+        assertIs<AppResult.Failure>(g.submitReview(shipped, review))
+        assertTrue(g.submitReview(done, review).getOrNull()!!.reviewed)
+        // 页面数据过期时由服务端拒绝
+        assertIs<AppResult.Failure>(g.submitReview(done, review))
+        assertEquals(before.reviewCount + 1, g.mallRepository.product(done.productId).getOrNull()!!.reviewCount)
+        val first = g.reviewRepository.reviews(done.productId, null, 20).getOrNull()!!.items.first()
+        assertEquals("很好用", first.content)
+        assertEquals("", first.author.id)
+    }
+
+    @Test
+    fun blockedUsersReviewsAreHidden() = runTest {
+        val g = graph()
+        suspend fun reviews() = g.reviewRepository.reviews("p3", null, 50).getOrNull()!!.items
+        val author = reviews().first { it.author.id.isNotEmpty() }.author
+        g.blockAuthor(author)
+        assertTrue(reviews().isNotEmpty())
+        assertTrue(reviews().none { it.author.id == author.id })
     }
 
     @Test

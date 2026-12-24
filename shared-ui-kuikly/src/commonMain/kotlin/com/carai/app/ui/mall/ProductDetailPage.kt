@@ -1,5 +1,7 @@
 package com.carai.app.ui.mall
 
+import com.carai.app.core.util.Formats
+import kotlin.math.roundToInt
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.router.LoginRequired
@@ -26,7 +28,9 @@ import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.Banner
 import com.carai.app.uikit.components.BannerItem
 import com.carai.app.uikit.components.BottomActionBar
+import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.ChipGroup
+import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PriceText
 import com.carai.app.uikit.components.StateView
@@ -88,6 +92,12 @@ internal class ProductDetailPage : AppPage() {
                                     BodyText("数量", Modifier.weight(1f))
                                     Stepper(count, { count = it }, min = 1.0, max = 99.0)
                                 }
+                            }
+                        }
+                        item {
+                            CellGroup {
+                                if (p.reviewCount == 0) ListItem("商品评价", "暂无评价", showArrow = false)
+                                else ListItem("商品评价 ${Formats.count(p.reviewCount)}", "${(p.rating * 10).roundToInt() / 10f} 分", onClick = { Router.push(Pages.REVIEWS, mapOf("id" to id)) })
                             }
                         }
                     }

@@ -18,7 +18,7 @@ import com.carai.app.domain.order.OrderStatus
 import com.carai.app.domain.order.Recipient
 
 /** 订单：不含支付 */
-internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product>, coupons: MutableList<Coupon>) {
+internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product>, coupons: MutableList<Coupon>, reviews: MockReviews) {
     fun order(id: String, p: Product, spec: String, count: Int, status: OrderStatus, to: Recipient, time: Long) = Order(
         id, p.id, p.title, p.imageUrl, spec, count, p.priceCents, p.priceCents * count, (p.points ?: 0) * count, status, to, time,
     )
@@ -28,6 +28,7 @@ internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product
         val p = products[i * 3]
         order("2026000$i", p, p.specs.first(), i + 1, s, sample, now - (i + 1) * 5 * 86_400_000L)
     }.toMutableList()
+    installReview(reviews, products, orders)
     val byRequest = HashMap<String, String>()
     /** 订单号 → 用掉的券 */
     val usedCoupons = HashMap<String, String>()
