@@ -171,12 +171,16 @@ class IntentModelTest {
     fun parsesSpokenClock() {
         mapOf(
             "晚上十点" to 22 * 60, "晚上十点半" to 22 * 60 + 30, "早上7点" to 7 * 60, "22:30" to 22 * 60 + 30, "22:05" to 22 * 60 + 5, "下午三点一刻" to 15 * 60 + 15,
-            "晚上十二点" to 0, "晚上一点" to 60, "凌晨 2 点" to 120, "中午十二点" to 720, "中午一点" to 780, "24点" to 0, "第二天早上七点" to 420, "二十三点四十五分" to 23 * 60 + 45, "十点零五分" to 605,
+            "晚上十二点" to 0, "晚上一点" to 60, "凌晨 2 点" to 120, "中午十二点" to 720, "中午一点" to 780, "24点" to 0, "第二天早上七点" to 420, "二十三点四十五分" to 23 * 60 + 45, "明早7点" to 420, "明天早上七点" to 420, "晚10点" to 22 * 60, "每晚十点" to 22 * 60, "从深夜两点" to 120, "七点整" to 420, "十点零五分" to 605,
         ).forEach { (text, v) -> assertEquals(v, SpokenTime.parse(text), text) }
-        listOf("", "十点钟左右", "25点", "10:75", "明天", "十").forEach { assertNull(SpokenTime.parse(it), it) }
+        listOf("", "今晚十点", "十点钟左右", "25点", "10:75", "明天", "十").forEach { assertNull(SpokenTime.parse(it), it) }
         assertEquals(22 * 60 to 7 * 60, SpokenTime.range("十点", "七点"))
         assertEquals(12 * 60 to 14 * 60, SpokenTime.range("12点", "14点"))
-        assertEquals(9 * 60 to 7 * 60, SpokenTime.range("早上九点", "七点"))
+        // 结束时间没说上午下午：取开始之后最先到的那个
+        mapOf(
+            ("下午两点" to "四点") to (14 to 16), ("晚上八点" to "十点") to (20 to 22), ("晚上十点" to "十二点") to (22 to 0), ("晚上十点" to "七点") to (22 to 7),
+            ("中午十二点" to "两点") to (12 to 14), ("早上九点" to "七点") to (9 to 19), ("凌晨一点" to "五点") to (1 to 5), ("晚上十一点" to "13点") to (23 to 13), ("两点" to "下午四点") to (14 to 16),
+        ).forEach { (said, hours) -> assertEquals(hours.first * 60 to hours.second * 60, SpokenTime.range(said.first, said.second), said.toString()) }
     }
 
     @Test
@@ -200,6 +204,12 @@ class IntentModelTest {
         s.send("晚上十一点")
         s.send("早上八点")
         assertEquals(QuietHours(true, 23 * 60, 8 * 60), quiet(), s.messages.value.last().toString())
+        listOf("从晚上十点到早上七点免打扰", "每晚十点至明早七点不要打扰我", "把免打扰时间改成晚上十点到七点").forEach {
+            s.send("关闭免打扰")
+            s.send(it)
+            assertEquals(QuietHours(true, 22 * 60, 7 * 60), quiet(), it)
+        }
+        s.send("23点到8点免打扰")
         s.send("每天十点到十点免打扰")
         assertEquals(QuietHours(true, 23 * 60, 8 * 60), quiet())
     }

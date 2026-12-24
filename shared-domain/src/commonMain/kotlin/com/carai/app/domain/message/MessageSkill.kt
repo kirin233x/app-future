@@ -56,7 +56,7 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
         AssistantFunction(
             name = "dnd_off", title = "关闭免打扰", risk = FunctionRisk.LOW,
             description = "关闭免打扰，恢复消息提醒",
-            examples = listOf("关闭免打扰"),
+            examples = listOf("关闭免打扰", "取消免打扰", "取消每天免打扰", "关闭定时免打扰"),
         ) {
             settings.update { it.copy(mutedUntil = 0, quietHours = it.quietHours.copy(enabled = false)) }
             AssistantReply.Text("已恢复消息提醒")
@@ -66,8 +66,8 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
             description = "设置每天固定的免打扰时段并打开。只是临时静音一会儿用 dnd_on",
             examples = listOf("每天晚上十点到早上七点免打扰"), openers = listOf("每天免打扰", "定时免打扰", "设置免打扰时段", "设置免打扰时间"),
             params = listOf(clockParam("from", "从几点开始", listOf("晚上十点", "晚上十一点")), clockParam("to", "到几点结束", listOf("早上七点", "早上八点"))),
-            patterns = listOf("免打扰", "别打扰我", "不要打扰我").flatMap { listOf("每天{from}到{to}$it", "{from}到{to}$it") } +
-                listOf("免打扰时段改成{from}到{to}", "免打扰时间改成{from}到{to}"),
+            patterns = listOf("免打扰", "别打扰我", "不要打扰我").flatMap { listOf("{from}到{to}$it", "{from}至{to}$it") } +
+                listOf("免打扰时段", "免打扰时间").flatMap { listOf("${it}改成{from}到{to}", "把${it}改成{from}到{to}", "把${it}设成{from}到{to}") },
         ) { call -> quietHours(call.arg("from").orEmpty(), call.arg("to").orEmpty()) },
         AssistantFunction(
             name = "notify_mute", title = "屏蔽一类消息", risk = FunctionRisk.LOW,

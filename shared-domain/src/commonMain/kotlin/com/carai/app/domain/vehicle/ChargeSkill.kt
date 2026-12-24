@@ -42,13 +42,14 @@ class ChargeSkill(private val vehicles: VehicleManager) : AssistantSkill {
             description = "设置车辆每天的充电时段并打开预约充电",
             examples = listOf("每天晚上十一点到早上七点充电"), openers = listOf("预约充电", "定时充电", "设置预约充电"),
             params = listOf(clockParam("from", "从几点开始充", listOf("晚上十点", "晚上十一点")), clockParam("to", "充到几点", listOf("早上六点", "早上七点"))),
-            patterns = listOf("每天{from}到{to}充电", "预约{from}到{to}充电", "{from}到{to}充电", "预约充电改成{from}到{to}"),
+            patterns = listOf("预约{from}到{to}充电", "{from}到{to}充电", "{from}至{to}充电") +
+                listOf("预约充电", "充电时间").flatMap { listOf("${it}改成{from}到{to}", "把${it}改成{from}到{to}", "把${it}设成{from}到{to}") },
             requires = CONTROL,
         ) { call -> schedule(call.arg("from").orEmpty(), call.arg("to").orEmpty()) },
         AssistantFunction(
             name = "charge_schedule_off", title = "关闭预约充电", risk = FunctionRisk.LOW,
             description = "关闭每天的预约充电，插枪就充",
-            examples = listOf("关闭预约充电", "取消预约充电"), requires = CONTROL,
+            examples = listOf("关闭预约充电", "取消预约充电", "关闭定时充电", "取消定时充电"), requires = CONTROL,
         ) { save({ it.copy(scheduled = false) }) { "已关闭预约充电，插上充电枪就开始充" } },
     )
 
