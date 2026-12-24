@@ -97,7 +97,7 @@ internal class AssistantPage : AppPage() {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
             AppTextField(text, { text = it }, "说说你想做什么", Modifier.weight(1f), maxLength = 200, imeAction = ImeAction.Send, onImeAction = { send() })
-            AppIconButton(AppIcons.TO_TOP, "发送", tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
+            AppIconButton(AppIcons.NAVIGATE, "发送", tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
         }
     }
 }

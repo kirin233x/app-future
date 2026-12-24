@@ -133,7 +133,7 @@ internal class MessageCenterPage : AppPage() {
             )
             val badges = tabs.mapIndexedNotNull { i, c -> c?.let { unread.filterKeys { t -> t.category == c }.values.sum() }?.let(Formats::badge)?.let { i to it } }.toMap()
             val initial = remember { tabs.indexOfFirst { it?.id == params.optString("category") }.coerceAtLeast(0) }
-            TabPager(tabs.map { it?.title ?: "全部" }, Modifier.weight(1f), scrollableTabs = false, state = rememberPagerState(initial) { tabs.size }, badges = badges) { index ->
+            TabPager(tabs.map { it?.title ?: "全部" }, Modifier.weight(1f), scrollableTabs = true, state = rememberPagerState(initial) { tabs.size }, badges = badges) { index ->
                 val list = lists[index]
                 val swipe = rememberSwipeActionGroup()
                 LaunchedEffect(list) { if (!list.state.value.loaded) list.refresh() }

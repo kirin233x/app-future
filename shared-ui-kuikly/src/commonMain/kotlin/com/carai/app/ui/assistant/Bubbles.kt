@@ -51,11 +51,10 @@ private val TAIL = 4.dp
 @Composable
 internal fun UserBubble(text: String) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        Text(
-            text,
-            Modifier.widthIn(max = BUBBLE_MAX).clip(RoundedCornerShape(AppDimens.radiusCard, AppDimens.radiusCard, TAIL, AppDimens.radiusCard)).background(AppColors.brand).padding(horizontal = 14.dp, vertical = 10.dp),
-            style = TextStyle(fontSize = AppFonts.body, color = AppColors.textOnBrand, lineHeight = 22.sp * AppFonts.scale),
-        )
+        // Kuikly 的 Text 同时设背景和内边距时文字会贴边，背景放在外层
+        Box(Modifier.widthIn(max = BUBBLE_MAX).clip(RoundedCornerShape(AppDimens.radiusCard, AppDimens.radiusCard, TAIL, AppDimens.radiusCard)).background(AppColors.brand).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            ReplyText(text, AppColors.textOnBrand)
+        }
     }
 }
 
