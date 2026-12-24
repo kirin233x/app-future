@@ -75,6 +75,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
     val post = rememberResource(id) { graph.communityRepository.post(id) }
     val comments = remember(id) { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }
     LaunchedEffect(comments) { comments.refresh() }
+    LaunchedEffect(post.value?.id) { post.value?.let(graph.browsing::record) }
     // 发布失败的内容留着，再次打开时接着写
     var unsent by remember(id) { mutableStateOf(emptyMap<String?, String>()) }
 

@@ -11,6 +11,7 @@
 | 社区 | `communityRepository`、`toggleLike(post)` | `domain.community` |
 | 商城 | `mallRepository`、`reviewRepository` | `domain.mall` |
 | 服务 | `serviceRepository`、`createBooking(...)` | `domain.service` |
+| 浏览记录 | `browsing: BrowsingHistory`：看过的帖子和商品，只存本机、按账号隔离、最多 100 条 | `domain.user` |
 | 用户资产 | `userRepository` | `domain.user` |
 | 消息 | `messages: MessageCenter`、`notificationSettings` | `domain.message` |
 | 发帖 / 评论 / 反馈 | `createPost(draft)`、`addComment(post, text)`、`submitFeedback(request)`、`feedbackRepository` | `domain.community` `domain.feedback` |

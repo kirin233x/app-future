@@ -13,6 +13,7 @@ import com.carai.app.uikit.window.readablePadding
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.components.Tag
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ internal class ProductDetailPage : AppPage() {
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
         val product = rememberResource(id) { graph.mallRepository.product(id) }
+        LaunchedEffect(product.value?.id) { product.value?.let(graph.browsing::record) }
         var spec by remember { mutableStateOf(setOf(0)) }
         var count by remember { mutableStateOf(1.0) }
 

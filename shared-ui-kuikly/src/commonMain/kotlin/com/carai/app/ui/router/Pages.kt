@@ -42,6 +42,7 @@ object Pages {
     const val GENUI = "genui"
     const val SEARCH = "search"                  // scene=community|mall；q 可选，直接搜索
     const val AUTHOR = "author"                  // id
+    const val BROWSING = "browsing"
     const val FOLLOWING = "following"
     const val MY_POSTS = "my_posts"              // type=published|favorites
     const val TOPIC = "topic"                    // name=话题名
@@ -126,6 +127,7 @@ object AppRoutes {
             RouteMeta(Pages.BOOKING, "预约", exported = true, links = listOf("/booking/:type"), requires = setOf(LoginRequired)),
             RouteMeta(Pages.SEARCH, "搜索", transition = RouteTransition.FADE),
             RouteMeta(Pages.AUTHOR, "作者主页", exported = true),
+            RouteMeta(Pages.BROWSING, "浏览记录"),
             RouteMeta(Pages.FOLLOWING, "我的关注", requires = setOf(LoginRequired)),
             RouteMeta(Pages.MY_POSTS, "我的帖子", requires = setOf(LoginRequired)),
             RouteMeta(Pages.TOPIC, "话题"),

@@ -81,6 +81,7 @@ import com.carai.app.domain.session.LogoutReason
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.session.SessionStore
 import com.carai.app.domain.settings.SettingsRepository
+import com.carai.app.domain.user.BrowsingHistory
 import com.carai.app.domain.user.RemoteUserRepository
 import com.carai.app.domain.user.PointsSkill
 import com.carai.app.domain.user.UpdateProfileUseCase
@@ -238,6 +239,9 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     /** 搜索历史，按业务区分 */
     fun searchHistory(scene: String): RecentList = core.recent("search.$scene")
+
+    /** 浏览记录，只存在本机 */
+    val browsing by lazy { BrowsingHistory(core.kv(), core.clock, sessionManager) }
 
     // ---- Repository ----
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
