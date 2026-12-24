@@ -53,6 +53,7 @@ import kotlin.math.roundToInt
 data class ChartSlice(val label: String, val value: Double, val color: Color? = null)
 
 private const val MAX_SLICES = 6
+private const val STACK_SCALE = 1.1f
 
 /**
  * 环形图：看各部分占比（能耗构成、充电方式）。右侧列出名称、数值与百分比，点一项可高亮。
@@ -120,6 +121,8 @@ fun DonutChart(
                 Text((current?.label ?: centerLabel), style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary), maxLines = 1)
             }
         }
+        // 大字号下一行放不下名称、数值和占比，名称会被省略到看不懂，数值改到第二行
+        val stacked = AppFonts.scale > STACK_SCALE
         Column(Modifier.weight(1f)) {
             items.forEachIndexed { i, s ->
                 Row(
@@ -128,9 +131,15 @@ fun DonutChart(
                     horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
                 ) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(colors[i]))
-                    Text(s.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textBody))
-                    Text(formatValue(s.value) + unit, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textPrimary, fontWeight = if (selected == i) FontWeight.Bold else FontWeight.Normal))
-                    Text("${(s.value / total * 100).roundToInt()}%", Modifier.width(34.dp), style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary, textAlign = TextAlign.End))
+                    val number = @Composable {
+                        Text(formatValue(s.value) + unit, maxLines = 1, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textPrimary, fontWeight = if (selected == i) FontWeight.Bold else FontWeight.Normal))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(s.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textBody))
+                        if (stacked) number()
+                    }
+                    if (!stacked) number()
+                    Text("${(s.value / total * 100).roundToInt()}%", Modifier.width(34.dp * AppFonts.scale), style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary, textAlign = TextAlign.End))
                 }
             }
         }
