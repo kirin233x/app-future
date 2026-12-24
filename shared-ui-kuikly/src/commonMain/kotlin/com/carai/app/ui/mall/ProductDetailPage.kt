@@ -26,6 +26,7 @@ import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.router.AppRoutes
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
@@ -73,10 +74,13 @@ internal class ProductDetailPage : AppPage() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("商品详情", topInset) {
                 val p = product.value ?: return@AppTopBar
-                AppIconButton(AppIcons.STAR, if (p.favorited) "取消收藏" else "收藏", tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
-                    if (Router.ensure(LoginRequired)) scope.launch {
-                        graph.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
+                Row {
+                    AppIconButton(AppIcons.STAR, if (p.favorited) "取消收藏" else "收藏", tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
+                        if (Router.ensure(LoginRequired)) scope.launch {
+                            graph.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
+                        }
                     }
+                    AppIconButton(AppIcons.SHARE, "分享") { graph.core.system.share(p.title, AppRoutes.shareUrl("/product/${p.id}"), "CarAI 精选") }
                 }
             }
             Box(Modifier.weight(1f)) {

@@ -27,6 +27,7 @@ import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.router.AppRoutes
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
@@ -124,7 +125,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                         graph.toggleFavorite(p).onSuccess { post.update(it); overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
-                AppIconButton(AppIcons.SHARE, "分享") { graph.core.system.share(p.content, "https://example.com/post/$id", "CarAI 社区") }
+                AppIconButton(AppIcons.SHARE, "分享") { graph.core.system.share(p.content, AppRoutes.shareUrl("/post/${p.id}"), "CarAI 社区") }
                 if (!p.mine) AppIconButton(AppIcons.MORE, "更多") { moderation(ReportTarget.POST, id, p.author) }
             }
         }

@@ -120,7 +120,7 @@ PageStack.openLink(url, 'push')                           // 鸿蒙：onCreate /
 ### 接入域名
 `app.example.com` 是占位，替换时一起改：
 
-1. 共享层：`ui/router/Pages.kt` 的 `LINK_HOST`。
+1. 共享层：`ui/router/Pages.kt` 的 `LINK_HOST`。分享地址用 `AppRoutes.shareUrl("/post/1")` 生成，会跟着一起变；网页端也要有对应的页面，给没装 App 的人看。
 2. Android：`AndroidManifest.xml` 里 `DeepLinkActivity` 的 `android:host`；在 `https://<域名>/.well-known/assetlinks.json` 放包名 `com.carai.app.android` 与签名证书 SHA-256。验证：`adb shell pm get-app-links com.carai.app.android`。
 3. iOS：Xcode → Signing & Capabilities 加 Associated Domains `applinks:<域名>`（需要付费开发者账号，所以工程里没有预置）；在 `https://<域名>/.well-known/apple-app-site-association` 放 `appID = <TeamID>.<BundleID>` 与 path。AppDelegate 已处理 `continueUserActivity`。
 4. 鸿蒙：`module.json5` 里 https skill 的 `host`；AppGallery Connect 开通 App Linking，并在 `https://<域名>/.well-known/applinking.json` 放 appIdentifier。

@@ -90,6 +90,9 @@ object AppRoutes {
     /** App 链接域名（占位）。替换时三端系统配置一起改，见 docs/modules/router.md「接入域名」 */
     private const val LINK_HOST = "app.example.com"
 
+    /** 分享出去的地址，装了 App 的人点开直接到对应页面。[path] 要能对上下面某个 RouteMeta 的 links */
+    fun shareUrl(path: String): String = "https://$LINK_HOST$path"
+
     fun register(router: AppRouter) {
         router.links.hosts = setOf(LINK_HOST)
         router.notFoundPage = Pages.NOT_FOUND
