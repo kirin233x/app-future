@@ -25,6 +25,7 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import com.carai.app.core.paging.Paginator
+import com.carai.app.core.util.Formats
 import com.carai.app.domain.order.Order
 import com.carai.app.domain.order.OrderChanged
 import com.carai.app.domain.order.OrderStatus
@@ -61,6 +62,10 @@ internal class OrdersPage : AppPage() {
                     BodyText(o.status.title)
                 }
                 OrderItemRow(o.imageUrl, o.title, o.spec, o.count, o.unitCents)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space2, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    HintText(if (o.discountCents > 0) "已减 ${Formats.price(o.discountCents)}  合计" else "合计", maxLines = 1)
+                    BodyText(o.totalText, maxLines = 1)
+                }
             }
         }
     }
@@ -69,6 +74,9 @@ internal class OrdersPage : AppPage() {
         val TABS = listOf(OrderStatus.UNPAID, OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DONE)
     }
 }
+
+/** 减免后的金额，带积分时一起显示 */
+internal val Order.totalText: String get() = Formats.price(totalCents) + if (totalPoints > 0) " + $totalPoints 积分" else ""
 
 /** 订单里的商品行：图、标题、规格 × 数量、单价 */
 @Composable

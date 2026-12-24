@@ -87,8 +87,12 @@ internal class OrderDetailPage : AppPage() {
                     }
                 }
             }
-            if (o?.reviewable == true) BottomActionBar(bottomInset) {
-                AppButton("评价商品", Modifier.weight(1f)) { Router.push(Pages.REVIEW_EDITOR, mapOf("id" to o.id)) }
+            if (o?.status == OrderStatus.DONE || o?.status == OrderStatus.CANCELLED) BottomActionBar(bottomInset) {
+                // 价格、优惠券和地址都在确认订单页重新取，不沿用旧订单的
+                AppButton("再次购买", Modifier.weight(1f), variant = if (o.reviewable) ButtonVariant.Secondary else ButtonVariant.Primary) {
+                    Router.push(Pages.ORDER_CONFIRM, mapOf("id" to o.productId, "spec" to o.spec, "count" to o.count))
+                }
+                if (o.reviewable) AppButton("评价商品", Modifier.weight(1f)) { Router.push(Pages.REVIEW_EDITOR, mapOf("id" to o.id)) }
             }
         }
     }
@@ -116,7 +120,7 @@ internal class OrderDetailPage : AppPage() {
                             DescriptionItem("订单编号", o.id, onCopy = { graph.core.system.copyToClipboard(o.id); overlay.toast("已复制") }),
                             DescriptionItem("下单时间", DateTimes.format(DateTimes.fromMillis(o.createdAtMillis))),
                             DescriptionItem("优惠券", "-${Formats.price(o.discountCents)}").takeIf { o.discountCents > 0 },
-                            DescriptionItem("合计", Formats.price(o.totalCents) + if (o.totalPoints > 0) " + ${o.totalPoints} 积分" else ""),
+                            DescriptionItem("合计", o.totalText),
                         ),
                     )
                 }
