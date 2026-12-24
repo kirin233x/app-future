@@ -76,6 +76,7 @@ import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.session.SessionStore
 import com.carai.app.domain.settings.SettingsRepository
 import com.carai.app.domain.user.RemoteUserRepository
+import com.carai.app.domain.user.PointsSkill
 import com.carai.app.domain.user.UpdateProfileUseCase
 import com.carai.app.domain.user.UserRepository
 import com.carai.app.domain.vehicle.RemoteVehicleRepository
@@ -269,7 +270,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val assistant: AssistantRegistry by lazy {
         AssistantRegistry().also {
             it.register(
-                VehicleSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock),
+                VehicleSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
                 DrivingReportSkill(drivingReportRepository, vehicles),
                 MessageSkill(messages, notificationSettings), AppSkill(core, remoteConfig, updates, it),
             )

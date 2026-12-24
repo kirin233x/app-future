@@ -42,6 +42,15 @@ class BenefitTest {
     }
 
     @Test
+    fun assistantAnswersPointsAndBooking() = runTest {
+        val g = graph()
+        suspend fun ask(text: String) = g.assistant.matchExample(text)!!.let { it.execute(FunctionCall(it.name)).text }
+        assertTrue("${g.userRepository.assets().getOrNull()!!.points}" in ask("我有多少积分？"))
+        val b = g.serviceRepository.bookings(null, 1).getOrNull()!!.items.first()
+        assertTrue(b.date in ask("查预约") && b.status in ask("查预约"))
+    }
+
+    @Test
     fun profileChangeUpdatesSessionOnly() = runTest {
         val g = graph()
         val before = g.sessionManager.current!!

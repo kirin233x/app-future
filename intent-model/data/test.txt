@@ -138,3 +138,15 @@ none 券过期了能补吗
 none 订单填错地址了怎么改
 none 不想要了给我退掉
 none 去成都得开多少公里
+booking_query 我约的试驾是几号来着
+booking_query 上次约的保养门店那边确认没
+booking_query 我是不是有个预约在这周
+booking_query 看下我约了哪天去店里
+booking_query 试驾那边给我排上了吗
+points_query 我攒了多少分了
+points_query 账户积分还剩多少呀
+points_query 帮我瞅瞅积分有几个
+points_query 我的分够不够换东西
+none 积分是怎么算出来的
+none 预约了可以不去吗
+none 今天几号来着

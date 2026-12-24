@@ -39,6 +39,11 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
             examples = listOf("预约试驾"), requires = setOf(LoginRequired),
         ) { AssistantReply.Open("booking", "好的，选一下门店和时间", mapOf("type" to BookingType.TEST_DRIVE.id)) },
         AssistantFunction(
+            name = "booking_query", title = "查我的预约", risk = FunctionRisk.QUERY,
+            description = "查询保养、试驾预约的日期、门店和进度",
+            examples = listOf("我的预约是哪天", "查预约"), requires = setOf(LoginRequired),
+        ) { latestBooking() },
+        AssistantFunction(
             name = "contact_service", title = "联系客服", risk = FunctionRisk.LOW,
             description = "拨打客服热线，也用于道路救援、事故求助",
             examples = listOf("联系客服", "道路救援"),
@@ -50,6 +55,13 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
             }
         },
     )
+
+    private suspend fun latestBooking(): AssistantReply = when (val r = repo.bookings(null, 1)) {
+        is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
+        is AppResult.Success -> r.value.items.firstOrNull()
+            ?.let { AssistantReply.Text("最近一次${it.type.title}：${it.date}，${it.storeName}，${it.status}", listOf("打开我的预约")) }
+            ?: AssistantReply.Text("你还没有预约", listOf("预约保养", "预约试驾"))
+    }
 
     private suspend fun charging(): AssistantReply {
         val here = location.lastLocation ?: location.current().getOrNull()
