@@ -46,6 +46,9 @@ import com.carai.app.domain.community.RemoteCommunityRepository
 import com.carai.app.domain.community.ToggleLikeUseCase
 import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmConfig
+import com.carai.app.domain.order.AddressRepository
+import com.carai.app.domain.order.RemoteAddressRepository
+import com.carai.app.domain.order.SaveAddressUseCase
 import com.carai.app.domain.order.CancelOrderUseCase
 import com.carai.app.domain.order.CreateOrderUseCase
 import com.carai.app.domain.order.OrderRepository
@@ -223,6 +226,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val communityRepository: CommunityRepository by lazy { RemoteCommunityRepository(apiClient, core.cache) { id -> core.offline.pending(LikeHandler.mergeKey(id), Post.serializer()) } }
     val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
     val orderRepository: OrderRepository by lazy { RemoteOrderRepository(apiClient) }
+    val addressRepository: AddressRepository by lazy { RemoteAddressRepository(apiClient) }
     val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(apiClient) }
 
     val messageRepository: MessageRepository by lazy { RemoteMessageRepository(apiClient) }
@@ -276,6 +280,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     // ---- UseCase ----
     val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
+    val saveAddress get() = SaveAddressUseCase(addressRepository)
     val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
     val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
     val deletePost get() = DeletePostUseCase(communityRepository, core.events)

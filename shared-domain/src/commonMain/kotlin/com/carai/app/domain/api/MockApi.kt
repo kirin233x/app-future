@@ -10,6 +10,7 @@ import com.carai.app.domain.api.mock.installApp
 import com.carai.app.domain.api.mock.installAuth
 import com.carai.app.domain.api.mock.installCommunity
 import com.carai.app.domain.api.mock.installFeedback
+import com.carai.app.domain.api.mock.installAddress
 import com.carai.app.domain.api.mock.installMall
 import com.carai.app.domain.api.mock.installOrder
 import com.carai.app.domain.api.mock.installMessage
@@ -29,6 +30,7 @@ object MockApi {
         installVehicle(clock)
         installCommunity(clock)
         installOrder(clock, installMall())
+        installAddress()
         installService()
         installMessage(clock)
         installFeedback(clock)

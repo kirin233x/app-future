@@ -24,7 +24,17 @@ enum class OrderStatus(val id: String, val title: String) {
 }
 
 @Serializable
-data class Recipient(val name: String = "", val phone: String = "", val address: String = "")
+data class Recipient(val name: String = "", val phone: String = "", val address: String = "") {
+    internal fun trimmed() = Recipient(name.trim(), phone.trim(), address.trim())
+
+    /** 填写有误时的提示，正确时为 null */
+    internal fun error(): String? = when {
+        name.isEmpty() -> "请填写收货人"
+        !Validators.isMobile(phone) -> "请填写正确的手机号"
+        address.length < 5 -> "请填写详细地址"
+        else -> null
+    }
+}
 
 /** 金额单位：分，都由服务端计算 */
 @Serializable
@@ -60,14 +70,8 @@ class RemoteOrderRepository(private val http: HttpClient) : OrderRepository {
 
 class CreateOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
     suspend operator fun invoke(request: CreateOrderRequest): AppResult<Order> {
-        val r = request.recipient.run { Recipient(name.trim(), phone.trim(), address.trim()) }
-        val error = when {
-            r.name.isEmpty() -> "请填写收货人"
-            !Validators.isMobile(r.phone) -> "请填写正确的手机号"
-            r.address.length < 5 -> "请填写详细地址"
-            request.count !in 1..MAX_COUNT -> "数量不正确"
-            else -> null
-        }
+        val r = request.recipient.trimmed()
+        val error = r.error() ?: "数量不正确".takeIf { request.count !in 1..MAX_COUNT }
         if (error != null) return AppResult.Failure(AppError.Validation(error))
         return repo.create(request.copy(recipient = r)).onSuccess { events.post(OrderChanged(it)) }
     }

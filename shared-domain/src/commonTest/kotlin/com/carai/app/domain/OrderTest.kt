@@ -5,6 +5,7 @@ import com.carai.app.core.json.AppJson
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.order.Address
 import com.carai.app.domain.order.CreateOrderRequest
 import com.carai.app.domain.order.Order
 import com.carai.app.domain.order.OrderStatus
@@ -46,6 +47,19 @@ class OrderTest {
         // 页面数据过期时由服务端拒绝
         assertIs<AppResult.Failure>(g.cancelOrder(o))
         assertEquals(OrderStatus.CANCELLED, g.orderRepository.order(o.id).getOrNull()!!.status)
+    }
+
+    @Test
+    fun onlyOneDefaultAddress() = runTest {
+        val g = graph()
+        assertIs<AppResult.Failure>(g.saveAddress(Address(recipient = Recipient("李四"))))
+        val added = g.saveAddress(Address(recipient = request.recipient, isDefault = true)).getOrNull()!!
+        val list = g.addressRepository.list().getOrNull()!!
+        assertEquals(added.id, list.first().id)
+        assertEquals(1, list.count { it.isDefault })
+        // 删掉默认地址后，剩下的顶上
+        g.addressRepository.delete(added.id)
+        assertTrue(g.addressRepository.list().getOrNull()!!.single().isDefault)
     }
 
     @Test

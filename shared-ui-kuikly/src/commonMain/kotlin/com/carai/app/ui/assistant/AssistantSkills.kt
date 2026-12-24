@@ -26,6 +26,7 @@ internal object AssistantSkills {
         PageTarget(Pages.NOTIFICATION_SETTINGS, "通知设置", "消息设置", "推送设置", "免打扰设置"),
         PageTarget(Pages.MESSAGE_CENTER, "消息中心", "消息", "通知", "我的消息"),
         PageTarget(Pages.ORDERS, "我的订单", "订单", "订单列表", "买的东西"),
+        PageTarget(Pages.ADDRESSES, "收货地址", "地址簿", "地址管理"),
         PageTarget(Pages.VEHICLE_CONTROL, "车辆控制", "控车", "远程控车", "车控"),
         PageTarget(Pages.BIND_VEHICLE, "绑定车辆", "绑车", "添加车辆"),
         PageTarget(Pages.CHARGING_STATIONS, "充电地图", "充电站", "充电桩"),
