@@ -1,5 +1,6 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.mall.ToggleProductFavoriteUseCase
 import com.carai.app.domain.community.AuthorRepository
 import com.carai.app.domain.community.BlockAuthorUseCase
 import com.carai.app.domain.community.DeletePostUseCase
@@ -317,6 +318,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val login get() = LoginUseCase(authRepository, sessionManager)
     val logout get() = LogoutUseCase(sessionManager)
     val toggleLike get() = ToggleLikeUseCase(communityRepository, core.events, core.offline)
+    val toggleProductFavorite get() = ToggleProductFavoriteUseCase(mallRepository, core.events)
     val createBooking get() = CreateBookingUseCase(serviceRepository, core.clock)
 
     private var started = false

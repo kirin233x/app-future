@@ -81,7 +81,7 @@
 | 权益 | `GET /user/coupons?status`、`GET /user/medals` |
 | 行车报告 | `GET /vehicles/{vin}/driving-report?period=week\|month` |
 | 订单 | `POST /orders`（`requestId` 去重，金额由服务端算）、`GET /orders/coupons?productId&count`（本单可用的券和减免金额，减得最多的在前）、`GET /orders?status`、`GET /orders/{id}`、`POST /orders/{id}/cancel`；下单带 `couponId` 占用券，取消订单退回；支付未接入 |
-| 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}` |
+| 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}`（登录后带 `favorited`）、`PUT /products/{id}/favorite`、`GET /user/favorite-products` |
 | 服务 | `GET /service/home`、`GET /charging-stations`、`GET /stores`、`POST /bookings`、`GET /bookings`（新的在前；`status` 直接显示，能否取消看 `cancellable`）、`POST /bookings/{id}/cancel` |
 | 用户 | `GET /user/assets` |
 | 长连接（没有 Mock） | `/realtime`，见 [socket](socket.md) |

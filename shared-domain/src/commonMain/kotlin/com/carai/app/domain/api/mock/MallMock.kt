@@ -1,5 +1,8 @@
 package com.carai.app.domain.api.mock
 
+import com.carai.app.domain.api.authed
+import com.carai.app.domain.api.body
+import com.carai.app.domain.mall.ProductFavoriteRequest
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.domain.api.fail
@@ -52,6 +55,18 @@ internal fun MockHttpEngine.installMall(): List<Product> {
         val category = req.query("category")
         ok(products.filter { category == null || it.categoryId == category }.pageOf(req))
     }
-    route(HttpMethod.GET, "/products/{id}") { req -> products.firstOrNull { it.id == req.path("id") }?.let { ok(it) } ?: fail(40401, "商品已下架") }
+    val favorites = mutableListOf<String>()
+    fun mark(p: Product) = p.copy(favorited = p.id in favorites)
+    route(HttpMethod.GET, "/user/favorite-products") { req -> req.authed { ok(favorites.asReversed().mapNotNull { id -> products.firstOrNull { it.id == id }?.let(::mark) }.pageOf(req)) } }
+    route(HttpMethod.PUT, "/products/{id}/favorite") { req ->
+        req.authed {
+            products.firstOrNull { it.id == req.path("id") }?.let { p ->
+                favorites -= p.id
+                if (req.body<ProductFavoriteRequest>().favorited) favorites += p.id
+                ok(mark(p))
+            } ?: fail(40401, "商品已下架")
+        }
+    }
+    route(HttpMethod.GET, "/products/{id}") { req -> products.firstOrNull { it.id == req.path("id") }?.let { ok(mark(it)) } ?: fail(40401, "商品已下架") }
     return products
 }

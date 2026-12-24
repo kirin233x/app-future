@@ -1,5 +1,11 @@
 package com.carai.app.ui.community
 
+import com.carai.app.domain.mall.Product
+import com.carai.app.domain.mall.ProductFavoriteChanged
+import com.carai.app.ui.mall.ProductCard
+import com.carai.app.uikit.components.PagingStaggeredGrid
+import com.carai.app.uikit.components.TabPager
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -22,12 +28,21 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 
-/** 我的发布 / 我的收藏。参数：type=published|favorites。删除、取消收藏在帖子详情里操作 */
+/** 我的发布 / 我的收藏（动态、商品）。参数：type=published|favorites。删除、取消收藏在详情页操作 */
 @Page(Pages.MY_POSTS)
 internal class MyPostsPage : AppPage() {
     @Composable
     override fun Content() {
         val type = MyPostList.of(params.optString("type"))
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            AppTopBar(type.title, topInset)
+            if (type == MyPostList.FAVORITES) TabPager(listOf("动态", "商品"), Modifier.weight(1f)) { if (it == 0) PostList(type) else ProductList() }
+            else PostList(type, Modifier.weight(1f))
+        }
+    }
+
+    @Composable
+    private fun PostList(type: MyPostList, modifier: Modifier = Modifier) {
         val scope = rememberSafeScope()
         val list = remember { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.mine(type, cursor, size) } }
         val like = rememberLikeAction(graph)
@@ -39,12 +54,20 @@ internal class MyPostsPage : AppPage() {
             }
         }
         PostRemovedEffect(graph, list)
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(type.title, topInset)
-            PagingList(
-                list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp,
-                emptyText = if (type == MyPostList.FAVORITES) "还没有收藏" else "还没有发布过动态",
-            ) { post -> PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }) { like(post) } }
-        }
+        PagingList(
+            list, modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp,
+            emptyText = if (type == MyPostList.FAVORITES) "还没有收藏" else "还没有发布过动态",
+        ) { post -> PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }) { like(post) } }
+    }
+
+    @Composable
+    private fun ProductList() {
+        val scope = rememberSafeScope()
+        val list = remember { Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mallRepository.favorites(cursor, size) } }
+        LaunchedEffect(Unit) { list.refresh() }
+        LaunchedEffect(Unit) { graph.core.events.events<ProductFavoriteChanged>().collect { list.refresh() } }
+        PagingStaggeredGrid(
+            list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = "还没有收藏商品",
+        ) { ProductCard(it) }
     }
 }

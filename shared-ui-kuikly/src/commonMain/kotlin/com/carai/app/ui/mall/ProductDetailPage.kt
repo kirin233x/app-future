@@ -1,5 +1,12 @@
 package com.carai.app.ui.mall
 
+import com.carai.app.core.result.onFailure
+import com.carai.app.core.result.onSuccess
+import com.carai.app.domain.router.LoginRequired
+import com.carai.app.uikit.components.AppIconButton
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.util.rememberSafeScope
+import kotlinx.coroutines.launch
 import com.carai.app.uikit.window.readablePadding
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.components.Tag
@@ -47,12 +54,20 @@ internal class ProductDetailPage : AppPage() {
     override fun Content() {
         val id = params.optString("id")
         val overlay = LocalOverlay.current
+        val scope = rememberSafeScope()
         val product = rememberResource(id) { graph.mallRepository.product(id) }
         var spec by remember { mutableStateOf(setOf(0)) }
         var count by remember { mutableStateOf(1.0) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("商品详情", topInset)
+            AppTopBar("商品详情", topInset) {
+                val p = product.value ?: return@AppTopBar
+                AppIconButton(AppIcons.STAR, if (p.favorited) "取消收藏" else "收藏", tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
+                    if (Router.ensure(LoginRequired)) scope.launch {
+                        graph.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
+                    }
+                }
+            }
             Box(Modifier.weight(1f)) {
                 StateView(product.loadState, onRetry = product::reload) {
                     val p = product.value ?: return@StateView

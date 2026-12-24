@@ -1,5 +1,8 @@
 package com.carai.app.domain.mall
 
+import com.carai.app.core.event.EventBus
+import com.carai.app.core.json.jsonBody
+import com.carai.app.core.result.onSuccess
 import com.carai.app.core.cache.CacheStore
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -37,13 +40,23 @@ data class Product(
     val description: String = "",
     val images: List<String> = emptyList(),
     val specs: List<String> = emptyList(),
+    val favorited: Boolean = false,
 )
+
+@Serializable
+data class ProductFavoriteRequest(val favorited: Boolean)
+
+/** 收藏或取消收藏了商品 */
+data class ProductFavoriteChanged(val product: Product)
 
 interface MallRepository {
     /** 先发缓存再发最新数据 */
     fun home(): Flow<AppResult<MallHome>>
     suspend fun products(categoryId: String?, cursor: String?, size: Int): AppResult<Page<Product>>
     suspend fun product(id: String): AppResult<Product>
+    suspend fun favorite(id: String, favorited: Boolean): AppResult<Product>
+    /** 我收藏的商品，新的在前 */
+    suspend fun favorites(cursor: String?, size: Int): AppResult<Page<Product>>
     suspend fun search(keyword: String, cursor: String?, size: Int): AppResult<Page<Product>>
 }
 
@@ -55,8 +68,19 @@ class RemoteMallRepository(private val http: HttpClient, private val cache: Cach
     override suspend fun products(categoryId: String?, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Product>>>("/products", mapOf("category" to categoryId, "cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
 
+    override suspend fun favorite(id: String, favorited: Boolean) =
+        http.put<ApiEnvelope<Product>>("/products/$id/favorite", jsonBody(ProductFavoriteRequest(favorited))).unwrap()
+
+    override suspend fun favorites(cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<Product>>>("/user/favorite-products", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+
     override suspend fun search(keyword: String, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Product>>>("/search/products", mapOf("q" to keyword, "cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
 
     override suspend fun product(id: String) = http.get<ApiEnvelope<Product>>("/products/$id").unwrap()
+}
+
+class ToggleProductFavoriteUseCase(private val repo: MallRepository, private val events: EventBus) {
+    suspend operator fun invoke(product: Product): AppResult<Product> =
+        repo.favorite(product.id, !product.favorited).onSuccess { events.post(ProductFavoriteChanged(it)) }
 }

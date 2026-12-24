@@ -170,6 +170,21 @@ class CarAppTest {
     }
 
     @Test
+    fun favoriteProductsNewestFirst() = runTest {
+        val g = graph()
+        suspend fun product(id: String) = g.mallRepository.product(id).getOrNull()!!
+        suspend fun mine() = g.mallRepository.favorites(null, 20).getOrNull()!!.items.map { it.id }
+        assertIs<AppError.Unauthorized>(g.toggleProductFavorite(product("p1")).errorOrNull())
+        g.signIn()
+        g.toggleProductFavorite(product("p1"))
+        g.toggleProductFavorite(product("p2"))
+        assertEquals(listOf("p2", "p1"), mine())
+        assertTrue(product("p1").favorited)
+        g.toggleProductFavorite(product("p1"))
+        assertEquals(listOf("p2"), mine())
+    }
+
+    @Test
     fun mallAndBooking() = runTest {
         val g = graph()
         assertTrue(g.mallRepository.home().first().getOrNull()!!.banners.isNotEmpty())
