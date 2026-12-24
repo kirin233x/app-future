@@ -1,5 +1,6 @@
 package com.carai.app.ui.car
 
+import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +43,7 @@ internal class BindVehiclePage : AppPage() {
         var submitting by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("绑定车辆", topInset)
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(readablePadding(top = 16.dp, bottom = 16.dp))) {
                 AppCard("车架号（VIN）") {
                     AppTextField(vin, { vin = it }, "17 位字母与数字", Modifier.fillMaxWidth(), maxLength = 17, trailing = {
                         AppIconButton(AppIcons.SCAN, "扫码填写") {
