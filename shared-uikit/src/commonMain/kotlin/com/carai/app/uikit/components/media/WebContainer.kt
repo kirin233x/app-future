@@ -14,11 +14,12 @@ import com.carai.app.core.web.WebBridge
 import com.carai.app.core.web.WebOpenDecision
 import com.carai.app.core.web.WebPageHost
 import com.carai.app.core.web.WebSite
-import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.components.ErrorView
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.OverlayController
 import com.carai.app.uikit.i18n.UiStrings
 import com.carai.app.uikit.i18n.current
+import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppMotion
 import com.carai.app.uikit.util.rememberSafeScope
@@ -42,9 +43,23 @@ class WebContainerState internal constructor(val web: WebViewState) {
     /** 网页用 `page.setTitle` 设置的标题，空 = 没设置 */
     var customTitle by mutableStateOf("")
         internal set
+    /** 网页用 `page.confirmLeave` 声明的离开提示，空 = 直接离开 */
+    internal var leaveHint by mutableStateOf("")
     /** 不能打开的原因，null = 正常 */
     var blocked by mutableStateOf<String?>(null)
         internal set
+
+    /**
+     * 离开网页（返回上一页、关闭）前调用：网页说有没提交的内容时先问用户，返回 false = 留下。
+     * 选「离开」一定能走，网页只能多问一句，不能把人困住。
+     */
+    suspend fun confirmLeave(overlay: OverlayController): Boolean {
+        val hint = leaveHint
+        if (hint.isEmpty() || blocked != null || web.error != null) return true
+        val s = UiStrings.now
+        return overlay.confirm(s.leavePage, hint, s.leave, s.stay, destructive = true).also { if (it) leaveHint = "" }
+    }
+
     val title: String get() = customTitle.ifEmpty { web.title }
     /** 当前网页的域名，用来提醒用户在哪个网站；自家网站返回 null */
     val hostHint: String? get() = if (site?.showHost == true) WebUrlRules.hostOf(web.url)?.takeIf { it.isNotEmpty() } else null
@@ -97,10 +112,14 @@ fun WebContainer(
             override fun close(result: Any?) { if (active()) close.invoke(result) }
             override fun setTitle(title: String) { state.customTitle = title }
             override fun reload() = state.web.reload()
+            override fun setLeaveHint(message: String) { state.leaveHint = message }
         }
         WebBridge(api, webScene, page, scope, Kit.core.clock, htmlSite) { state.web.evaluate(it) }
     }
     DisposableEffect(bridge) { onDispose { bridge.dispose() } }
+
+    // 开始加载新的网页，前一个网页的表单已经不在了
+    LaunchedEffect(state.web.loading) { if (state.web.loading) state.leaveHint = "" }
 
     LaunchedEffect(url, html, webScene) {
         state.blocked = null

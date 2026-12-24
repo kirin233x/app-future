@@ -15,6 +15,8 @@ interface WebPageHost {
     fun setTitle(title: String)
     /** 重新加载，如登录后 */
     fun reload()
+    /** 用户离开网页前先问一句，[message] 说明原因；空串 = 不用问。网页重新加载或跳走后作废 */
+    fun setLeaveHint(message: String)
 }
 
 /** 一次调用的上下文 */

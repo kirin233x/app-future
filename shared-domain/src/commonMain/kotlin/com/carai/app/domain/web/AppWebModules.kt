@@ -36,6 +36,9 @@ class BasicWebModule(private val core: CoreGraph) : WebModule {
         },
         WebMethod("page.close", WebScopes.BASIC, "关闭网页：{result}，result 交给打开网页的页面") { c -> c.page.close(c.params.raw["result"]?.toString()) },
         WebMethod("page.setTitle", WebScopes.BASIC, "设置标题：{title}") { c -> c.page.setTitle(c.params.str("title").take(MAX_TITLE)) },
+        WebMethod("page.confirmLeave", WebScopes.BASIC, "有没提交的内容，用户返回时先问一句：{message}；提交后传空串取消") { c ->
+            c.page.setLeaveHint(c.params.strOrNull("message").orEmpty().trim().take(MAX_LEAVE_HINT))
+        },
         WebMethod("page.open", WebScopes.BASIC, "打开链接：{url}，carai:// 只能打开对外开放的页面，https 新开一个网页") { c -> open(c.params.str("url"), c.scene.id) },
         WebMethod("system.share", WebScopes.BASIC, "系统分享：{text, url, title}") { c ->
             core.system.share(c.params.str("text").take(MAX_TEXT), c.params.strOrNull("url"), c.params.strOrNull("title"))
@@ -64,6 +67,7 @@ class BasicWebModule(private val core: CoreGraph) : WebModule {
     private companion object {
         const val MAX_TOAST = 60
         const val MAX_TITLE = 40
+        const val MAX_LEAVE_HINT = 80
         const val MAX_TEXT = 2000
     }
 }

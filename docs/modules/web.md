@@ -41,7 +41,7 @@ WebContainer(graph.web, url, Modifier.height(400.dp))              // 嵌在页�
 
 | 范围 | 内容 |
 |---|---|
-| `basic` | 提示、关闭、标题、分享、复制、主题 / 语言 / 网络 / 前后台事件 |
+| `basic` | 提示、关闭、标题、离开前确认、分享、复制、主题 / 语言 / 网络 / 前后台事件 |
 | `device` | 定位、扫码、拨号（系统授权框照常出现） |
 | `account` | 昵称头像、登录、登录票据、选图上传（`media.uploadImages`，只返回上传后的地址） |
 | `vehicle` | 车辆信息和车况，只读；没有控车方法 |
@@ -57,6 +57,9 @@ function start() {
 }
 window.carai ? start() : window.addEventListener('caraiready', start)   // App 在加载过程中注入，要等它就绪
 ```
+
+**有没提交的内容**：`carai.call('page.confirmLeave', {message: '报名信息还没有提交'})`，用户按返回或关闭时 App 先弹框问；提交后传空串取消。网页重新加载或跳走后自动作废，网页自己调 `page.close` 不会问。
+嵌在页面里时由页面决定：返回前调 `state.confirmLeave(overlay)`，返回 true 再离开。
 
 失败时 Promise 被拒绝，错误对象有 `code` 和 `message`：`not_available`（没有这个方法或没权限）、`invalid_params`、`unauthorized`、`permission_denied`、`cancelled`、`too_many_calls`、`error` 等。
 所有方法和说明在工具箱「网页容器」里可以逐个点着试；代码在 `domain/web/AppWebModules.kt`。

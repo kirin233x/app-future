@@ -131,6 +131,9 @@ interface UiStrings {
     val openWebsite: String
     fun openWebsiteHint(host: String): String
     val leaveApp: String
+    val leavePage: String
+    val leave: String
+    val stay: String
     fun leaveAppHint(url: String): String
     val webLoadFailed: String
     val saveToAlbum: String
@@ -236,6 +239,9 @@ private object UiStringsZh : UiStrings {
     override val openWebsite = "打开外部网站？"
     override fun openWebsiteHint(host: String) = "$host\n这不是 CarAI 的网站，请不要输入账号和密码"
     override val leaveApp = "离开当前应用"
+    override val leavePage = "离开这个网页？"
+    override val leave = "离开"
+    override val stay = "继续填写"
     override fun leaveAppHint(url: String) = "即将用其他应用打开：\n$url"
     override val webLoadFailed = "网页打不开，请检查网络后重试"
     override val saveToAlbum = "保存到相册"
@@ -335,6 +341,9 @@ private object UiStringsEn : UiStrings {
     override val openWebsite = "Open external site?"
     override fun openWebsiteHint(host: String) = "$host\nThis isn't a CarAI site. Don't enter your account or password"
     override val leaveApp = "Leave this app"
+    override val leavePage = "Leave this page?"
+    override val leave = "Leave"
+    override val stay = "Stay"
     override fun leaveAppHint(url: String) = "This will open in another app:\n$url"
     override val webLoadFailed = "Couldn't load the page. Check your connection and try again"
     override val saveToAlbum = "Save to Photos"

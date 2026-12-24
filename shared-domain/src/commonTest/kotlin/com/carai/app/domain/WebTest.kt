@@ -62,6 +62,25 @@ class WebTest {
     }
 
     @Test
+    fun webCanAskBeforeLeaving() = runTest {
+        val hints = mutableListOf<String>()
+        val host = object : WebPageHost {
+            override fun toast(text: String) = Unit
+            override suspend fun confirm(title: String, message: String) = true
+            override fun close(result: Any?) = Unit
+            override fun setTitle(title: String) = Unit
+            override fun reload() = Unit
+            override fun setLeaveHint(message: String) { hints += message }
+        }
+        val method = graph.web.allMethods.first { it.name == "page.confirmLeave" }
+        suspend fun call(message: String?) = method.handler(
+            WebCall(method.name, NativeParams(buildJsonObject { message?.let { put("message", it) } }), "https://a.com", graph.web.policy.siteOf("https://a.com"), WebScenes.ACTIVITY, host),
+        )
+        call("报名信息还没提交"); call("长".repeat(500)); call(""); call(null)
+        assertEquals(listOf("报名信息还没提交", "长".repeat(80), "", ""), hints)
+    }
+
+    @Test
     fun webUploadReturnsUrlsOnly() = runTest {
         val picker = FakeMediaPicker(images = List(12) { PickedImage("/tmp/$it.jpg", 100, 100, 1) })
         val g = AppGraph(CoreGraph.forTest(mediaPicker = picker), AppConfig(useMockApi = true))
@@ -73,6 +92,7 @@ class WebTest {
             override fun close(result: Any?) = Unit
             override fun setTitle(title: String) = Unit
             override fun reload() = Unit
+            override fun setLeaveHint(message: String) = Unit
         }
         suspend fun call(count: Int) = method.handler(
             WebCall(method.name, NativeParams(buildJsonObject { put("count", count) }), "https://h5.example.com", g.web.policy.siteOf("https://h5.example.com/"), WebScenes.ACTIVITY, host),

@@ -49,6 +49,7 @@ class WebBridgeTest {
         override fun close(result: Any?) = Unit
         override fun setTitle(title: String) = Unit
         override fun reload() = Unit
+        override fun setLeaveHint(message: String) = Unit
     }
 
     private fun TestScope.bridge(scene: String = "") =

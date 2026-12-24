@@ -1,34 +1,36 @@
 package com.carai.app.ui.toolbox.catalog
 
-import com.carai.app.uikit.components.ButtonVariant
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.uikit.components.AppButton
-import com.carai.app.uikit.components.AppImage
-import com.carai.app.uikit.components.ImageGrid
-import com.carai.app.uikit.components.LocalOverlay
-import com.carai.app.uikit.components.media.AppVideo
-import com.carai.app.uikit.components.media.AppWebView
-import com.carai.app.uikit.components.media.WebContainer
 import com.carai.app.core.web.WebScopes
 import com.carai.app.core.web.WebSite
 import com.carai.app.domain.App
 import com.carai.app.domain.web.WebScenes
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppImage
+import com.carai.app.uikit.components.ButtonVariant
+import com.carai.app.uikit.components.ImageGrid
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.media.AppVideo
+import com.carai.app.uikit.components.media.AppWebView
 import com.carai.app.uikit.components.media.FrameAnimation
 import com.carai.app.uikit.components.media.VideoFit
 import com.carai.app.uikit.components.media.VideoStatus
+import com.carai.app.uikit.components.media.WebContainer
 import com.carai.app.uikit.components.media.rememberVideoState
+import com.carai.app.uikit.components.media.rememberWebContainerState
 import com.carai.app.uikit.components.media.rememberWebViewState
 import com.carai.app.uikit.icons.AppIcons
-import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.rememberSafeScope
 import com.tencent.kuikly.compose.foundation.Canvas
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -53,6 +55,7 @@ import com.tencent.kuikly.compose.ui.graphics.drawscope.Stroke
 import com.tencent.kuikly.compose.ui.layout.ContentScale
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /** 媒体与图形；图表、二维码等图形类演示在 GraphicsDemos.kt */
 internal val mediaDemos = DemoGroup("媒体与图形", listOf(
@@ -216,8 +219,14 @@ private fun WebViewDemo() {
 private fun WebContainerDemo() {
     val web = App.graph.web
     val html = remember { methodHtml(web.allMethods.map { it.name to it.description }, web.allTopics.map { it.name }) }
+    val overlay = LocalOverlay.current
+    val scope = rememberSafeScope("web_demo")
+    val state = rememberWebContainerState()
     DemoSection("JS 方法（自带 HTML，全部权限）") {
-        WebContainer(web, "", Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(AppDimens.radiusBlock)), html = html, htmlSite = WebSite("调试", scopes = WebScopes.ALL))
+        WebContainer(web, "", Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(AppDimens.radiusBlock)), state, html = html, htmlSite = WebSite("调试", scopes = WebScopes.ALL))
+    }
+    DemoSection("离开前确认（先点 page.confirmLeave，没点过直接离开）") {
+        AppButton("模拟返回", variant = ButtonVariant.Secondary) { scope.launch { overlay.toast(if (state.confirmLeave(overlay)) "离开" else "留在网页") } }
     }
     DemoSection("不同域名、不同入口") {
         AppButton("自家网站：全部方法") { Router.openWeb("https://h5.example.com/activity", scene = WebScenes.ACTIVITY.id) }
@@ -234,7 +243,7 @@ button{display:block;width:100%;margin:6px 0;padding:10px;border:0;border-radius
 <body><div id="log">点下面的方法试试</div>
 ${methods.joinToString("") { (name, hint) -> "<button onclick=\"run('$name')\">$name<br><small>${hint.replace("<", "&lt;")}</small></button>" }}
 <script>
-var P={'ui.toast':{text:'你好'},'ui.confirm':{title:'继续吗？',message:'来自网页'},'page.setTitle':{title:'新标题'},'page.open':{url:'carai://post_detail?id=p1'},
+var P={'ui.toast':{text:'你好'},'ui.confirm':{title:'继续吗？',message:'来自网页'},'page.setTitle':{title:'新标题'},'page.confirmLeave':{message:'填写的内容还没有提交'},'page.open':{url:'carai://post_detail?id=p1'},
 'system.share':{text:'CarAI'},'system.copy':{text:'CarAI'},'system.vibrate':{type:'success'},'device.dial':{phone:'4000000000'},'app.openPage':{page:'settings'},'app.track':{name:'web_demo'}};
 function log(t){document.getElementById('log').textContent=t}
 function run(m){if(!window.carai)return log('carai 还没有准备好');
