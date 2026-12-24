@@ -2,10 +2,14 @@ package com.carai.app.ui.service
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
+import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.service.Booking
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
@@ -34,8 +38,9 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
-/** 我的预约：保养、试驾的进度，可以取消或联系门店 */
+/** 我的预约：保养、试驾的进度，可以改期、取消或联系门店 */
 @Page(Pages.BOOKINGS)
 internal class BookingsPage : AppPage() {
     @Composable
@@ -43,6 +48,7 @@ internal class BookingsPage : AppPage() {
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
         val list = remember { Paginator<Booking>(scope, keyOf = { it.id }) { cursor, size -> graph.serviceRepository.bookings(cursor, size) } }
+        var moving by remember { mutableStateOf<Booking?>(null) }
         LaunchedEffect(Unit) { list.refresh() }
 
         fun cancel(b: Booking) = scope.launch {
@@ -52,16 +58,25 @@ internal class BookingsPage : AppPage() {
                 // 多半是状态变了，拉一次最新的
                 .onFailure { overlay.toast(it.userMessage); list.refresh() }
         }
+        fun move(b: Booking, date: LocalDate) = scope.launch {
+            overlay.withLoading { graph.rescheduleBooking(b, date) }
+                .onSuccess { new -> if (new != b) { list.updateItem({ it.id == new.id }) { new }; overlay.toast("已改到 ${new.date}，等门店确认") } }
+                .onFailure { overlay.toast(it.userMessage); list.refresh() }
+        }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("我的预约", topInset)
             PagingList(
                 list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "还没有预约",
-            ) { b -> BookingCard(b) { cancel(b) } }
+            ) { b -> BookingCard(b, onMove = { moving = b }) { cancel(b) } }
+        }
+        BookingDateSheet(moving != null, moving?.let { DateTimes.parseLocal(it.date, DateTimes.DATE_PATTERN)?.date }, graph.clock, onDismiss = { moving = null }) { date ->
+            moving?.let { move(it, date) }
+            moving = null
         }
     }
 
     @Composable
-    private fun BookingCard(b: Booking, onCancel: () -> Unit) {
+    private fun BookingCard(b: Booking, onMove: () -> Unit, onCancel: () -> Unit) {
         AppCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TitleText(b.type.title, Modifier.weight(1f))
@@ -70,7 +85,10 @@ internal class BookingsPage : AppPage() {
             HintText("${b.storeName}\n${b.date}")
             if (b.cancellable || b.storePhone.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space2, Alignment.End)) {
                 if (b.storePhone.isNotEmpty()) AppButton("联系门店", size = ButtonSize.Small, variant = ButtonVariant.Secondary) { graph.core.system.dial(b.storePhone) }
-                if (b.cancellable) AppButton("取消预约", size = ButtonSize.Small, variant = ButtonVariant.Secondary, onClick = onCancel)
+                if (b.cancellable) {
+                    AppButton("取消预约", size = ButtonSize.Small, variant = ButtonVariant.Secondary, onClick = onCancel)
+                    AppButton("改期", size = ButtonSize.Small, variant = ButtonVariant.Secondary, onClick = onMove)
+                }
             }
         }
     }

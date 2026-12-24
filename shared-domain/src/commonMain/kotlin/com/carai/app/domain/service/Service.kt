@@ -58,7 +58,7 @@ enum class BookingType(val id: String, val title: String) {
 @Serializable
 data class BookingRequest(val type: BookingType, val storeId: String, val date: String, val vin: String? = null, val remark: String = "")
 
-/** [status] 直接显示；能不能取消由服务端的 [cancellable] 决定（临近到店、已完成的不能） */
+/** [status] 直接显示；能不能改期、取消由服务端的 [cancellable] 决定（临近到店、已完成的不能） */
 @Serializable
 data class Booking(
     val id: String, val type: BookingType, val storeName: String, val date: String, val status: String,
@@ -73,6 +73,8 @@ interface ServiceRepository {
     /** 我的预约，新的在前 */
     suspend fun bookings(cursor: String?, size: Int): AppResult<Page<Booking>>
     suspend fun cancelBooking(id: String): AppResult<Booking>
+    /** 改到 [date]（yyyy-MM-dd），门店要重新确认。页面用 [RescheduleBookingUseCase] */
+    suspend fun rescheduleBooking(id: String, date: String): AppResult<Booking>
 }
 
 class RemoteServiceRepository(private val http: HttpClient) : ServiceRepository {
@@ -84,6 +86,22 @@ class RemoteServiceRepository(private val http: HttpClient) : ServiceRepository 
     override suspend fun bookings(cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Booking>>>("/bookings", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
     override suspend fun cancelBooking(id: String) = http.post<ApiEnvelope<Booking>>("/bookings/$id/cancel").unwrap()
+    override suspend fun rescheduleBooking(id: String, date: String) = http.put<ApiEnvelope<Booking>>("/bookings/$id", jsonBody(BookingDate(date))).unwrap()
+}
+
+@Serializable
+internal data class BookingDate(val date: String)
+
+private fun tooEarly(date: LocalDate, clock: AppClock) = date <= DateTimes.today(clock = clock)
+private const val TOO_EARLY = "最早可预约明天"
+
+/** 预约改期：最早明天；日期没变就不发请求 */
+class RescheduleBookingUseCase(private val repo: ServiceRepository, private val clock: AppClock) {
+    suspend operator fun invoke(booking: Booking, date: LocalDate): AppResult<Booking> {
+        if (tooEarly(date, clock)) return AppResult.Failure(AppError.Validation(TOO_EARLY))
+        val text = DateTimes.format(date)
+        return if (text == booking.date) AppResult.Success(booking) else repo.rescheduleBooking(booking.id, text)
+    }
 }
 
 /** 提交预约：校验门店、日期（最早明天）；维保必须带车辆 */
@@ -92,7 +110,7 @@ class CreateBookingUseCase(private val repo: ServiceRepository, private val cloc
         val error = when {
             store == null -> "请选择门店"
             date == null -> "请选择日期"
-            date <= DateTimes.today(clock = clock) -> "最早可预约明天"
+            tooEarly(date, clock) -> TOO_EARLY
             type == BookingType.MAINTENANCE && vin == null -> "请先绑定车辆"
             else -> null
         }

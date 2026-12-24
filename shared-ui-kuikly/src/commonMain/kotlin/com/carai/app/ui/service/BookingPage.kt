@@ -13,6 +13,7 @@ import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
+import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.service.BookingType
 import com.carai.app.domain.service.Store
@@ -61,7 +62,6 @@ internal class BookingPage : AppPage() {
         var submitting by remember { mutableStateOf(false) }
         var showCity by remember { mutableStateOf(false) }
         var showDate by remember { mutableStateOf(false) }
-        val tomorrow = remember { DateTimes.today(clock = graph.clock).plus(1, DateTimeUnit.DAY) }
         LaunchedEffect(Unit) { if (type == BookingType.MAINTENANCE && !garage.loaded) graph.vehicles.refresh() }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -103,9 +103,16 @@ internal class BookingPage : AppPage() {
             showCity = false
             path.lastOrNull()?.name?.let { if (it != city) { city = it; store = null } }
         }
-        DatePickerSheet(showDate, date ?: tomorrow, onDismiss = { showDate = false }, min = tomorrow, max = tomorrow.plus(60, DateTimeUnit.DAY)) {
+        BookingDateSheet(showDate, date, graph.clock, onDismiss = { showDate = false }) {
             date = it
             showDate = false
         }
     }
+}
+
+/** 选预约日期：明天起 60 天内。新建和改期共用 */
+@Composable
+internal fun BookingDateSheet(visible: Boolean, selected: LocalDate?, clock: AppClock, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val tomorrow = remember(visible) { DateTimes.today(clock = clock).plus(1, DateTimeUnit.DAY) }
+    DatePickerSheet(visible, selected?.takeIf { it >= tomorrow } ?: tomorrow, onDismiss = onDismiss, min = tomorrow, max = tomorrow.plus(60, DateTimeUnit.DAY), onConfirm = onPick)
 }

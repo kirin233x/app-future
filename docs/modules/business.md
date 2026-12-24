@@ -83,7 +83,7 @@
 | 行车报告 | `GET /vehicles/{vin}/driving-report?period=week\|month` |
 | 订单 | `POST /orders`（`requestId` 去重，金额由服务端算）、`GET /orders/coupons?productId&count`（本单可用的券和减免金额，减得最多的在前）、`GET /orders?status`、`GET /orders/{id}`、`POST /orders/{id}/cancel`、`POST /orders/{id}/confirm`（确认收货）、`GET /orders/{id}/shipping`（动态新的在前）、`POST /orders/{id}/review`（每单一次，完成后才能评价，返回带 `reviewed` 的订单；`anonymous` 时服务端不得下发真实用户）；下单带 `couponId` 占用券，取消订单退回；支付未接入 |
 | 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}`（带 `reviewCount`、`rating`，登录后带 `favorited`）、`GET /products/{id}/reviews`、`PUT /products/{id}/favorite`、`GET /user/favorite-products` |
-| 服务 | `GET /service/home`、`GET /charging-stations`、`GET /stores`、`POST /bookings`、`GET /bookings`（新的在前；`status` 直接显示，能否取消看 `cancellable`）、`POST /bookings/{id}/cancel` |
+| 服务 | `GET /service/home`、`GET /charging-stations`、`GET /stores`、`POST /bookings`、`GET /bookings`（新的在前；`status` 直接显示，能否改期、取消看 `cancellable`）、`POST /bookings/{id}/cancel`、`PUT /bookings/{id}`（`{date}` 改期，状态回到待确认） |
 | 用户 | `GET /user/assets` |
 | 长连接（没有 Mock） | `/realtime`，见 [socket](socket.md) |
 

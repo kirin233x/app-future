@@ -268,6 +268,21 @@ class CarAppTest {
     }
 
     @Test
+    fun bookingCanBeRescheduled() = runTest {
+        val g = graph()
+        g.signIn()
+        val b = g.serviceRepository.bookings(null, 20).getOrNull()!!.items.first { it.cancellable }
+        val today = DateTimes.today(clock = g.clock)
+        assertIs<AppError.Validation>(g.rescheduleBooking(b, today).errorOrNull())
+        val moved = g.rescheduleBooking(b, today.plus(10, DateTimeUnit.DAY)).getOrNull()!!
+        assertEquals(b.id to DateTimes.format(today.plus(10, DateTimeUnit.DAY)), moved.id to moved.date)
+        assertEquals("待确认", moved.status)
+        // 已取消的不能再改
+        g.serviceRepository.cancelBooking(b.id)
+        assertIs<AppError.Business>(g.rescheduleBooking(moved, today.plus(12, DateTimeUnit.DAY)).errorOrNull())
+    }
+
+    @Test
     fun mallAndBooking() = runTest {
         val g = graph()
         assertTrue(g.mallRepository.home().first().getOrNull()!!.banners.isNotEmpty())

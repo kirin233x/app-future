@@ -76,6 +76,7 @@ import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.router.installAppRules
 import com.carai.app.domain.service.CreateBookingUseCase
 import com.carai.app.domain.service.RemoteServiceRepository
+import com.carai.app.domain.service.RescheduleBookingUseCase
 import com.carai.app.domain.service.ServiceRepository
 import com.carai.app.domain.session.LogoutReason
 import com.carai.app.domain.session.SessionManager
@@ -334,6 +335,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val toggleLike get() = ToggleLikeUseCase(communityRepository, core.events, core.offline)
     val toggleProductFavorite get() = ToggleProductFavoriteUseCase(mallRepository, core.events)
     val createBooking get() = CreateBookingUseCase(serviceRepository, core.clock)
+    val rescheduleBooking get() = RescheduleBookingUseCase(serviceRepository, core.clock)
 
     private var started = false
     private var trackingReady = false

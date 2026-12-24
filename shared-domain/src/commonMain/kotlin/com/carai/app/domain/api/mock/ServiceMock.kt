@@ -10,6 +10,7 @@ import com.carai.app.domain.api.fail
 import com.carai.app.domain.api.ok
 import com.carai.app.domain.api.pageOf
 import com.carai.app.domain.service.Booking
+import com.carai.app.domain.service.BookingDate
 import com.carai.app.domain.service.BookingRequest
 import com.carai.app.domain.service.BookingType
 import com.carai.app.domain.service.ChargingStation
@@ -68,6 +69,13 @@ internal fun MockHttpEngine.installService(clock: AppClock) {
             val i = bookings.indexOfFirst { it.id == req.path("id") && it.cancellable }
             if (i < 0) fail(40901, "这个预约不能取消了，请联系门店")
             else { bookings[i] = bookings[i].copy(status = "已取消", cancellable = false); ok(bookings[i]) }
+        }
+    }
+    route(HttpMethod.PUT, "/bookings/{id}") { req ->
+        req.authed {
+            val i = bookings.indexOfFirst { it.id == req.path("id") && it.cancellable }
+            if (i < 0) fail(40901, "这个预约不能改期了，请联系门店")
+            else { bookings[i] = bookings[i].copy(date = req.body<BookingDate>().date, status = "待确认"); ok(bookings[i]) }
         }
     }
     route(HttpMethod.POST, "/bookings") { req ->
