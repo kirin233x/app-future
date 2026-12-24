@@ -70,8 +70,8 @@ fun SwitchItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = AppDimens.space3), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
-            Text(title, style = textStyle())
-            if (description != null) Text(description, style = textStyle(AppFonts.caption, AppColors.textSecondary))
+            Text(title, style = textStyle(AppFonts.body, if (enabled) AppColors.textPrimary else AppColors.disabled))
+            if (description != null) Text(description, style = textStyle(AppFonts.caption, if (enabled) AppColors.textSecondary else AppColors.disabled))
         }
         AppSwitch(checked, onCheckedChange, enabled = enabled, loading = loading)
     }
