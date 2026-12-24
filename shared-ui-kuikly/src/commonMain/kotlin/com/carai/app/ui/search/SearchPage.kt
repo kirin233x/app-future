@@ -69,7 +69,8 @@ internal class SearchPage : AppPage() {
             keyword = q
         }
 
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+        // 还没搜时标签直接放在页面上，浅色下标签底色和页面底色几乎一样，要用卡片底色
+        Column(Modifier.fillMaxSize().background(if (keyword == null) AppColors.cardBg else AppColors.pageBg)) {
             Row(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(top = topInset.dp, end = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 AppIconButton(AppIcons.BACK, "返回") { Router.back() }
                 SearchBar(input, { input = it; if (it.isEmpty()) keyword = null }, Modifier.weight(1f), if (fromMall) "搜索商品" else "搜索帖子、话题", onSearch = { search(it) }, autoFocus = keyword == null)
