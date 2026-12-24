@@ -1,5 +1,6 @@
 package com.carai.app.domain.service
 
+import com.carai.app.core.location.LocationOptions
 import com.carai.app.core.location.LocationService
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
@@ -64,7 +65,9 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
     }
 
     private suspend fun charging(): AssistantReply {
-        val here = location.lastLocation ?: location.current().getOrNull()
+        // 对话里不能干等，室内没信号时尽快退回默认位置
+        val located = location.lastLocation?.let { AppResult.Success(it) } ?: location.current(LocationOptions(timeoutMs = LOCATE_TIMEOUT_MS))
+        val here = located.getOrNull()
         val lat = here?.latitude ?: DEFAULT_LAT
         val lng = here?.longitude ?: DEFAULT_LNG
         val list = when (val r = repo.chargingStations(lat, lng)) {
@@ -87,12 +90,16 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
                 }
             }
         }
-        val near = if (here == null) "没有定位权限，先按默认位置找到" else "附近有"
-        return AssistantReply.Card("$near ${list.size} 个充电站，离你最近的排在前面", "charging_search", data, CARD)
+        val text = when (located) {
+            is AppResult.Success -> "附近有 ${list.size} 个充电站，离你最近的排在前面"
+            is AppResult.Failure -> "${located.error.userMessage}。先列出默认位置附近的 ${list.size} 个充电站，距离仅供参考"
+        }
+        return AssistantReply.Card(text, "charging_search", data, CARD)
     }
 
     private companion object {
         const val MAX_STATIONS = 4
+        const val LOCATE_TIMEOUT_MS = 5_000L
         const val DEFAULT_LAT = 22.5405
         const val DEFAULT_LNG = 113.9345
         val CARD = """

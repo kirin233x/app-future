@@ -31,6 +31,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.carai.app.domain.vehicle.ChargeSettings
+import com.carai.app.core.location.Location
+import com.carai.app.core.location.LocationException
+import com.carai.app.core.location.LocationOptions
+import com.carai.app.core.location.LocationProvider
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
@@ -272,6 +276,21 @@ class CarAppTest {
         assertIs<AssistantReply.Failed>(say("每天8点到8点充电"))
         g.assistant["charge_schedule_off"]!!.execute(FunctionCall("charge_schedule_off"))
         assertEquals(ChargeSettings(80, false, 12 * 60, 14 * 60), now())
+    }
+
+    @Test
+    fun assistantSaysWhyLocationIsMissing() = runTest {
+        var waited = 0L
+        val slow = object : LocationProvider {
+            override suspend fun current(options: LocationOptions): Location {
+                waited = options.timeoutMs
+                throw LocationException("timeout", "")
+            }
+        }
+        val g = AppGraph(CoreGraph.forTest(locationProvider = slow), AppConfig(useMockApi = true))
+        val text = g.assistant["charging_search"]!!.execute(FunctionCall("charging_search")).text
+        assertTrue("定位超时" in text && "权限" !in text && "离你最近" !in text, text)
+        assertTrue(waited <= 5_000, "对话里不能让人干等：$waited")
     }
 
     @Test
