@@ -1,5 +1,9 @@
 package com.carai.app.ui.mall
 
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.carai.app.uikit.components.SplitLayout
+import com.carai.app.core.window.WindowInfo
 import com.carai.app.core.util.Formats
 import kotlin.math.roundToInt
 import com.carai.app.core.result.onFailure
@@ -77,8 +81,19 @@ internal class ProductDetailPage : AppPage() {
             Box(Modifier.weight(1f)) {
                 StateView(product.loadState, onRetry = product::reload) {
                     val p = product.value ?: return@StateView
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item { Banner(p.images.map { BannerItem(it) }, aspectRatio = 1f, autoPlayMs = 0) { overlay.previewImages(p.images, p.images.indexOf(it.imageUrl)) } }
+                    // 宽屏上方图会占满首屏，改为图在左、信息在右
+                    val split = LocalWindowInfo.current.canSplit
+                    val images: @Composable () -> Unit = {
+                        Banner(p.images.map { BannerItem(it) }, aspectRatio = 1f, autoPlayMs = 0) { overlay.previewImages(p.images, p.images.indexOf(it.imageUrl)) }
+                    }
+                    SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
+                        if (split) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 16.dp)) { item { images() } }
+                    }, detail = { LazyColumn(
+                        Modifier.fillMaxSize(),
+                        contentPadding = if (split) PaddingValues(start = 12.dp, end = 24.dp, top = 16.dp, bottom = 16.dp) else readablePadding(top = 16.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (!split) item { images() }
                         item {
                             AppCard {
                                 PriceText(p.priceCents, originalCents = p.originalCents, points = p.points)
@@ -102,7 +117,7 @@ internal class ProductDetailPage : AppPage() {
                                 else ListItem("商品评价 ${Formats.count(p.reviewCount)}", "${(p.rating * 10).roundToInt() / 10f} 分", onClick = { Router.push(Pages.REVIEWS, mapOf("id" to id)) })
                             }
                         }
-                    }
+                    } })
                 }
             }
             BottomActionBar(bottomInset) {
