@@ -19,6 +19,7 @@
 │ shared-core   能力层（纯 Kotlin，可在 JVM 单测）                                │
 │ net  storage  log  mask  env  tracker  router  permission  location        │
 │ crypto  json  theme  region  time  util  result  platform(SPI)  CoreGraph  │
+│ secure  notify  scan  db  config  update  perf  media  cache  offline …     │
 │ bridge  NativeChannel 协议实现（15 个原生 Module）+ NativeApi（原生页面接口）  │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ 三端宿主  androidApp / iosApp / ohosApp                                      │
@@ -145,6 +146,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
 ## 7. 扩展指南
 
+- [模块依赖、三方库与升级](DEPENDENCIES.md)、[测试设计](TESTING.md)、[本地开发交接](HANDOFF.md)
 - [新增一项原生能力](guide/add-native-capability.md)（例：扫码、蓝牙）
 - [新增一个业务模块](guide/add-business-feature.md)（例：车辆列表）
 - [逻辑跨端、页面原生](guide/native-page.md)（原生页面调用共享逻辑）

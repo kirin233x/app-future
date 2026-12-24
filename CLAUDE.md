@@ -5,7 +5,7 @@ Kuikly（Kotlin Multiplatform）跨端 App：一份 Kotlin 代码跑在 **Androi
 
 ## 1. 模块与依赖方向
 
-架构总览见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，每个能力的对外接口见 [docs/modules/](docs/modules/README.md)。
+接手与现状见 [docs/HANDOFF.md](docs/HANDOFF.md)，测试设计见 [docs/TESTING.md](docs/TESTING.md)，三方库与升级见 [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)。架构总览见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，每个能力的对外接口见 [docs/modules/](docs/modules/README.md)。
 
 ```
 shared-core/        能力层（纯 Kotlin，不依赖 Kuikly）：每个能力 = SPI 接口 + 门面 + Fake；CoreGraph 容器
@@ -39,8 +39,8 @@ androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 15 个原生 KR*Mo
 | 模块构建文件 | `build.gradle.kts` | `build.ohos.gradle.kts` |
 | 版本目录 | `gradle/libs.versions.toml` | `gradle/libs.ohos.versions.toml` |
 
-- 两个版本目录的 **alias 必须完全相同**，只有版本号不同；构建脚本里一律用 `libs.xxx`。
-- **新增依赖要同时改两个 toml**，并确认该库有 ohos 版本（腾讯镜像 `mirrors.tencent.com/nexus/repository/maven-public/`，通常带 `-KBA-` 后缀）。没有 ohos 版本的库（如 Ktor、Koin、SQLDelight）不能放进 commonMain。
+- 两个版本目录里**共享层用到的 alias 必须相同**，只有版本号不同（只有宿主用的库只写在 `libs.versions.toml`）；构建脚本里一律用 `libs.xxx`。
+- **给共享层新增依赖要同时改两个 toml**，并确认该库有 ohos 版本（腾讯镜像 `mirrors.tencent.com/nexus/repository/maven-public/`，通常带 `-KBA-` 后缀）。没有 ohos 版本的库（如 Ktor、Koin、SQLDelight）不能放进 commonMain。
 - 修改模块构建逻辑时 `build.gradle.kts` 与 `build.ohos.gradle.kts` 一起改。
 - 不要加 buildSrc / convention plugin（两套 Kotlin 插件版本会冲突）。
 - Kuikly 版本三端必须一致：toml 里的 kuikly、`iosApp/Podfile` 的 `OpenKuiklyIOSRender`、`ohosApp/entry/oh-package.json5` 的 `@kuikly-open/render`。
@@ -208,7 +208,7 @@ Module 必须能在没有 Kuikly 页面时工作（宿主通道）：Android 用
 - **永远不要提交 `local.properties`、API Key、签名文件**；日志里不要打印 token / key（`LoggingInterceptor` 对大模型请求关闭了 body 日志）。
 
 ## 10. Git 约定
-- 不直接改 `main`，在分支上开发后提 PR。
+- 默认分支是 `master`，不长期保留多个分支。
 - 提交前跑第 3 节的验证命令。
 
 ## 11. Skills（`.claude/skills/`，来自 Tencent-TDS/KuiklyUI-AI）

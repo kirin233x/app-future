@@ -43,5 +43,21 @@
 ## Mock 接口
 `domain/api/mock/*Mock.kt`，数据在内存里（点赞、绑车、控车会真实改变状态，重启恢复）；需要登录的接口没有 token 时返回 401。接口路径是自拟的，后端就绪后按实际协议调整 `RemoteXxxRepository`。
 
+### 接口清单
+字段以同名 Mock 文件和 `@Serializable` 模型为准，统一包在 `{code, message, data}` 里。
+
+| Mock 文件 | 接口 |
+|---|---|
+| `AuthMock` | `POST /auth/sms-code`、`POST /auth/login`、`POST /auth/refresh`、`GET /user/profile` |
+| `AppMock` | `GET /app/config`、`POST /push/bind`、`POST /client/crashes` |
+| 车辆 | `GET·POST /vehicles`、`DELETE /vehicles/{vin}`、`GET /vehicles/{vin}/status`、`POST /vehicles/{vin}/commands`、`GET /vehicles/{vin}/commands/{id}` |
+| 社区 | `GET /posts`、`GET /posts/{id}`、`GET /posts/{id}/comments`、`PUT /posts/{id}/like` |
+| 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}` |
+| 服务 | `GET /service/home`、`GET /charging-stations`、`GET /stores`、`POST /bookings` |
+| 用户 | `GET /user/assets` |
+| 长连接（没有 Mock） | `/realtime`，见 [socket](socket.md) |
+
+`GET /app/echo` 只给工具箱的网络演示用。
+
 ## 测试
 `CarAppTest`、`AppGraphTest`。

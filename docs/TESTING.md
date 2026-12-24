@@ -1,0 +1,93 @@
+# 测试设计
+
+## 1. 分层
+逻辑尽量放在 core / domain，用 JVM 单测覆盖；宿主只测「真实系统行为」；界面用截图自查；剩下的靠真机清单。
+
+| 层 | 测什么 | 位置 | 运行环境 |
+|---|---|---|---|
+| 能力单测 | 门面逻辑、状态机、**原生协议的收发格式** | `shared-core/src/commonTest` | JVM，几秒 |
+| 业务单测 | 登录态、前置条件、Repository、离线、GenUI | `shared-domain/src/commonTest` | JVM，几秒 |
+| Android 宿主测试 | 页面栈、进程恢复、Deep Link、数据库真实 SQL | `androidApp/src/test` | Robolectric，约 1 分钟 |
+| 页面截图 | 真实 Kuikly 页面的样子与点击流程 | `scripts/preview.sh` | Robolectric，约 30 秒 |
+| 真机 | 原生 Module、渲染差异、手感 | 第 5 节清单 | 三端真机 |
+
+iOS、鸿蒙宿主目前没有自动化测试：两端的协议格式由共享层单测约束，实现靠真机清单。
+
+## 2. 命令
+提交前（与 CLAUDE.md 第 3 节一致）：
+```bash
+./gradlew :shared-core:jvmTest :shared-domain:jvmTest
+```
+```bash
+./gradlew :androidApp:assembleDebug
+```
+```bash
+./gradlew -c settings.ohos.gradle.kts :shared-umbrella:compileKotlinOhosArm64
+```
+改了 Android 宿主、路由或页面栈，再跑：
+```bash
+./gradlew :androidApp:testDebugUnitTest
+```
+只跑一个测试类：加 `--tests '*AuthTest'`。报告在各模块的 `build/reports/tests/`。`PagePreviewTest` 不传页面时显示为跳过，是正常的。第一次跑 Robolectric 会从 Maven 下载 Android 运行时。
+
+## 3. 现有覆盖
+| 测试类 | 覆盖 |
+|---|---|
+| `NetTest` `SerializationTest` | URL、请求头、错误归一化、重试；服务端字段类型不符、缺失、坏元素 |
+| `OfflineTest` | 缓存淘汰、用户隔离、请求合并、离线队列顺序与重启恢复 |
+| `RouterStackTest` `RouterRequirementTest` `DeepLinksTest` | 页面栈、返回结果、连点、登录后回跳、恶意链接 |
+| `ChannelTest` `FoundationTest` `PlatformExtTest` | 全部原生协议；分页、轮询、媒体；安全存储、推送、扫码、长连接重连与心跳、数据库升级、远程配置、版本比较 |
+| `CapabilityTest` `CrashTest` | 摘要、脱敏、环境、权限、坐标；崩溃脱敏合并、授权前不上传 |
+| `FormTest` `I18nThemeTest` `KvTimeUtilTest` `MediaUtilTest` `DisplayMathTest` `WindowInfoTest` `LifecycleTest` | 表单校验、语言与字号、时间、二维码、断点与折痕、前后台 |
+| `AuthTest` `SessionSecurityTest` | 登录、401、并发刷新只换一次、网络失败不登出、旧数据迁移、密钥库损坏 |
+| `AppGraphTest` `CarAppTest` `InfraTest` `NativeApiTest` | 环境切换、协议、车辆、点赞同步、离线、原生页面接口 |
+| `DslParserTest` `ActionAndAgentTest` | GenUI 解析容错、车控风险分级 |
+| `PageStackTest` `KRDatabaseModuleTest` | Android 页面栈与进程恢复；SQL 类型与事务回滚 |
+
+## 4. 怎么写新测试
+**业务 / 能力**：不碰全局的 `App` / `Kit`，全部用替身组装。
+```kotlin
+@Test fun likeFailureRollsBack() = runTest {
+    val graph = AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true))
+    ...
+}
+```
+| 需要 | 用 |
+|---|---|
+| 接口返回 | `MockHttpEngine`，或 `api/mock/` 里的 Mock 接口 |
+| 时间 | `FixedClock`、`runTest` 的虚拟时间；不要 `delay` 真实等待 |
+| 存储 | `InMemoryKeyValueStore`、`InMemorySecureStore`、`InMemoryFileSystem` |
+| 原生能力 | 各能力的 `Fake*`；测协议格式用 `FakeNativeChannel` |
+
+| 改动 | 至少要有 |
+|---|---|
+| 新接口 / Repository | 成功、业务错误、断网各一条 |
+| 全局状态 | 登出或换账号后清空；旧请求晚到不覆盖 |
+| 新原生能力 | 协议测试（方法名、参数、成功 / 取消 / 失败）+ 真机清单加一行 |
+| 新路由 | 前置条件；`exported` 页面对缺失和非法参数的处理 |
+| 修 bug | 先写能复现的测试 |
+| UI | 浅色、深色、`SIZE=890x626` 各截一次图；长文案看 `UI_LANG=en FONT=xlarge` |
+
+**桌面单测发现不了的**：正则在 Android 上更严格；Kotlin/Native（iOS、鸿蒙）的线程与内存行为；Kuikly 在三端的渲染差异；Module 在原生页面里（没有 Kuikly 页面时）的行为。
+
+## 5. 真机清单
+发版前三端各过一遍。能力入口：我的 → 开发工具箱。
+
+| 项目 | 步骤 → 预期 |
+|---|---|
+| 启动 | 首次启动 → 隐私协议 → 主页；五个 Tab 快速连点不卡不崩 |
+| 登录 | 验证码 `123456` 登录 → 杀进程重开仍是登录态；卸载重装 → 未登录（iOS 重点看） |
+| 控车 | 未登录点控车 → 依次引导登录、同意协议、绑车 → 回到控车页并能下发 |
+| 返回 | 系统返回手势 / 返回键 → 逐级返回，动画方向正确；鸿蒙侧滑 |
+| 网络 | 演示页 GET / 上传 / 下载有进度；飞行模式打开社区 → 显示缓存和离线提示 |
+| 扫码 | 扫 `carai://home?tab=service` → 到服务页；扫 17 位车架号 → 绑车页已填好；拒绝相机权限 → 引导去设置 |
+| 通知 | 发一条 → 点击回到爱车页；App 被杀掉后点击也能打开 |
+| 图片 | 选图、拍照、长按大图保存 → 相册里有 |
+| 屏幕 | 平台能力页逐个打开常亮、防截屏、亮度、横屏 → 返回后全部恢复 |
+| 数据库 / 安全存储 | 插入、查询、重启后仍在 |
+| 生物识别 / 定位 | 成功、取消、拒绝权限各一次 |
+| 视频 | 播放自动横屏，切后台暂停，返回恢复竖屏 |
+| 外观 | 切深色、主题色、最大字号、英文 → 无截断、无白块 |
+| 折叠屏 | 展开、合上、半折 → 布局切换且页面状态不丢，折痕处没有内容 |
+| 原生页面 | 工具箱 → 原生页面 → 与 Kuikly 页面共用登录态 |
+| 性能 | release 包滑动社区列表；调试面板看启动与页面耗时 |

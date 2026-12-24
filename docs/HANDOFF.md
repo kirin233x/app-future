@@ -1,0 +1,82 @@
+# 本地开发交接
+
+给第一次在自己电脑上接手这个工程的人。按顺序看完本页就能编译、运行、改代码。
+
+## 1. 看文档的顺序
+| 想知道 | 看 |
+|---|---|
+| 怎么装环境、跑起来 | [README](../README.md) →「快速开始」，再看本页第 2、3 节 |
+| 分层、调用链、生命周期、线程 | [ARCHITECTURE](ARCHITECTURE.md) |
+| 模块依赖、三方库、怎么升级 | [DEPENDENCIES](DEPENDENCIES.md) |
+| 测试怎么分层、测了什么、真机要测什么 | [TESTING](TESTING.md) |
+| 某个能力怎么用 | [modules/](modules/README.md) |
+| 加业务 / 加原生能力 / 写原生页面 | [guide/](guide/)：`add-business-feature`、`add-native-capability`、`native-page` |
+| UI 规范 | [组件规范](guide/component-guidelines.md)、[动效](guide/motion.md)、[大屏适配](guide/adaptive-layout.md) |
+| 产品规划与还缺什么 | [car-app-plan](product/car-app-plan.md)、[foundation-gap](product/foundation-gap.md) |
+| 开发约定（人和 AI 助手都遵守） | [CLAUDE.md](../CLAUDE.md)。在仓库根目录运行 Claude Code 会自动读取它和 `.claude/skills/` |
+
+读代码：`shared-core/CoreGraph.kt` → `shared-domain/AppGraph.kt` → `shared-uikit/page/BasePage.kt` → `shared-ui-kuikly/main/MainPage.kt` → 任选一个业务页，例如 `mall/`。
+
+## 2. 环境
+| 用途 | 需要 |
+|---|---|
+| 单测 | JDK 17 或 21 |
+| Android | 再加 Android SDK Platform 34，路径写进 `local.properties` 的 `sdk.dir` |
+| iOS | macOS、Xcode、CocoaPods；重新生成工程需要 `gem install xcodeproj` |
+| 鸿蒙 | DevEco Studio 5.0+（API 12+）、`OHOS_SDK_HOME`；能访问 `mirrors.tencent.com` |
+| 重新生成图标（可选） | Node.js |
+
+本地要自己创建、不入库的文件（都有 `*.example` 模板，除 `sdk.dir` 外不填也能跑，默认用 Mock 接口）：
+`local.properties`、`iosApp/iosApp/AppConfig.plist`、`ohosApp/entry/src/main/resources/rawfile/app_config.json`。
+
+## 3. 日常流程
+| 改了什么 | Android | iOS | 鸿蒙 |
+|---|---|---|---|
+| 共享层 Kotlin | 直接运行 | 直接在 Xcode 运行 | 先 `./ohosApp/build_shared.sh`，再在 DevEco 运行 |
+| 本端原生代码 | 直接运行 | 直接运行；增删文件先跑 `gen_xcodeproj.rb` + `pod install` | 直接运行 |
+| 三方库版本 | Gradle 同步 | `pod install` | ohpm 同步；共享层依赖再跑 `build_shared.sh` |
+
+UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[说明](guide/page-preview.md)）。提交前跑 [TESTING](TESTING.md) 的「提交前」三条命令。
+
+工程没有配置 CI，提交前的检查要手动跑。
+
+## 4. 常见问题
+| 现象 | 处理 |
+|---|---|
+| 鸿蒙首次编译停在 `Downloading native dependencies` | 在下载约 500～900MB 的 LLVM，没有进度显示。看 `~/.konan/dependencies/cache/` 的文件是否在变大；太慢就从 `https://mirrors.tencent.com/nexus/repository/maven-tencent/kuikly-base/kotlin/native/` 手动下载同名文件，不解压放进该目录后重跑 |
+| `OHOS SDK is not found` | `OHOS_SDK_HOME` 要指到 `sdk/default/openharmony` 这一层 |
+| DevEco 提示缺少 `libshared.so` | 没跑 `build_shared.sh`，或 Windows 上没手动拷贝（见 README） |
+| 鸿蒙改了 Kotlin 但没生效 | 要重跑 `build_shared.sh` |
+| `pod install` 报找不到 shared framework | 先 `./gradlew :shared-umbrella:generateDummyFramework` |
+| 链接报重复符号 / 找不到 `KRXxxModule` | iOS 增删文件后没重新生成工程 |
+| 依赖下载失败 | Kuikly 只在腾讯镜像；公司网络要代理时写进 `~/.gradle/gradle.properties` 的 `systemProp.https.proxyHost / proxyPort` |
+| Android 能编译但运行时 `PatternSyntaxException` | 正则在 Android 上要转义 `}` 和 `]`，桌面单测发现不了 |
+| 页面显示「页面出错了」 | 页面上就有堆栈；日志过滤：Android `KRException`、iOS `[CarAI]`、鸿蒙 `CarAI` |
+| 鸿蒙编译提示 `ksp-2.0.21-1.0.27 is too old` | 正常提示，忽略 |
+
+## 5. 工程现状
+**已在 Linux 上验证**：共享层单测、Android 打包与宿主测试、鸿蒙 Kotlin 编译、Android 渲染的页面截图。
+
+**没有验证过的**：最近几批改动（折叠屏、动效、图标、15 个 Module 里新增的 5 个）的 iOS 编译、鸿蒙 ArkTS 编译与打包、三端真机。第一次在本地编译这两端时可能要修少量编译错误，按 [TESTING](TESTING.md) 的真机清单过一遍。
+
+**占位、接入前要换掉的**
+| 内容 | 位置 |
+|---|---|
+| 接口 / H5 / 上报地址（`example.com`） | `shared-domain/.../env/AppEnvironments.kt` |
+| App 链接域名 `app.example.com` | `Pages.kt` 的 `LINK_HOST`、`AndroidManifest.xml`、鸿蒙 `module.json5`、iOS Associated Domains（[router](modules/router.md)） |
+| 帖子分享链接 | `community/PostDetailPage.kt` |
+| 协议正文 | `shared-domain/.../agreement/Agreements` |
+| 后端接口 | 全部是 Mock，路径与字段是自拟的，清单见 [business](modules/business.md) |
+| 埋点 / 推送 SDK | 三端 `KRTrackerModule.adapter`、Android `KRPushModule.adapter`（[tracker](modules/tracker.md)、[notify](modules/notify.md)） |
+| Android release 签名 | 目前用 debug 签名（`androidApp/build.gradle.kts`），上架前换掉；R8 未开启 |
+| 版本号 | 三端各自维护且目前不一致：Android `build.gradle.kts` 0.1.0、iOS `Info.plist` 1.0、鸿蒙 `app.json5` 1.0.0。启用版本升级提示前先统一 |
+
+**还没做的业务**：社区和商城的搜索、发帖、评论输入、订单、支付。路线见 [car-app-plan](product/car-app-plan.md)。
+
+## 6. 代码生成工具
+| 生成什么 | 命令 | 何时跑 |
+|---|---|---|
+| `AppIcons.kt` | `cd tools/icons && npm i && npm run gen` | 改了 `icons.json` |
+| `docs/modules/components.md` | `python3 tools/docs/gen_components.py` | 新增组件或改了组件说明 |
+| 三端 App 图标与启动图 | `node tools/app-icon/generate.js`（需要 Playwright 和 Chromium） | 改图标 |
+| `iosApp.xcodeproj` | `ruby iosApp/scripts/gen_xcodeproj.rb` | 增删 iOS 源文件；在 Xcode 里手改的工程设置会被覆盖，长期设置写进脚本 |

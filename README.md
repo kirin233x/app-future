@@ -1,13 +1,15 @@
 # CarAI —— Kuikly 跨端 App 框架
 
 一份 Kotlin 代码跑 **Android / iOS / 鸿蒙**：页面用 [Kuikly](https://github.com/Tencent-TDS/KuiklyUI) Compose DSL 编写。
-工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、国际化、离线、崩溃监控、JSON）和[82 个通用组件](docs/modules/components.md)，
+工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、国际化、离线、崩溃监控、推送、扫码、数据库、长连接、远程配置、JSON 等）和[92 个通用组件](docs/modules/components.md)，
 业务只需在这些通道上构建。也支持「逻辑跨端、页面原生」：原生页面通过 `AppHost` 调用同一份共享逻辑。内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
 
+- **第一次接手先看：[本地开发交接](docs/HANDOFF.md)**（环境、日常流程、常见问题、现状与占位）
+- 测试设计：[docs/TESTING.md](docs/TESTING.md) · 模块依赖与版本：[docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
 - 开发规范：[CLAUDE.md](CLAUDE.md)
 - 架构说明：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 模块接口文档：[docs/modules/](docs/modules/README.md)
-- 产品规划：[车控 App 页面与能力拆解](docs/product/car-app-plan.md)
+- 产品规划：[车控 App 页面与能力拆解](docs/product/car-app-plan.md) · [底座差距盘点](docs/product/foundation-gap.md)
 - 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md) · [原生页面调共享逻辑](docs/guide/native-page.md)
 - Kuikly 开发 skills：`.claude/skills/`
 
@@ -47,7 +49,7 @@ App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**�
 
 ## 快速开始
 
-单元测试（只需 JDK 17）：
+单元测试（只需 JDK 17 或 21）：
 
 ```bash
 ./gradlew :shared-core:jvmTest :shared-domain:jvmTest

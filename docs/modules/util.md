@@ -66,6 +66,9 @@ val r: AppResult<CommandResult> = poll(intervalMs = 2_000, timeoutMs = 30_000) {
 ```
 `PollStep.Done(value) / Fail(error) / Continue`；超时返回 `AppError.Platform("timeout", timeoutMessage)`；协程取消立即停止（页面关闭自动停）。
 
+## 前后台 `core.lifecycle`
+`foreground: StateFlow<Boolean>`；`onReturn { awayMs -> }` 回到前台时回调，按离开时长决定要不要刷新，返回取消函数。轮询和长连接在后台要停。单个页面的可见性用 `rememberPageVisible()`。
+
 ## 屏幕控制 `uikit.util`
 写在页面里，页面被盖住、切后台或关闭时自动还原；多处同时使用时最后加入的生效。
 

@@ -1,4 +1,4 @@
-// 由 icons.json 生成 shared-uikit 的 AppIcons.kt。用法见 docs/modules/icons.md：cd tools/icons && npm i && npm run gen
+// 由 icons.json 生成 shared-uikit 的 AppIcons.kt。用法见 docs/HANDOFF.md：cd tools/icons && npm i && npm run gen
 import { readFileSync, writeFileSync } from 'node:fs'
 import svgpath from 'svgpath'
 
