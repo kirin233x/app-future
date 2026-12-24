@@ -5,6 +5,7 @@ import com.carai.app.core.json.AppJson
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.order.Address
 import com.carai.app.domain.order.CreateOrderRequest
 import com.carai.app.domain.order.Order
@@ -60,6 +61,15 @@ class OrderTest {
         // 删掉默认地址后，剩下的顶上
         g.addressRepository.delete(added.id)
         assertTrue(g.addressRepository.list().getOrNull()!!.single().isDefault)
+    }
+
+    @Test
+    fun assistantFindsLatestOrder() = runTest {
+        val g = graph()
+        val o = g.createOrder(request).getOrNull()!!
+        val f = g.assistant.matchExample("我的订单到哪了？")!!
+        val reply = f.execute(FunctionCall(f.name))
+        assertTrue(o.title in reply.text && "待付款" in reply.text, reply.text)
     }
 
     @Test

@@ -52,6 +52,7 @@ import com.carai.app.domain.order.SaveAddressUseCase
 import com.carai.app.domain.order.CancelOrderUseCase
 import com.carai.app.domain.order.CreateOrderUseCase
 import com.carai.app.domain.order.OrderRepository
+import com.carai.app.domain.order.OrderSkill
 import com.carai.app.domain.order.RemoteOrderRepository
 import com.carai.app.domain.mall.MallRepository
 import com.carai.app.domain.mall.RemoteMallRepository
@@ -248,7 +249,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val assistant: AssistantRegistry by lazy {
         AssistantRegistry().also {
             it.register(
-                VehicleSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(),
+                VehicleSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository),
                 MessageSkill(messages, notificationSettings), AppSkill(core, remoteConfig, updates, it),
             )
         }

@@ -20,19 +20,18 @@
 
 ## 加一个功能
 
-以「查询订单」为例：
+以「查最近的订单」为例（`domain/order/OrderSkill.kt`）：
 
 ```kotlin
 class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
     override val id = "order"
     override val functions = listOf(
         AssistantFunction(
-            name = "order_query", title = "查订单", risk = FunctionRisk.QUERY,
-            description = "查询最近的订单和物流",                    // 给大模型看
-            examples = listOf("我的订单到哪了"),                     // 用户原话，第一条会当引导语
-            params = listOf(FunctionParam("status", "订单状态", options = listOf("待付款", "待收货"))),
+            name = "order_latest", title = "查最近的订单", risk = FunctionRisk.QUERY,
+            description = "查询最近一笔商城订单的商品和状态",          // 给大模型看
+            examples = listOf("我的订单到哪了", "查订单"),            // 用户原话，第一条会当引导语
             requires = setOf(LoginRequired),
-        ) { call -> AssistantReply.Open("orders", "正在打开订单", mapOf("status" to call.arg("status").orEmpty())) },
+        ) { call -> latest() },                                     // 返回 AssistantReply；带参数的例子见 MessageSkill
     )
 }
 ```
