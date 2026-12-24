@@ -1,5 +1,7 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.service.StationFilter
+import com.carai.app.domain.service.ChargingStation
 import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.vehicle.CommandState
@@ -253,6 +255,16 @@ class CarAppTest {
         assertIs<AssistantReply.Failed>(say("30"))
         assertIs<AssistantReply.Failed>(say("满一点"))
         assertEquals(85, limit())
+    }
+
+    @Test
+    fun stationsCanBeFilteredAndSorted() {
+        fun station(id: String, offset: Double, cents: Long, fast: Boolean = true, free: Int = 1) = ChargingStation(id, id, "", 22.0 + offset, 113.0, free, 4, cents, fast)
+        val all = listOf(station("far", 0.03, 80), station("near", 0.01, 120), station("slow", 0.02, 80, fast = false), station("full", 0.001, 50, free = 0))
+        fun ids(f: StationFilter) = f.apply(all, 22.0, 113.0).map { it.station.id }
+        assertEquals(listOf("full", "near", "slow", "far"), ids(StationFilter()))
+        assertEquals(listOf("near", "far"), ids(StationFilter(fastOnly = true, freeOnly = true)))
+        assertEquals(listOf("full", "slow", "far", "near"), ids(StationFilter(cheapest = true)))
     }
 
     @Test

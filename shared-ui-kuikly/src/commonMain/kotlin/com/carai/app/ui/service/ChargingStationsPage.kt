@@ -13,8 +13,8 @@ import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.Statistic
 import androidx.compose.runtime.Composable
-import com.carai.app.core.location.Geo
 import com.carai.app.core.util.Formats
+import com.carai.app.domain.service.StationFilter
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -25,6 +25,8 @@ import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.ChipGroup
+import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Tag
@@ -35,6 +37,8 @@ import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.items
 import com.tencent.kuikly.compose.ui.Alignment
@@ -60,18 +64,24 @@ internal class ChargingStationsPage : AppPage() {
         val lng = here?.longitude ?: DEFAULT_LNG
         val stations = rememberResource { graph.serviceRepository.chargingStations(lat, lng) }
         LaunchedEffect(here) { if (here !== initial) stations.reload() }
-        val sorted = remember(stations.value, lat, lng) {
-            stations.value.orEmpty().map { it to Geo.distanceMeters(lat, lng, it.latitude, it.longitude) }.sortedBy { it.second }
-        }
+        var filter by remember { mutableStateOf(StationFilter()) }
+        val shown = remember(stations.value, lat, lng, filter) { filter.apply(stations.value.orEmpty(), lat, lng) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("附近充电站", topInset)
+            // 筛选条跟顶栏连成一片：标签的底色和页面底色太接近，直接放在页面上看不清
+            val selected = buildSet { if (filter.fastOnly) add(0); if (filter.freeOnly) add(1); if (filter.cheapest) add(2) }
+            ChipGroup(
+                listOf("快充", "有空闲", "价格低优先"), selected, { filter = StationFilter(fastOnly = 0 in it, freeOnly = 1 in it, cheapest = 2 in it) },
+                Modifier.fillMaxWidth().background(AppColors.cardBg).padding(readablePadding(top = 4.dp, bottom = 12.dp)), multiSelect = true,
+            )
             StateView(stations.loadState, onRetry = stations::reload) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(sorted, key = { it.first.id }) { (s, distance) ->
+                    if (shown.isEmpty()) item(key = "empty") { EmptyView(if (stations.value.isNullOrEmpty()) "附近没有充电站" else "没有符合条件的充电站") }
+                    items(shown, key = { it.station.id }) { (s, distance) ->
                         AppCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TitleText(s.name, Modifier.weight(1f))
