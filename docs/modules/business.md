@@ -72,6 +72,7 @@
 | 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`） |
 | 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |
 | 社区 | `GET·POST /posts`、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`、`PUT /posts/{id}/like` |
+| 我的帖子 | `GET /user/posts`、`GET /user/favorites`、`PUT /posts/{id}/favorite`、`DELETE /posts/{id}`；`Post.mine` 由服务端判断 |
 | 搜索 | `GET /search/posts?q`、`GET /search/products?q` |
 | 订单 | `POST /orders`（`requestId` 去重，金额由服务端算）、`GET /orders?status`、`GET /orders/{id}`、`POST /orders/{id}/cancel`；支付未接入 |
 | 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}` |

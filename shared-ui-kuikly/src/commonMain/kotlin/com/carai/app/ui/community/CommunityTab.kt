@@ -32,6 +32,7 @@ import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.Post
 import com.carai.app.domain.community.PostPublished
 import com.carai.app.domain.community.PostChanged
+import com.carai.app.domain.community.PostDeleted
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.ui.common.BodyText
@@ -94,6 +95,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     LaunchedEffect(feeds) {
         graph.core.events.events<PostPublished>().collect { e -> feeds[FeedChannel.RECOMMEND.ordinal].let { f -> if (f.state.value.loaded) f.update { old -> listOf(e.post) + old } } }
     }
+    PostDeletedEffect(graph, *feeds.toTypedArray())
     val onLike = rememberLikeAction(graph)
     val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp)
 
@@ -106,6 +108,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         // 停在别的 Tab 时折叠：只收起右栏，不能突然弹出一个页面
         if (!split && id != null) { openId = null; if (active.value) Router.push(Pages.POST_DETAIL, mapOf("id" to id)) }
     }
+    LaunchedEffect(Unit) { graph.core.events.events<PostDeleted>().collect { if (it.id == openId) openId = null } }
     val open: (Post) -> Unit = { if (split) openId = it.id else Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }
 
     SplitLayout(false, Modifier.fillMaxSize(), ratio = 0.46f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
@@ -146,6 +149,12 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
             }
         }
     })
+}
+
+/** 帖子删除后从这些列表里移除 */
+@Composable
+internal fun PostDeletedEffect(graph: AppGraph, vararg lists: Paginator<Post>) = LaunchedEffect(*lists) {
+    graph.core.events.events<PostDeleted>().collect { e -> lists.forEach { l -> if (l.state.value.loaded) l.update { old -> old.filterNot { it.id == e.id } } } }
 }
 
 /** 点赞 / 取消；结果通过 [PostChanged] 事件同步到各个列表 */

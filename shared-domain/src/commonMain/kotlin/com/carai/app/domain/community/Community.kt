@@ -35,6 +35,9 @@ data class Post(
     val likes: Int = 0,
     val comments: Int = 0,
     val liked: Boolean = false,
+    val favorited: Boolean = false,
+    /** 当前用户发布的，可以删除 */
+    val mine: Boolean = false,
     val createdAtMillis: Long = 0,
 )
 
@@ -45,6 +48,16 @@ data class Comment(val id: String, val author: Author, val content: String, val 
 enum class FeedChannel(val id: String, val title: String) {
     RECOMMEND("recommend", "推荐"), FOLLOWING("following", "关注"), NEWS("news", "资讯")
 }
+
+/** 「我的」里的帖子列表；[id] 为页面参数，[path] 为接口路径 */
+enum class MyPostList(val id: String, val path: String, val title: String) {
+    PUBLISHED("published", "/user/posts", "我的发布"), FAVORITES("favorites", "/user/favorites", "我的收藏");
+
+    companion object { fun of(id: String) = entries.firstOrNull { it.id == id } ?: PUBLISHED }
+}
+
+@Serializable
+data class FavoriteRequest(val favorited: Boolean)
 
 @Serializable
 data class LikeRequest(val liked: Boolean)
@@ -60,6 +73,9 @@ interface CommunityRepository {
     suspend fun feed(channel: FeedChannel, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun post(id: String): AppResult<Post>
     suspend fun search(keyword: String, cursor: String?, size: Int): AppResult<Page<Post>>
+    suspend fun mine(list: MyPostList, cursor: String?, size: Int): AppResult<Page<Post>>
+    suspend fun favorite(postId: String, favorited: Boolean): AppResult<Post>
+    suspend fun delete(postId: String): AppResult<Unit>
     suspend fun comments(postId: String, cursor: String?, size: Int): AppResult<Page<Comment>>
     suspend fun addComment(postId: String, content: String): AppResult<Comment>
     /** [idempotencyKey]：离线队列重放时传任务 id */
@@ -91,6 +107,15 @@ class RemoteCommunityRepository(
         http.get<ApiEnvelope<PageDto<Post>>>("/search/posts", mapOf("q" to keyword, "cursor" to cursor, "size" to size)).unwrap()
             .map { r -> r.copy(items = r.items.map(::withPendingLike)).toPage() }
 
+    override suspend fun mine(list: MyPostList, cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<Post>>>(list.path, mapOf("cursor" to cursor, "size" to size)).unwrap()
+            .map { r -> r.copy(items = r.items.map(::withPendingLike)).toPage() }
+
+    override suspend fun favorite(postId: String, favorited: Boolean) =
+        http.put<ApiEnvelope<Post>>("/posts/$postId/favorite", jsonBody(FavoriteRequest(favorited))).unwrap().map(::withPendingLike)
+
+    override suspend fun delete(postId: String) = http.delete<ApiEnvelope<Boolean>>("/posts/$postId").unwrap().map { }
+
     private fun withPendingLike(post: Post): Post {
         val pending = pendingLike(post.id) ?: return post
         return if (pending.liked == post.liked) post else post.toggleLike()
@@ -117,6 +142,21 @@ class RemoteCommunityRepository(
 
 /** 帖子内容变化（点赞、编辑），列表页与详情页据此互相同步 */
 data class PostChanged(val post: Post)
+
+/** 帖子已删除，各个列表据此移除 */
+data class PostDeleted(val id: String)
+
+/** 收藏 / 取消收藏 */
+class ToggleFavoriteUseCase(private val repo: CommunityRepository, private val events: EventBus) {
+    suspend operator fun invoke(post: Post): AppResult<Post> = repo.favorite(post.id, !post.favorited).onSuccess { events.post(PostChanged(it)) }
+}
+
+/** 删除自己的帖子 */
+class DeletePostUseCase(private val repo: CommunityRepository, private val events: EventBus) {
+    suspend operator fun invoke(post: Post): AppResult<Unit> =
+        if (!post.mine) AppResult.Failure(AppError.Validation("只能删除自己的帖子"))
+        else repo.delete(post.id).onSuccess { events.post(PostDeleted(post.id)) }
+}
 
 /** 点赞 / 取消。断网时先在界面上生效并进入离线队列，联网后提交 */
 class ToggleLikeUseCase(private val repo: CommunityRepository, private val events: EventBus, private val offline: OfflineQueue) {

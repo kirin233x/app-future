@@ -22,6 +22,7 @@ import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.community.Comment
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
+import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -76,9 +77,22 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         AppTopBar("帖子详情", topInset, showBack = showBack) {
-            AppIcon(AppIcons.SHARE, Modifier.throttleClick {
-                post.value?.let { graph.core.system.share(it.content, "https://example.com/post/$id", "CarAI 社区") }
-            })
+            val p = post.value ?: return@AppTopBar
+            Row {
+                if (p.mine) AppIconButton(AppIcons.DELETE, "删除") {
+                    scope.launch {
+                        if (!overlay.confirm("删除这条动态？", "删除后不能恢复", confirmText = "删除")) return@launch
+                        overlay.withLoading { graph.deletePost(p) }
+                            .onSuccess { overlay.toast("已删除"); if (showBack) Router.back() }.onFailure { overlay.toast(it.userMessage) }
+                    }
+                }
+                AppIconButton(AppIcons.STAR, if (p.favorited) "取消收藏" else "收藏", tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
+                    if (Router.ensure(LoginRequired)) scope.launch {
+                        graph.toggleFavorite(p).onSuccess { post.update(it); overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
+                    }
+                }
+                AppIconButton(AppIcons.SHARE, "分享") { graph.core.system.share(p.content, "https://example.com/post/$id", "CarAI 社区") }
+            }
         }
         Box(Modifier.weight(1f)) {
             StateView(post.loadState, onRetry = post::reload) {

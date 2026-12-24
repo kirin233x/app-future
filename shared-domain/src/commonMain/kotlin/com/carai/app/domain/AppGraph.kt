@@ -1,5 +1,7 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.community.DeletePostUseCase
+import com.carai.app.domain.community.ToggleFavoriteUseCase
 import com.carai.app.domain.community.Post
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.env.EnvIds
@@ -275,6 +277,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- UseCase ----
     val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
     val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
+    val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
+    val deletePost get() = DeletePostUseCase(communityRepository, core.events)
     val addComment get() = AddCommentUseCase(communityRepository, core.events)
     val createPost get() = CreatePostUseCase(communityRepository, core.events)
     val submitFeedback get() = SubmitFeedbackUseCase(feedbackRepository)

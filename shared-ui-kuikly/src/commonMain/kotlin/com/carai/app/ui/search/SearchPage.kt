@@ -14,6 +14,7 @@ import com.carai.app.domain.community.PostChanged
 import com.carai.app.domain.mall.Product
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.community.PostDeletedEffect
 import com.carai.app.ui.community.PostRow
 import com.carai.app.ui.community.rememberLikeAction
 import com.carai.app.ui.mall.ProductCard
@@ -99,6 +100,7 @@ internal class SearchPage : AppPage() {
         LaunchedEffect(posts) {
             graph.core.events.events<PostChanged>().collect { e -> posts.updateItem({ it.id == e.post.id }) { e.post } }
         }
+        PostDeletedEffect(graph, posts)
         TabPager(listOf("帖子", "商品"), Modifier.fillMaxSize(), state = rememberPagerState(if (productsFirst) 1 else 0) { 2 }) { page ->
             if (page == 0) {
                 LaunchedEffect(posts) { posts.refresh() }

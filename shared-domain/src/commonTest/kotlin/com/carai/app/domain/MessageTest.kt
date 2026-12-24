@@ -10,6 +10,7 @@ import com.carai.app.domain.community.PostDraft
 import com.carai.app.domain.feedback.FeedbackRequest
 import com.carai.app.domain.feedback.FeedbackStatus
 import com.carai.app.domain.feedback.FeedbackType
+import com.carai.app.domain.community.MyPostList
 import com.carai.app.domain.message.AppMessage
 import com.carai.app.domain.message.Delivery
 import com.carai.app.domain.message.MessageCategory
@@ -129,6 +130,20 @@ class MessageTest {
         assertEquals("好看", c.content)
         assertEquals(c.id, g.communityRepository.comments(post.id, null, 5).getOrNull()!!.items.first().id)
         assertEquals(post.comments + 1, g.communityRepository.post(post.id).getOrNull()!!.comments)
+    }
+
+    @Test
+    fun favoriteAndDeletePost() = runTest {
+        val g = graph()
+        val other = g.communityRepository.search("露营", null, 1).getOrNull()!!.items.first()
+        assertTrue(g.toggleFavorite(other).getOrNull()!!.favorited)
+        assertEquals(listOf(other.id), g.communityRepository.mine(MyPostList.FAVORITES, null, 20).getOrNull()!!.items.map { it.id })
+        assertTrue(g.deletePost(other).getOrNull() == null)
+
+        val mine = g.createPost(PostDraft("今天提车了，开心")).getOrNull()!!
+        assertEquals(listOf(mine.id), g.communityRepository.mine(MyPostList.PUBLISHED, null, 20).getOrNull()!!.items.map { it.id })
+        assertTrue(g.deletePost(mine).getOrNull() != null)
+        assertTrue(g.communityRepository.mine(MyPostList.PUBLISHED, null, 20).getOrNull()!!.items.isEmpty())
     }
 
     @Test

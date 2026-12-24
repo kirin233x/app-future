@@ -82,7 +82,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | Android release 签名 | 目前用 debug 签名（`androidApp/build.gradle.kts`），上架前换掉；R8 未开启 |
 | 版本号 | 三端各自维护且目前不一致：Android `build.gradle.kts` 0.1.0、iOS `Info.plist` 1.0、鸿蒙 `app.json5` 1.0.0。启用版本升级提示前先统一 |
 
-**还没做的业务**：支付（要先选渠道，再接三端 SDK；入口在 `order/OrderDetailPage.kt`）、收货地址簿、我的发布 / 收藏 / 优惠券 / 勋章。路线见 [car-app-plan](product/car-app-plan.md)。
+**还没做的业务**：支付（要先选渠道，再接三端 SDK；入口在 `order/OrderDetailPage.kt`）、收货地址簿、优惠券、勋章。路线见 [car-app-plan](product/car-app-plan.md)。
 
 ## 6. 代码生成工具
 | 生成什么 | 命令 | 何时跑 |

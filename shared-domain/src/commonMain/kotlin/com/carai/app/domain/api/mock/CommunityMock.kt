@@ -12,6 +12,7 @@ import com.carai.app.domain.community.Author
 import com.carai.app.domain.community.Comment
 import com.carai.app.domain.community.CreateCommentRequest
 import com.carai.app.domain.community.CreatePostRequest
+import com.carai.app.domain.community.FavoriteRequest
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.LikeRequest
 import com.carai.app.domain.community.Post
@@ -44,6 +45,8 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
         }.toMutableList()
     }
 
+    // 收藏的帖子 id，后收藏的在后
+    val favorites = mutableListOf<String>()
     // 新发的评论，排在固定评论前面
     val added = HashMap<String, List<Comment>>()
 
@@ -52,13 +55,33 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
         val q = req.query("q").orEmpty()
         ok(posts.values.filter { q in it.content || q in it.topic || q in it.author.name }.sortedByDescending { it.createdAtMillis }.pageOf(req))
     }
+    route(HttpMethod.GET, "/user/posts") { req -> req.authed { ok(posts.values.filter { it.mine }.sortedByDescending { it.createdAtMillis }.pageOf(req)) } }
+    route(HttpMethod.GET, "/user/favorites") { req -> req.authed { ok(favorites.asReversed().mapNotNull { posts[it] }.pageOf(req)) } }
+    route(HttpMethod.PUT, "/posts/{id}/favorite") { req ->
+        req.authed {
+            val post = posts[req.path("id")] ?: return@authed fail(40401, "帖子不存在或已删除")
+            val on = req.body<FavoriteRequest>().favorited
+            favorites.remove(post.id)
+            if (on) favorites += post.id
+            ok(post.copy(favorited = on).also { posts[post.id] = it })
+        }
+    }
+    route(HttpMethod.DELETE, "/posts/{id}") { req ->
+        req.authed {
+            val post = posts[req.path("id")] ?: return@authed fail(40401, "帖子不存在或已删除")
+            if (!post.mine) return@authed fail(40301, "只能删除自己的帖子")
+            posts.remove(post.id)
+            channels.values.forEach { it.remove(post.id) }
+            ok(true)
+        }
+    }
     route(HttpMethod.GET, "/posts") { req ->
         ok(channels[req.query("channel")].orEmpty().map { posts.getValue(it) }.pageOf(req))
     }
     route(HttpMethod.POST, "/posts") { req ->
         req.authed {
             val r = req.body<CreatePostRequest>()
-            val post = Post("mine-${posts.size}", Author("me", "我"), r.content, r.images, r.topic, createdAtMillis = clock.nowMillis())
+            val post = Post("mine-${posts.size}", Author("me", "我"), r.content, r.images, r.topic, mine = true, createdAtMillis = clock.nowMillis())
             posts[post.id] = post
             channels.getValue(FeedChannel.RECOMMEND.id).add(0, post.id)
             ok(post)
