@@ -72,7 +72,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 |---|---|
 | 接口 / H5 / 上报地址（`example.com`） | `shared-domain/.../env/AppEnvironments.kt` |
 | App 链接域名 `app.example.com` | `Pages.kt` 的 `LINK_HOST`、`AndroidManifest.xml`、鸿蒙 `module.json5`、iOS Associated Domains（[router](modules/router.md)） |
-| 帖子分享链接 | `community/PostDetailPage.kt` |
+| 分享链接的网页 | 帖子 `/post/:id`、商品 `/product/:id` 的分享地址用上面的链接域名，网页端要有对应页面给没装 App 的人看 |
 | 协议正文 | `shared-domain/.../agreement/Agreements` |
 | 后端接口 | 全部是 Mock，路径与字段是自拟的，清单见 [business](modules/business.md) |
 | 网页域名规则 | `shared-domain/.../web/AppWeb.kt` 的 `WebSites`，也可用远程配置下发（[web](modules/web.md)） |
@@ -86,6 +86,15 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 埋点 / 推送 SDK | 三端 `KRTrackerModule.adapter`、Android `KRPushModule.adapter`（[tracker](modules/tracker.md)、[notify](modules/notify.md)） |
 | Android release 签名 | 目前用 debug 签名（`androidApp/build.gradle.kts`），上架前换掉；R8 未开启 |
 | 版本号 | 三端各自维护且目前不一致：Android `build.gradle.kts` 0.1.0、iOS `Info.plist` 1.0、鸿蒙 `app.json5` 1.0.0。启用版本升级提示前先统一 |
+
+**已知、还没修的**
+| 现象 | 原因与改法 |
+|---|---|
+| 登录页点「获取验证码」在 Mock 下提示失败（不影响用 Mock 验证码登录） | `AuthRepository.sendSmsCode` 把返回解析成 `ApiEnvelope<Unit>`，要改成 `ApiEnvelope<Boolean>` |
+| 停在页面上时登录失效，提示「请重新登录」却只有「重新加载」 | uikit 不认识登录页，要在 `ui/base/AppPage.kt` 里接一个「去登录」，登录后重新加载 |
+| 帖子已删除、商品已下架时也显示「重新加载」 | 先和后端约定「内容不存在」的错误码，再在 `ErrorView` 里换成不带重试的画面 |
+
+前两处涉及登录和页面基类，按 [CLAUDE.md](../CLAUDE.md) 第 3 条，改之前先确认。
 
 **还没做的业务**：支付（要先选渠道，再接三端 SDK；入口在 `order/OrderDetailPage.kt`）、服务页的 ETC / 发票 / 数字钥匙。路线见 [car-app-plan](product/car-app-plan.md)。
 
