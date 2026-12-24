@@ -37,6 +37,7 @@ internal object AssistantSkills {
         PageTarget(Pages.BOOKING, "预约试驾", "试驾", params = mapOf("type" to "test_drive")),
         PageTarget(Pages.POST_EDITOR, "发动态", "发帖", "发帖页", "写帖子"),
         PageTarget(Pages.MY_POSTS, "我的发布", "我的帖子", "我发的帖子", params = mapOf("type" to "published")),
+        PageTarget(Pages.FOLLOWING, "我的关注", "我关注的人", "关注列表"),
         PageTarget(Pages.MY_POSTS, "我的收藏", "收藏", "收藏夹", params = mapOf("type" to "favorites")),
         PageTarget(Pages.FEEDBACK, "意见反馈", "反馈", "投诉建议"),
         PageTarget(Pages.FEEDBACK_HISTORY, "我的反馈", "反馈记录", "反馈进度"),

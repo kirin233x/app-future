@@ -153,6 +153,10 @@ class MessageTest {
         assertFalse("a3" in following())
         val p = g.toggleFollow(g.authorRepository.profile("a3").getOrNull()!!).getOrNull()!!
         assertTrue(p.followed && "a3" in following())
+        suspend fun mine() = g.authorRepository.following(null, 50).getOrNull()!!.items
+        assertTrue(mine().any { it.author.id == "a3" } && mine().all { it.followed })
+        g.toggleFollow(p)
+        assertFalse(mine().any { it.author.id == "a3" })
     }
 
     @Test

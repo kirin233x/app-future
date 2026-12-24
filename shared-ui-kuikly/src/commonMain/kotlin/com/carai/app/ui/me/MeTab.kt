@@ -114,6 +114,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
             item(key = "more") {
                 CellGroup {
                     ListItem("助手", "查车况、控车、找充电站", icon = AppIcons.SPARKLE, onClick = { Router.push(Pages.ASSISTANT) })
+                    ListItem("我的关注", icon = AppIcons.HEART, onClick = { Router.push(Pages.FOLLOWING) })
                     ListItem("收货地址", icon = AppIcons.LOCATION, onClick = { Router.push(Pages.ADDRESSES) })
                     ListItem("意见反馈", icon = AppIcons.EDIT, onClick = { Router.push(Pages.FEEDBACK) })
                     ListItem("联系客服", "4000000000", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })

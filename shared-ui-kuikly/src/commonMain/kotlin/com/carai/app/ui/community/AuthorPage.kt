@@ -11,6 +11,7 @@ import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Formats
+import com.carai.app.domain.AppGraph
 import com.carai.app.domain.community.AuthorProfile
 import com.carai.app.domain.community.Post
 import com.carai.app.domain.community.PostChanged
@@ -89,9 +90,6 @@ internal class AuthorPage : AppPage() {
 
     @Composable
     private fun ProfileCard(p: AuthorProfile, onChanged: (AuthorProfile) -> Unit) {
-        val scope = rememberSafeScope()
-        val overlay = LocalOverlay.current
-        var busy by remember { mutableStateOf(false) }
         AppCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                 Avatar(p.author.avatar, p.author.name, size = 56.dp)
@@ -102,15 +100,24 @@ internal class AuthorPage : AppPage() {
                     }
                     HintText("${Formats.count(p.posts)} 动态 · ${Formats.count(p.followers)} 粉丝 · ${Formats.count(p.following)} 关注", maxLines = 1)
                 }
-                AppButton(if (p.followed) "已关注" else "关注", size = ButtonSize.Small, variant = if (p.followed) ButtonVariant.Secondary else ButtonVariant.Primary, loading = busy) {
-                    if (Router.ensure(LoginRequired)) scope.launch {
-                        busy = true
-                        graph.toggleFollow(p).onSuccess(onChanged).onFailure { overlay.toast(it.userMessage) }
-                        busy = false
-                    }
-                }
+                FollowButton(graph, p, onChanged)
             }
             if (p.bio.isNotEmpty()) HintText(p.bio)
+        }
+    }
+}
+
+/** 关注 / 已关注；作者主页和我的关注共用 */
+@Composable
+internal fun FollowButton(graph: AppGraph, p: AuthorProfile, onChanged: (AuthorProfile) -> Unit = {}) {
+    val scope = rememberSafeScope()
+    val overlay = LocalOverlay.current
+    var busy by remember { mutableStateOf(false) }
+    AppButton(if (p.followed) "已关注" else "关注", size = ButtonSize.Small, variant = if (p.followed) ButtonVariant.Secondary else ButtonVariant.Primary, loading = busy) {
+        if (Router.ensure(LoginRequired)) scope.launch {
+            busy = true
+            graph.toggleFollow(p).onSuccess(onChanged).onFailure { overlay.toast(it.userMessage) }
+            busy = false
         }
     }
 }

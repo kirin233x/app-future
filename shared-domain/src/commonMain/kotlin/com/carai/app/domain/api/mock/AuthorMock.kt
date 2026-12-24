@@ -31,5 +31,6 @@ internal fun MockHttpEngine.installAuthor(posts: Map<String, Post>, followed: Mu
             ok(profile(id))
         }
     }
+    route(HttpMethod.GET, "/user/following") { req -> req.authed { ok(followed.map(::profile).pageOf(req)) } }
     route(HttpMethod.POST, "/reports") { req -> req.authed { req.body<ReportRequest>(); ok(true) } }
 }

@@ -72,7 +72,7 @@
 | 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`） |
 | 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |
 | 社区 | `GET·POST /posts`、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`、`PUT /posts/{id}/like` |
-| 作者与治理 | `GET /authors/{id}`、`GET /authors/{id}/posts`、`PUT /authors/{id}/follow`、`POST /reports`；屏蔽名单在通知设置里（`/notification/prefs` 的 `blockedSenders`），**信息流、搜索、评论接口也要按它过滤** |
+| 作者与治理 | `GET /authors/{id}`、`GET /authors/{id}/posts`、`PUT /authors/{id}/follow`、`GET /user/following`、`POST /reports`；屏蔽名单在通知设置里（`/notification/prefs` 的 `blockedSenders`），**信息流、搜索、评论接口也要按它过滤** |
 | 我的帖子 | `GET /user/posts`、`GET /user/favorites`、`PUT /posts/{id}/favorite`、`DELETE /posts/{id}`；`Post.mine` 由服务端判断 |
 | 搜索 | `GET /search/posts?q`、`GET /search/products?q` |
 | 收货地址 | `GET / POST /user/addresses`、`PUT / DELETE /user/addresses/{id}`；默认地址由服务端保证唯一，列表里排第一 |

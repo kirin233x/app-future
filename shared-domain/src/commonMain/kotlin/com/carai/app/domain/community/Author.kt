@@ -43,6 +43,8 @@ data class AuthorBlocked(val authorId: String)
 interface AuthorRepository {
     suspend fun profile(id: String): AppResult<AuthorProfile>
     suspend fun posts(id: String, cursor: String?, size: Int): AppResult<Page<Post>>
+    /** 我关注的作者 */
+    suspend fun following(cursor: String?, size: Int): AppResult<Page<AuthorProfile>>
     suspend fun follow(id: String, followed: Boolean): AppResult<AuthorProfile>
     suspend fun report(request: ReportRequest): AppResult<Unit>
 }
@@ -51,6 +53,8 @@ class RemoteAuthorRepository(private val http: HttpClient) : AuthorRepository {
     override suspend fun profile(id: String) = http.get<ApiEnvelope<AuthorProfile>>("/authors/$id").unwrap()
     override suspend fun posts(id: String, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Post>>>("/authors/$id/posts", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+    override suspend fun following(cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<AuthorProfile>>>("/user/following", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
     override suspend fun follow(id: String, followed: Boolean) =
         http.put<ApiEnvelope<AuthorProfile>>("/authors/$id/follow", jsonBody(FollowRequest(followed))).unwrap()
     override suspend fun report(request: ReportRequest) = http.post<ApiEnvelope<Boolean>>("/reports", jsonBody(request)).unwrap().map { }
