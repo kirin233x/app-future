@@ -112,7 +112,7 @@ internal class NotificationSettingsPage : AppPage() {
                         CellGroup(category.title) {
                             category.types.forEach { type ->
                                 ListItem(
-                                    type.title, if (type.locked) "始终提醒" else prefs.modeOf(type).title, showArrow = !type.locked, icon = type.icon, subtitle = type.hint,
+                                    type.title, modeText(prefs, type), showArrow = !type.locked, icon = type.icon, subtitle = type.hint,
                                     onClick = if (type.locked) null else ({ setMode(prefs, type) }),
                                 )
                             }
@@ -147,6 +147,16 @@ internal class NotificationSettingsPage : AppPage() {
             val next = if (field == TimeField.END) q.copy(endMinute = minute) else q.copy(startMinute = minute)
             if (next.startMinute == next.endMinute) overlay.toast("开始和结束时间不能相同") else settings.update { it.copy(quietHours = next) }
         }
+    }
+}
+
+private fun modeText(prefs: NotificationPrefs, type: MessageType): String {
+    val mode = prefs.modeOf(type)
+    return when {
+        type.locked -> "始终提醒"
+        // 总开关关掉后其实不会推送，不能还写着「推送提醒」
+        mode == ReceiveMode.NOTIFY && !prefs.enabled -> "推送已关闭"
+        else -> mode.title
     }
 }
 
