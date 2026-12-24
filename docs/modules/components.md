@@ -567,7 +567,7 @@ PulseRings(running = searching) { AppIcon(AppIcons.BLUETOOTH) }
 <!-- catalog:end -->
 
 ## 浮层怎么用
-页面里取 `val overlay = LocalOverlay.current`，不要自己画弹窗。挂起函数在 `rememberCoroutineScope()` 里调用；页面销毁时未完成的弹窗按「取消」返回。
+页面里取 `val overlay = LocalOverlay.current`，不要自己画弹窗。挂起函数在 `rememberSafeScope()` 里调用；页面销毁时未完成的弹窗按「取消」返回。
 
 | `OverlayController` 方法 | 返回 |
 |---|---|

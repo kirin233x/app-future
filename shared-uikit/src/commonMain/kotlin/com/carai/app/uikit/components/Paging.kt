@@ -65,7 +65,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
  * 分页列表：下拉刷新 + 滑到底自动加载更多 + 首屏 loading / 空 / 错误重试。数据来自 core 的 [Paginator]。
  *
  * ```
- * val scope = rememberCoroutineScope()
+ * val scope = rememberSafeScope()
  * val paginator = remember { Paginator(scope, keyOf = { it.id }) { key, size -> graph.postRepository.list(key, size) } }
  * LaunchedEffect(Unit) { paginator.refresh() }
  * PagingList(paginator, key = { it.id }, header = { item { Banner(...) } }) { post -> PostCard(post) }
