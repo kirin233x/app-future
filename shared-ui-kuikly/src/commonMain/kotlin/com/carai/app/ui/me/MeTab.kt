@@ -1,23 +1,27 @@
 package com.carai.app.ui.me
 
-import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.carai.app.core.util.Formats
 import com.carai.app.core.util.maskPhone
-import com.carai.app.domain.web.WebScenes
 import com.carai.app.domain.AppGraph
-import com.carai.app.domain.session.User
-import com.carai.app.ui.common.HintText
-import com.carai.app.ui.main.MainInsets
 import com.carai.app.domain.config.Flags
+import com.carai.app.domain.session.User
+import com.carai.app.domain.web.WebScenes
+import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.rememberScanner
+import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.AvatarSize
+import com.carai.app.uikit.components.BadgedBox
 import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem
@@ -33,7 +37,9 @@ import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.rememberPageVisible
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -52,9 +58,6 @@ import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
-import androidx.compose.runtime.LaunchedEffect
-import com.carai.app.core.util.Formats
-import com.carai.app.uikit.components.BadgedBox
 
 /** 我的：账号 + 资产 + 常用功能 + 设置 */
 @Composable
@@ -146,6 +149,13 @@ private fun UserHeader(user: User?) {
 @Composable
 private fun AssetsCard(graph: AppGraph, uid: String?, unread: Int) {
     val assets = rememberResource(uid) { graph.userRepository.assets() }
+    // 签到、下单、用券之后回到这里，数字要跟着变
+    val visible = rememberPageVisible()
+    var left by remember { mutableStateOf(false) }
+    LaunchedEffect(visible) {
+        if (!visible) left = true
+        else if (left) { left = false; assets.reload() }
+    }
     val a = assets.value.takeIf { uid != null }
     val pages = listOf(Pages.POINTS, Pages.COUPONS, Pages.ORDERS, Pages.MESSAGE_CENTER)
     val items = listOf("积分" to a?.points, "优惠券" to a?.coupons?.toLong(), "订单" to a?.orders?.toLong(), "消息" to a?.let { unread.toLong() })
