@@ -23,9 +23,9 @@ import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.Spacer
-import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
+import com.tencent.kuikly.compose.foundation.layout.heightIn
 import com.tencent.kuikly.compose.foundation.layout.offset
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.width
@@ -89,7 +89,7 @@ fun Marquee(modifier: Modifier = Modifier, speed: Dp = 36.dp, gap: Dp = 40.dp, s
 
 /**
  * 通知栏（活动公告、车辆提醒）：可点击、可关闭；文字放不下时自动横向滚动。
- * @param scroll false = 超长省略，不滚动
+ * @param scroll false = 不滚动，最多两行（大字号下也要看全的操作提示用它）
  */
 @Composable
 fun NoticeBar(
@@ -101,9 +101,9 @@ fun NoticeBar(
     onClick: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
 ) {
-    NoticeFrame(modifier, color, icon, onClick, onClose) {
+    NoticeFrame(modifier, color, icon, onClick, onClose, wrap = !scroll) {
         if (scroll) Marquee(Modifier.fillMaxWidth()) { Text(text, color = color, fontSize = AppFonts.caption, maxLines = 1) }
-        else Text(text, color = color, fontSize = AppFonts.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else Text(text, color = color, fontSize = AppFonts.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -145,16 +145,16 @@ fun NoticeCarousel(
 private val NoticeLine = 20.dp
 
 @Composable
-private fun NoticeFrame(modifier: Modifier, color: Color, icon: IconData, onClick: (() -> Unit)?, onClose: (() -> Unit)?, content: @Composable () -> Unit) {
+private fun NoticeFrame(modifier: Modifier, color: Color, icon: IconData, onClick: (() -> Unit)?, onClose: (() -> Unit)?, wrap: Boolean = false, content: @Composable () -> Unit) {
     Row(
-        modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(AppDimens.radiusSmall)).background(color.copy(alpha = if (AppColors.isDark) 0.18f else 0.1f))
+        modifier.fillMaxWidth().then(if (wrap) Modifier.heightIn(min = 36.dp) else Modifier.height(36.dp)).clip(RoundedCornerShape(AppDimens.radiusSmall)).background(color.copy(alpha = if (AppColors.isDark) 0.18f else 0.1f))
             .let { if (onClick != null) it.throttleClick(onClick = onClick) else it }.padding(start = AppDimens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(icon, Modifier.padding(end = AppDimens.space2), size = AppDimens.iconS, tint = color)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { content() }
+        Box(Modifier.weight(1f).padding(vertical = if (wrap) AppDimens.space2 else 0.dp), contentAlignment = Alignment.CenterStart) { content() }
         when {
-            onClose != null -> Box(Modifier.throttleClick(onClick = onClose).fillMaxHeight().padding(horizontal = AppDimens.space3), contentAlignment = Alignment.Center) { AppIcon(AppIcons.CLOSE, size = 14.dp, tint = color) }
+            onClose != null -> Box(Modifier.throttleClick(onClick = onClose).height(36.dp).padding(horizontal = AppDimens.space3), contentAlignment = Alignment.Center) { AppIcon(AppIcons.CLOSE, size = 14.dp, tint = color) }
             onClick != null -> AppIcon(AppIcons.ARROW_RIGHT, Modifier.padding(start = AppDimens.space2, end = AppDimens.space3), size = 14.dp, tint = color)
             else -> Spacer(Modifier.width(AppDimens.space3))
         }

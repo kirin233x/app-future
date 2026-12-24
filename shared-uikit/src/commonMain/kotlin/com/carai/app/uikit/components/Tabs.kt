@@ -34,6 +34,7 @@ import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.platform.LocalDensity
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.layout.Layout
 import com.tencent.kuikly.compose.ui.text.TextStyle
@@ -61,7 +62,7 @@ enum class TabRowStyle {
  * ```
  * AppTabRow(listOf("推荐", "关注"), index) { index = it }
  * ```
- * @param scrollable 项多时横向滚动，选中项自动居中；false 时等分宽度
+ * @param scrollable 项多时横向滚动，选中项自动居中；false 时等分宽度，等分放不下（大字号、窄屏）时自动改成滚动
  * @param badges 下标 → 角标（"" 为红点）
  * @param position 外部驱动的指示器位置（如翻页进度，1.5 = 第 2、3 项正中间）；null 时按 [selectedIndex] 做弹性动画
  */
@@ -80,9 +81,11 @@ fun AppTabRow(
     if (titles.isEmpty()) return
     val auto = animateFloatAsState(selectedIndex.toFloat(), spring(dampingRatio = 0.82f, stiffness = 420f))
     val pos = position ?: { auto.value }
-    Box(modifier.fillMaxWidth().height(AppDimens.touchTarget).background(containerColor)) {
-        if (!scrollable) TabStrip(titles, selectedIndex, style, badges, equalWidth = true, pos, {}, onSelect)
-        else BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(AppDimens.touchTarget).background(containerColor)) {
+        val fontSize = if (style == TabRowStyle.LINE) AppFonts.body else AppFonts.caption
+        val fits = with(LocalDensity.current) { titles.all { (fontSize * it.textUnits()).toDp() + TAB_PADDING * 2 <= maxWidth / titles.size } }
+        if (!scrollable && fits) TabStrip(titles, selectedIndex, style, badges, equalWidth = true, pos, {}, onSelect)
+        else {
             val viewport = constraints.maxWidth
             val list = rememberLazyListState()
             var centers by remember { mutableStateOf<List<Int>>(emptyList()) }
@@ -96,6 +99,9 @@ fun AppTabRow(
         }
     }
 }
+
+/** 估算文字有几个字宽：汉字算 1，字母数字算 0.6 */
+private fun String.textUnits() = sumOf { if (it.code < 0x2E80) 0.6 else 1.0 }.toFloat()
 
 /** 各项的中心与文字宽度，文字布局时算一次 */
 @Immutable

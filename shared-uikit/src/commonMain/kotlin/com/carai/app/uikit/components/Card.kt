@@ -83,7 +83,7 @@ private fun CardHeader(title: String, subtitle: String?, action: String?, onActi
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = AppColors.textPrimary, fontSize = AppFonts.subtitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (action != null) MoreLink(action, onAction)
     }

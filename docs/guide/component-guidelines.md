@@ -2,6 +2,7 @@
 
 ## 视觉
 - 颜色只用 `AppColors`，尺寸只用 `AppDimens`，字号只用 `AppFonts`，动效只用 `AppMotion`。确实缺的先补到 `theme/AppTheme.kt`，不在组件里写魔法数字。
+- 用户可以把字号调到特大：固定高度、`maxLines = 1`、等分宽度的地方，用 `FONT=xlarge scripts/preview.sh ..` 看一遍，日期、金额、操作提示不能被截断。
 - 图标只用 `AppIcon(AppIcons.X)`，不用字符或 emoji。尺寸用 `iconS / iconM / iconL / iconXL`。缺图标：改 `tools/icons/icons.json` 后 `cd tools/icons && npm i && npm run gen`。
 - 同一行的图标与文字垂直居中；同类元素左边缘对齐；间距是 4 的倍数。
 - 可点击区域 ≥ `AppDimens.touchTarget`（视觉可以更小，点击区要够）。

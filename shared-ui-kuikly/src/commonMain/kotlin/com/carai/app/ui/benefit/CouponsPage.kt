@@ -71,7 +71,7 @@ internal class CouponsPage : AppPage() {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                     BodyText(c.title, maxLines = 1)
                     if (c.scope.isNotEmpty()) HintText(c.scope, maxLines = 1)
-                    HintText((if (soon) "即将到期 " else "有效期至 ") + DateTimes.format(DateTimes.fromMillis(c.expiresAtMillis)).take(DATE_LENGTH), maxLines = 1)
+                    HintText((if (soon) "即将到期 " else "有效期至 ") + DateTimes.format(DateTimes.fromMillis(c.expiresAtMillis)).take(DATE_LENGTH), maxLines = 2)
                 }
                 if (usable && c.link.isNotEmpty()) AppButton("去使用", size = ButtonSize.Small) { open(c.link) }
             }
