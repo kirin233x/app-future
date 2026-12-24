@@ -103,7 +103,7 @@ fun <T> PagingList(
         header?.invoke(this)
         when {
             s.isInitialLoading -> item { LoadingView() }
-            s.isInitialError -> item { ErrorView(s.refreshError!!.userMessage) { paginator.retry() } }
+            s.isInitialError -> item { ErrorView(s.refreshError!!) { paginator.retry() } }
             s.isEmpty -> item { EmptyView(emptyText) }
             else -> {
                 items(s.items, key = key) { itemContent(it) }
@@ -148,7 +148,7 @@ fun <T> PagingStaggeredGrid(
         if (header != null) item(key = "header", span = StaggeredGridItemSpan.FullLine) { header() }
         when {
             s.isInitialLoading -> item(span = StaggeredGridItemSpan.FullLine) { LoadingView() }
-            s.isInitialError -> item(span = StaggeredGridItemSpan.FullLine) { ErrorView(s.refreshError!!.userMessage) { paginator.retry() } }
+            s.isInitialError -> item(span = StaggeredGridItemSpan.FullLine) { ErrorView(s.refreshError!!) { paginator.retry() } }
             s.isEmpty -> item(span = StaggeredGridItemSpan.FullLine) { EmptyView(emptyText) }
             else -> {
                 items(s.items, key = key) { itemContent(it) }

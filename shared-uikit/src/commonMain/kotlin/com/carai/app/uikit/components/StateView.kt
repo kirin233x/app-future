@@ -45,9 +45,7 @@ fun StateView(
         LoadState.Content -> content()
         LoadState.Loading -> if (loading != null) loading() else LoadingView(modifier)
         is LoadState.Empty -> EmptyView(state.text, modifier)
-        is LoadState.Error -> state.error.exceptionType().let { type ->
-            ExceptionView(type, modifier, description = if (type == ExceptionType.NO_NETWORK) type.description else state.error.userMessage, actionText = UiStrings.current.reload, onAction = onRetry)
-        }
+        is LoadState.Error -> ErrorView(state.error, modifier, onRetry)
     }
 }
 
@@ -68,7 +66,14 @@ fun LoadingView(modifier: Modifier = Modifier, text: String? = null) {
 fun EmptyView(text: String = UiStrings.current.empty, modifier: Modifier = Modifier, icon: IconData = AppIcons.EMPTY, action: (@Composable () -> Unit)? = null) =
     ExceptionView(ExceptionType.EMPTY, modifier, title = text, icon = icon, extra = action)
 
-/** 只有一句错误文案时用；有 AppError 时用 [StateView] 会给出更具体的画面 */
+/** 按错误类型显示断网、无权限等画面 */
+@Composable
+fun ErrorView(error: AppError, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
+    val type = error.exceptionType()
+    ExceptionView(type, modifier, description = if (type == ExceptionType.NO_NETWORK) type.description else error.userMessage, actionText = UiStrings.current.reload, onAction = onRetry)
+}
+
+/** 只有一句错误文案时用；有 AppError 时用上面那个，画面更具体 */
 @Composable
 fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) =
     ExceptionView(ExceptionType.ERROR, modifier, description = message, actionText = UiStrings.current.reload, onAction = onRetry)
