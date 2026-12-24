@@ -7,6 +7,7 @@ import com.carai.app.core.router.RouteRequirement
 import com.carai.app.core.time.AppClock
 import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
+import com.carai.app.domain.assistant.understand.SpokenDelay
 import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.DslParser
 import com.carai.app.domain.genui.dsl.UiNode
@@ -98,7 +99,7 @@ class AssistantSession(
                     log.i("local: ${plan.calls.joinToString { it.name }} confidence=${plan.confidence}")
                     for (c in plan.calls) if (!invoke(c, input, AnswerSource.LOCAL)) break
                 }
-                is LocalPlan.Unsure -> askCloud(input) { suggest(plan.call, plan.problem) }
+                is LocalPlan.Unsure -> askCloud(input) { suggest(plan.call, plan.problem, input) }
                 LocalPlan.NotFound -> askCloud(input) { unknown() }
             }
         }
@@ -178,6 +179,7 @@ class AssistantSession(
             add { AssistantMessage.Reply(it, reason, source = source, failed = true) }
             return false
         }
+        if (f.immediate && SpokenDelay.mentioned(said)) return askNow(f, call, source)
         if (!host.ensure(f.requires)) {
             asked = Question.Suggested(call)
             add { AssistantMessage.Reply(it, "「${f.title}」需要先完成页面上的步骤，好了以后点下面继续。", listOf(said)) }
@@ -228,8 +230,16 @@ class AssistantSession(
         }
     }
 
-    private fun suggest(call: FunctionCall, problem: String?) {
+    /** 说的是以后做，但这个功能只能马上做：说清楚，问要不要现在做 */
+    private fun askNow(f: AssistantFunction, call: FunctionCall, source: AnswerSource): Boolean {
+        asked = Question.Suggested(call)
+        add { AssistantMessage.Reply(it, "「${f.title}」还不能定时，只能马上执行。现在就做吗？", listOf("是的"), source) }
+        return false
+    }
+
+    private fun suggest(call: FunctionCall, problem: String?, said: String) {
         val f = registry[call.name] ?: return unknown()
+        if (f.immediate && problem == null && SpokenDelay.mentioned(said)) { registry.sanitize(call)?.let { askNow(f, it, AnswerSource.LOCAL); return } }
         // 不合理的参数不带进去；缺必填参数时，用户答「是」之后会接着问
         val guess = (if (problem == null) registry.sanitize(call) else null) ?: FunctionCall(f.name)
         asked = Question.Suggested(guess)

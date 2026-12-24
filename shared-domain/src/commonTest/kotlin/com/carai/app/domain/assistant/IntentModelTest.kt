@@ -1,5 +1,6 @@
 package com.carai.app.domain.assistant
 
+import com.carai.app.domain.api.MockApi
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.router.RouteRequirement
@@ -212,6 +213,40 @@ class IntentModelTest {
         s.send("23点到8点免打扰")
         s.send("每天十点到十点免打扰")
         assertEquals(QuietHours(true, 23 * 60, 8 * 60), quiet())
+    }
+
+    /** 说的是以后，不能现在就动车 */
+    @Test
+    fun delayedVehicleCommandsAreNotRunNow() = runTest {
+        val g = AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true))
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        val host = object : AssistantHost {
+            override fun ensure(requires: Set<RouteRequirement>) = true
+            override fun open(page: String, params: Map<String, String>) = true
+            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+        }
+        g.vehicles.refresh()
+        fun acOn() = g.vehicles.status.value!!.acOn
+        val s = AssistantSession(g.assistant, LocalUnderstanding(g.assistant, model), { null }, host, g.core.clock)
+        s.send("关闭空调")
+        listOf("十分钟后打开空调", "每天早上七点打开空调", "明天早上把空调打开", "半小时后打开空调", "过十分钟打开空调", "七点半打开空调", "待会打开空调").forEach {
+            s.send(it)
+            assertEquals(false, acOn(), it)
+            assertTrue("不能定时" in s.messages.value.last().toString(), "$it → ${s.messages.value.last()}")
+        }
+        s.send("是的")
+        assertEquals(true, acOn(), "用户同意后马上执行")
+        s.send("半小时后解锁车辆")
+        assertTrue(s.messages.value.none { it is AssistantMessage.Confirm })
+        // 时间说的是出发，空调要现在开
+        listOf("我十分钟后出发，先开空调", "一会要用车，开一下空调", "打开空调，调到二十二点五度").forEach {
+            s.send("关闭空调")
+            s.send(it)
+            assertEquals(true, acOn(), "$it → ${s.messages.value.last()}")
+        }
+        // 只说了明天，不能改成每天
+        s.send("明天八点到十点免打扰")
+        assertEquals(false, g.notificationSettings.prefs.value.quietHours.enabled)
     }
 
     @Test

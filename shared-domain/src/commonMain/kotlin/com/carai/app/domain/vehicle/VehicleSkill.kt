@@ -39,7 +39,7 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
             description = "远程打开空调或调节温度",
             examples = listOf("打开空调"),
             params = listOf(FunctionParam("temperature", "目标温度，$MIN_TEMP 到 $MAX_TEMP 之间的数字，单位摄氏度；用户没说就不传", problem = ::temperatureProblem)),
-            requires = OWNER,
+            requires = OWNER, immediate = true,
         ) { call ->
             send(ControlCommand.AC_ON, call.arg("temperature")?.let(SpokenNumber::parse))
         },
@@ -52,7 +52,7 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
     )
 
     private fun control(name: String, command: ControlCommand, title: String, description: String, risk: FunctionRisk, example: String) =
-        AssistantFunction(name, title, description, risk, listOf(example), requires = OWNER) { send(command) }
+        AssistantFunction(name, title, description, risk, listOf(example), requires = OWNER, immediate = true) { send(command) }
 
     private suspend fun send(command: ControlCommand, temperature: Double? = null): AssistantReply {
         ready()?.let { return it }

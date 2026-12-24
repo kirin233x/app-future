@@ -9,11 +9,15 @@ object SpokenTime {
 
     fun parse(text: String): Int? = read(text)?.minute
 
+    /** 每天重复的开始时间。「明天八点」只说一次，不能当成每天 */
+    fun parseDaily(text: String): Int? = if (text.trim().startsWith("明")) null else parse(text)
+
     /**
      * 起止时间，只有一头说了上午下午时推断另一头：
      * 「下午两点到四点」「晚上十点到七点」取开始之后最先到的那个；都没说的「十点到七点」按晚上十点算。
      */
     fun range(from: String, to: String): Pair<Int, Int>? {
+        if (parseDaily(from) == null) return null
         val start = read(from) ?: return null
         val end = read(to) ?: return null
         val evening = start.minute in 6 * 60 until NOON * 60 && start.minute > end.minute

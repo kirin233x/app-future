@@ -62,6 +62,8 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 | `Card(text, dataKey, data, dsl)` | 动态卡片。DSL 与组件见 `domain/genui/registry/ComponentRegistry.kt`，例子见 `VehicleSkill` |
 | `Failed(text)` | 失败原因 |
 
+**只能马上做的功能**写 `immediate = true`（控车都是）：用户说「十分钟后打开空调」「每天早上七点开空调」时，助手会说明不能定时，问要不要现在做。「我十分钟后出发，先开空调」照常马上执行。判断在 `understand/SpokenDelay`。
+
 **本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）、`check_in`（签到）、`search`（搜索）、`charge_schedule`（预约充电）、`quiet_hours`（每天定时免打扰）、`dnd_on` 的时长（「打开免打扰」本身学过）。没有云端时只认 `examples` 里的原话和 `patterns` 里的句式；换种说法可能答非所问，例如「电池别充太满」。攒到真实语料后加进 `intent-model/` 重训。
 
 ## 动态卡片
