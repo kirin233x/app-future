@@ -3,14 +3,22 @@ package com.carai.app.ui.order
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.paging.Paginator
+import com.carai.app.core.util.Formats
+import com.carai.app.domain.order.Order
+import com.carai.app.domain.order.OrderChanged
+import com.carai.app.domain.order.OrderStatus
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PriceText
+import com.carai.app.uikit.components.TabPager
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -19,23 +27,17 @@ import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
-import com.tencent.kuikly.compose.ui.Alignment
-import com.tencent.kuikly.compose.ui.Modifier
-import com.tencent.kuikly.compose.ui.unit.dp
-import com.tencent.kuikly.core.annotations.Page
-import com.carai.app.core.paging.Paginator
-import com.carai.app.core.util.Formats
-import com.carai.app.domain.order.Order
-import com.carai.app.domain.order.OrderChanged
-import com.carai.app.domain.order.OrderStatus
-import com.carai.app.uikit.components.PagingList
-import com.carai.app.uikit.components.TabPager
 import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.size
+import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
 
 /** 我的订单：按状态分页签 */
 @Page(Pages.ORDERS)
@@ -55,7 +57,10 @@ internal class OrdersPage : AppPage() {
         LaunchedEffect(Unit) { list.refresh() }
         // 状态变化会让订单换页签，直接重新拉取
         LaunchedEffect(Unit) { graph.core.events.events<OrderChanged>().collect { list.refresh() } }
-        PagingList(list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "暂无订单") { o ->
+        PagingList(
+            list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "暂无订单",
+            emptyAction = if (status == null) ({ AppButton("去商城看看", Modifier.width(180.dp)) { Router.toMain("mall") } }) else null,
+        ) { o ->
             AppCard(onClick = { Router.push(Pages.ORDER_DETAIL, mapOf("id" to o.id)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HintText("订单 ${o.id}", Modifier.weight(1f), maxLines = 1)

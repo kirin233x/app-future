@@ -31,6 +31,8 @@ PagingList(paginator, key = { it.id }) { post -> PostCard(post) }
 paginator.updateItem({ it.id == id }) { it.copy(liked = true, likes = it.likes + 1) }
 ```
 
+空列表要给用户一个去处时传 `emptyAction`（如「去发布」按钮），显示在 `emptyText` 下方。
+
 ## 测试
 `FoundationTest`（刷新 / 加载更多 / 到底 / 去重；失败重试；过期刷新结果被丢弃；空列表）。
 

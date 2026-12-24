@@ -70,6 +70,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
  * LaunchedEffect(Unit) { paginator.refresh() }
  * PagingList(paginator, key = { it.id }, header = { item { Banner(...) } }) { post -> PostCard(post) }
  * ```
+ * @param emptyAction 空列表下方的引导按钮（如「去发布」）
  * @param header 列表头（Banner、筛选栏），在首屏 loading / 空态时也会显示
  * @param prefetch 距离底部还剩几项时开始加载下一页
  */
@@ -82,6 +83,7 @@ fun <T> PagingList(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     verticalSpacing: Dp = 0.dp,
     emptyText: String = UiStrings.current.empty,
+    emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 3,
     header: (LazyListScope.() -> Unit)? = null,
     itemContent: @Composable LazyItemScope.(T) -> Unit,
@@ -104,7 +106,7 @@ fun <T> PagingList(
         when {
             s.isInitialLoading -> item { LoadingView() }
             s.isInitialError -> item { ErrorView(s.refreshError!!) { paginator.retry() } }
-            s.isEmpty -> item { EmptyView(emptyText) }
+            s.isEmpty -> item { EmptyView(emptyText, action = emptyAction) }
             else -> {
                 items(s.items, key = key) { itemContent(it) }
                 item { LoadMoreFooter(s) { paginator.retry() } }
@@ -131,6 +133,7 @@ fun <T> PagingStaggeredGrid(
     contentPadding: PaddingValues = PaddingValues(8.dp),
     spacing: Dp = 8.dp,
     emptyText: String = UiStrings.current.empty,
+    emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 4,
     header: (@Composable () -> Unit)? = null,
     itemContent: @Composable LazyStaggeredGridItemScope.(T) -> Unit,
@@ -149,7 +152,7 @@ fun <T> PagingStaggeredGrid(
         when {
             s.isInitialLoading -> item(span = StaggeredGridItemSpan.FullLine) { LoadingView() }
             s.isInitialError -> item(span = StaggeredGridItemSpan.FullLine) { ErrorView(s.refreshError!!) { paginator.retry() } }
-            s.isEmpty -> item(span = StaggeredGridItemSpan.FullLine) { EmptyView(emptyText) }
+            s.isEmpty -> item(span = StaggeredGridItemSpan.FullLine) { EmptyView(emptyText, action = emptyAction) }
             else -> {
                 items(s.items, key = key) { itemContent(it) }
                 item(span = StaggeredGridItemSpan.FullLine) { LoadMoreFooter(s) { paginator.retry() } }
