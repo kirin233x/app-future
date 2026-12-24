@@ -8,7 +8,7 @@ sealed interface LocalPlan {
     /** 把握足够，直接按顺序执行 */
     data class Run(val calls: List<FunctionCall>, val confidence: Float) : LocalPlan
     /** 有点像但不确定：交给云端，或反问用户 */
-    data class Unsure(val call: FunctionCall, val confidence: Float) : LocalPlan
+    data class Unsure(val call: FunctionCall, val confidence: Float, val problem: String? = null) : LocalPlan
     data object NotFound : LocalPlan
 }
 
@@ -23,7 +23,10 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         split(text)?.let { return it }
         val u = model.understand(text)
         val call = u.toCall() ?: return LocalPlan.NotFound
+        // 「充到80就停」被认成空调 80 度：值不合理说明多半听错了，把握再高也不执行
+        val problem = registry[call.name]?.problem(call)
         return when {
+            problem != null && u.confidence >= MAYBE -> LocalPlan.Unsure(call, u.confidence, problem)
             u.confidence >= ACCEPT -> LocalPlan.Run(listOf(call), u.confidence)
             u.confidence >= MAYBE -> LocalPlan.Unsure(call, u.confidence)
             else -> LocalPlan.NotFound

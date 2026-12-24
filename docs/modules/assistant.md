@@ -13,7 +13,7 @@
  ├─ 3. 云端大模型（配置了 llm.* 且设置里没关）：可以查询后回答、排卡片，或要求调用功能
  └─ 4. 都不行：把握 0.45～0.8 时问「你是想…吗」，否则给几个例子
         ↓ 不管来自哪里（包括卡片按钮），都走 AssistantSession.invoke
- 清洗参数 → 前置条件（登录 / 协议 / 绑车）→ 高风险先出确认卡片，再验证指纹或面容 → 执行
+ 清洗参数 → 取值是否合理 → 前置条件（登录 / 协议 / 绑车）→ 高风险先出确认卡片，再验证指纹或面容 → 执行
 ```
 
 模型只决定「调用什么」，能不能执行由代码决定。确认卡片 2 分钟后过期。设备没有录入指纹或面容时，确认卡片就是唯一的一次确认。
@@ -41,6 +41,8 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 2. 到这一步，原话和大模型就能用了。要让**本地模型**听懂各种说法，在 `intent-model/` 加语料重新训练（步骤见那里的 README）。
 3. 单测参考 `AssistantSessionTest`；`everyModelIntentHasAFunction` 会检查模型认识的意图都有对应功能。
 
+参数有取值范围时，在 `FunctionParam` 里写 `problem`（返回不合理的原因）：不合理的值不会执行；本地模型给出这种值多半是整句听错了，会改问云端，没有云端就说明原因并反问。
+
 | 风险 | 什么时候用 | 执行方式 |
 |---|---|---|
 | `QUERY` | 只读 | 直接执行；大模型可以拿结果继续回答 |
@@ -56,7 +58,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 | `Card(text, dataKey, data, dsl)` | 动态卡片。DSL 与组件见 `domain/genui/registry/ComponentRegistry.kt`，例子见 `VehicleSkill` |
 | `Failed(text)` | 失败原因 |
 
-**本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）。没有云端时只认 `examples` 里的原话；换种说法可能答非所问，例如「充到 80 就停」会被当成调空调（温度超范围，不会执行）。攒到真实语料后加进 `intent-model/` 重训。
+**本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）。没有云端时只认 `examples` 里的原话；换种说法可能答非所问，例如「充到 80 就停」会被当成调空调（温度不合理，不会执行，会反问）。攒到真实语料后加进 `intent-model/` 重训。
 
 ## 动态卡片
 

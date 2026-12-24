@@ -91,7 +91,7 @@ class AssistantSession(
                     log.i("local: ${plan.calls.joinToString { it.name }} confidence=${plan.confidence}")
                     for (c in plan.calls) if (!invoke(c, input, AnswerSource.LOCAL)) break
                 }
-                is LocalPlan.Unsure -> askCloud(input) { suggest(plan.call) }
+                is LocalPlan.Unsure -> askCloud(input) { suggest(plan.call, plan.problem) }
                 LocalPlan.NotFound -> askCloud(input) { unknown() }
             }
         }
@@ -138,6 +138,10 @@ class AssistantSession(
         if (call == null) {
             val missing = f.params.filter { it.required && raw.arg(it.name) == null }.joinToString("、") { it.description }
             add { AssistantMessage.Reply(it, "还需要告诉我：$missing", source = source) }
+            return false
+        }
+        f.problem(call)?.let { reason ->
+            add { AssistantMessage.Reply(it, reason, source = source, failed = true) }
             return false
         }
         if (!host.ensure(f.requires)) {
@@ -189,9 +193,9 @@ class AssistantSession(
         }
     }
 
-    private fun suggest(call: FunctionCall) {
+    private fun suggest(call: FunctionCall, problem: String?) {
         val f = registry[call.name] ?: return unknown()
-        add { AssistantMessage.Reply(it, "你是想「${f.title}」吗？", listOf(f.examples.first()), AnswerSource.LOCAL) }
+        add { AssistantMessage.Reply(it, problem?.let { p -> "$p。" }.orEmpty() + "你是想「${f.title}」吗？", listOf(f.examples.first()), AnswerSource.LOCAL) }
     }
 
     private fun unknown() {

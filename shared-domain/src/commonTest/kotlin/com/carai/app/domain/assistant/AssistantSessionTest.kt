@@ -45,6 +45,7 @@ class AssistantSessionTest {
                     AssistantReply.Card("信息", "info", JsonObject(mapOf()), """{"type":"Text","props":{"text":"{{info.x}}"}}""")
                 },
                 fn("mute", FunctionRisk.LOW, "屏蔽", params = listOf(FunctionParam("category", "类型", required = true))) { AssistantReply.Text("好") },
+                fn("dim", FunctionRisk.LOW, "调亮度", params = listOf(FunctionParam("level", "亮度", problem = { v -> "亮度最高 10".takeIf { v.toInt() > 10 } }))) { AssistantReply.Text("好") },
                 fn("go", FunctionRisk.LOW, "去设置") { AssistantReply.Open("settings", "打开") },
                 fn("boom", FunctionRisk.LOW, "崩溃") { error("x") },
             )
@@ -142,6 +143,23 @@ class AssistantSessionTest {
         intent = Understanding("mute", 0.95f, mapOf("category" to "活动", "evil" to "1"))
         s.send("屏蔽活动")
         assertEquals(mapOf("category" to "活动"), ran.single().args)
+    }
+
+    @Test
+    fun unreasonableArgumentIsTreatedAsMisheard() = runTest {
+        intent = Understanding("dim", 0.95f, mapOf("level" to "80"))
+        val offline = session()
+        offline.send("充到80就停")
+        assertEquals("亮度最高 10。你是想「dim」吗？", assertIs<AssistantMessage.Reply>(offline.last).text)
+        // 有云端时让云端重新理解
+        val online = session(cloud(call("light_on")))
+        online.send("充到80就停")
+        assertEquals(listOf("light_on"), ran.map { it.name })
+        // 云端给出不合理的值，同样不执行
+        val wrong = session(cloud(call("dim", """{"level":"80"}""")))
+        wrong.send("充到80就停")
+        assertTrue(assertIs<AssistantMessage.Reply>(wrong.last).failed)
+        assertEquals(1, ran.size)
     }
 
     @Test

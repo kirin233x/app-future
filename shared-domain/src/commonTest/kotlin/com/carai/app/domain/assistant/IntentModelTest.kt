@@ -54,6 +54,13 @@ class IntentModelTest {
     }
 
     @Test
+    fun unreasonableValueIsNotRunDirectly() {
+        // 模型没学过充电上限，会认成空调 80 度
+        assertEquals("空调只能调到 16 到 32 度", assertIs<LocalPlan.Unsure>(local.understand("充到80就停")).problem)
+        assertEquals("24", assertIs<LocalPlan.Run>(local.understand("空调调到24度")).calls.single().args["temperature"])
+    }
+
+    @Test
     fun handlesAnyInput() {
         listOf("", " ", "。", "😀😀", "a".repeat(5000), "\u0000\n\t", "反馈：" + "空调不制冷，".repeat(40)).forEach { model.understand(it) }
         assertNull(model.understand("").intent)

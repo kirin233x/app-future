@@ -38,16 +38,10 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
             name = "ac_on", title = "打开空调", risk = FunctionRisk.LOW,
             description = "远程打开空调或调节温度",
             examples = listOf("打开空调"),
-            params = listOf(FunctionParam("temperature", "目标温度，$MIN_TEMP 到 $MAX_TEMP 之间的数字，单位摄氏度；用户没说就不传")),
+            params = listOf(FunctionParam("temperature", "目标温度，$MIN_TEMP 到 $MAX_TEMP 之间的数字，单位摄氏度；用户没说就不传", problem = ::temperatureProblem)),
             requires = OWNER,
         ) { call ->
-            val said = call.arg("temperature")
-            val target = said?.let(SpokenNumber::parse)
-            when {
-                said != null && target == null -> AssistantReply.Failed("没听清要调到多少度，请说一个数字")
-                target != null && target !in MIN_TEMP.toDouble()..MAX_TEMP.toDouble() -> AssistantReply.Failed("空调只能调到 $MIN_TEMP 到 $MAX_TEMP 度")
-                else -> send(ControlCommand.AC_ON, target)
-            }
+            send(ControlCommand.AC_ON, call.arg("temperature")?.let(SpokenNumber::parse))
         },
         control("ac_off", ControlCommand.AC_OFF, "关闭空调", "远程关闭空调", FunctionRisk.LOW, "关闭空调"),
         control("window_open", ControlCommand.WINDOW_OPEN, "打开车窗", "远程打开车窗通风", FunctionRisk.HIGH, "打开车窗"),
@@ -140,6 +134,11 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
     private fun ref(path: String) = "\$ref:$DATA_KEY.$path"
 
     private fun button(label: String, tool: String) = """{"type":"Button","props":{"label":"$label","style":"secondary"},"action":{"tool":"$tool"}}"""
+
+    private fun temperatureProblem(said: String): String? {
+        val target = SpokenNumber.parse(said) ?: return "没听清要调到多少度，请说一个数字"
+        return if (target in MIN_TEMP.toDouble()..MAX_TEMP.toDouble()) null else "空调只能调到 $MIN_TEMP 到 $MAX_TEMP 度"
+    }
 
     private companion object {
         /** 与功能名一致，云端大模型按它引用数据 */

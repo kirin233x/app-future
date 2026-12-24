@@ -13,8 +13,14 @@ enum class FunctionRisk {
     HIGH,
 }
 
-/** [options] 非空时只接受这些取值 */
-data class FunctionParam(val name: String, val description: String, val required: Boolean = false, val options: List<String> = emptyList())
+/**
+ * [options] 非空时只接受这些取值。
+ * [problem] 检查取值是否合理，不合理时返回给用户看的原因，功能不会执行。本地模型识别出不合理的值，多半是整句听错了，会改问云端或反问用户
+ */
+data class FunctionParam(
+    val name: String, val description: String, val required: Boolean = false, val options: List<String> = emptyList(),
+    val problem: (String) -> String? = { null },
+)
 
 /** 一次调用。[args] 来自模型识别，按不可信输入处理 */
 data class FunctionCall(val name: String, val args: Map<String, String> = emptyMap()) {
@@ -39,8 +45,14 @@ class AssistantFunction(
     val examples: List<String>,
     val params: List<FunctionParam> = emptyList(),
     val requires: Set<RouteRequirement> = emptySet(),
-    val execute: suspend (FunctionCall) -> AssistantReply,
-)
+    private val action: suspend (FunctionCall) -> AssistantReply,
+) {
+    /** 参数取值不合理的原因，没有问题时为 null */
+    fun problem(call: FunctionCall): String? = params.firstNotNullOfOrNull { p -> call.arg(p.name)?.let(p.problem) }
+
+    /** 参数不合理时不执行，返回原因 */
+    suspend fun execute(call: FunctionCall): AssistantReply = problem(call)?.let { AssistantReply.Failed(it) } ?: action(call)
+}
 
 /** 「能做什么」的分组，按这里的顺序展示；几个模块可以同一组 */
 enum class SkillGroup(val title: String) { VEHICLE("车辆"), SERVICE("服务"), COMMUNITY("社区"), SHOPPING("订单与优惠"), MESSAGE("消息"), APP("App") }
