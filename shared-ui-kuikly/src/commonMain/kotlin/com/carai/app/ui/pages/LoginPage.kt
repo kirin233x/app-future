@@ -75,7 +75,7 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
                 AppTextField(code, { code = it.filter(Char::isDigit) }, s.codeHint, Modifier.weight(1f).then(shake.modifier), maxLength = 6, keyboardType = KeyboardType.Number)
                 AppButton(
                     if (countdown > 0) "${countdown}s" else ui.getCode,
-                    Modifier.width(120.dp),
+                    Modifier.width(120.dp * AppFonts.scale),
                     enabled = countdown == 0,
                     loading = sending,
                     variant = ButtonVariant.Secondary,
