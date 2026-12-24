@@ -76,7 +76,28 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
     val comments = remember(id) { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }
     LaunchedEffect(comments) { comments.refresh() }
     // 发布失败的内容留着，再次打开时接着写
-    var unsent by remember(id) { mutableStateOf("") }
+    var unsent by remember(id) { mutableStateOf(emptyMap<String?, String>()) }
+
+    fun write(replyTo: Comment? = null) {
+        val p = post.value ?: return
+        if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
+            val key = replyTo?.id
+            val title = replyTo?.let { "回复 ${it.author.name}" } ?: "写评论"
+            val text = overlay.prompt(PromptSpec(title, initial = unsent[key].orEmpty(), placeholder = "友善的评论会让人心情变好", maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = "发布")) ?: return@launch
+            unsent = unsent + (key to text)
+            overlay.withLoading { graph.addComment(p, text, replyTo) }
+                .onSuccess { c -> unsent = unsent - key; post.update(p.copy(comments = p.comments + 1)); comments.update { listOf(c) + it } }
+                .onFailure { overlay.toast(it.userMessage) }
+        }
+    }
+
+    fun delete(c: Comment) = scope.launch {
+        val p = post.value ?: return@launch
+        if (!overlay.confirm("删除这条评论？", confirmText = "删除", destructive = true)) return@launch
+        overlay.withLoading { graph.deleteComment(p, c) }
+            .onSuccess { post.update(p.copy(comments = (p.comments - 1).coerceAtLeast(0))); comments.update { old -> old.filterNot { it.id == c.id } }; overlay.toast("已删除") }
+            .onFailure { overlay.toast(it.userMessage) }
+    }
 
     val moderation = rememberModeration(graph)
     LaunchedEffect(id) {
@@ -127,34 +148,26 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                         }
                         item(key = "comments_title") { TitleText("评论 ${Formats.count(p.comments)}") }
                     },
-                ) { c -> CommentRow(c, graph) { moderation(ReportTarget.COMMENT, c.id, c.author) } }
+                ) { c -> CommentRow(c, graph, onReply = { write(c) }, onDelete = { delete(c) }) { moderation(ReportTarget.COMMENT, c.id, c.author) } }
             }
         }
         BottomActionBar(bottomInset) {
-            CommentEntry {
-                val p = post.value ?: return@CommentEntry
-                if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
-                    val text = overlay.prompt(PromptSpec("写评论", initial = unsent, placeholder = "友善的评论会让人心情变好", maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = "发布")) ?: return@launch
-                    unsent = text
-                    overlay.withLoading { graph.addComment(p, text) }
-                        .onSuccess { c -> unsent = ""; post.update(p.copy(comments = p.comments + 1)); comments.update { listOf(c) + it } }
-                        .onFailure { overlay.toast(it.userMessage) }
-                }
-            }
+            CommentEntry { write() }
         }
     }
 }
 
 @Composable
-private fun CommentRow(comment: Comment, graph: AppGraph, onMore: () -> Unit) {
+private fun CommentRow(comment: Comment, graph: AppGraph, onReply: () -> Unit, onDelete: () -> Unit, onMore: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Avatar(comment.author.avatar, comment.author.name, size = 30.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HintText(comment.author.name)
+        Column(Modifier.weight(1f).throttleClick(onClick = onReply), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HintText(comment.author.name + comment.replyTo?.let { " 回复 ${it.name}" }.orEmpty())
             BodyText(comment.content)
-            HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()))
+            HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()) + " · 回复")
         }
-        if (!comment.mine) AppIconButton(AppIcons.MORE, "更多", size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
+        if (comment.mine) AppIconButton(AppIcons.DELETE, "删除", size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onDelete)
+        else AppIconButton(AppIcons.MORE, "更多", size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
     }
 }
 

@@ -71,7 +71,7 @@
 | 消息 | `GET /messages?category&cursor&size`、`GET /messages/unread`、`POST /messages/read`、`DELETE /messages/{id}`、`GET·PUT /notification/prefs` |
 | 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`） |
 | 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |
-| 社区 | `GET·POST /posts`、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`、`PUT /posts/{id}/like` |
+| 社区 | `GET·POST /posts`、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`（`replyToId` 回复某条，返回带 `replyTo`）、`DELETE /posts/{id}/comments/{commentId}`、`PUT /posts/{id}/like` |
 | 个人资料 | `PUT /user/profile`（`nickname` / `avatar`，只传要改的），返回改完的资料；头像先走 `/files`，`scene=avatar` |
 | 积分 | `GET /user/points`（变动明细，新的在前，正数获得、负数使用）；余额在 `GET /user/assets` |
 | 作者与治理 | `GET /authors/{id}`、`GET /authors/{id}/posts`、`PUT /authors/{id}/follow`、`GET /user/following`、`POST /reports`；屏蔽名单在通知设置里（`/notification/prefs` 的 `blockedSenders`），**信息流、搜索、评论接口也要按它过滤** |

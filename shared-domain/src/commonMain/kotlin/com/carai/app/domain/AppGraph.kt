@@ -3,6 +3,7 @@ package com.carai.app.domain
 import com.carai.app.domain.mall.ToggleProductFavoriteUseCase
 import com.carai.app.domain.community.AuthorRepository
 import com.carai.app.domain.community.BlockAuthorUseCase
+import com.carai.app.domain.community.DeleteCommentUseCase
 import com.carai.app.domain.community.DeletePostUseCase
 import com.carai.app.domain.community.RemoteAuthorRepository
 import com.carai.app.domain.community.ToggleFollowUseCase
@@ -310,6 +311,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val deletePost get() = DeletePostUseCase(communityRepository, core.events)
     val toggleFollow get() = ToggleFollowUseCase(authorRepository, core.events)
     val blockAuthor get() = BlockAuthorUseCase(notificationSettings, core.events)
+    val deleteComment get() = DeleteCommentUseCase(communityRepository, core.events)
     val addComment get() = AddCommentUseCase(communityRepository, core.events)
     val createPost get() = CreatePostUseCase(communityRepository, core.events)
     val updateProfile get() = UpdateProfileUseCase(userRepository, sessionManager)

@@ -133,6 +133,23 @@ class MessageTest {
     }
 
     @Test
+    fun replyAndDeleteComment() = runTest {
+        val g = graph()
+        val post = g.communityRepository.post("recommend-1").getOrNull()!!
+        suspend fun comments() = g.communityRepository.comments(post.id, null, 50).getOrNull()!!.items
+        val target = comments().first()
+        val reply = g.addComment(post, "谢谢", target).getOrNull()!!
+        assertEquals(target.author, reply.replyTo)
+        // 别人的评论不能删
+        assertTrue(g.deleteComment(post, target).getOrNull() == null)
+        g.deleteComment(g.communityRepository.post(post.id).getOrNull()!!, reply)
+        assertTrue(comments().none { it.id == reply.id })
+        assertEquals(post.comments, g.communityRepository.post(post.id).getOrNull()!!.comments)
+        // 回复的评论已经不在了
+        assertTrue(g.addComment(post, "在吗", reply).getOrNull() == null)
+    }
+
+    @Test
     fun favoriteAndDeletePost() = runTest {
         val g = graph()
         val other = g.communityRepository.search("露营", null, 1).getOrNull()!!.items.first()

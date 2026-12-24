@@ -51,6 +51,13 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
     val favorites = mutableListOf<String>()
     // 新发的评论，排在固定评论前面
     val added = HashMap<String, List<Comment>>()
+    var commentSeq = 0
+    fun commentsOf(post: Post): List<Comment> {
+        val mine = added[post.id].orEmpty()
+        return mine + List(post.comments - mine.size) { i ->
+            Comment("${post.id}-c$i", Author("c${i % 9}", "车主${2001 + i % 9}"), listOf("写得真好，收藏了", "同款车型，确实如此", "请问用的什么轮胎？")[i % 3], post.createdAtMillis + i * 60_000L)
+        }
+    }
 
     // 必须在同名后缀的路由之前登记，见 MockHttpEngine.route
     route(HttpMethod.GET, "/search/posts") { req ->
@@ -92,21 +99,26 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
         }
     }
     route(HttpMethod.GET, "/posts/{id}") { req -> posts[req.path("id")]?.let { ok(it) } ?: fail(40401, "帖子不存在或已删除") }
-    route(HttpMethod.GET, "/posts/{id}/comments") { req ->
-        val post = posts[req.path("id")]
-        val mine = added[post?.id].orEmpty()
-        ok((mine + List((post?.comments ?: 0) - mine.size) { i ->
-            Comment("${post!!.id}-c$i", Author("c${i % 9}", "车主${2001 + i % 9}"), listOf("写得真好，收藏了", "同款车型，确实如此", "请问用的什么轮胎？")[i % 3], post.createdAtMillis + i * 60_000L)
-        }).pageOf(req))
-    }
+    route(HttpMethod.GET, "/posts/{id}/comments") { req -> ok(posts[req.path("id")]?.let(::commentsOf).orEmpty().pageOf(req)) }
     route(HttpMethod.POST, "/posts/{id}/comments") { req ->
         req.authed {
             val post = posts[req.path("id")] ?: return@authed fail(40401, "帖子不存在或已删除")
-            val mine = added[post.id].orEmpty()
-            val comment = Comment("${post.id}-mine${mine.size}", Author("me", "我"), req.body<CreateCommentRequest>().content, clock.nowMillis(), mine = true)
-            added[post.id] = listOf(comment) + mine
+            val r = req.body<CreateCommentRequest>()
+            val target = r.replyToId?.let { id -> commentsOf(post).firstOrNull { it.id == id } ?: return@authed fail(40402, "评论已删除") }
+            val comment = Comment("${post.id}-mine${commentSeq++}", Author("me", "我"), r.content, clock.nowMillis(), mine = true, replyTo = target?.author)
+            added[post.id] = listOf(comment) + added[post.id].orEmpty()
             posts[post.id] = post.copy(comments = post.comments + 1)
             ok(comment)
+        }
+    }
+    route(HttpMethod.DELETE, "/posts/{id}/comments/{comment}") { req ->
+        req.authed {
+            val post = posts[req.path("id")] ?: return@authed fail(40401, "帖子不存在或已删除")
+            val mine = added[post.id].orEmpty()
+            if (mine.none { it.id == req.path("comment") }) return@authed fail(40402, "评论不存在或已删除")
+            added[post.id] = mine.filterNot { it.id == req.path("comment") }
+            posts[post.id] = post.copy(comments = post.comments - 1)
+            ok(true)
         }
     }
     route(HttpMethod.PUT, "/posts/{id}/like") { req ->

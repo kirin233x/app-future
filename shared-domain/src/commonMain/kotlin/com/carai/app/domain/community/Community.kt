@@ -41,8 +41,9 @@ data class Post(
     val createdAtMillis: Long = 0,
 )
 
+/** [replyTo]：回复的是谁，直接评论帖子时为 null */
 @Serializable
-data class Comment(val id: String, val author: Author, val content: String, val createdAtMillis: Long = 0, val mine: Boolean = false)
+data class Comment(val id: String, val author: Author, val content: String, val createdAtMillis: Long = 0, val mine: Boolean = false, val replyTo: Author? = null)
 
 /** 社区频道（顶部 Tab）；[id] 为接口参数 */
 enum class FeedChannel(val id: String, val title: String) {
@@ -66,7 +67,7 @@ data class LikeRequest(val liked: Boolean)
 data class CreatePostRequest(val content: String, val images: List<String> = emptyList(), val topic: String = "")
 
 @Serializable
-data class CreateCommentRequest(val content: String)
+data class CreateCommentRequest(val content: String, val replyToId: String? = null)
 
 interface CommunityRepository {
     suspend fun create(request: CreatePostRequest): AppResult<Post>
@@ -77,7 +78,9 @@ interface CommunityRepository {
     suspend fun favorite(postId: String, favorited: Boolean): AppResult<Post>
     suspend fun delete(postId: String): AppResult<Unit>
     suspend fun comments(postId: String, cursor: String?, size: Int): AppResult<Page<Comment>>
-    suspend fun addComment(postId: String, content: String): AppResult<Comment>
+    /** [replyToId]：回复哪条评论 */
+    suspend fun addComment(postId: String, content: String, replyToId: String? = null): AppResult<Comment>
+    suspend fun deleteComment(postId: String, commentId: String): AppResult<Unit>
     /** [idempotencyKey]：离线队列重放时传任务 id */
     suspend fun like(postId: String, liked: Boolean, idempotencyKey: String? = null): AppResult<Post>
     /** 当前信息流是离线缓存时为缓存时间（毫秒），是最新数据时为 null；页面据此显示「离线内容」提示 */
@@ -129,8 +132,11 @@ class RemoteCommunityRepository(
         http.get<ApiEnvelope<PageDto<Comment>>>("/posts/$postId/comments", mapOf("cursor" to cursor, "size" to size)).unwrap()
             .map { r -> r.copy(items = r.items.filterNot { isBlocked(it.author.id) }).toPage() }
 
-    override suspend fun addComment(postId: String, content: String) =
-        http.post<ApiEnvelope<Comment>>("/posts/$postId/comments", jsonBody(CreateCommentRequest(content))).unwrap()
+    override suspend fun addComment(postId: String, content: String, replyToId: String?) =
+        http.post<ApiEnvelope<Comment>>("/posts/$postId/comments", jsonBody(CreateCommentRequest(content, replyToId))).unwrap()
+
+    override suspend fun deleteComment(postId: String, commentId: String) =
+        http.delete<ApiEnvelope<Boolean>>("/posts/$postId/comments/$commentId").unwrap().map { }
 
     override suspend fun like(postId: String, liked: Boolean, idempotencyKey: String?) =
         http.put<ApiEnvelope<Post>>(
@@ -181,16 +187,23 @@ class ToggleLikeUseCase(private val repo: CommunityRepository, private val event
     }
 }
 
-/** 发表评论；成功后各处的评论数一起更新 */
+/** 发表评论，[replyTo] 不为空时是回复；成功后各处的评论数一起更新 */
 class AddCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
-    suspend operator fun invoke(post: Post, content: String): AppResult<Comment> {
+    suspend operator fun invoke(post: Post, content: String, replyTo: Comment? = null): AppResult<Comment> {
         val text = content.trim()
         if (text.isEmpty()) return AppResult.Failure(AppError.Validation("写点什么再发吧"))
         if (text.length > MAX_LENGTH) return AppResult.Failure(AppError.Validation("最多 $MAX_LENGTH 字"))
-        return repo.addComment(post.id, text).onSuccess { events.post(PostChanged(post.copy(comments = post.comments + 1))) }
+        return repo.addComment(post.id, text, replyTo?.id).onSuccess { events.post(PostChanged(post.copy(comments = post.comments + 1))) }
     }
 
     companion object { const val MAX_LENGTH = 200 }
+}
+
+/** 删除自己的评论 */
+class DeleteCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
+    suspend operator fun invoke(post: Post, comment: Comment): AppResult<Unit> =
+        if (!comment.mine) AppResult.Failure(AppError.Validation("只能删除自己的评论"))
+        else repo.deleteComment(post.id, comment.id).onSuccess { events.post(PostChanged(post.copy(comments = (post.comments - 1).coerceAtLeast(0)))) }
 }
 
 private fun Post.toggleLike() = copy(liked = !liked, likes = (likes + if (liked) -1 else 1).coerceAtLeast(0))
