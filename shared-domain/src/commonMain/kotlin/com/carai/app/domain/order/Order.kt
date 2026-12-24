@@ -13,6 +13,7 @@ import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Validators
 import com.carai.app.domain.api.PageDto
+import com.carai.app.domain.benefit.Coupon
 import kotlinx.serialization.Serializable
 
 /** [id] 是接口取值；服务端新增的状态按 [UNKNOWN] 显示，不影响整个列表 */
@@ -43,17 +44,25 @@ data class Order(
     val unitCents: Long, val totalCents: Long, val totalPoints: Long = 0,
     @Serializable(with = OrderStatus.Safe::class) val status: OrderStatus = OrderStatus.UNKNOWN,
     val recipient: Recipient = Recipient(), val createdAtMillis: Long = 0,
+    /** 优惠券减免；[totalCents] 是减免之后的 */
+    val discountCents: Long = 0,
 )
+
+/** 本单可用的券，[discountCents] 是能减多少 */
+@Serializable
+data class OrderCoupon(val coupon: Coupon, val discountCents: Long)
 
 /** 不带金额：价格以服务端为准。[requestId] 一次下单固定不变，超时重试时服务端据此去重 */
 @Serializable
-data class CreateOrderRequest(val requestId: String, val productId: String, val spec: String, val count: Int, val recipient: Recipient)
+data class CreateOrderRequest(val requestId: String, val productId: String, val spec: String, val count: Int, val recipient: Recipient, val couponId: String? = null)
 
 /** 订单新建或状态变化，列表和详情据此更新 */
 data class OrderChanged(val order: Order)
 
 interface OrderRepository {
     suspend fun create(request: CreateOrderRequest): AppResult<Order>
+    /** 本单可用的优惠券，减得最多的在前；能不能用、减多少都由服务端判断 */
+    suspend fun coupons(productId: String, count: Int): AppResult<List<OrderCoupon>>
     /** [status] 为 null 时查全部 */
     suspend fun list(status: OrderStatus?, cursor: String?, size: Int): AppResult<Page<Order>>
     suspend fun order(id: String): AppResult<Order>
@@ -62,6 +71,8 @@ interface OrderRepository {
 
 class RemoteOrderRepository(private val http: HttpClient) : OrderRepository {
     override suspend fun create(request: CreateOrderRequest) = http.post<ApiEnvelope<Order>>("/orders", jsonBody(request)).unwrap()
+    override suspend fun coupons(productId: String, count: Int) =
+        http.get<ApiEnvelope<List<OrderCoupon>>>("/orders/coupons", mapOf("productId" to productId, "count" to count)).unwrap()
     override suspend fun list(status: OrderStatus?, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Order>>>("/orders", mapOf("status" to status?.id, "cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
     override suspend fun order(id: String) = http.get<ApiEnvelope<Order>>("/orders/$id").unwrap()

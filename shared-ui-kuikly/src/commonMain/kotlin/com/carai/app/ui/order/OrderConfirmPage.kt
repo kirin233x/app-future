@@ -33,7 +33,9 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
+import com.carai.app.core.util.Formats
 import com.carai.app.core.util.Ids
+import com.carai.app.uikit.components.SheetAction
 import com.carai.app.domain.order.CreateOrderRequest
 import com.carai.app.domain.order.CreateOrderUseCase
 import com.carai.app.uikit.components.CellGroup
@@ -55,8 +57,12 @@ internal class OrderConfirmPage : AppPage() {
         val addresses = rememberResource(Unit) { graph.addressRepository.list() }
         var picked by remember { mutableStateOf<String?>(null) }
         val address = addresses.value?.let { l -> l.firstOrNull { it.id == picked } ?: l.firstOrNull() }
-        // 内容不变就不变：提交超时后再点一次不会重复下单；换了地址是新的请求
-        val requestId = remember(address?.recipient) { Ids.uuid() }
+        // null = 默认用减得最多的，空串 = 不使用
+        val coupons = rememberResource(id, count) { graph.orderRepository.coupons(id, count) }
+        var couponId by remember { mutableStateOf<String?>(null) }
+        val coupon = coupons.value?.let { l -> if (couponId == null) l.firstOrNull() else l.firstOrNull { it.coupon.id == couponId } }
+        // 内容不变就不变：提交超时后再点一次不会重复下单；换了地址或优惠券是新的请求
+        val requestId = remember(address?.recipient, coupon?.coupon?.id) { Ids.uuid() }
         var submitting by remember { mutableStateOf(false) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -82,20 +88,45 @@ internal class OrderConfirmPage : AppPage() {
                             }
                         }
                         item { AppCard { OrderItemRow(p.imageUrl, p.title, spec, count, p.priceCents) } }
+                        item {
+                            CellGroup {
+                                ListItem(
+                                    "优惠券",
+                                    when {
+                                        coupons.error != null -> "加载失败，点击重试"
+                                        coupon != null -> "-${Formats.price(coupon.discountCents)}"
+                                        coupons.value == null -> "查询中"
+                                        coupons.value.isNullOrEmpty() -> "暂无可用"
+                                        else -> "不使用"
+                                    },
+                                    icon = AppIcons.COUPON,
+                                    onClick = {
+                                        val l = coupons.value.orEmpty()
+                                        if (coupons.error != null) coupons.reload() else if (l.isNotEmpty()) scope.launch {
+                                            val actions = l.map { SheetAction("${it.coupon.title}  -${Formats.price(it.discountCents)}", selected = it == coupon) } + SheetAction("不使用优惠券", selected = coupon == null)
+                                            val i = overlay.actionSheet(actions, "选择优惠券")
+                                            if (i != null) couponId = l.getOrNull(i)?.coupon?.id.orEmpty()
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
             BottomActionBar(bottomInset) {
                 val p = product.value
                 BodyText("合计")
-                PriceText((p?.priceCents ?: 0) * count, Modifier.weight(1f), points = p?.points?.let { it * count })
-                AppButton("提交订单", enabled = p != null && address != null, loading = submitting) {
+                PriceText((p?.priceCents ?: 0) * count - (coupon?.discountCents ?: 0), Modifier.weight(1f), points = p?.points?.let { it * count })
+                // 券还没查完时不能提交，否则会按原价下单
+                val couponsReady = coupons.value != null || coupons.error != null
+                AppButton("提交订单", enabled = p != null && address != null && couponsReady, loading = submitting) {
                     val to = address?.recipient ?: return@AppButton
                     scope.launch {
                         submitting = true
-                        val r = graph.createOrder(CreateOrderRequest(requestId, id, spec, count, to))
+                        val r = graph.createOrder(CreateOrderRequest(requestId, id, spec, count, to, coupon?.coupon?.id))
                         submitting = false
-                        r.onSuccess { Router.replace(Pages.ORDER_DETAIL, mapOf("id" to it.id)) }.onFailure { overlay.toast(it.userMessage) }
+                        r.onSuccess { Router.replace(Pages.ORDER_DETAIL, mapOf("id" to it.id)) }.onFailure { overlay.toast(it.userMessage); coupons.reload() }
                     }
                 }
             }

@@ -92,9 +92,10 @@ internal class OrderDetailPage : AppPage() {
             item {
                 AppCard {
                     Descriptions(
-                        listOf(
+                        listOfNotNull(
                             DescriptionItem("订单编号", o.id, onCopy = { graph.core.system.copyToClipboard(o.id); overlay.toast("已复制") }),
                             DescriptionItem("下单时间", DateTimes.format(DateTimes.fromMillis(o.createdAtMillis))),
+                            DescriptionItem("优惠券", "-${Formats.price(o.discountCents)}").takeIf { o.discountCents > 0 },
                             DescriptionItem("合计", Formats.price(o.totalCents) + if (o.totalPoints > 0) " + ${o.totalPoints} 积分" else ""),
                         ),
                     )

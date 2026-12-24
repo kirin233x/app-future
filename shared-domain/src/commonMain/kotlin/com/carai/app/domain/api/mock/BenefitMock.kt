@@ -9,12 +9,13 @@ import com.carai.app.domain.api.pageOf
 import com.carai.app.domain.benefit.Coupon
 import com.carai.app.domain.benefit.CouponStatus
 import com.carai.app.domain.benefit.Medal
+import com.carai.app.domain.user.UserAssets
 
-/** 优惠券与勋章。可用券的数量要和 `/user/assets` 一致 */
-internal fun MockHttpEngine.installBenefit(clock: AppClock) {
+/** 资产、优惠券与勋章。返回的券和订单共用：下单用掉、取消退回 */
+internal fun MockHttpEngine.installBenefit(clock: AppClock): MutableList<Coupon> {
     val day = 86_400_000L
     val now = clock.nowMillis()
-    val coupons = listOf(
+    val coupons = mutableListOf(
         Coupon("c1", "充电装备立减券", 5_000, 39_900, "充电装备可用", CouponStatus.USABLE, now + 2 * day, "carai://product_detail?id=p1"),
         Coupon("c2", "精选商城满减券", 2_000, 19_900, "全部商品可用", CouponStatus.USABLE, now + 20 * day, "carai://home?tab=mall"),
         Coupon("c3", "保养工时抵扣券", 10_000, 0, "授权服务中心可用", CouponStatus.USABLE, now + 90 * day, "carai://booking?type=maintenance"),
@@ -26,6 +27,8 @@ internal fun MockHttpEngine.installBenefit(clock: AppClock) {
         Medal("m3", "节能先锋", "连续 7 天百公里电耗低于 13 度", 7, 7, now - 12 * day), Medal("m4", "万里长征", "累计行驶 10000 公里", 6820, 10_000),
         Medal("m5", "分享达人", "发布 10 条动态", 3, 10), Medal("m6", "绿色出行", "累计减少碳排放 1000 千克", 640, 1000),
     )
+    route(HttpMethod.GET, "/user/assets") { req -> req.authed { ok(UserAssets(points = 12_680, coupons = coupons.count { it.status == CouponStatus.USABLE }, orders = 3)) } }
     route(HttpMethod.GET, "/user/coupons") { req -> req.authed { ok(coupons.filter { it.status.id == req.query("status") }.pageOf(req)) } }
     route(HttpMethod.GET, "/user/medals") { req -> req.authed { ok(medals) } }
+    return coupons
 }

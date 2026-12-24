@@ -10,12 +10,15 @@ import com.carai.app.domain.api.ok
 import com.carai.app.domain.api.pageOf
 import com.carai.app.domain.mall.Product
 import com.carai.app.domain.order.CreateOrderRequest
+import com.carai.app.domain.benefit.Coupon
+import com.carai.app.domain.benefit.CouponStatus
 import com.carai.app.domain.order.Order
+import com.carai.app.domain.order.OrderCoupon
 import com.carai.app.domain.order.OrderStatus
 import com.carai.app.domain.order.Recipient
 
 /** 订单：不含支付 */
-internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product>) {
+internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product>, coupons: MutableList<Coupon>) {
     fun order(id: String, p: Product, spec: String, count: Int, status: OrderStatus, to: Recipient, time: Long) = Order(
         id, p.id, p.title, p.imageUrl, spec, count, p.priceCents, p.priceCents * count, (p.points ?: 0) * count, status, to, time,
     )
@@ -26,6 +29,18 @@ internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product
         order("2026000$i", p, p.specs.first(), i + 1, s, sample, now - (i + 1) * 5 * 86_400_000L)
     }.toMutableList()
     val byRequest = HashMap<String, String>()
+    /** 订单号 → 用掉的券 */
+    val usedCoupons = HashMap<String, String>()
+    fun usable(p: Product, count: Int): List<OrderCoupon> {
+        val total = p.priceCents * count
+        return coupons.filter { c -> c.status == CouponStatus.USABLE && total >= c.minSpendCents && (c.id == "c2" || c.id == "c1" && p.id == "p1") }
+            .map { OrderCoupon(it, minOf(it.amountCents, total)) }.sortedByDescending { it.discountCents }
+    }
+    fun mark(couponId: String, status: CouponStatus) { coupons.indexOfFirst { it.id == couponId }.let { if (it >= 0) coupons[it] = coupons[it].copy(status = status) } }
+
+    route(HttpMethod.GET, "/orders/coupons") { req ->
+        req.authed { products.firstOrNull { it.id == req.query("productId") }?.let { ok(usable(it, req.query("count")?.toIntOrNull() ?: 1)) } ?: fail(40401, "商品已下架") }
+    }
 
     route(HttpMethod.GET, "/orders") { req ->
         req.authed { ok(orders.filter { o -> req.query("status")?.let { it == o.status.id } ?: true }.pageOf(req)) }
@@ -35,11 +50,15 @@ internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product
             val r = req.body<CreateOrderRequest>()
             val existing = byRequest[r.requestId]?.let { id -> orders.first { it.id == id } }
             val product = products.firstOrNull { it.id == r.productId }
+            val coupon = r.couponId?.let { id -> product?.let { p -> usable(p, r.count).firstOrNull { it.coupon.id == id } } }
             when {
                 existing != null -> ok(existing)
                 product == null -> fail(40401, "商品已下架")
+                r.couponId != null && coupon == null -> fail(40902, "优惠券已失效，请重新选择")
                 else -> {
-                    val o = order("2026100${orders.size}", product, r.spec, r.count, OrderStatus.UNPAID, r.recipient, clock.nowMillis())
+                    val full = order("2026100${orders.size}", product, r.spec, r.count, OrderStatus.UNPAID, r.recipient, clock.nowMillis())
+                    val o = coupon?.let { full.copy(discountCents = it.discountCents, totalCents = full.totalCents - it.discountCents) } ?: full
+                    coupon?.let { usedCoupons[o.id] = it.coupon.id; mark(it.coupon.id, CouponStatus.USED) }
                     byRequest[r.requestId] = o.id
                     orders.add(0, o)
                     ok(o)
@@ -54,7 +73,7 @@ internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product
             when {
                 i < 0 -> fail(40401, "订单不存在")
                 orders[i].status != OrderStatus.UNPAID -> fail(40901, "订单状态已变化，请刷新")
-                else -> { orders[i] = orders[i].copy(status = OrderStatus.CANCELLED); ok(orders[i]) }
+                else -> { orders[i] = orders[i].copy(status = OrderStatus.CANCELLED); usedCoupons.remove(orders[i].id)?.let { mark(it, CouponStatus.USABLE) }; ok(orders[i]) }
             }
         }
     }

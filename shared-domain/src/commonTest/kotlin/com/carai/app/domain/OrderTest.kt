@@ -14,6 +14,7 @@ import com.carai.app.domain.order.Recipient
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -48,6 +49,26 @@ class OrderTest {
         // 页面数据过期时由服务端拒绝
         assertIs<AppResult.Failure>(g.cancelOrder(o))
         assertEquals(OrderStatus.CANCELLED, g.orderRepository.order(o.id).getOrNull()!!.status)
+    }
+
+    @Test
+    fun couponIsSpentOnceAndReturnedOnCancel() = runTest {
+        val g = graph()
+        val request = request.copy(count = 4)
+        // 两件没到这张券的门槛
+        assertFalse(g.orderRepository.coupons("p1", 2).getOrNull()!!.any { it.coupon.id == "c1" })
+        suspend fun ids() = g.orderRepository.coupons("p1", 4).getOrNull()!!.map { it.coupon.id }
+        val best = g.orderRepository.coupons("p1", 4).getOrNull()!!.first()
+        assertEquals("c1", best.coupon.id)
+        val o = g.createOrder(request.copy(couponId = "c1")).getOrNull()!!
+        assertEquals(o.unitCents * 4 - best.discountCents, o.totalCents)
+        assertFalse("c1" in ids())
+        assertEquals(2, g.userRepository.assets().getOrNull()!!.coupons)
+        // 同一张券不能再下一单；重试同一个请求仍返回原订单
+        assertIs<AppResult.Failure>(g.createOrder(request.copy(requestId = "r2", couponId = "c1")))
+        assertEquals(o.id, g.createOrder(request.copy(couponId = "c1")).getOrNull()!!.id)
+        g.cancelOrder(o)
+        assertTrue("c1" in ids())
     }
 
     @Test
