@@ -16,11 +16,13 @@ enum class FunctionRisk {
 /**
  * [options] 非空时只接受这些取值。
  * [ask] 缺这个必填参数时问用户的话，如「想搜什么？」。用户接着说的下一句会当作答案
+ * [isAnswer] 反问之后，这句话像不像答案；不像就按一句新的话处理，免得用户换了话题还被当成答案
  * [problem] 检查取值是否合理，不合理时返回给用户看的原因，功能不会执行。本地模型识别出不合理的值，多半是整句听错了，会改问云端或反问用户
  */
 data class FunctionParam(
     val name: String, val description: String, val required: Boolean = false, val options: List<String> = emptyList(),
     val ask: String = "还需要告诉我：$description",
+    val isAnswer: (String) -> Boolean = { true },
     val problem: (String) -> String? = { null },
 )
 

@@ -92,13 +92,15 @@ class AssistantSession(
             add { AssistantMessage.User(it, input) }
             val question = asked.also { asked = null }
             val plan = local.understand(input)
-            // 一句明确的新指令优先；其余的当作在回答刚才的问题
+            // 一句明确的新指令优先；其余的看像不像在回答刚才的问题
             if (question != null && plan !is LocalPlan.Run) {
                 val (call, param) = question
                 val answer = registry.clean(input)
                 if (answer in GIVE_UP) { add { AssistantMessage.Reply(it, "好的，有需要再叫我", source = AnswerSource.LOCAL) }; return@exclusive }
-                invoke(call.copy(args = call.args + (param to answer)), input, AnswerSource.LOCAL)
-                return@exclusive
+                if (registry[call.name]?.params?.firstOrNull { it.name == param }?.isAnswer?.invoke(answer) == true) {
+                    invoke(call.copy(args = call.args + (param to answer)), input, AnswerSource.LOCAL)
+                    return@exclusive
+                }
             }
             when (plan) {
                 is LocalPlan.Run -> {

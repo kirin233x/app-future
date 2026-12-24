@@ -1,6 +1,8 @@
 package com.carai.app.domain.assistant
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.router.RouteRequirement
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.time.FixedClock
 import com.carai.app.domain.AppConfig
@@ -106,6 +108,31 @@ class IntentModelTest {
         mapOf("屏蔽消息" to "notify_mute", "帮我搜索一下" to "search", "打开页面" to "open_page").forEach { (text, name) ->
             assertEquals(FunctionCall(name), assertIs<LocalPlan.Run>(local.understand(text), text).calls.single())
         }
+    }
+
+    @Test
+    fun changingTheSubjectIsNotAnAnswer() = runTest {
+        val opened = mutableListOf<String>()
+        val host = object : AssistantHost {
+            override fun ensure(requires: Set<RouteRequirement>) = true
+            override fun open(page: String, params: Map<String, String>) = opened.add(page)
+            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+        }
+        val s = AssistantSession(registry, local, { null }, host, FixedClock(DateTimes.fromMillis(1_000_000)))
+        fun said() = assertIs<AssistantMessage.Reply>(s.messages.value.last()).text
+        listOf("屏蔽消息", "打开页面").forEach {
+            s.send(it)
+            s.send("今天天气怎么样")
+            assertTrue(said().startsWith("这个我还不会"), "$it：${said()}")
+        }
+        s.send("屏蔽消息")
+        s.send("活动消息")
+        assertTrue(said().startsWith("不再接收"), said())
+        s.send("打开页面")
+        s.send("设置")
+        s.send("搜索")
+        s.send("今天天气怎么样")
+        assertEquals(listOf("settings", "search"), opened)
     }
 
     @Test

@@ -17,7 +17,7 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
     override val id = "message"
     override val group = SkillGroup.MESSAGE
 
-    private val category = FunctionParam("category", "消息类型，如：活动消息、点赞消息、评论提醒、充电提醒", required = true, ask = "哪一类消息？比如活动消息、点赞、评论提醒")
+    private val category = FunctionParam("category", "消息类型，如：活动消息、点赞消息、评论提醒、充电提醒", required = true, ask = "哪一类消息？比如活动消息、点赞、评论提醒", isAnswer = { MessageType.match(it).isNotEmpty() })
 
     override val functions = listOf(
         AssistantFunction(
