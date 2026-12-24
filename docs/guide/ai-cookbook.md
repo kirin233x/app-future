@@ -27,6 +27,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | 瀑布流 + 分类 Tab + 点赞 | `ui/community/CommunityTab.kt` |
 | 详情 + 底部按钮 | `ui/mall/ProductDetailPage.kt` |
 | 表单 + 选择器 + 提交 | `ui/service/BookingPage.kt` |
+| 表单有没保存的内容时，返回前先确认 | `rememberLeaveGuard`（`ui/common/LeaveGuard.kt`），用法见 `ui/order/AddressesPage.kt` |
 | 带校验的表单 + 登录回跳 | `ui/pages/LoginPage.kt` |
 | 设置项列表 | `ui/me/SettingsPage.kt` |
 | 定位 + 不分页的列表 | `ui/service/ChargingStationsPage.kt` |

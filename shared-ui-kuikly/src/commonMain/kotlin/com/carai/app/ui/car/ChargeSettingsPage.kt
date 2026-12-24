@@ -13,6 +13,7 @@ import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.endMinuteText
 import com.carai.app.ui.common.minuteText
 import com.carai.app.ui.common.minuteToTime
+import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
@@ -54,6 +55,7 @@ internal class ChargeSettingsPage : AppPage() {
         // 连同车架号一起记住：保存时用的是读取时的那辆车
         val saved = rememberResource { graph.vehicles.chargeSettings().map { graph.vehicles.garage.value.current?.vin.orEmpty() to it } }
         var draft by remember(saved.value) { mutableStateOf(saved.value?.second ?: ChargeSettings()) }
+        val changed = saved.value.let { it != null && it.second != draft }
         var editing by remember { mutableStateOf<ChargeTime?>(null) }
 
         fun save() = scope.launch {
@@ -64,7 +66,7 @@ internal class ChargeSettingsPage : AppPage() {
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("充电设置", topInset)
+            AppTopBar("充电设置", topInset, onBack = rememberLeaveGuard(changed))
             Column(Modifier.weight(1f)) {
                 StateView(saved.loadState, onRetry = saved::reload) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
@@ -90,7 +92,7 @@ internal class ChargeSettingsPage : AppPage() {
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton("保存", Modifier.fillMaxWidth(), enabled = saved.value.let { it != null && it.second != draft }) { save() }
+                AppButton("保存", Modifier.fillMaxWidth(), enabled = changed) { save() }
             }
         }
         val field = editing

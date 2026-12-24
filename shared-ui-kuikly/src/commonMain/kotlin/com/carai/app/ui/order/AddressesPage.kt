@@ -1,5 +1,7 @@
 package com.carai.app.ui.order
 
+import com.carai.app.ui.common.rememberLeaveGuard
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,19 +106,21 @@ internal class AddressEditPage : AppPage() {
     override fun Content() {
         val id = params.optString("id")
         val saved = rememberResource(id) { graph.addressRepository.list().map { l -> l.firstOrNull { it.id == id } ?: Address() } }
+        var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
-            AppTopBar(if (id.isEmpty()) "新增地址" else "编辑地址", topInset)
-            StateView(saved.loadState, onRetry = saved::reload) { saved.value?.let { Form(it) } }
+            AppTopBar(if (id.isEmpty()) "新增地址" else "编辑地址", topInset, onBack = rememberLeaveGuard(dirty))
+            StateView(saved.loadState, onRetry = saved::reload) { saved.value?.let { a -> Form(a) { dirty = it } } }
         }
     }
 
     @Composable
-    private fun Form(initial: Address) {
+    private fun Form(initial: Address, onDirty: (Boolean) -> Unit) {
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         var to by remember { mutableStateOf(initial.recipient) }
         var isDefault by remember { mutableStateOf(initial.isDefault) }
         fun set(r: Recipient) { to = r }
+        LaunchedEffect(to, isDefault) { onDirty(to != initial.recipient || isDefault != initial.isDefault) }
         Column(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                 item {

@@ -13,6 +13,7 @@ import com.carai.app.domain.order.Order
 import com.carai.app.domain.upload.UploadScene
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.pickPhotos
+import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.order.OrderItemRow
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -75,7 +76,7 @@ internal class ReviewEditorPage : AppPage() {
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
-            AppTopBar("评价商品", topInset)
+            AppTopBar("评价商品", topInset, onBack = rememberLeaveGuard(rating > 0 || content.isNotBlank() || photos.items.isNotEmpty()))
             Box(Modifier.weight(1f)) {
                 StateView(order.loadState, onRetry = order::reload) {
                     val o = order.value ?: return@StateView
