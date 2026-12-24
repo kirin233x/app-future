@@ -120,7 +120,7 @@ class AssistantSession(
                 else -> question.call.copy(args = question.call.args + (question.param.name to said))
             }
         }
-        invoke(call, input, AnswerSource.LOCAL)
+        invoke(call, RESUME, AnswerSource.LOCAL)
         return true
     }
 
@@ -131,6 +131,7 @@ class AssistantSession(
 
     /** 点击卡片里的按钮。与说出来走同一套校验 */
     suspend fun act(call: FunctionCall, label: String) = exclusive {
+        asked = null
         add { AssistantMessage.User(it, label) }
         invoke(call, label, AnswerSource.LOCAL)
         Unit
@@ -163,7 +164,7 @@ class AssistantSession(
         waiting(id)?.let { update(it.copy(state = ConfirmState.CANCELLED, result = "已取消")) }
     }
 
-    /** 返回 false 表示没有执行，后面的动作也不要继续 */
+    /** [said] 是条件不满足时给用户的「再来一次」。返回 false 表示没有执行，后面的动作也不要继续 */
     private suspend fun invoke(raw: FunctionCall, said: String, source: AnswerSource): Boolean {
         val f = registry[raw.name] ?: return unknown().let { false }
         val call = registry.sanitize(raw)
@@ -178,6 +179,7 @@ class AssistantSession(
             return false
         }
         if (!host.ensure(f.requires)) {
+            asked = Question.Suggested(call)
             add { AssistantMessage.Reply(it, "「${f.title}」需要先完成页面上的步骤，好了以后点下面继续。", listOf(said)) }
             return false
         }
@@ -270,7 +272,9 @@ class AssistantSession(
     }
 
     private companion object {
-        val YES = setOf("是", "是的", "对", "对的", "嗯", "好", "好的", "可以", "没错", "确定")
+        /** 补完登录等条件后接着做刚才那件事 */
+        const val RESUME = "继续"
+        val YES = setOf("是", "是的", "对", "对的", "嗯", "好", "好的", "可以", "没错", "确定", RESUME)
         val NO = setOf("不是", "不对", "不", "不要")
         /** 引导语展示哪些功能，没注册的自动跳过 */
         val STARTERS = listOf("vehicle_status", "driving_report", "ac_on", "charging_search", "post_create", "feedback_create")

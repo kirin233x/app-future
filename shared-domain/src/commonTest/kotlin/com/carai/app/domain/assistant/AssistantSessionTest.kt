@@ -222,6 +222,31 @@ class AssistantSessionTest {
     }
 
     @Test
+    fun continuesAfterLoginEvenWhenItWasAnAnswer() = runTest {
+        val s = session()
+        intent = Understanding("unlock", 0.6f)
+        s.send("门")
+        intent = Understanding(null, 1f)
+        allowed = false
+        s.send("是的")
+        val retry = assertIs<AssistantMessage.Reply>(s.last).suggestions.single()
+        allowed = true
+        s.send(retry)
+        assertEquals("unlock", assertIs<AssistantMessage.Confirm>(s.last).call.name)
+    }
+
+    @Test
+    fun cardButtonEndsTheOpenQuestion() = runTest {
+        val s = session()
+        intent = Understanding("light_on", 0.6f)
+        s.send("亮堂点")
+        intent = Understanding(null, 1f)
+        s.act(FunctionCall("go"), "去设置")
+        s.send("好的")
+        assertTrue(ran.none { it.name == "light_on" }, "「好的」是在回应刚才那一步")
+    }
+
+    @Test
     fun unreasonableArgumentIsTreatedAsMisheard() = runTest {
         intent = Understanding("dim", 0.95f, mapOf("level" to "80"))
         val offline = session()
