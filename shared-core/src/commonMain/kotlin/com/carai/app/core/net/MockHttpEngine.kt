@@ -25,8 +25,9 @@ class MockHttpEngine(private val latencyMs: Long = 0) : HttpEngine {
     }
 
     /**
-     * 按路径模板匹配（推荐，互不包含、与登记顺序无关）：`route(GET, "/posts/{id}") { it.path("id") }`。
+     * 按路径模板匹配（推荐）：`route(GET, "/posts/{id}") { it.path("id") }`。
      * 模板与 URL 路径的**末尾若干段**逐段比较，`{x}` 匹配任意一段，所以 baseUrl 里可以带前缀。
+     * 先登记的优先：`/posts` 也会匹配 `/search/posts`，更长的模板要先登记。
      */
     fun route(method: HttpMethod, template: String, handler: suspend (MockRequest) -> HttpResponse) = apply {
         val t = template.trim('/').split('/')

@@ -1,0 +1,119 @@
+package com.carai.app.ui.search
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.carai.app.core.paging.Paginator
+import com.carai.app.domain.community.CreatePostUseCase
+import com.carai.app.domain.community.Post
+import com.carai.app.domain.community.PostChanged
+import com.carai.app.domain.mall.Product
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.community.PostRow
+import com.carai.app.ui.community.rememberLikeAction
+import com.carai.app.ui.mall.ProductCard
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppIconButton
+import com.carai.app.uikit.components.ChipGroup
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.PagingList
+import com.carai.app.uikit.components.PagingStaggeredGrid
+import com.carai.app.uikit.components.SearchBar
+import com.carai.app.uikit.components.TabPager
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.window.readablePadding
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.pager.rememberPagerState
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
+
+/** 搜索帖子和商品。没输入时显示历史和推荐词；参数 scene 决定先看哪个结果，q 直接搜索 */
+@Page(Pages.SEARCH)
+internal class SearchPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val overlay = LocalOverlay.current
+        val scope = rememberSafeScope()
+        val fromMall = remember { params.optString("scene") == "mall" }
+        val history = remember { graph.searchHistory(if (fromMall) "mall" else "community") }
+        val recent by history.items.collectAsState()
+        var input by remember { mutableStateOf(params.optString("q")) }
+        // 已经发起搜索的词；null = 还没搜
+        var keyword by remember { mutableStateOf(input.ifBlank { null }) }
+
+        fun search(text: String) {
+            val q = text.trim()
+            if (q.isEmpty()) return
+            input = q
+            history.add(q)
+            keyword = q
+        }
+
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            Row(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(top = topInset.dp, end = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                AppIconButton(AppIcons.BACK, "返回") { Router.back() }
+                SearchBar(input, { input = it; if (it.isEmpty()) keyword = null }, Modifier.weight(1f), if (fromMall) "搜索商品" else "搜索帖子、话题", onSearch = { search(it) }, autoFocus = keyword == null)
+            }
+            val q = keyword
+            if (q != null) Results(q, fromMall)
+            else Column(Modifier.padding(readablePadding(top = 16.dp)), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
+                if (recent.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TitleText("搜索历史", Modifier.weight(1f))
+                        AppIconButton(AppIcons.DELETE, "清空历史") { scope.launch { if (overlay.confirm("清空搜索历史？")) history.clear() } }
+                    }
+                    ChipGroup(recent, emptySet(), { s -> s.firstOrNull()?.let { search(recent[it]) } })
+                }
+                TitleText("大家在搜")
+                val hot = if (fromMall) HOT_PRODUCTS else CreatePostUseCase.TOPICS
+                ChipGroup(hot, emptySet(), { s -> s.firstOrNull()?.let { search(hot[it]) } })
+            }
+        }
+    }
+
+    @Composable
+    private fun Results(keyword: String, productsFirst: Boolean) {
+        val scope = rememberSafeScope("results")
+        val posts = remember(keyword) { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.search(keyword, cursor, size) } }
+        val products = remember(keyword) { Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mallRepository.search(keyword, cursor, size) } }
+        val like = rememberLikeAction(graph)
+        LaunchedEffect(posts) {
+            graph.core.events.events<PostChanged>().collect { e -> posts.updateItem({ it.id == e.post.id }) { e.post } }
+        }
+        TabPager(listOf("帖子", "商品"), Modifier.fillMaxSize(), state = rememberPagerState(if (productsFirst) 1 else 0) { 2 }) { page ->
+            if (page == 0) {
+                LaunchedEffect(posts) { posts.refresh() }
+                PagingList(posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "没有找到相关帖子") { post ->
+                    PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }) { like(post) }
+                }
+            } else {
+                LaunchedEffect(products) { products.refresh() }
+                PagingStaggeredGrid(products, key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = "没有找到相关商品") { ProductCard(it) }
+            }
+        }
+    }
+
+    private companion object {
+        /** 接口就绪后改为服务端下发 */
+        val HOT_PRODUCTS = listOf("充电枪", "脚垫", "手机支架", "户外电源", "遮阳帘")
+    }
+}

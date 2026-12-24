@@ -47,6 +47,11 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
     // 新发的评论，排在固定评论前面
     val added = HashMap<String, List<Comment>>()
 
+    // 必须在同名后缀的路由之前登记，见 MockHttpEngine.route
+    route(HttpMethod.GET, "/search/posts") { req ->
+        val q = req.query("q").orEmpty()
+        ok(posts.values.filter { q in it.content || q in it.topic || q in it.author.name }.sortedByDescending { it.createdAtMillis }.pageOf(req))
+    }
     route(HttpMethod.GET, "/posts") { req ->
         ok(channels[req.query("channel")].orEmpty().map { posts.getValue(it) }.pageOf(req))
     }

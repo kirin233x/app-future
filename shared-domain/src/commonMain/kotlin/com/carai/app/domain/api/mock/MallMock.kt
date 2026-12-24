@@ -42,6 +42,12 @@ internal fun MockHttpEngine.installMall() {
             categories = categories, notice = "下单满 199 元包邮，积分可抵现",
         ))
     }
+    // 必须在同名后缀的路由之前登记，见 MockHttpEngine.route
+    route(HttpMethod.GET, "/search/products") { req ->
+        val q = req.query("q").orEmpty()
+        val names = categories.filter { q in it.name }.map { it.id }
+        ok(products.filter { q in it.title || it.categoryId in names }.pageOf(req))
+    }
     route(HttpMethod.GET, "/products") { req ->
         val category = req.query("category")
         ok(products.filter { category == null || it.categoryId == category }.pageOf(req))

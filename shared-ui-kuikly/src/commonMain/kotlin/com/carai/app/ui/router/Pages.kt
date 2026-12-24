@@ -24,6 +24,7 @@ object Pages {
     const val CHARGING_STATIONS = "charging_stations"
     const val BOOKING = "booking"                // type=maintenance|test_drive
     const val GENUI = "genui"
+    const val SEARCH = "search"                  // scene=community|mall；q 可选，直接搜索
     const val POST_EDITOR = "post_editor"        // content 可选，预填内容
     const val MESSAGE_CENTER = "message_center"  // category 可选：vehicle|interaction|service|activity
     const val NOTIFICATION_SETTINGS = "notification_settings"
@@ -87,6 +88,7 @@ object AppRoutes {
             RouteMeta(Pages.BIND_VEHICLE, "绑定车辆", requires = setOf(LoginRequired)),
             RouteMeta(Pages.CHARGING_STATIONS, "充电站", exported = true, links = listOf("/charging")),
             RouteMeta(Pages.BOOKING, "预约", exported = true, links = listOf("/booking/:type"), requires = setOf(LoginRequired)),
+            RouteMeta(Pages.SEARCH, "搜索", transition = RouteTransition.FADE),
             RouteMeta(Pages.POST_EDITOR, "发动态", transition = RouteTransition.BOTTOM, requires = setOf(LoginRequired, AgreementRequired(Agreements.COMMUNITY))),
             RouteMeta(Pages.MESSAGE_CENTER, "消息中心", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.NOTIFICATION_SETTINGS, "通知设置"),

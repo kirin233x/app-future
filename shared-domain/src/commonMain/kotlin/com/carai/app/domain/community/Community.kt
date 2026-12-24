@@ -59,6 +59,7 @@ interface CommunityRepository {
     suspend fun create(request: CreatePostRequest): AppResult<Post>
     suspend fun feed(channel: FeedChannel, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun post(id: String): AppResult<Post>
+    suspend fun search(keyword: String, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun comments(postId: String, cursor: String?, size: Int): AppResult<Page<Comment>>
     suspend fun addComment(postId: String, content: String): AppResult<Comment>
     /** [idempotencyKey]：离线队列重放时传任务 id */
@@ -85,6 +86,10 @@ class RemoteCommunityRepository(
 
     override suspend fun post(id: String) =
         cache.fetch("post:$id", Post.serializer(), CACHE_AGE_MS) { http.get<ApiEnvelope<Post>>("/posts/$id").unwrap() }.map { withPendingLike(it.value) }
+
+    override suspend fun search(keyword: String, cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<Post>>>("/search/posts", mapOf("q" to keyword, "cursor" to cursor, "size" to size)).unwrap()
+            .map { r -> r.copy(items = r.items.map(::withPendingLike)).toPage() }
 
     private fun withPendingLike(post: Post): Post {
         val pending = pendingLike(post.id) ?: return post

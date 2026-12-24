@@ -94,11 +94,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     LaunchedEffect(feeds) {
         graph.core.events.events<PostPublished>().collect { e -> feeds[FeedChannel.RECOMMEND.ordinal].let { f -> if (f.state.value.loaded) f.update { old -> listOf(e.post) + old } } }
     }
-    val onLike: (Post) -> Unit = { post ->
-        if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) {
-            scope.launch { graph.toggleLike(post).onFailure { overlay.toast(it.userMessage) } }
-        }
-    }
+    val onLike = rememberLikeAction(graph)
     val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp)
 
     // 宽屏：左边列表、右边详情。折叠起来时正在看的帖子用独立页面接着打开，不打断阅读
@@ -115,7 +111,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     SplitLayout(false, Modifier.fillMaxSize(), ratio = 0.46f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
         Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { overlay.toast("敬请期待") })
+                SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "community")) })
                 AppIconButton(AppIcons.ADD, "发帖") { Router.push(Pages.POST_EDITOR) }
             }
             OfflineBanner(graph.communityRepository.feedStaleSince.collectAsState().value)
@@ -152,6 +148,18 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     })
 }
 
+/** 点赞 / 取消；结果通过 [PostChanged] 事件同步到各个列表 */
+@Composable
+internal fun rememberLikeAction(graph: AppGraph): (Post) -> Unit {
+    val overlay = LocalOverlay.current
+    val scope = rememberSafeScope("like")
+    return { post ->
+        if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) {
+            scope.launch { graph.toggleLike(post).onFailure { overlay.toast(it.userMessage) } }
+        }
+    }
+}
+
 /** 瀑布流卡片 */
 @Composable
 private fun PostCard(post: Post, onOpen: (Post) -> Unit, onLike: () -> Unit) {
@@ -170,7 +178,7 @@ private fun PostCard(post: Post, onOpen: (Post) -> Unit, onLike: () -> Unit) {
 
 /** 列表样式 */
 @Composable
-private fun PostRow(post: Post, graph: AppGraph, onOpen: (Post) -> Unit, onLike: () -> Unit) {
+internal fun PostRow(post: Post, graph: AppGraph, onOpen: (Post) -> Unit, onLike: () -> Unit) {
     AppCard(onClick = { onOpen(post) }) { PostBody(post, graph, onLike, maxLines = 4) }
 }
 

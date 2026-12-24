@@ -72,6 +72,7 @@
 | 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`） |
 | 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |
 | 社区 | `GET·POST /posts`、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`、`PUT /posts/{id}/like` |
+| 搜索 | `GET /search/posts?q`、`GET /search/products?q` |
 | 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}` |
 | 服务 | `GET /service/home`、`GET /charging-stations`、`GET /stores`、`POST /bookings` |
 | 用户 | `GET /user/assets` |

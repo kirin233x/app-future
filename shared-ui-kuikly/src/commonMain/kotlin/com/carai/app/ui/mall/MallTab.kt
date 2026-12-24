@@ -23,7 +23,6 @@ import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppTabRow
 import com.carai.app.uikit.components.Banner
 import com.carai.app.uikit.components.BannerItem
-import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.components.PriceText
@@ -57,7 +56,6 @@ import com.tencent.kuikly.compose.ui.unit.dp
 @Composable
 internal fun MallTab(graph: AppGraph, insets: MainInsets) {
     val scope = rememberSafeScope()
-    val overlay = LocalOverlay.current
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     val home = rememberResourceFlow { graph.mallRepository.home() }
     var category by remember { mutableStateOf<String?>(null) }
@@ -69,7 +67,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         Box(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 16.dp, end = 16.dp, top = (insets.top + 6).dp, bottom = 8.dp)) {
-            SearchBar("", {}, placeholder = "搜索商品", onClick = { overlay.toast("敬请期待") })
+            SearchBar("", {}, placeholder = "搜索商品", onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "mall")) })
         }
         val grid = rememberLazyStaggeredGridState()
         TabBarScrollEffect(grid)
@@ -99,7 +97,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
 }
 
 @Composable
-private fun ProductCard(product: Product) {
+internal fun ProductCard(product: Product) {
     Column(
         Modifier.pressable { Router.push(Pages.PRODUCT_DETAIL, mapOf("id" to product.id)) }.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg),
     ) {

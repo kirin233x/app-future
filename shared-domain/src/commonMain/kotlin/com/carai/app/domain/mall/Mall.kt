@@ -44,6 +44,7 @@ interface MallRepository {
     fun home(): Flow<AppResult<MallHome>>
     suspend fun products(categoryId: String?, cursor: String?, size: Int): AppResult<Page<Product>>
     suspend fun product(id: String): AppResult<Product>
+    suspend fun search(keyword: String, cursor: String?, size: Int): AppResult<Page<Product>>
 }
 
 class RemoteMallRepository(private val http: HttpClient, private val cache: CacheStore) : MallRepository {
@@ -53,6 +54,9 @@ class RemoteMallRepository(private val http: HttpClient, private val cache: Cach
 
     override suspend fun products(categoryId: String?, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Product>>>("/products", mapOf("category" to categoryId, "cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+
+    override suspend fun search(keyword: String, cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<Product>>>("/search/products", mapOf("q" to keyword, "cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
 
     override suspend fun product(id: String) = http.get<ApiEnvelope<Product>>("/products/$id").unwrap()
 }

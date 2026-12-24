@@ -132,6 +132,15 @@ class MessageTest {
     }
 
     @Test
+    fun searchPostsAndProducts() = runTest {
+        val g = graph()
+        val posts = g.communityRepository.search("露营", null, 5).getOrNull()!!
+        assertTrue(posts.items.isNotEmpty() && posts.items.all { "露营" in it.content })
+        assertTrue(g.mallRepository.search("充电", null, 5).getOrNull()!!.items.isNotEmpty())
+        assertTrue(g.mallRepository.search("不存在的东西", null, 5).getOrNull()!!.items.isEmpty())
+    }
+
+    @Test
     fun spokenCategoriesMapToTypes() {
         assertEquals(listOf(MessageType.MARKETING), MessageType.match("营销推送"))
         assertEquals(MessageCategory.INTERACTION.types, MessageType.match("互动消息"))
