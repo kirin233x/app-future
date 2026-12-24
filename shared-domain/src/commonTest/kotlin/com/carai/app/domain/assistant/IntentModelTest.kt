@@ -76,6 +76,8 @@ class IntentModelTest {
         }
         assertEquals("自驾 露营", only("搜一下自驾 露营！").args["keyword"])
         assertEquals("Model Y 脚垫", only("帮我搜索Model Y 脚垫").args["keyword"])
+        // 参数不像钟点，不能当成预约充电
+        listOf("我想到附近充电", "从公司到家充电够不够").forEach { assertNull(registry.matchPattern(it), it) }
         // 是在问进度，不是要改上限
         assertTrue((local.understand("充到90%了吗") as? LocalPlan.Run)?.calls?.none { it.name == "charge_limit" } ?: true)
         assertEquals(listOf("charge_limit", "vehicle_lock"), assertIs<LocalPlan.Run>(local.understand("充到80就停，然后锁车")).calls.map { it.name })

@@ -1,0 +1,14 @@
+package com.carai.app.domain.assistant
+
+import com.carai.app.domain.assistant.understand.SpokenTime
+
+/** 必填的钟点参数，取值用 [SpokenTime] 解析。[what] 是「从几点开始」这样的说法，用来反问和提示 */
+fun clockParam(name: String, what: String) = FunctionParam(
+    name, "$what，如 22:00", required = true, ask = "$what？比如晚上十点、早上七点半",
+    isAnswer = { SpokenTime.parse(it) != null }, problem = { if (SpokenTime.parse(it) == null) "没听清$what，可以说「晚上十点」或「22:00」" else null },
+)
+
+/** 一天中的起止分钟 → 「22:00 到第二天 07:00」 */
+fun clockRangeText(start: Int, end: Int): String = "${clock(start)} 到${if (end <= start) "第二天" else ""} ${clock(end)}"
+
+private fun clock(minute: Int) = "${(minute / 60).toString().padStart(2, '0')}:${(minute % 60).toString().padStart(2, '0')}"

@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.carai.app.domain.vehicle.ChargeSettings
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
@@ -255,6 +256,22 @@ class CarAppTest {
         assertIs<AssistantReply.Failed>(say("30"))
         assertIs<AssistantReply.Failed>(say("满一点"))
         assertEquals(85, limit())
+    }
+
+    @Test
+    fun assistantSetsChargeSchedule() = runTest {
+        val g = graph()
+        g.signIn()
+        suspend fun say(text: String) = g.assistant.matchPattern(text)!!.let { g.assistant[it.name]!!.execute(it) }
+        suspend fun now() = g.vehicles.chargeSettings().getOrNull()!!
+        g.assistant["charge_limit"]!!.execute(FunctionCall("charge_limit", mapOf("percent" to "80")))
+        assertTrue("23:00 到第二天 07:00" in say("每天晚上十一点到早上七点充电").text)
+        assertEquals(ChargeSettings(80, true, 23 * 60, 7 * 60), now(), "充电上限不能被改掉")
+        say("帮我预约中午12点到14点充电")
+        assertEquals(ChargeSettings(80, true, 12 * 60, 14 * 60), now())
+        assertIs<AssistantReply.Failed>(say("每天8点到8点充电"))
+        g.assistant["charge_schedule_off"]!!.execute(FunctionCall("charge_schedule_off"))
+        assertEquals(ChargeSettings(80, false, 12 * 60, 14 * 60), now())
     }
 
     @Test

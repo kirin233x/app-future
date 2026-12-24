@@ -8,6 +8,8 @@ import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.clockParam
+import com.carai.app.domain.assistant.clockRangeText
 import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.router.LoginRequired
@@ -79,19 +81,12 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
         ) { setMode(it, ReceiveMode.NOTIFY) },
     )
 
-    private fun clockParam(name: String, what: String) = FunctionParam(
-        name, "免打扰$what，如 22:00", required = true, ask = "$what？比如晚上十点、早上七点半",
-        isAnswer = { SpokenTime.parse(it) != null }, problem = { if (SpokenTime.parse(it) == null) "没听清$what，可以说「晚上十点」或「22:00」" else null },
-    )
-
     private fun quietHours(from: String, to: String): AssistantReply {
         val (start, end) = SpokenTime.range(from, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十点到早上七点」")
         if (start == end) return AssistantReply.Failed("开始和结束不能是同一个时间")
         settings.update { it.copy(quietHours = QuietHours(true, start, end)) }
-        return AssistantReply.Text("好的，每天 ${clock(start)} 到${if (end < start) "第二天" else ""} ${clock(end)} 不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰", "打开通知设置"))
+        return AssistantReply.Text("好的，每天 ${clockRangeText(start, end)} 不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰", "打开通知设置"))
     }
-
-    private fun clock(minute: Int) = "${(minute / 60).toString().padStart(2, '0')}:${(minute % 60).toString().padStart(2, '0')}"
 
     private suspend fun unread(): AssistantReply {
         (center.refreshUnread() as? AppResult.Failure)?.let { return AssistantReply.Failed(it.error.userMessage) }

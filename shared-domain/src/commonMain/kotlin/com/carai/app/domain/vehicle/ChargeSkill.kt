@@ -9,13 +9,16 @@ import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.clockParam
+import com.carai.app.domain.assistant.clockRangeText
 import com.carai.app.domain.assistant.understand.SpokenNumber
+import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import kotlin.math.roundToInt
 
-/** 助手的充电设置功能：查看、修改充电上限。预约时段在页面里改 */
+/** 助手的充电设置功能：充电上限、每天的预约充电时段 */
 class ChargeSkill(private val vehicles: VehicleManager) : AssistantSkill {
     override val id = "charge"
     override val group = SkillGroup.VEHICLE
@@ -29,25 +32,47 @@ class ChargeSkill(private val vehicles: VehicleManager) : AssistantSkill {
                 "充到{percent:number}", "充到{percent:number}就停", "充到{percent:number}停", "充到{percent:number}就行", "充电充到{percent:number}",
                 "充电上限改成{percent:number}", "充电上限改为{percent:number}", "充电上限设为{percent:number}", "充电上限设置为{percent:number}", "充电上限调到{percent:number}",
             ),
-            requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired),
+            requires = CONTROL,
         ) { call ->
             val target = call.arg("percent")?.let(::parsePercent)
             if (target == null) show() else change((target / STEP).roundToInt() * STEP)
         },
+        AssistantFunction(
+            name = "charge_schedule", title = "预约充电", risk = FunctionRisk.LOW,
+            description = "设置车辆每天的充电时段并打开预约充电",
+            examples = listOf("每天晚上十一点到早上七点充电"), openers = listOf("预约充电", "定时充电", "设置预约充电"),
+            params = listOf(clockParam("from", "从几点开始充"), clockParam("to", "充到几点")),
+            patterns = listOf("每天{from}到{to}充电", "预约{from}到{to}充电", "{from}到{to}充电", "预约充电改成{from}到{to}"),
+            requires = CONTROL,
+        ) { call -> schedule(call.arg("from").orEmpty(), call.arg("to").orEmpty()) },
+        AssistantFunction(
+            name = "charge_schedule_off", title = "关闭预约充电", risk = FunctionRisk.LOW,
+            description = "关闭每天的预约充电，插枪就充",
+            examples = listOf("关闭预约充电", "取消预约充电"), requires = CONTROL,
+        ) { save({ it.copy(scheduled = false) }) { "已关闭预约充电，插上充电枪就开始充" } },
     )
 
     private suspend fun show(): AssistantReply = when (val r = vehicles.chargeSettings()) {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
-        is AppResult.Success -> AssistantReply.Text("充电上限是 ${r.value.limitPercent}%，${if (r.value.scheduled) "已开启" else "没有开启"}预约充电", listOf(OPEN_PAGE))
+        is AppResult.Success -> AssistantReply.Text("充电上限是 ${r.value.limitPercent}%，${if (r.value.scheduled) "每天 ${clockRangeText(r.value.startMinute, r.value.endMinute)} 充电" else "没有开启预约充电"}", listOf(OPEN_PAGE))
     }
 
-    private suspend fun change(limit: Int): AssistantReply {
+    private suspend fun change(limit: Int): AssistantReply = save({ it.copy(limitPercent = limit) }) { "充电上限已改为 ${it.limitPercent}%，车辆联网后生效" }
+
+    private suspend fun schedule(from: String, to: String): AssistantReply {
+        val (start, end) = SpokenTime.range(from, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十一点到早上七点」")
+        if (start == end) return AssistantReply.Failed("开始和结束不能是同一个时间")
+        return save({ it.copy(scheduled = true, startMinute = start, endMinute = end) }) { "好的，每天 ${clockRangeText(start, end)} 充电，充到 ${it.limitPercent}% 会提前停，车辆联网后生效" }
+    }
+
+    /** 读出现在的设置，改完存回去；没改到的项保持原样 */
+    private suspend fun save(change: (ChargeSettings) -> ChargeSettings, done: (ChargeSettings) -> String): AssistantReply {
         val saved = vehicles.chargeSettings().flatMap { old ->
-            vehicles.garage.value.current?.let { vehicles.saveChargeSettings(it.vin, old.copy(limitPercent = limit)) } ?: AppResult.Success(old)
+            vehicles.garage.value.current?.let { vehicles.saveChargeSettings(it.vin, change(old)) } ?: AppResult.Success(old)
         }
         return when (saved) {
             is AppResult.Failure -> AssistantReply.Failed(saved.error.userMessage)
-            is AppResult.Success -> AssistantReply.Text("充电上限已改为 ${saved.value.limitPercent}%，车辆联网后生效", listOf(OPEN_PAGE))
+            is AppResult.Success -> AssistantReply.Text(done(saved.value), listOf(OPEN_PAGE))
         }
     }
 
@@ -60,6 +85,7 @@ class ChargeSkill(private val vehicles: VehicleManager) : AssistantSkill {
     private fun parsePercent(text: String): Double? = SpokenNumber.parse(text.removePrefix("百分之").removeSuffix("%").removeSuffix("％"))
 
     private companion object {
+        val CONTROL = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)
         /** 与页面滑块的档位一致 */
         const val STEP = 5
         const val OPEN_PAGE = "打开充电设置"
