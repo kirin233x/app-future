@@ -6,6 +6,7 @@ import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.VehicleManager
@@ -17,6 +18,7 @@ import kotlin.math.roundToInt
 /** 助手的行车报告：近 7 天的里程、电耗、评分，用卡片回答 */
 class DrivingReportSkill(private val reports: DrivingReportRepository, private val vehicles: VehicleManager) : AssistantSkill {
     override val id = "driving_report"
+    override val group = SkillGroup.VEHICLE
     override val functions = listOf(
         AssistantFunction(
             name = DATA_KEY, title = "查看行车情况", risk = FunctionRisk.QUERY,

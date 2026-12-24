@@ -9,6 +9,7 @@ import com.carai.app.domain.assistant.AssistantRegistry
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.assistant.NavigationSkill
 import com.carai.app.domain.assistant.PageTarget
 import com.carai.app.domain.web.WebScenes
@@ -51,6 +52,7 @@ internal object AssistantSkills {
 /** 扫一扫 */
 private class ScanSkill(private val core: CoreGraph) : AssistantSkill {
     override val id = "scan"
+    override val group = SkillGroup.APP
     override val functions = listOf(
         AssistantFunction(
             name = "scan_code", title = "扫一扫", risk = FunctionRisk.LOW, description = "打开相机扫二维码：绑车、打开网页、查看内容",

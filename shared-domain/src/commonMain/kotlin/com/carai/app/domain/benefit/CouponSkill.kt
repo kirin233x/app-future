@@ -7,11 +7,13 @@ import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.LoginRequired
 
 /** 助手的优惠券功能：有哪些能用、哪些快到期 */
 class CouponSkill(private val benefits: BenefitRepository, private val clock: AppClock) : AssistantSkill {
     override val id = "coupon"
+    override val group = SkillGroup.SHOPPING
     override val functions = listOf(
         AssistantFunction(
             name = "coupon_query", title = "查优惠券", risk = FunctionRisk.QUERY,

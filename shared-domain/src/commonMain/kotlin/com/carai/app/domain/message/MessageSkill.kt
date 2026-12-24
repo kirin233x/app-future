@@ -7,11 +7,13 @@ import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.LoginRequired
 
 /** 助手的消息功能：未读、全部已读、免打扰、屏蔽某类消息 */
 class MessageSkill(private val center: MessageCenter, private val settings: NotificationSettings) : AssistantSkill {
     override val id = "message"
+    override val group = SkillGroup.MESSAGE
 
     private val category = FunctionParam("category", "消息类型，如：活动消息、点赞消息、评论提醒、充电提醒", required = true)
 

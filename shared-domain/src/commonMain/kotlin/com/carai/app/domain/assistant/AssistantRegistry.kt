@@ -11,16 +11,23 @@ import com.carai.app.domain.genui.tools.ToolRegistry
 class AssistantRegistry {
     private val byName = LinkedHashMap<String, AssistantFunction>()
 
+    private val groupOf = HashMap<String, SkillGroup>()
+
     val functions: List<AssistantFunction> get() = byName.values.toList()
+
+    /** 按分组列出全部功能，没有功能的组不出现 */
+    val grouped: List<Pair<SkillGroup, List<AssistantFunction>>>
+        get() = SkillGroup.entries.map { g -> g to functions.filter { groupOf[it.name] == g } }.filter { it.second.isNotEmpty() }
 
     operator fun get(name: String): AssistantFunction? = byName[name]
 
     fun register(vararg skills: AssistantSkill) {
-        skills.flatMap { s -> s.functions.map { s.id to it } }.forEach { (skill, f) ->
+        skills.flatMap { s -> s.functions.map { s to it } }.forEach { (skill, f) ->
             require(NAME.matches(f.name)) { "功能名只能用小写字母、数字和下划线：${f.name}" }
-            require(f.name !in byName) { "功能重名：${f.name}（$skill）" }
+            require(f.name !in byName) { "功能重名：${f.name}（${skill.id}）" }
             require(f.examples.isNotEmpty()) { "功能 ${f.name} 至少要写一条 examples" }
             byName[f.name] = f
+            groupOf[f.name] = skill.group
         }
     }
 

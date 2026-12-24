@@ -5,11 +5,13 @@ import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.LoginRequired
 
 /** 助手的意见反馈功能：把用户的话填进反馈页 */
 class FeedbackSkill : AssistantSkill {
     override val id = "feedback"
+    override val group = SkillGroup.SERVICE
 
     override val functions = listOf(
         AssistantFunction(

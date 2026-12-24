@@ -10,6 +10,7 @@ import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.LoginRequired
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.putJsonArray
 /** 助手的服务功能：充电站、预约、客服 */
 class ServiceSkill(private val repo: ServiceRepository, private val location: LocationService, private val system: SystemService) : AssistantSkill {
     override val id = "service"
+    override val group = SkillGroup.SERVICE
 
     override val functions = listOf(
         AssistantFunction(

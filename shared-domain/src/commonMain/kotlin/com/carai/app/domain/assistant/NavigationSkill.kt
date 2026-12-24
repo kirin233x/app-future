@@ -6,6 +6,7 @@ class PageTarget(val page: String, vararg val names: String, val params: Map<Str
 /** 「打开设置」「消息中心在哪」。页面表由 ui 层提供（domain 不认识页面），见 `AssistantPages` */
 class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
     override val id = "navigation"
+    override val group = SkillGroup.APP
 
     override val functions = listOf(
         AssistantFunction(

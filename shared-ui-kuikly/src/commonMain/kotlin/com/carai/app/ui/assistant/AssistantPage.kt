@@ -11,6 +11,7 @@ import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.AssistantSession
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppBottomSheet
 import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.AppTextField
 import com.carai.app.uikit.components.AppTopBar
@@ -48,6 +49,7 @@ internal class AssistantPage : AppPage() {
         val messages by session.messages.collectAsState()
         val busy by session.busy.collectAsState()
         val list = rememberLazyListState()
+        var showAbilities by remember { mutableStateOf(false) }
         val say: (String) -> Unit = { text -> scope.launch { session.send(text) } }
 
         LaunchedEffect(messages.size) { if (messages.size > 1) list.animateScrollToItem(messages.size - 1) }
@@ -56,7 +58,7 @@ internal class AssistantPage : AppPage() {
             AppTopBar(
                 "助手", topInset,
                 actions = listOf(
-                    TopBarAction("能做什么", AppIcons.QUESTION) { say("你能做什么") },
+                    TopBarAction("能做什么", AppIcons.QUESTION) { showAbilities = true },
                     TopBarAction("清空对话", AppIcons.DELETE) { session.clear() },
                 ),
             )
@@ -69,6 +71,9 @@ internal class AssistantPage : AppPage() {
                 items(messages, key = { it.id }) { m -> MessageItem(m, session, latest = m.id == last, onSay = say) }
             }
             InputBar(busy, say)
+        }
+        AppBottomSheet(showAbilities, { showAbilities = false }, title = "我能帮你做这些", bottomInset = bottomInset) {
+            AbilityList(remember { graph.assistant.grouped }) { showAbilities = false; say(it) }
         }
     }
 

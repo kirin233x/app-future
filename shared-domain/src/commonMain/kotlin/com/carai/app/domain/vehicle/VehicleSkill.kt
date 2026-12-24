@@ -8,6 +8,7 @@ import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.putJsonArray
 /** 助手的车辆功能：查车况、控车 */
 class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
     override val id = "vehicle"
+    override val group = SkillGroup.VEHICLE
 
     override val functions = listOf(
         AssistantFunction(

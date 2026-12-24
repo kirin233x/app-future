@@ -6,12 +6,14 @@ import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 
 /** 助手的社区功能。只打开编辑页并填好正文，发布永远由用户自己点 */
 class CommunitySkill : AssistantSkill {
     override val id = "community"
+    override val group = SkillGroup.COMMUNITY
 
     override val functions = listOf(
         AssistantFunction(

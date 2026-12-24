@@ -5,11 +5,13 @@ import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.LoginRequired
 
 /** 助手的订单功能：查最近一笔。下单、取消要花钱或不可恢复，只在页面里操作 */
 class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
     override val id = "order"
+    override val group = SkillGroup.SHOPPING
     override val functions = listOf(
         AssistantFunction(
             name = "order_latest", title = "查最近的订单", risk = FunctionRisk.QUERY,

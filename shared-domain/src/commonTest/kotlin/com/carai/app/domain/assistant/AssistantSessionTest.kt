@@ -37,6 +37,7 @@ class AssistantSessionTest {
     private val registry = AssistantRegistry().apply {
         register(object : AssistantSkill {
             override val id = "test"
+            override val group = SkillGroup.VEHICLE
             override val functions = listOf(
                 fn("light_on", FunctionRisk.LOW, "开灯") { AssistantReply.Text("灯开了") },
                 fn("unlock", FunctionRisk.HIGH, "开锁", setOf(LoginRequired)) { AssistantReply.Text("已解锁") },
@@ -190,10 +191,22 @@ class AssistantSessionTest {
     }
 
     @Test
+    fun groupsCoverEveryFunctionInOrder() {
+        registry.register(object : AssistantSkill {
+            override val id = "more"
+            override val group = SkillGroup.SERVICE
+            override val functions = listOf(fn("charge", FunctionRisk.QUERY, "充电") { AssistantReply.Text("") })
+        })
+        assertEquals(listOf(SkillGroup.VEHICLE, SkillGroup.SERVICE), registry.grouped.map { it.first })
+        assertEquals(registry.functions, registry.grouped.flatMap { it.second })
+    }
+
+    @Test
     fun registryRejectsDuplicates() {
         assertFailsWith<IllegalArgumentException> {
             registry.register(object : AssistantSkill {
                 override val id = "dup"
+                override val group = SkillGroup.APP
                 override val functions = listOf(fn("light_on", FunctionRisk.LOW, "x") { AssistantReply.Text("") })
             })
         }
