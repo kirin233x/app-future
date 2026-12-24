@@ -2,6 +2,9 @@ package com.carai.app.domain.web
 
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.mask.Masker
+import com.carai.app.core.media.MediaSource
+import com.carai.app.core.media.PickOptions
+import com.carai.app.core.media.PickedImage
 import com.carai.app.core.platform.HapticType
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -16,6 +19,8 @@ import com.carai.app.core.web.WebScopes
 import com.carai.app.core.web.WebTopic
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.session.SessionManager
+import com.carai.app.domain.upload.UploadRepository
+import com.carai.app.domain.upload.UploadScene
 import com.carai.app.domain.vehicle.VehicleManager
 import kotlinx.coroutines.flow.map
 
@@ -91,6 +96,30 @@ class AccountWebModule(private val core: CoreGraph, private val session: Session
 
     private fun profile(): Map<String, Any?>? = session.current?.takeIf { session.isLoggedIn }?.user
         ?.let { mapOf("nickname" to it.nickname, "avatar" to it.avatar, "phone" to Masker.phone(it.phone)) }
+}
+
+/** 选图并上传。网页只拿到上传后的地址，读不到手机里的文件；选哪几张由用户在系统相册里决定 */
+class MediaWebModule(private val core: CoreGraph, private val session: SessionManager, private val uploads: UploadRepository) : WebModule {
+    override val methods = listOf(
+        WebMethod("media.uploadImages", WebScopes.ACCOUNT, "选图并上传：{count, source}，count 最多 9，source 为 album / camera；返回图片地址数组。用户取消时失败，code = cancelled") { c ->
+            if (!session.isLoggedIn) AppResult.Failure(AppError.Unauthorized("请先登录"))
+            else {
+                val source = MediaSource.entries.firstOrNull { it.id == c.params.strOrNull("source") } ?: MediaSource.ALBUM
+                core.media.pickImages(PickOptions(source, maxCount = c.params.int("count", 1))).flatMap { upload(it) }
+            }
+        },
+    )
+
+    /** 有一张失败就整体失败，网页不用处理「传了一半」 */
+    private suspend fun upload(images: List<PickedImage>): AppResult<List<String>> {
+        val urls = images.map { image ->
+            when (val r = uploads.image(image.path, UploadScene.WEB)) {
+                is AppResult.Failure -> return r
+                is AppResult.Success -> r.value
+            }
+        }
+        return AppResult.Success(urls)
+    }
 }
 
 /** 车辆信息，只读。控车不开放给网页：需要时打开 App 的控车页 */

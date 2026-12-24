@@ -123,6 +123,7 @@ import com.carai.app.domain.web.DeviceWebModule
 import com.carai.app.domain.web.RemoteWebTicketRepository
 import com.carai.app.domain.web.VehicleWebModule
 import com.carai.app.domain.web.WebTicketRepository
+import com.carai.app.domain.web.MediaWebModule
 import com.carai.app.domain.web.createWebApi
 import com.carai.app.core.web.WebApi
 import kotlinx.coroutines.CoroutineScope
@@ -309,6 +310,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
             { remoteConfig[Flags.WEB_SITES] },
             BasicWebModule(core), DeviceWebModule(core), AppWebModule(core),
             AccountWebModule(core, sessionManager, webTicketRepository), VehicleWebModule(vehicles),
+            MediaWebModule(core, sessionManager, uploadRepository),
         ).apply {
             addCallInterceptor { c -> core.crash.breadcrumb("web", "${c.site.name} ${c.method}"); null }
         }

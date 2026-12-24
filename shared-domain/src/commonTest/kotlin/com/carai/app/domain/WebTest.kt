@@ -1,19 +1,29 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.bridge.NativeParams
+import com.carai.app.core.media.FakeMediaPicker
+import com.carai.app.core.media.PickedImage
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
+import com.carai.app.core.web.WebCall
 import com.carai.app.core.web.WebOpenDecision
+import com.carai.app.core.web.WebPageHost
 import com.carai.app.core.web.WebScopes
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.domain.web.appendQuery
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class WebTest {
     private val graph = AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true))
@@ -49,5 +59,32 @@ class WebTest {
         assertEquals(null, webTicketRepository.create("https://h5.example.com").getOrNull())
         graph.login("13812345678", MockApi.MOCK_SMS_CODE)
         assertNotNull(webTicketRepository.create("https://h5.example.com").getOrNull())
+    }
+
+    @Test
+    fun webUploadReturnsUrlsOnly() = runTest {
+        val picker = FakeMediaPicker(images = List(12) { PickedImage("/tmp/$it.jpg", 100, 100, 1) })
+        val g = AppGraph(CoreGraph.forTest(mediaPicker = picker), AppConfig(useMockApi = true))
+        val method = g.web.allMethods.single { it.name == "media.uploadImages" }
+        assertEquals(WebScopes.ACCOUNT, method.scope)
+        val host = object : WebPageHost {
+            override fun toast(text: String) = Unit
+            override suspend fun confirm(title: String, message: String) = true
+            override fun close(result: Any?) = Unit
+            override fun setTitle(title: String) = Unit
+            override fun reload() = Unit
+        }
+        suspend fun call(count: Int) = method.handler(
+            WebCall(method.name, NativeParams(buildJsonObject { put("count", count) }), "https://h5.example.com", g.web.policy.siteOf("https://h5.example.com/"), WebScenes.ACTIVITY, host),
+        ) as AppResult<*>
+
+        assertIs<AppError.Unauthorized>(call(1).errorOrNull())
+        assertEquals(null, picker.lastOptions, "没登录时不能弹相册")
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        val urls = assertIs<List<*>>(call(20).getOrNull())
+        assertEquals(9, urls.toSet().size)
+        assertTrue(urls.all { it.toString().startsWith("https://") }, "不能把本地路径交给网页")
+        picker.cancel = true
+        assertIs<AppError.Cancelled>(call(1).errorOrNull())
     }
 }

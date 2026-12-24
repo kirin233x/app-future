@@ -70,7 +70,7 @@
 | `AppMock` | `GET /app/config`、`POST /push/bind`、`POST /client/crashes` |
 | 车辆 | `GET·POST /vehicles`、`PUT /vehicles/{vin}`（`name` / `plate`，只传要改的）、`DELETE /vehicles/{vin}`、`GET /vehicles/{vin}/status`、`POST /vehicles/{vin}/commands`、`GET·PUT /vehicles/{vin}/charge-settings`（充电上限、预约时段）、`GET /vehicles/{vin}/commands`（控车记录，分页；含其他手机和助手下发的，`operator` 由服务端给出）、`GET /vehicles/{vin}/commands/{id}` |
 | 消息 | `GET /messages?category&cursor&size`、`GET /messages/unread`（两者都要按通知偏好过滤：屏蔽的发送者、不接收的类型不返回也不计数）、`POST /messages/read`、`DELETE /messages/{id}`、`GET·PUT /notification/prefs` |
-| 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`） |
+| 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`，`scene` 见 `UploadScene`，网页上传的是 `web`） |
 | 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |
 | 社区 | `GET·POST /posts`、`GET /topics/posts?name`（话题下的帖子，新的在前）、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`（`replyToId` 回复某条，返回带 `replyTo`）、`DELETE /posts/{id}/comments/{commentId}`、`PUT /posts/{id}/like` |
 | 个人资料 | `PUT /user/profile`（`nickname` / `avatar`，只传要改的），返回改完的资料；头像先走 `/files`，`scene=avatar` |

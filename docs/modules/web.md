@@ -43,7 +43,7 @@ WebContainer(graph.web, url, Modifier.height(400.dp))              // 嵌在页�
 |---|---|
 | `basic` | 提示、关闭、标题、分享、复制、主题 / 语言 / 网络 / 前后台事件 |
 | `device` | 定位、扫码、拨号（系统授权框照常出现） |
-| `account` | 昵称头像、登录、登录票据 |
+| `account` | 昵称头像、登录、登录票据、选图上传（`media.uploadImages`，只返回上传后的地址） |
 | `vehicle` | 车辆信息和车况，只读；没有控车方法 |
 | `app` | 打开任意页面、埋点 |
 
