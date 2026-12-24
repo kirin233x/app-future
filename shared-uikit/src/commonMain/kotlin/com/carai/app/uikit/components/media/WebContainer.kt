@@ -120,8 +120,9 @@ fun WebContainer(
             WebOpenDecision.Proceed -> target = url
         }
     }
-    // 开始加载、加载完成、单页应用跳转时都重新注入；重复注入没有副作用
-    LaunchedEffect(bridge, state.web.url, state.web.loading) {
+    // 开始加载、收到标题、加载完成、单页应用跳转时都重新注入；重复注入没有副作用。
+    // 收到标题时页面头部刚解析完，不用等图片全部加载，网页能更早用上 carai
+    LaunchedEffect(bridge, state.web.url, state.web.title, state.web.loading) {
         if (target == null || html == null && state.web.url.isEmpty()) return@LaunchedEffect
         val before = state.site
         bridge.onPage(state.web.url)

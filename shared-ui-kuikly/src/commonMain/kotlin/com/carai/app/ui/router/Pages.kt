@@ -91,7 +91,8 @@ object AppRoutes {
             RouteMeta(Pages.MESSAGE_CENTER, "消息中心", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.NOTIFICATION_SETTINGS, "通知设置"),
             RouteMeta(Pages.FEEDBACK, "意见反馈", requires = setOf(LoginRequired)),
-            RouteMeta(Pages.FEEDBACK_HISTORY, "我的反馈", requires = setOf(LoginRequired)),
+            // 「反馈有回复」的通知要能点开
+            RouteMeta(Pages.FEEDBACK_HISTORY, "我的反馈", exported = true, requires = setOf(LoginRequired)),
             // 不对外开放：外部链接不能替用户和助手说话
             RouteMeta(Pages.ASSISTANT, "助手", launchMode = LaunchMode.SINGLE_TOP),
             RouteMeta(Pages.GENUI, "动态界面演示"),

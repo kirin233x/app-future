@@ -92,7 +92,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         graph.core.events.events<PostChanged>().collect { e -> feeds.forEach { f -> f.updateItem({ it.id == e.post.id }) { e.post } } }
     }
     LaunchedEffect(feeds) {
-        graph.core.events.events<PostPublished>().collect { e -> feeds[FeedChannel.RECOMMEND.ordinal].update { old -> listOf(e.post) + old } }
+        graph.core.events.events<PostPublished>().collect { e -> feeds[FeedChannel.RECOMMEND.ordinal].let { f -> if (f.state.value.loaded) f.update { old -> listOf(e.post) + old } } }
     }
     val onLike: (Post) -> Unit = { post ->
         if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) {
