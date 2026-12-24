@@ -2,7 +2,7 @@
 
 **职责**：听懂用户的一句话，调用 App 里的功能，用文字、动态卡片、打开页面或确认卡片回应。语音还没有接入：接入后把识别出的文字交给 `AssistantSession.send(text)` 即可。
 
-**位置**：`domain.assistant`（功能表、会话、理解）· 各业务模块的 `XxxSkill` · 页面 `Pages.ASSISTANT`（`ui/assistant/`）· 训练工程 [`intent-model/`](../../intent-model/README.md)。入口：爱车右上角、我的。
+**位置**：`domain.assistant`（功能表、会话、理解）· 各业务模块的 `XxxSkill` · 页面 `Pages.ASSISTANT`（`ui/assistant/`）· 训练工程 [`intent-model/`](../../intent-model/README.md)。入口：爱车右上角、我的、搜索没有结果时。带着一句话打开：`Router.push(Pages.ASSISTANT, mapOf("q" to "附近有充电站吗"))`，只预填输入框，由用户点发送。
 
 ## 一句话怎么处理
 

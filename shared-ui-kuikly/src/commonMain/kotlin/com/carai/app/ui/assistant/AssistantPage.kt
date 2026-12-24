@@ -39,7 +39,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
 
-/** 助手对话页。能做什么由 `graph.assistant` 里登记的功能决定，这里只负责展示和输入，见 docs/modules/assistant.md */
+/** 助手对话页。能做什么由 `graph.assistant` 里登记的功能决定，这里只负责展示和输入，见 docs/modules/assistant.md。参数 q 预填到输入框，要用户自己点发送（参数不可信，不能直接执行） */
 @Page(Pages.ASSISTANT)
 internal class AssistantPage : AppPage() {
     @Composable
@@ -71,7 +71,7 @@ internal class AssistantPage : AppPage() {
                 val last = messages.lastOrNull()?.id
                 items(messages, key = { it.id }) { m -> MessageItem(m, session, latest = m.id == last, onSay = say) }
             }
-            InputBar(busy, say)
+            InputBar(busy, remember { params.optString("q").take(MAX_INPUT) }, say)
         }
         AppBottomSheet(showAbilities, { showAbilities = false }, title = "我能帮你做这些", bottomInset = bottomInset) {
             AbilityList(remember { graph.assistant.grouped }) { showAbilities = false; say(it) }
@@ -91,8 +91,8 @@ internal class AssistantPage : AppPage() {
     }
 
     @Composable
-    private fun InputBar(busy: Boolean, onSend: (String) -> Unit) {
-        var text by remember { mutableStateOf("") }
+    private fun InputBar(busy: Boolean, initial: String, onSend: (String) -> Unit) {
+        var text by remember { mutableStateOf(initial) }
         fun send() {
             if (text.isBlank() || busy) return
             onSend(text)
@@ -102,8 +102,10 @@ internal class AssistantPage : AppPage() {
             Modifier.fillMaxWidth().background(AppColors.cardBg).keyboardPadding(bottomInset.dp).padding(bottom = bottomInset.dp).padding(readablePadding(top = AppDimens.space2, bottom = AppDimens.space2)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
-            AppTextField(text, { text = it }, "说说你想做什么", Modifier.weight(1f), maxLength = 200, imeAction = ImeAction.Send, onImeAction = { send() })
+            AppTextField(text, { text = it }, "说说你想做什么", Modifier.weight(1f), maxLength = MAX_INPUT, imeAction = ImeAction.Send, onImeAction = { send() })
             AppIconButton(AppIcons.NAVIGATE, "发送", tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
         }
     }
+
+    private companion object { const val MAX_INPUT = 200 }
 }

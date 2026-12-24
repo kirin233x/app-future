@@ -19,7 +19,9 @@ import com.carai.app.ui.community.PostRow
 import com.carai.app.ui.community.rememberLikeAction
 import com.carai.app.ui.mall.ProductCard
 import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppIconButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.ChipGroup
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
@@ -39,6 +41,7 @@ import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.pager.rememberPagerState
 import com.tencent.kuikly.compose.ui.Alignment
@@ -105,15 +108,19 @@ internal class SearchPage : AppPage() {
         TabPager(listOf("帖子", "商品"), Modifier.fillMaxSize(), state = rememberPagerState(if (productsFirst) 1 else 0) { 2 }) { page ->
             if (page == 0) {
                 LaunchedEffect(posts) { posts.refresh() }
-                PagingList(posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "没有找到相关帖子") { post ->
+                PagingList(posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "没有找到相关帖子", emptyAction = { AskAssistant(keyword) }) { post ->
                     PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }) { like(post) }
                 }
             } else {
                 LaunchedEffect(products) { products.refresh() }
-                PagingStaggeredGrid(products, key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = "没有找到相关商品") { ProductCard(it) }
+                PagingStaggeredGrid(products, key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = "没有找到相关商品", emptyAction = { AskAssistant(keyword) }) { ProductCard(it) }
             }
         }
     }
+
+    @Composable
+    private fun AskAssistant(keyword: String) =
+        AppButton("问问助手", Modifier.width(180.dp), icon = AppIcons.SPARKLE, variant = ButtonVariant.Secondary) { Router.push(Pages.ASSISTANT, mapOf("q" to keyword)) }
 
     private companion object {
         /** 接口就绪后改为服务端下发 */
