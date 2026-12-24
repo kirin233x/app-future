@@ -100,6 +100,8 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
                                 "garage" -> "carai://${Pages.VEHICLE_CONTROL}"
                                 "posts" -> "carai://${Pages.MY_POSTS}?type=published"
                                 "favorites" -> "carai://${Pages.MY_POSTS}?type=favorites"
+                                "coupons" -> "carai://${Pages.COUPONS}"
+                                "medals" -> "carai://${Pages.MEDALS}"
                                 "orders" -> "carai://${Pages.ORDERS}"
                                 "booking" -> "carai://${Pages.BOOKING}?type=test_drive"
                                 "charging" -> "carai://${Pages.CHARGING_STATIONS}"
@@ -143,8 +145,9 @@ private fun UserHeader(user: User?) {
 private fun AssetsCard(graph: AppGraph, uid: String?, unread: Int) {
     val assets = rememberResource(uid) { graph.userRepository.assets() }
     val a = assets.value.takeIf { uid != null }
+    val pages = listOf(null, Pages.COUPONS, Pages.ORDERS, Pages.MESSAGE_CENTER)
     val items = listOf("积分" to a?.points, "优惠券" to a?.coupons?.toLong(), "订单" to a?.orders?.toLong(), "消息" to a?.let { unread.toLong() })
     AppCard {
-        StatisticRow(items.size) { i -> Statistic(items[i].first, items[i].second?.toDouble(), size = AppFonts.title * 1.1f, align = Alignment.CenterHorizontally) }
+        StatisticRow(items.size) { i -> Statistic(items[i].first, items[i].second?.toDouble(), pages[i]?.let { p -> Modifier.throttleClick { Router.push(p) } } ?: Modifier, size = AppFonts.title * 1.1f, align = Alignment.CenterHorizontally) }
     }
 }

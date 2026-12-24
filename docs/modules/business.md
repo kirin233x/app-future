@@ -75,6 +75,8 @@
 | 我的帖子 | `GET /user/posts`、`GET /user/favorites`、`PUT /posts/{id}/favorite`、`DELETE /posts/{id}`；`Post.mine` 由服务端判断 |
 | 搜索 | `GET /search/posts?q`、`GET /search/products?q` |
 | 收货地址 | `GET / POST /user/addresses`、`PUT / DELETE /user/addresses/{id}`；默认地址由服务端保证唯一，列表里排第一 |
+| 权益 | `GET /user/coupons?status`、`GET /user/medals` |
+| 行车报告 | `GET /vehicles/{vin}/driving-report?period=week\|month` |
 | 订单 | `POST /orders`（`requestId` 去重，金额由服务端算）、`GET /orders?status`、`GET /orders/{id}`、`POST /orders/{id}/cancel`；支付未接入 |
 | 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}` |
 | 服务 | `GET /service/home`、`GET /charging-stations`、`GET /stores`、`POST /bookings` |

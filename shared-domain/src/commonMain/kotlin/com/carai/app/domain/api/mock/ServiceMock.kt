@@ -28,9 +28,9 @@ internal fun MockHttpEngine.installService() {
                     ServiceEntry("etc", "ETC 办理", "road"),
                 )),
                 ServiceGroup("车主权益", listOf(
-                    ServiceEntry("report", "行车报告", "chart_line"),
+                    ServiceEntry("report", "行车报告", "chart_line", link = "carai://driving_report"),
                     ServiceEntry("invoice", "开具发票", "file"),
-                    ServiceEntry("rights", "权益中心", "crown"),
+                    ServiceEntry("rights", "权益中心", "crown", link = "carai://coupons"),
                     ServiceEntry("key", "数字钥匙", "key"),
                 )),
             ),

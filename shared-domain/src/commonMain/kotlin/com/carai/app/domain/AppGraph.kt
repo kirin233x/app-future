@@ -46,6 +46,10 @@ import com.carai.app.domain.community.RemoteCommunityRepository
 import com.carai.app.domain.community.ToggleLikeUseCase
 import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmConfig
+import com.carai.app.domain.benefit.BenefitRepository
+import com.carai.app.domain.benefit.RemoteBenefitRepository
+import com.carai.app.domain.report.DrivingReportRepository
+import com.carai.app.domain.report.RemoteDrivingReportRepository
 import com.carai.app.domain.order.AddressRepository
 import com.carai.app.domain.order.RemoteAddressRepository
 import com.carai.app.domain.order.SaveAddressUseCase
@@ -228,6 +232,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
     val orderRepository: OrderRepository by lazy { RemoteOrderRepository(apiClient) }
     val addressRepository: AddressRepository by lazy { RemoteAddressRepository(apiClient) }
+    val benefitRepository: BenefitRepository by lazy { RemoteBenefitRepository(apiClient) }
+    val drivingReportRepository: DrivingReportRepository by lazy { RemoteDrivingReportRepository(apiClient) }
     val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(apiClient) }
 
     val messageRepository: MessageRepository by lazy { RemoteMessageRepository(apiClient) }

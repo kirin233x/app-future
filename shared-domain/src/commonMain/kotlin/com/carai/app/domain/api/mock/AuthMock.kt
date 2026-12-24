@@ -34,7 +34,7 @@ internal fun MockHttpEngine.installAuth() {
         if (!token.startsWith("mock-refresh-")) fail(40101, "登录已过期") else ok(RefreshResponse("mock-token-${Ids.short()}", token, 7_200, 604_800))
     }
     route(HttpMethod.GET, Api.PROFILE) { req -> req.authed { ok(User("u_me", "车主")) } }
-    route(HttpMethod.GET, "/user/assets") { req -> req.authed { ok(UserAssets(points = 12_680, coupons = 3, orders = 2)) } }
+    route(HttpMethod.GET, "/user/assets") { req -> req.authed { ok(UserAssets(points = 12_680, coupons = 3, orders = 3)) } }
     route(HttpMethod.GET, "/app/echo") { req ->
         MockHttpEngine.json(200, """{"code":0,"message":"ok","data":${AppJson.encodeToString(JsonObject.serializer(), JsonObject(mapOf("url" to JsonPrimitive(req.raw.url))))}}""")
     }

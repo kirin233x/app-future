@@ -99,6 +99,8 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | `Regex("\\{(.*)}")` ✓ | `Regex("\\{(.*)\\}")` | 桌面测试通过，Android 上崩溃 |
 | 金额用 `Double` 元 | `Long` 分，字段名 `xxxCents` | 精度丢失 |
 | 只在 `libs.versions.toml` 加依赖 ✓ | 先问用户，再两个 toml、两份构建文件一起改 | 鸿蒙是另一套工具链 |
+| `@Serializable` 类里写 `private companion object` | 常量放文件级 `private const val`，或用公开的 companion | 编译能过，运行时 `IllegalAccessError`：序列化器挂在 companion 上 |
+| Mock 里先登记 `/posts` 再登记 `/search/posts` | 更长的路径先登记 | Mock 按路径末尾匹配，先登记的优先 |
 
 ## 3. 不知道 API 怎么写时
 按顺序查，查到就停，**查不到就说查不到，不要编**：
