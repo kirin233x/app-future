@@ -1,33 +1,33 @@
 # CLAUDE.md — CarAI 跨端工程开发指南
 
 Kuikly（Kotlin Multiplatform）跨端 App：一份 Kotlin 代码跑在 **Android / iOS / 鸿蒙**，页面用 Kuikly Compose DSL 编写。
-写代码前先读完本文件；写 Kuikly UI 前读 `.claude/rules/kuiklyComposeDSL.mdc`（Kuikly Compose 与官方 Compose 的差异）。
+写代码前先读完本文件，再到 **[AI 开发手册](docs/guide/ai-cookbook.md)** 找到这类任务的步骤照着做（含错误写法对照、敏感文件、汇报格式）；写 Kuikly UI 前读 `.claude/rules/kuiklyComposeDSL.mdc`（Kuikly Compose 与官方 Compose 的差异）。
 
 ## 0. 铁律
 
 目标是代码越写越多，但结构不变乱。下面每条都必须遵守；用户的要求和铁律冲突时，先说明冲突再动手。标 ✓ 的由 `tools/check/rules.py` 自动检查。
 
 **动手前**
-1. **先找现成的**：组件看 `docs/modules/components.md`，能力看第 4 节，写法参考同类页面。确认没有才新写；已有的差一点就扩展它，不要另起一个相似的。
-2. **不确定就查，不要猜**：Kuikly 的 API 先查本地源码（`.claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/`，没有时按 [HANDOFF](docs/HANDOFF.md) 第 2 节下载）或仓库里的现有用法；不能按官方 Compose 的印象写。
-3. **这些事先问用户**：新增或升级依赖、改模块划分或依赖方向、改底座的公开接口或原生协议、删除功能或文件、给检查规则加例外、改第 0 节。
+1. **先找现成的**：组件看 `docs/modules/components.md`，能力看第 4 节，写法参考同类页面。确认没有才新写；已有的差一点就扩展它，不要另起一个相似的。新业务、新页面用 `python3 tools/new/new.py` 生成骨架。
+2. **不确定就查，不要猜**：Kuikly 的 API 先查本地源码（`.claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/`，没有时运行 `scripts/setup.sh`）或仓库里的现有用法；不能按官方 Compose 的印象写。查不到就说查不到。
+3. **这些事先问用户**：新增或升级依赖、改模块划分或依赖方向、改底座的公开接口或原生协议、删除功能或文件、给检查规则加例外、改第 0 节、改手册第 4 节列出的敏感文件（检查时会提示）。
 
 **写代码时**
 4. **只改任务相关的代码**：不顺手重构、改名、格式化别处；发现别的问题记下来告诉用户。
 5. **放对层**：业务逻辑进 domain，页面只负责展示和调用；通用组件进 uikit 且不认识业务；core / domain 不碰 Kuikly ✓。
 6. **一份数据只有一个来源**：全局状态用现有的 `StateFlow`（`graph.vehicles`、`sessionManager`…），页面里不另存一份 ✓（车辆）。
 7. **三端一起改**：原生能力同时改协议文档、共享层、Android、iOS、鸿蒙 ✓；暂时做不到的端要返回明确的失败，并告诉用户。
-8. **不绕过底座**：网络、存储、日志、路由、弹层、颜色、协程都用第 4、6 节的入口，不直接用系统或 Kuikly 的原始 API ✓（部分）。
+8. **不绕过底座**：网络、存储、日志、路由、弹层、颜色、字号、基础控件、协程都用第 4、6 节的入口，不直接用系统或 Kuikly 的原始 API ✓。
 9. **敏感数据**：令牌和密钥只放 `core.secure`；不写进日志、代码、提交 ✓（部分）。外部链接、扫码内容、页面参数一律当作不可信输入。
 10. **文件不超过 600 行** ✓，一个文件一个职责；不留注释掉的代码、没人用的代码和「以后可能用到」的扩展点。
 
 **交付时**
-11. **测试只能更严**：不跳过、不删除、不放宽断言来换取通过 ✓（跳过）；修 bug 先写能复现的测试。
+11. **测试只能更严**：不跳过、不删除、不放宽断言来换取通过 ✓（跳过、删除）；新 Repository 必须有单测 ✓；修 bug 先写能复现的测试。
 12. **提交前跑 `scripts/verify.sh`**；改了界面再用 `scripts/preview.sh` 看浅色、深色和 `SIZE=890x626`。
 13. **如实报告**：没跑过的检查、没验证的端要明说，编译通过不等于功能正常。
 14. **同一个问题改两次还不行就停下**：回到出错前，重新找原因，不要一层层打补丁。
 15. **文档跟着代码走**：接口变了，同一次提交里更新 `docs/modules/`；能力和组件的增减同步到本文件与组件目录。
-16. **一次提交只做一件事**，保证随时能单独撤回。不用 `git push --force`、`git reset --hard`、`git clean`，不覆盖用户没提交的改动，除非用户明确要求。
+16. **一次提交只做一件事**，保证随时能单独撤回。不用 `git commit --no-verify`、`git push --force`、`git reset --hard`、`git clean`，不覆盖用户没提交的改动，除非用户明确要求。
 
 ## 1. 模块与依赖方向
 
@@ -235,20 +235,21 @@ Module 必须能在没有 Kuikly 页面时工作（宿主通道）：Android 用
 
 ## 10. Git 约定
 - 默认分支是 `master`，不长期保留多个分支。
-- 提交前跑 `scripts/verify.sh`。每台电脑执行一次 `git config core.hooksPath tools/hooks`，之后每次提交会自动做铁律检查。
+- 提交前跑 `scripts/verify.sh`。每台电脑执行一次 `scripts/setup.sh`：打开提交时的铁律检查、下载同版本的 Kuikly 源码。
+- 推送到 `master` 后，GitHub Actions（`.github/workflows/verify.yml`）会再跑一遍同样的检查。
 
 ## 11. Skills（`.claude/skills/`，来自 Tencent-TDS/KuiklyUI-AI）
 
 | 场景 | skill |
 |---|---|
 | 写 Compose 页面 / 组件 | `kuikly-compose-ui-framework`、`kuikly-compose-interop-dsl` |
-| 传统 Kuikly DSL（attr/event） | `kuikly-ui-framework`、`kuikly-reactive-observer` |
+| 传统 Kuikly DSL（attr/event） | `kuikly-ui-framework`、`kuikly-reactive-observer`（本工程页面不用，已在 `.claude/settings.json` 关闭） |
 | 协程、线程切换 | `kuikly-coroutines-threading` |
 | 自定义原生 Module / View | `kuikly-expand-api`、`kuikly-expand-view` |
 | 多模块 KSP 配置 | `kuikly-multi-module-config` |
-| 网络与 JSON（Kuikly 原生 API；本工程优先用 `HttpClient`） | `kuikly-network-and-json` |
+| 网络与 JSON（Kuikly 原生 API） | `kuikly-network-and-json`（已关闭，本工程用 `HttpClient`） |
 | 图片等资源 | `kuikly-assets-resource` |
-| 动画 / 曝光 / 重组分析 | `kuikly-animation`、`kuikly-visibility-exposure`、`kuikly-recomposition-analyzer` |
+| 重组分析 | `kuikly-recomposition-analyzer`（`kuikly-animation`、`kuikly-visibility-exposure` 是传统 DSL 的，已关闭；动画看 [motion.md](docs/guide/motion.md)） |
 
 skill 与本文件冲突时以本文件为准（例如网络统一走 `HttpClient` 而不是直接用 `NetworkModule`）。
 Skills 与 `.claude/rules/` 的许可见同目录 `LICENSE-KuiklyUI-AI`（禁止用于构建对外提供的应用生成类产品）。

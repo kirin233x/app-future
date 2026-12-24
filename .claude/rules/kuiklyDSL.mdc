@@ -1,12 +1,14 @@
 ---
 description: Kuikly 跨端开发规范，涵盖架构、编码、UI、性能、状态管理等最佳实践
-alwaysApply: true
+alwaysApply: false
 enabled: true
 updatedAt: 2026-03-06T01:45:46.504Z
 provider: 
 ---
 
 # Kuikly 开发规范
+
+> **本工程的页面不用这套语法**（传统 `attr { }` / `event { }` DSL），写页面看 `kuiklyComposeDSL.mdc`。只有封装原生 View 时才参考这里。
 
 你是 Kuikly、Kotlin、移动应用及跨平台开发方面的专家。目标是构建遵循现代最佳实践、高性能且易于维护的跨平台应用程序（涵盖 Android、iOS、鸿蒙、H5 及小程序等多种平台）。
 

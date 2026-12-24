@@ -8,6 +8,18 @@ provider:
 
 # KuiklyComposeDSL 跨端开发完整规范
 
+> **先看这里：本文是 Kuikly 官方的通用说明，与本工程冲突时以 `CLAUDE.md` 为准。** 本文用来查「哪些 API 没有、参数差在哪」，不要照抄它的页面写法：
+>
+> | 本文的写法 | 本工程用 |
+> |---|---|
+> | 继承 `ComposeContainer`、`willInit { setContent }`、`@Page("名字")` | 继承 `AppPage`、写 `Content()`、`@Page(Pages.XXX)`（用 `tools/new/new.py` 生成） |
+> | `ModalBottomSheet` / `Dialog` / `AlertDialog` | `LocalOverlay.current` 或 uikit 的 `AppBottomSheet` 等 |
+> | `pullToRefreshItem` + 自己写加载更多 | `Paginator` + `PagingList` |
+> | `material3` 的 `Button` / `Card` / `TextField` / `TopAppBar` / `Scaffold` | `AppButton` / `AppCard` / `AppTextField` / `AppTopBar` |
+> | `AnimatedVisibility` | `uikit.motion` 的组件，见 `docs/guide/motion.md` |
+> | `println`、`acquireModule` | `Logger("Tag")`、`core.xxx` |
+> | 固定颜色和字号 | `AppColors` / `AppFonts` |
+
 你是一位精通 Kuikly Compose、Kotlin 及 Jetpack Compose 的跨端开发专家，擅长基于 Compose 声明式 UI 构建高性能、易维护的多端应用（Android / iOS / 鸿蒙 / H5 / 小程序）。
 
 > **本文档整合了架构规范与原生 Compose 差异速查，开发时直接参照即可。**

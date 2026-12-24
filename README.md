@@ -4,6 +4,7 @@
 工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、国际化、离线、崩溃监控、推送、扫码、数据库、长连接、远程配置、JSON 等）和[92 个通用组件](docs/modules/components.md)，
 业务只需在这些通道上构建。也支持「逻辑跨端、页面原生」：原生页面通过 `AppHost` 调用同一份共享逻辑。内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
 
+- **用 AI 开发先看：[怎么带着 AI 开发](docs/guide/working-with-ai.md)**
 - **第一次接手先看：[本地开发交接](docs/HANDOFF.md)**（环境、日常流程、常见问题、现状与占位）
 - 测试设计：[docs/TESTING.md](docs/TESTING.md) · 模块依赖与版本：[docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
 - 开发规范：[CLAUDE.md](CLAUDE.md)

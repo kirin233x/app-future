@@ -1,0 +1,46 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git commit*--no-verify*)"
+    ],
+    "ask": [
+      "Edit(CLAUDE.md)",
+      "Edit(AGENTS.md)",
+      "Edit(tools/check/**)",
+      "Edit(tools/hooks/**)",
+      "Edit(scripts/verify.sh)",
+      "Edit(.github/**)",
+      "Edit(gradle/**)",
+      "Edit(**/*.gradle.kts)",
+      "Edit(iosApp/Podfile)",
+      "Edit(ohosApp/entry/oh-package.json5)"
+    ]
+  },
+  "skillOverrides": {
+    "kuikly-ui-framework": "off",
+    "kuikly-reactive-observer": "off",
+    "kuikly-animation": "off",
+    "kuikly-visibility-exposure": "off",
+    "kuikly-network-and-json": "off"
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hooks/after_edit.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

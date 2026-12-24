@@ -13,7 +13,9 @@
 | 加业务 / 加原生能力 / 写原生页面 | [guide/](guide/)：`add-business-feature`、`add-native-capability`、`native-page` |
 | UI 规范 | [组件规范](guide/component-guidelines.md)、[动效](guide/motion.md)、[大屏适配](guide/adaptive-layout.md) |
 | 产品规划与还缺什么 | [car-app-plan](product/car-app-plan.md)、[foundation-gap](product/foundation-gap.md) |
-| 开发约定（人和 AI 助手都遵守） | [CLAUDE.md](../CLAUDE.md)。在仓库根目录运行 Claude Code 会自动读取它和 `.claude/skills/` |
+| 怎么带着 AI 开发：任务怎么切、需求模板、怎么验收、改坏了怎么办 | [working-with-ai](guide/working-with-ai.md) |
+| AI 按任务查步骤、错误写法对照 | [ai-cookbook](guide/ai-cookbook.md) |
+| 开发约定（人和 AI 助手都遵守） | [CLAUDE.md](../CLAUDE.md)。Claude Code 自动读取它和 `.claude/`；其它工具读 [AGENTS.md](../AGENTS.md) |
 
 读代码：`shared-core/CoreGraph.kt` → `shared-domain/AppGraph.kt` → `shared-uikit/page/BasePage.kt` → `shared-ui-kuikly/main/MainPage.kt` → 任选一个业务页，例如 `mall/`。
 
@@ -26,18 +28,11 @@
 | 鸿蒙 | DevEco Studio 5.0+（API 12+）、`OHOS_SDK_HOME`；能访问 `mirrors.tencent.com` |
 | 重新生成图标（可选） | Node.js |
 
-**给 AI 准备 Kuikly 源码**（强烈建议，尤其是 AI 不能查网页时）。版本必须和工程一致；删掉 `.git` 是为了不让 skill 自带的脚本把它更新到别的版本：
+**初始化**（每台电脑一次）：打开提交前的自动检查，下载与工程同版本的 Kuikly 源码给 AI 查 API，检查 JDK 和 SDK。
 ```bash
-git clone --depth 1 --branch 2.32.0 https://github.com/Tencent-TDS/KuiklyUI.git .claude/skills/kuikly-compose-ui-framework/references/KuiklyUI
+scripts/setup.sh
 ```
-```bash
-rm -rf .claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/.git
-```
-
-**打开提交前的自动检查**（每台电脑一次）：
-```bash
-git config core.hooksPath tools/hooks
-```
+Windows 在 Git Bash 里运行；检查脚本需要命令行里有 `python3`。
 
 本地要自己创建、不入库的文件（都有 `*.example` 模板，除 `sdk.dir` 外不填也能跑，默认用 Mock 接口）：
 `local.properties`、`iosApp/iosApp/AppConfig.plist`、`ohosApp/entry/src/main/resources/rawfile/app_config.json`。
@@ -51,7 +46,7 @@ git config core.hooksPath tools/hooks
 
 UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[说明](guide/page-preview.md)）。提交前跑 `scripts/verify.sh`。
 
-工程没有配置 CI，提交前的检查要手动跑。
+推送到 `master` 后 GitHub Actions 会跑同样的检查（`.github/workflows/verify.yml`），在仓库的 Actions 页看结果；iOS 和鸿蒙打包不在里面。
 
 ## 4. 常见问题
 | 现象 | 处理 |
@@ -89,6 +84,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 ## 6. 代码生成工具
 | 生成什么 | 命令 | 何时跑 |
 |---|---|---|
+| 新业务 / 新页面的骨架 | `python3 tools/new/new.py --help` | 加业务、加页面 |
 | `AppIcons.kt` | `cd tools/icons && npm i && npm run gen` | 改了 `icons.json` |
 | `docs/modules/components.md` | `python3 tools/docs/gen_components.py` | 新增组件或改了组件说明 |
 | 三端 App 图标与启动图 | `node tools/app-icon/generate.js`（需要 Playwright 和 Chromium） | 改图标 |

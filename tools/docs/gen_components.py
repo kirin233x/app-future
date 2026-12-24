@@ -1,12 +1,13 @@
-"""从工具箱目录（toolbox/catalog/*.kt）生成 docs/modules/components.md 的「组件一览」。用法：python3 tools/docs/gen_components.py"""
+"""从工具箱目录（toolbox/catalog/*.kt）生成 docs/modules/components.md 的「组件一览」。用法：python3 tools/docs/gen_components.py（加 --check 只检查是否过期，不写文件）"""
 import glob
 import os
 import re
+import sys
 import textwrap
 
 ROOT = os.path.dirname(os.path.abspath(__file__)) + '/../../'
 D = ROOT + 'shared-ui-kuikly/src/commonMain/kotlin/com/carai/app/ui/toolbox/catalog/'
-src={f:open(f).read() for f in glob.glob(D+'*.kt')}
+src={f:open(f, encoding='utf-8').read() for f in sorted(glob.glob(D+'*.kt'))}
 STR=r'"((?:[^"\\]|\\.)*)"'
 def parse(text):
     o=[]
@@ -43,7 +44,11 @@ for t,items in out:
     cat.append('\n\n'.join(f'// {n}\n{c}' for i,n,e,s,c in items if c)); cat.append('```\n</details>')
 block='\n'.join(cat).strip()
 p = ROOT + 'docs/modules/components.md'
-s=open(p).read()
+s=open(p, encoding='utf-8').read()
 a, b = '<!-- catalog:start -->','<!-- catalog:end -->'
-open(p, 'w').write(s[:s.index(a)+len(a)]+'\n'+block+'\n'+s[s.index(b):])
+new = s[:s.index(a)+len(a)]+'\n'+block+'\n'+s[s.index(b):]
+if '--check' in sys.argv:
+    sys.exit(new != s)
+with open(p, 'w', encoding='utf-8', newline='\n') as h:
+    h.write(new)
 print(f'{total} 个组件')

@@ -1,5 +1,7 @@
 # 新增一个业务模块（以「车辆列表」为例）
 
+> 先用脚手架生成：`python3 tools/new/new.py feature <英文名> <中文名>`，下面的 1～4 步它都会做好。本页解释每一步在做什么。
+
 ## 1. domain：Model / Repository / UseCase
 `shared-domain/.../vehicle/`
 ```kotlin

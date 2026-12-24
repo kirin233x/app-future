@@ -9,6 +9,8 @@ import re
 import subprocess
 import sys
 
+for stream in (sys.stdout, sys.stderr):
+    stream.reconfigure(encoding='utf-8')  # Windows 控制台默认不是 UTF-8
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..')
 os.chdir(ROOT)
 FILES = [f for f in subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard', '-z']).decode().split('\0') if f and os.path.isfile(f)]
@@ -55,8 +57,38 @@ PATTERNS = [
      ('ui/car/CarArt.kt', 'ui/car/VehicleControlPage.kt', 'ui/genui/', 'ui/toolbox/', 'ui/demo/')),
     ((UI,), r'\brememberCoroutineScope\b', '用 rememberSafeScope，未捕获异常不会让页面停住', ()),
     ((UI,), r'\bvehicleRepository\b', '车辆数据只从 graph.vehicles 取', ()),
+    ((UI,), r'\bapiClient\b|\bHttpClient\(|\bRemote\w+Repository\(', '页面不直接发请求，用 graph.xxxRepository', ('ui/demo/',)),
+    ((UI,), r'\bcore\.kv\(', '页面不直接读写存储，放进 domain 的 Repository / Store', ('ui/demo/',)),
+    ((UI,), r'Router\.(push|replace|pushForResult)\("', '页面名用 Pages 里的常量', ('ui/demo/',)),
+    ((UI,), r'\bColor\.(White|Black|Red|Green|Blue|Yellow|Gray)\b', '颜色用 AppColors，否则深色和主题包会失效',
+     ('ui/car/CarArt.kt', 'ui/web/VideoPage.kt', 'ui/genui/', 'ui/toolbox/')),
+    ((UI,), r'fontSize = [\d.]+\.sp', '字号用 AppFonts，否则不跟随系统字号', ('ui/genui/', 'ui/toolbox/')),
+    ((UI,), r'compose\.material3\.(?!(Text|CircularProgressIndicator)\b)', '用 uikit 的组件（AppButton、AppCard、AppTextField…）', ('ui/genui/',)),
+    ((UI, UIKIT), r'compose\.ui\.window\.|\b(ModalBottomSheet|AlertDialog)\b', '弹层用 LocalOverlay 或 uikit 组件，系统弹窗会盖住提示', ()),
+    (SHARED, r'\brunBlocking\b|Thread\.sleep', '会卡住界面线程，用协程', ()),
+    (SHARED, r'catch \([^)]*\) *\{ *\}', '不能悄悄吞掉异常：返回 AppResult.Failure 或记日志', ()),
+    (SHARED, r'^import .*\.\*$', '不用通配 import，看不出用的是哪一个包', ()),
     (SHARED + ('androidApp/src/',), r'@(Ignore|Disabled)\b', '不能跳过测试', ()),
 ]
+
+# 没有自己的演示条目：别的组件的一部分，或在业务页面里已经用到。新组件不能加进来
+NO_OWN_DEMO = {'ErrorView', 'PagingStaggeredGrid', 'TrendText', 'PageIndicator', 'OverlayHost', 'NavRail', 'SectionHeader',
+               'OfflineBanner', 'SkeletonBlock', 'GlassBackground', 'SoftGlow', 'ActionButton', 'BottomActionBar', 'AppRadio', 'PlainTextField',
+               'PickerSheet', 'WheelRow'}
+# 由 AuthTest（登录流程）和 CarAppTest（VehicleManager）间接覆盖
+INDIRECTLY_TESTED = {'UserRepository', 'VehicleRepository'}
+
+# 改动影响全局的文件：不拦截，但每次改动都会列出来，要用户确认过（docs/guide/ai-cookbook.md 第 4 节）
+SENSITIVE = [
+    ('CLAUDE.md', 'AGENTS.md', '.claude/settings.json', 'tools/check/', 'tools/hooks/', 'scripts/verify.sh', '.github/'),
+    ('gradle/', 'settings.', 'build.', 'gradle.properties', 'iosApp/Podfile', 'ohosApp/entry/oh-package.json5'),
+    (CORE + 'commonMain/kotlin/com/carai/app/core/' + d for d in ('CoreGraph.kt', 'bridge/', 'net/', 'router/', 'paging/', 'storage/', 'crypto/', 'secure/')),
+    (DOMAIN + 'commonMain/kotlin/com/carai/app/domain/' + d for d in ('session/', 'auth/', 'router/')),
+    (UIKIT + 'commonMain/kotlin/com/carai/app/uikit/' + d for d in ('bridge/', 'page/', 'router/')),
+    (UI + 'commonMain/kotlin/com/carai/app/ui/' + d for d in ('base/', 'runtime/')),
+    ('shared-umbrella/',),
+]
+SENSITIVE = tuple(p for group in SENSITIVE for p in group)
 
 
 def check_patterns():
@@ -181,8 +213,54 @@ def check_docs():
             fail(f, '没有加进 docs/modules/README.md')
 
 
-for check in (check_patterns, check_regex_escape, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs):
+def check_skeleton():
+    for f in FILES:
+        if f.startswith(SHARED) and f.endswith('.kt'):
+            for i, line in enumerate(read(f).split('\n'), 1):
+                if 'TODO(骨架)' in line:
+                    fail(f'{f}:{i}', '脚手架留下的占位还没处理，按注释改完后删掉标记')
+
+
+def check_components():
+    demos = ''.join(read(f) for f in FILES if f.startswith(UI) and '/ui/toolbox/' in f)
+    for f in FILES:
+        if re.search(r'/uikit/(components|motion)/.*\.kt$', f):
+            for m in re.finditer(r'@Composable\n(?:@\w+[^\n]*\n)*fun (?:<[^>]*> )?(?:\w+\.)?([A-Z]\w+)\(', read(f)):
+                if m[1] not in NO_OWN_DEMO and not re.search(rf'\b{m[1]}\b', demos):
+                    fail(f, f'组件 {m[1]} 没有在工具箱登记演示（ui/toolbox/catalog/）')
+    if subprocess.run([sys.executable, 'tools/docs/gen_components.py', '--check'], stdout=subprocess.DEVNULL).returncode:
+        fail('docs/modules/components.md', '组件目录过期，运行 python3 tools/docs/gen_components.py')
+
+
+def check_tests():
+    tests = ''.join(read(f) for f in FILES if f.startswith(DOMAIN + 'commonTest'))
+    for f in FILES:
+        if f.startswith(DOMAIN + 'commonMain'):
+            for name in re.findall(r'\binterface (\w+Repository)\b', read(f)):
+                if name not in INDIRECTLY_TESTED and name[0].lower() + name[1:] not in tests:
+                    fail(f, f'{name} 没有单测')
+    # 和上一次提交比，测试数量不能变少
+    test_file = re.compile(r'^(shared-\w+(-\w+)*/src/commonTest|androidApp/src/test)/.*\.kt$')
+    now = sum(len(re.findall(r'^\s*@Test\b', read(f), re.M)) for f in FILES if test_file.match(f))
+    # 工作区没有改动时（CI）和再上一次提交比
+    base = 'HEAD' if subprocess.run(['git', 'status', '--porcelain'], capture_output=True).stdout else 'HEAD~1'
+    r = subprocess.run(['git', 'grep', '-hE', r'^\s*@Test\b', base, '--', 'shared-*/src/commonTest/*', 'androidApp/src/test/*'], capture_output=True, text=True)
+    before = len(r.stdout.splitlines())
+    if now < before:
+        fail('测试', f'从 {before} 条变成 {now} 条。不能靠删测试换取通过；确实要删，先得到用户同意')
+
+
+def sensitive_changes():
+    out = subprocess.run(['git', 'status', '--porcelain', '-z', '--no-renames', '-uall'], capture_output=True, text=True).stdout
+    return sorted(e[3:] for e in out.split('\0') if e[3:].startswith(SENSITIVE))
+
+
+for check in (check_patterns, check_regex_escape, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs,
+              check_skeleton, check_components, check_tests):
     check()
+sensitive = sensitive_changes()
+if sensitive:
+    print('⚠ 改动了影响全局的文件，需要用户确认过：\n  ' + '\n  '.join(sensitive))
 if errors:
     print('\n'.join(errors))
     print(f'\n✗ {len(errors)} 处违反工程铁律，见 CLAUDE.md 第 0 节')

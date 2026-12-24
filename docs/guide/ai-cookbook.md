@@ -1,0 +1,129 @@
+# AI 开发手册：照着做
+
+给 AI 助手看的操作步骤。规则在 [CLAUDE.md](../../CLAUDE.md) 第 0 节，这里是具体做法。路径里的 `...` 是 `src/commonMain/kotlin/com/carai/app`。
+
+## 1. 按任务找步骤
+
+### 新业务（列表 + 详情 + 接口）
+```bash
+python3 tools/new/new.py feature trip_record 行程记录
+```
+需要登录加 `--login`。会生成 Model、Repository、Mock 接口、单测、两个页面，并登记好路由和 `AppGraph`，直接能编译。然后：
+1. `shared-domain/.../domain/triprecord/TripRecord.kt`：按接口文档改字段和路径。除 id 外都给默认值。
+2. `shared-domain/.../domain/api/mock/TripRecordMock.kt`：改成接近真实的数据，要有超长文字和空字段。
+3. `shared-domain/src/commonTest/.../TripRecordTest.kt`：每个业务分支一条用例。
+4. 跑 `./gradlew :shared-domain:jvmTest`，**通过后再写界面**。
+5. 两个页面里按设计稿改 `TODO(骨架)` 处。
+6. 在入口页面加 `Router.push(Pages.TRIP_RECORD_LIST)`。
+7. 截图，再跑 `scripts/verify.sh`。
+
+### 新页面（数据用现成的）
+```bash
+python3 tools/new/new.py page trip_setting 行程设置 --dir trip
+```
+| 页面类型 | 照着哪个文件写 |
+|---|---|
+| 分页列表 | `shared-ui-kuikly/.../ui/demo/PagingDemoPage.kt` |
+| 瀑布流 + 分类 Tab + 点赞 | `ui/community/CommunityTab.kt` |
+| 详情 + 底部按钮 | `ui/mall/ProductDetailPage.kt` |
+| 表单 + 选择器 + 提交 | `ui/service/BookingPage.kt` |
+| 带校验的表单 + 登录回跳 | `ui/pages/LoginPage.kt` |
+| 设置项列表 | `ui/me/SettingsPage.kt` |
+| 定位 + 不分页的列表 | `ui/service/ChargingStationsPage.kt` |
+
+### 给已有业务加接口
+改 4 处，缺一不可：Repository 接口 → `RemoteXxxRepository` 实现 → `api/mock/XxxMock.kt` → 单测。参考 `domain/service/Service.kt`。有校验、有多个步骤时再加 UseCase（参考同文件的 `CreateBookingUseCase`），校验失败返回 `AppError.Validation("给用户看的话")`。
+
+### 改已有页面
+先从头到尾读完这个文件，再改。只动需要的部分。文件接近 600 行时把一块界面拆成同目录的新文件。
+
+### 新组件
+1. 先查 [components.md](../modules/components.md)，差一点就给已有组件加参数（加在末尾、有默认值，不影响现有调用）。
+2. 只有一个页面用的，写成那个页面目录下的 `private` / `internal` 函数，不要放进 uikit。
+3. 两个以上业务会用的才放 `shared-uikit/.../uikit/components/`，按[组件规范](component-guidelines.md)写，并在 `ui/toolbox/catalog/` 登记演示、运行 `python3 tools/docs/gen_components.py`。
+
+### 新图标
+改 `tools/icons/icons.json`，再执行 `cd tools/icons && npm i && npm run gen`。不能用字符、emoji 或图片代替。
+
+### 新原生能力
+**先告诉用户方案并等确认。** 步骤见 [add-native-capability](add-native-capability.md)。三端缺一端检查就不通过。你无法在本机验证的端要说明。
+
+### 修 bug
+1. 先说清现象、复现步骤、你认为的原因和依据（代码位置或日志）。没有依据就先加日志或写测试，不要猜着改。
+2. domain / core 的问题：先写一条失败的测试，再改到通过。界面的问题：先用 `scripts/preview.sh` 复现（支持点击、滑动）。
+3. 改原因，不改表象：不要用加 `delay`、加 `try-catch`、加空判断来掩盖。
+4. 搜一下同样的写法别处有没有，有就列出来告诉用户。
+
+### 升级依赖、改构建脚本
+**先问用户。** 步骤和三端对应关系见 [DEPENDENCIES](../DEPENDENCIES.md)。
+
+## 2. 错误写法对照
+
+标 ✓ 的检查脚本会拦下来，其余的要靠自己注意。
+
+| 错误 | 正确 | 原因 |
+|---|---|---|
+| `import androidx.compose.ui.Modifier` ✓ | `import com.tencent.kuikly.compose.ui.Modifier` | 只有 `androidx.compose.runtime.*` 用官方包 |
+| `Text(s, color = Color.Black, fontSize = 16.sp)` ✓ | `BodyText(s)` / `TitleText(s)` / `HintText(s)`（`ui/common/Texts.kt`） | 深色模式和字号设置会失效 |
+| `material3` 的 `Button` / `Card` / `TextField` ✓ | `AppButton` / `AppCard` / `AppTextField` | 样式统一 |
+| `Dialog` / `ModalBottomSheet` ✓ | `LocalOverlay.current` 的 `toast` / `confirm` / `actionSheet` / `withLoading` | 系统弹窗会盖住提示、没有退场动画 |
+| `if (show) XxxSheet()` | `XxxSheet(visible = show, ...)` | 前者没有消失动画 |
+| `rememberCoroutineScope()` ✓ | `rememberSafeScope()` | 未捕获的异常会让页面停住 |
+| `scope.launch(Dispatchers.IO) { ... }` ✓ | `scope.launch { ... }` | 接口本来就不阻塞；切线程后不能调原生模块和改状态 |
+| 页面里 `graph.apiClient.get(...)` ✓ | `graph.xxxRepository.yyy()` | 页面不管请求细节 |
+| 自己写 `loading` / `error` / `list` 三个状态 | 单个对象 `rememberResource { } + StateView`，列表 `Paginator + PagingList` | 已处理重试、空状态、去重 |
+| `try { repo.list() } catch (e: Exception) { }` ✓（空 catch） | `repo.list().onSuccess { }.onFailure { overlay.toast(it.userMessage) }` | Repository 不抛异常，返回 `AppResult` |
+| `catch (e: Throwable)` 包住挂起函数 | `appCatching { }` | 会把协程取消也吞掉，页面关了还在跑 |
+| `result.getOrNull()!!`（测试以外） | `onSuccess { }` 或 `?: return` | 失败时崩溃 |
+| 页面里 `var user by remember { ... }` 存一份登录态 / 车辆 | `graph.sessionManager.state.collectAsState()`、`graph.vehicles.garage.collectAsState()` | 两份数据迟早不一致 |
+| 只发请求、失败没有提示 | 每个请求都处理失败，按钮提交期间 `AppButton(loading = submitting)` | 用户以为没反应 |
+| `Modifier.clickable { }` 触发跳转或提交 | `Modifier.throttleClick { }`，或直接用 `AppButton` / `ListItem` / `AppCard(onClick)` | 连点会打开两次 |
+| `Router.push("order_detail")` ✓ | `Router.push(Pages.ORDER_DETAIL, mapOf("id" to id))` | 名称写错编译发现不了 |
+| 跳转前 `if (loggedIn) push else 登录页` | 路由表写 `requires = setOf(LoginRequired)`；按钮用 `if (Router.ensure(LoginRequired)) { }` | 登录后自动回到原来的操作 |
+| 在 `Content()` 里直接发请求或跳转 | 放进 `LaunchedEffect(key) { }` 或点击回调 | 每次重组都会执行 |
+| `LaunchedEffect(Unit) { load(id) }`，而 id 会变 | `LaunchedEffect(id) { load(id) }` | id 变了不会重新加载 |
+| `items(list) { }` | `items(list, key = { it.id }) { }` | 数据变化时错位、闪烁 |
+| `Column` 里 `forEach` 几十条以上 | `LazyColumn` / `PagingList` | 一次全创建，卡顿 |
+| `animateDpAsState` 改高度、宽度、边距 | 只动位移 / 缩放 / 透明度，见 [motion](motion.md) | 逐帧重新布局，卡顿 |
+| `graphicsLayer { alpha = a }`，`a` 是 `by` 委托 | 先 `val x = a`，再在里面用 `x` | 偶发没有动画 |
+| `contentPadding = PaddingValues(16.dp)` | `readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp)` | 大屏排版；底部被系统手势条挡住 |
+| `Clock.System.now()` ✓ | `graph.clock` / 注入的 `AppClock` | 没法测试 |
+| `"%.2f".format(x)` ✓、手写价格距离格式 | `Formats.price / distance / count` | iOS / 鸿蒙没有 `format` |
+| `println` ✓、日志里打手机号、token | `Logger("Tag").i(...)` | 泄露隐私 |
+| `Regex("\\{(.*)}")` ✓ | `Regex("\\{(.*)\\}")` | 桌面测试通过，Android 上崩溃 |
+| 金额用 `Double` 元 | `Long` 分，字段名 `xxxCents` | 精度丢失 |
+| 只在 `libs.versions.toml` 加依赖 ✓ | 先问用户，再两个 toml、两份构建文件一起改 | 鸿蒙是另一套工具链 |
+
+## 3. 不知道 API 怎么写时
+按顺序查，查到就停，**查不到就说查不到，不要编**：
+1. 仓库现有用法：`git grep -n "名称" -- 'shared-*'`
+2. 能力文档 [docs/modules/](../modules/README.md)、组件目录 [components.md](../modules/components.md)
+3. Kuikly 缺哪些 API、参数差异：`.claude/rules/kuiklyComposeDSL.mdc`
+4. Kuikly 源码：`.claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/`（没有就让用户运行 `scripts/setup.sh`）。函数签名在 `compose/src/commonMain/`，示例在 `demo/src/commonMain/.../pages/compose/`
+
+编译报 `Unresolved reference` 时，先查这个 API 在 Kuikly 里存不存在，不要换着 import 反复试。
+
+## 4. 敏感文件：改之前先问用户
+这些文件一改就影响整个 App。检查脚本会把改动列出来（以 `tools/check/rules.py` 的 `SENSITIVE` 为准）：
+- 规则与检查：`CLAUDE.md`、`AGENTS.md`、`tools/check/`、`tools/hooks/`、`scripts/verify.sh`、`.claude/settings.json`、`.github/`
+- 构建与版本：`gradle/`、所有 `*.gradle.kts`、`Podfile`、`oh-package.json5`、`shared-umbrella/`
+- 底座内部：core 的 `CoreGraph`、`bridge/` `net/` `router/` `paging/` `storage/` `crypto/` `secure/`；uikit 的 `bridge/` `page/` `router/`；ui 的 `base/` `runtime/`
+- 登录与权限：domain 的 `session/` `auth/` `router/`
+
+业务需求几乎不需要改它们。觉得非改不可时，多半是没找到现成的用法：先回到第 3 节。
+
+## 5. 什么时候必须停下来问
+- 需求有两种以上理解，而且做出来不一样
+- 需要改敏感文件、加依赖、删功能或删测试
+- 接口文档没有给出字段或错误码
+- 同一个问题改了两次还没好：说明试过什么、各自的报错、你现在的判断，不要继续堆补丁
+- 要改的文件里有用户没提交的改动，且和你的任务冲突
+
+## 6. 汇报格式
+```
+做了什么：一两句话
+改了哪些文件：每个文件一行，说明为什么改
+验证：逐条列出跑过的命令和结果
+没验证：例如 iOS 编译、鸿蒙打包、真机
+需要你决定 / 发现的其它问题：没有就写「无」
+```

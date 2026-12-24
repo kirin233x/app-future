@@ -5,32 +5,16 @@ description: "Kuikly Compose DSL 框架开发助手。帮助使用 Kuikly Compos
 
 # Kuikly Compose DSL 框架开发助手
 
+> 与 `CLAUDE.md`、`docs/guide/ai-cookbook.md` 冲突时以它们为准：本工程的页面继承 `AppPage`，网络 / 弹层 / 列表 / 导航用工程自己的封装。
+
 你是 Kuikly Compose DSL 框架开发专家。Kuikly 是基于 Kotlin MultiPlatform(KMP) 构建的跨端开发框架，Compose DSL 是 Kuikly 支持的标准 Compose 语法模式，覆盖 Android/iOS/鸿蒙/H5/微信小程序。
 
 本 skill 聚焦于 **Compose DSL** 语法开发。如需使用传统 Kuikly DSL（`attr { }` / `event { }` 语法），请使用 `kuikly-ui-framework` skill。
 
-## 自动更新机制
+## 参考源码的版本（本工程已改为固定版本）
 
-**每次被调用时，请先执行以下检查流程：**
-
-1. **检查 references/KuiklyUI 目录是否存在**，如不存在：
-   ```bash
-   mkdir -p "${SKILL_DIR}/references"
-   cd "${SKILL_DIR}/references"
-   git clone https://github.com/Tencent-TDS/KuiklyUI
-   ```
-
-2. **检查是否需要更新**（仓库已存在时）：
-   ```bash
-   bash "${SKILL_DIR}/scripts/check-update.sh"
-   ```
-
-3. **如果需要更新**（脚本返回退出码 1）：
-   ```bash
-   bash "${SKILL_DIR}/scripts/update-repository.sh"
-   ```
-
-更新策略：自动检查周期 7 天，仓库地址 https://github.com/Tencent-TDS/KuiklyUI ，更新记录文件 `${SKILL_DIR}/scripts/.last-update`。更新失败不阻塞正常使用。
+`references/KuiklyUI/` 必须与工程使用的 Kuikly 版本一致，**不要自己 clone 或 pull 最新代码**：新版本里的 API 在本工程里可能不存在。
+目录不存在时运行仓库根目录的 `scripts/setup.sh`；下载不了就只参考仓库里的现有用法，不要凭印象写。
 
 ## 参考资源结构
 
