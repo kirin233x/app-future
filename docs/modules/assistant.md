@@ -1,0 +1,71 @@
+# 助手
+
+**职责**：听懂用户的一句话，调用 App 里的功能，用文字、动态卡片、打开页面或确认卡片回应。语音还没有接入：接入后把识别出的文字交给 `AssistantSession.send(text)` 即可。
+
+**位置**：`domain.assistant`（功能表、会话、理解）· 各业务模块的 `XxxSkill` · 页面 `Pages.ASSISTANT`（`ui/assistant/`）· 训练工程 [`intent-model/`](../../intent-model/README.md)。入口：爱车右上角、我的。
+
+## 一句话怎么处理
+
+```
+用户原话
+ ├─ 1. 和某个功能的 examples 完全一致 → 直接命中
+ ├─ 2. 手机上的小模型：把握 ≥ 0.8 执行；「开空调然后锁车」会拆成两步
+ ├─ 3. 云端大模型（配置了 llm.* 且设置里没关）：可以查询后回答、排卡片，或要求调用功能
+ └─ 4. 都不行：把握 0.45～0.8 时问「你是想…吗」，否则给几个例子
+        ↓ 不管来自哪里（包括卡片按钮），都走 AssistantSession.invoke
+ 清洗参数 → 前置条件（登录 / 协议 / 绑车）→ 高风险先出确认卡片，再验证指纹或面容 → 执行
+```
+
+模型只决定「调用什么」，能不能执行由代码决定。确认卡片 2 分钟后过期。设备没有录入指纹或面容时，确认卡片就是唯一的一次确认。
+
+## 加一个功能
+
+以「查询订单」为例：
+
+```kotlin
+class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
+    override val id = "order"
+    override val functions = listOf(
+        AssistantFunction(
+            name = "order_query", title = "查订单", risk = FunctionRisk.QUERY,
+            description = "查询最近的订单和物流",                    // 给大模型看
+            examples = listOf("我的订单到哪了"),                     // 用户原话，第一条会当引导语
+            params = listOf(FunctionParam("status", "订单状态", options = listOf("待付款", "待收货"))),
+            requires = setOf(LoginRequired),
+        ) { call -> AssistantReply.Open("orders", "正在打开订单", mapOf("status" to call.arg("status").orEmpty())) },
+    )
+}
+```
+
+1. 在 `AppGraph.assistant` 登记。需要认识页面的（打开页面、扫码）写在 `ui/assistant/AssistantSkills.kt`；只是「打开某个页面」，在那里的页面表加一行就行。
+2. 到这一步，原话和大模型就能用了。要让**本地模型**听懂各种说法，在 `intent-model/` 加语料重新训练（步骤见那里的 README）。
+3. 单测参考 `AssistantSessionTest`；`everyModelIntentHasAFunction` 会检查模型认识的意图都有对应功能。
+
+| 风险 | 什么时候用 | 执行方式 |
+|---|---|---|
+| `QUERY` | 只读 | 直接执行；大模型可以拿结果继续回答 |
+| `LOW` | 随手能撤销：开空调、锁车、打开页面 | 直接执行 |
+| `HIGH` | 影响人身或财产：解锁、开窗、开后备箱 | 确认卡片 + 身份验证 |
+
+拿不准就往高了定。
+
+| 返回 | 效果 |
+|---|---|
+| `Text(text, suggestions)` | 一句话 + 可点的快捷回复 |
+| `Open(page, text, params)` | 打开页面，页面自己的前置条件照常生效 |
+| `Card(text, dataKey, data, dsl)` | 动态卡片。DSL 与组件见 `domain/genui/registry/ComponentRegistry.kt`，例子见 `VehicleSkill` |
+| `Failed(text)` | 失败原因 |
+
+## 动态卡片
+
+沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。新增卡片组件：`ComponentRegistry` 登记 + `GenUiRenderer` 渲染。原来的演示页留在工具箱里（`Pages.GENUI`）。
+
+## 隐私
+
+- 本地模型在手机上运行，不联网。
+- 云端默认开启但需要配置 `llm.*`；用户可以在「设置 → 助手使用云端大模型」关闭。
+- 发给云端的是用户原话、功能说明和查询结果（如电量、胎压）。上线前要在隐私协议里写明。
+
+## 测试
+
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）。云端大模型没有用真实服务验证过。

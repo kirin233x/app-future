@@ -12,6 +12,8 @@
 | 打点上报 | `core.tracker` | [tracker.md](tracker.md) |
 | 路由 | `core.router` + `uikit.router` | [router.md](router.md) |
 | 业务（协议 / 车辆 / 社区 / 商城 / 服务） | `domain.*` | [business.md](business.md) |
+| 助手（功能登记、本地意图模型、大模型、动态卡片） | `domain.assistant` + `ui.assistant` | [assistant.md](assistant.md) |
+| 网页能力（JS 方法、域名规则、拦截器） | `core.web` + `domain.web` + `WebContainer` | [web.md](web.md) |
 | 权限 | `core.permission` | [permission.md](permission.md) |
 | 定位 | `core.location` | [location.md](location.md) |
 | 加解密 / 摘要 | `core.crypto` | [crypto.md](crypto.md) |

@@ -49,6 +49,9 @@ python3 tools/check/rules.py
 | `FormTest` `I18nThemeTest` `KvTimeUtilTest` `MediaUtilTest` `DisplayMathTest` `WindowInfoTest` `LifecycleTest` | 表单校验、语言与字号、时间、二维码、断点与折痕、前后台 |
 | `AuthTest` `SessionSecurityTest` | 登录、401、并发刷新只换一次、网络失败不登出、旧数据迁移、密钥库损坏 |
 | `AppGraphTest` `CarAppTest` `InfraTest` `NativeApiTest` | 环境切换、协议、车辆、点赞同步、离线、原生页面接口 |
+| `WebBridgeTest` `WebTest` | 网页方法的权限、凭证、事件、限频；域名规则、登录票据 |
+| `MessageTest` | 消息、免打扰、屏蔽、偏好同步；反馈、发帖 |
+| `AssistantSessionTest` `IntentModelTest` | 确认与身份验证、参数清洗、云端兜底；本地模型与训练端一致、准确率下限 |
 | `DslParserTest` `ActionAndAgentTest` | GenUI 解析容错、车控风险分级 |
 | `PageStackTest` `KRDatabaseModuleTest` | Android 页面栈与进程恢复；SQL 类型与事务回滚 |
 
@@ -90,6 +93,10 @@ python3 tools/check/rules.py
 | 网络 | 演示页 GET / 上传 / 下载有进度；飞行模式打开社区 → 显示缓存和离线提示 |
 | 扫码 | 扫 `carai://home?tab=service` → 到服务页；扫 17 位车架号 → 绑车页已填好；拒绝相机权限 → 引导去设置 |
 | 通知 | 发一条 → 点击回到爱车页；App 被杀掉后点击也能打开 |
+| 通知设置 | 关掉一类消息 → 不再弹出；免打扰时段内只进消息中心；关闭内容显示 → 横幅不露内容 |
+| 网页 | 工具箱 → 网页容器：逐个点方法有返回；切深色时网页收到事件；普通网站标题下显示域名 |
+| 助手 | 「开空调 26 度」直接执行；「解锁车辆」先确认再验证指纹；「打开通知设置」跳转；键盘弹起时输入栏在键盘上方 |
+| 发帖 | 选图上传 → 发布 → 社区列表最前面出现；写一半退出 → 存草稿，再进来还在 |
 | 图片 | 选图、拍照、长按大图保存 → 相册里有 |
 | 屏幕 | 平台能力页逐个打开常亮、防截屏、亮度、横屏 → 返回后全部恢复 |
 | 数据库 / 安全存储 | 插入、查询、重启后仍在 |

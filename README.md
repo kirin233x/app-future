@@ -1,7 +1,7 @@
 # CarAI —— Kuikly 跨端 App 框架
 
 一份 Kotlin 代码跑 **Android / iOS / 鸿蒙**：页面用 [Kuikly](https://github.com/Tencent-TDS/KuiklyUI) Compose DSL 编写。
-工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、国际化、离线、崩溃监控、推送、扫码、数据库、长连接、远程配置、JSON 等）和[92 个通用组件](docs/modules/components.md)，
+工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、国际化、离线、崩溃监控、推送、扫码、数据库、长连接、远程配置、JSON 等）和[93 个通用组件](docs/modules/components.md)，
 业务只需在这些通道上构建。也支持「逻辑跨端、页面原生」：原生页面通过 `AppHost` 调用同一份共享逻辑。内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
 
 - **用 AI 开发先看：[怎么带着 AI 开发](docs/guide/working-with-ai.md)**
@@ -46,7 +46,7 @@ androidApp/ iosApp/ ohosApp/   三端宿主：15 个原生 KR*Module + 宿主通
 | 崩溃捕获 | `CrashReporter` | UncaughtExceptionHandler | NSSetUncaughtExceptionHandler | errorManager |
 | 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 / 分页 / 缓存 / 事件 / 轮询 / 地图导航 / 远程配置 / 升级检查 / 性能 / 草稿 | 纯 Kotlin | ✓ | ✓ | ✓ |
 
-App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。debug 包在「我的 → 开发工具箱」里有 92 个组件的可搜索演示、每项能力的演示和调试面板（切环境、看日志 / 埋点 / 崩溃记录）。
+App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。debug 包在「我的 → 开发工具箱」里有 93 个组件的可搜索演示、每项能力的演示和调试面板（切环境、看日志 / 埋点 / 崩溃记录）。
 
 ## 快速开始
 

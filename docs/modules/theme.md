@@ -52,4 +52,4 @@ ThemeMode.entries.forEach { m -> AppButton(m.label, secondary = m != mode) { gra
 - 鸿蒙：`KuiklyViewDelegate.fontSizeScaleFollowSystem()` 返回 false，避免渲染层和 `AppFonts` 各放大一次。
 
 ## 注意
-GenUI 示例（`genui/render/Tokens.kt`）有自己的固定浅色规范，不跟随主题。
+动态卡片的样式在 `genui/render/Tokens.kt`，颜色和字号跟随主题。

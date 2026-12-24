@@ -133,7 +133,10 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 格式化 / 轮询 | `Formats.count/price/distance/temperature/mileage`；`poll(intervalMs, timeoutMs) { PollStep }`（控车指令结果） | [util](docs/modules/util.md) |
 | 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](docs/modules/util.md) |
 | 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](docs/modules/util.md) |
-| 组件 | 92 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
+| 组件 | 93 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
+| 网页 / H5 | `Router.openWeb(url, scene = WebScenes.X.id)`，嵌入用 `WebContainer`；给网页加方法写 `WebModule` 登记到 `graph.web`，**不在打开时传回调**；域名权限在 `WebSites` | [web](docs/modules/web.md) |
+| 助手 | 业务模块写 `XxxSkill` 登记到 `graph.assistant`；会影响人身或财产的功能必须 `FunctionRisk.HIGH`；可打开的页面加在 `ui/assistant/AssistantSkills.kt` | [assistant](docs/modules/assistant.md) |
+| 消息 / 通知设置 | `graph.messages`（未读数）、`graph.notificationSettings`；新消息类型加在 `MessageType` | [business](docs/modules/business.md) |
 | 原生协议 | 15 个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
 | 原生页面 | `AppHost.call(api, json)` / `subscribe(topic)`；Android 可直接用 `AppRuntime.graph`；接口登记在 `NativeEndpoints` | [native-api](docs/modules/native-api.md)、[native-page](docs/guide/native-page.md) |
 | 测试 | `CoreGraph.forTest()`、`MockHttpEngine`、`InMemoryKeyValueStore`、`FixedClock`、`FakeNativeChannel`、各能力 `Fake*` | |
@@ -152,6 +155,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 - 登录态：`SessionManager`（持久化在 `core.secure`）；`AuthInterceptor` 自动加 `Authorization`，过期自动换新令牌，换不到才登出；声明了前置条件的路由会依次引导登录 / 同意协议 / 绑车，完成后 `finishAndResume()` 继续打开原页面。
 - 进程级后台任务（推送登记、远程配置、长连接）放 `AppGraph.startBackground`，隐私协议同意后才联网。
 - 协议：`graph.agreements`（`Agreements` 里登记，改内容要升 `version`）；未同意隐私协议前埋点关闭，依赖授权的 SDK 初始化放 `AppGraph.startTracking`。
+- 助手：新增业务能力时，同时想一下要不要让助手也能用（`XxxSkill`）；本地意图模型的训练在独立工程 `intent-model/`（Python，不进 Gradle），产物 `IntentModelData.kt` 是生成的，不要手改。
 - 车辆：`graph.vehicles`（`VehicleManager`）是车库 / 车况 / 控车的唯一数据源，页面不要直接调 `VehicleRepository`。
 - 依赖注入是手写的 `CoreGraph`（平台能力）+ `AppGraph`（业务），不用 Koin（鸿蒙不支持）。全进程一份，由 `AppRuntime` 创建（宿主启动时 `AppHost.start`，或第一个 Kuikly 页面兜底），Kuikly 页面与原生页面共用；页面通过 `AppPage.graph` 取；单测里直接 `AppGraph(CoreGraph.forTest(), AppConfig())`，不要用全局 `App` / `Kit`。
 
@@ -186,7 +190,7 @@ internal class OrderPage : AppPage() {
 - 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
 - 跳转：`Router.push(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。
 - 产品规划（社区 / 精选 / 爱车 / 服务 / 我的 的页面与能力拆解、路线图）：[docs/product/car-app-plan.md](docs/product/car-app-plan.md)。
-- 参考实现：`main/MainPage.kt`（五个 Tab 的拼装，增删 Tab 只改 `mainTabs`）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`toolbox/`（演示入口）、`toolbox/catalog/`（组件目录，每个组件一个演示，新增组件必须登记）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（复杂页面）。
+- 参考实现：`main/MainPage.kt`（五个 Tab 的拼装，增删 Tab 只改 `mainTabs`）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`toolbox/`（演示入口）、`toolbox/catalog/`（组件目录，每个组件一个演示，新增组件必须登记）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`message/`（分页 + 左滑 + 偏好设置）、`feedback/` `community/PostEditorPage.kt`（表单 + 传图 + 草稿）、`assistant/`（助手）、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（动态卡片渲染）。
 
 ### 页面用原生写（逻辑仍共享）
 地图、相机、已有原生页等不适合 Kuikly 的页面：页面用原生写，逻辑照样写在 domain，原生页面经 `AppHost` 调用（与 Kuikly 页面同一份登录态 / 环境 / 主题 / 埋点）。

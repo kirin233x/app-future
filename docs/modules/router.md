@@ -32,6 +32,7 @@ Router.back("beijing")                                          // 目标页交�
 | `pushForResult<T>(...)` | 返回键、手势返回、被清栈、被拒绝、类型不符都返回 `null`，不会一直挂起。中途经过登录 / 被 `replace` 时，由最后替换上来的页面给结果。发起方页面销毁后不再交付 |
 | `openUrl(url, source)` | 不是本 App 的链接返回 false |
 | `ensure(vararg RouteRequirement)` | 按钮级前置条件：满足返回 true，否则跳引导页并返回 false |
+| `meets(requires): Boolean` | 只检查是否满足，不跳转（助手据此决定能不能让大模型查询数据） |
 | `stack` / `canGoBack`、`Router.core.stackFlow` | 当前页面栈（栈底在前） |
 | `rememberLinkOpener()` | 打开服务端下发的链接：本 App 的走路由，其余 http(s) 用浏览器，空链接提示「敬请期待」 |
 

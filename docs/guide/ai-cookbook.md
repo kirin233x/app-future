@@ -34,6 +34,12 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 ### 给已有业务加接口
 改 4 处，缺一不可：Repository 接口 → `RemoteXxxRepository` 实现 → `api/mock/XxxMock.kt` → 单测。参考 `domain/service/Service.kt`。有校验、有多个步骤时再加 UseCase（参考同文件的 `CreateBookingUseCase`），校验失败返回 `AppError.Validation("给用户看的话")`。
 
+### 给网页（H5）加方法、加域名
+方法写 `WebModule`，登记到 `AppGraph.web`；域名写 `WebSites`。打开网页的地方只传 `scene`，不传回调。步骤见 [web.md](../modules/web.md)。
+
+### 让助手支持一个新功能
+写 `XxxSkill` 登记到 `AppGraph.assistant`；会影响人身或财产的必须 `FunctionRisk.HIGH`。步骤见 [assistant.md](../modules/assistant.md)。
+
 ### 改已有页面
 先从头到尾读完这个文件，再改。只动需要的部分。文件接近 600 行时把一块界面拆成同目录的新文件。
 

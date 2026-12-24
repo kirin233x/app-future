@@ -12,6 +12,10 @@
 | 商城 | `mallRepository` | `domain.mall` |
 | 服务 | `serviceRepository`、`createBooking(...)` | `domain.service` |
 | 用户资产 | `userRepository` | `domain.user` |
+| 消息 | `messages: MessageCenter`、`notificationSettings` | `domain.message` |
+| 发帖 / 评论 / 反馈 | `createPost(draft)`、`addComment(post, text)`、`submitFeedback(request)`、`feedbackRepository` | `domain.community` `domain.feedback` |
+| 上传图片 | `uploadRepository.image(path, scene, onProgress)`，返回地址 | `domain.upload` |
+| 助手 / 网页 | `assistant`、`web`，见 [assistant](assistant.md)、[web](web.md) | `domain.assistant` `domain.web` |
 
 ## 对外接口
 
@@ -35,6 +39,19 @@
 
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。
 
+### 消息与通知设置
+| 接口 | 说明 |
+|---|---|
+| `messages.unread: StateFlow<Map<MessageType, Int>>` | 未读数的唯一来源；设为「只进消息中心」的类型不计 |
+| `messages.page(category, cursor, size)` / `markRead` / `markAllRead` / `delete` | 列表接 `Paginator` |
+| `messages.receive(message)` | 长连接收到消息时调用：按设置弹通知、只进列表或丢弃，并发 `MessageReceived` 事件 |
+| `notificationSettings.prefs: StateFlow<NotificationPrefs>` | 总开关、每类的接收方式、免打扰时段、临时静音、屏蔽名单、是否显示内容 |
+| `setMode(types, mode)` / `block(sender)` / `unblock(id)` / `muteFor(ms)` / `update { }` | 立即生效并存本机，经离线队列同步到账号；断网也能改 |
+
+- **新消息类型**：在 `MessageType` 加一项（标题、分类、关键词），消息中心、通知设置、助手自动支持。涉及安全的设 `locked = true`，用户不能关闭，免打扰时也提醒。
+- **服务端必须用同一套规则过滤推送**：App 在后台或被杀掉时，推送由系统直接展示，客户端拦不住。`NotificationPrefs.decide` 是规则的参考实现。
+- 长连接消息格式：`{"type":"message","data":AppMessage}`。
+
 ### Repository
 列表统一返回 `AppResult<Page<T>>`（接口结构 `PageDto{items,nextCursor}`），直接接 `Paginator`。
 点赞成功后发 `PostChanged` 事件，列表与详情互相同步。
@@ -51,7 +68,10 @@
 | `AuthMock` | `POST /auth/sms-code`、`POST /auth/login`、`POST /auth/refresh`、`GET /user/profile` |
 | `AppMock` | `GET /app/config`、`POST /push/bind`、`POST /client/crashes` |
 | 车辆 | `GET·POST /vehicles`、`DELETE /vehicles/{vin}`、`GET /vehicles/{vin}/status`、`POST /vehicles/{vin}/commands`、`GET /vehicles/{vin}/commands/{id}` |
-| 社区 | `GET /posts`、`GET /posts/{id}`、`GET /posts/{id}/comments`、`PUT /posts/{id}/like` |
+| 消息 | `GET /messages?category&cursor&size`、`GET /messages/unread`、`POST /messages/read`、`DELETE /messages/{id}`、`GET·PUT /notification/prefs` |
+| 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`） |
+| 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |
+| 社区 | `GET·POST /posts`、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`、`PUT /posts/{id}/like` |
 | 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}` |
 | 服务 | `GET /service/home`、`GET /charging-stations`、`GET /stores`、`POST /bookings` |
 | 用户 | `GET /user/assets` |
@@ -60,4 +80,4 @@
 `GET /app/echo` 只给工具箱的网络演示用。
 
 ## 测试
-`CarAppTest`、`AppGraphTest`。
+`CarAppTest`、`AppGraphTest`、`MessageTest`（消息、通知设置、反馈、发帖）。
