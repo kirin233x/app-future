@@ -47,6 +47,7 @@ class MotionCurve(val durationMs: Int, val x1: Float, val y1: Float, val x2: Flo
  *   动画开关打开之前更新，偶发直接跳到终态。
  * - [key] 变了，图层的值也必须真的变，否则进行中的动画会被取消并停在半路。
  * - 这个节点的位置和大小不要同时变化，否则也会被一起动画。
+ * - 不要加在懒加载列表项的最外层：滚动会改列表项的坐标，动画结束时可能停在屏幕外。外面再包一层 Box，参考 Reveal。
  * - 需要跟手，或要驱动颜色、尺寸、Canvas 时仍用 animate*AsState。
  */
 @Composable

@@ -65,15 +65,19 @@ fun Reveal(
     }
     val end = shown
     val step = remember(index, curve) { curve.delayed(index.coerceIn(0, 8) * STAGGER_MS) }
-    Box(
-        modifier.then(rememberNativeMotion(end, if (end) step else MotionCurve.Quick)).graphicsLayer {
-            alpha = if (end) 1f else 0f
-            translationX = if (end) 0f else from.dx.dp.toPx()
-            translationY = if (end) 0f else from.dy.dp.toPx()
-            scaleX = if (end) 1f else from.scale
-            scaleY = if (end) 1f else from.scale
-        },
-    ) { content() }
+    // 外层只管位置，动画放里层：长列表滚动时 Kuikly 会整体平移列表项的坐标，动画开着的节点会把它当成位移动画，最后停在屏幕外
+    Box(modifier, propagateMinConstraints = true) {
+        Box(
+            rememberNativeMotion(end, if (end) step else MotionCurve.Quick).graphicsLayer {
+                alpha = if (end) 1f else 0f
+                translationX = if (end) 0f else from.dx.dp.toPx()
+                translationY = if (end) 0f else from.dy.dp.toPx()
+                scaleX = if (end) 1f else from.scale
+                scaleY = if (end) 1f else from.scale
+            },
+            propagateMinConstraints = true,
+        ) { content() }
+    }
 }
 
 private const val STAGGER_MS = 40

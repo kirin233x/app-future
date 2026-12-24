@@ -64,6 +64,8 @@ val open = expanded                       // 不要省：lambda 里直接读 exp
 Box(rememberNativeMotion(open).graphicsLayer { rotationZ = if (open) 180f else 0f })
 ```
 
+`rememberNativeMotion` / `NativeLoop` 不要加在懒加载列表项的最外层，外面再包一层 `Box`：长列表滚动会改列表项的坐标，动画结束时可能停在屏幕外，看起来是一块空白。`Reveal` 已经包好。
+
 新出现的节点要先画一帧起点再切到终点，否则没有过渡 —— `Reveal` 已经处理，优先用它。
 循环动画在后台、所在 Tab 未选中时由 `NativeLoop` 自动停。
 
