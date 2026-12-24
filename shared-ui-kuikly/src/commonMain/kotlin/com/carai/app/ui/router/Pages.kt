@@ -58,7 +58,7 @@ object Pages {
     const val DEMO_PAGING = "demo_paging"
     const val DEMO_INFRA = "demo_infra"            // 崩溃 / 语言 / 离线 / 序列化 / 主题
     const val DEMO_PLATFORM = "demo_platform"      // 安全存储 / 扫码 / 通知 / 数据库 / 长连接
-    const val PROFILE = "profile"    // 需要登录的页面示例
+    const val PROFILE = "profile"
     const val DEMO_ROUTER = "demo_router"
     const val NOT_FOUND = "not_found"  // 降级页：页面名写错、未知链接
 

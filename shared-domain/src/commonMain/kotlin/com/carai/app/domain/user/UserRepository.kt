@@ -1,12 +1,16 @@
 package com.carai.app.domain.user
 
+import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
 import com.carai.app.core.paging.Page
+import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.domain.api.PageDto
+import com.carai.app.domain.session.SessionManager
+import com.carai.app.domain.session.User
 import kotlinx.serialization.Serializable
 
 /** 「我的」顶部资产 */
@@ -17,14 +21,46 @@ data class UserAssets(val points: Long = 0, val coupons: Int = 0, val orders: In
 @Serializable
 data class PointRecord(val id: String, val title: String, val points: Long, val createdAtMillis: Long = 0)
 
+/** 只提交要改的字段，null 表示不改 */
+@Serializable
+data class UpdateProfileRequest(val nickname: String? = null, val avatar: String? = null)
+
 interface UserRepository {
+    /** 返回改完之后的资料 */
+    suspend fun updateProfile(request: UpdateProfileRequest): AppResult<User>
     suspend fun assets(): AppResult<UserAssets>
     /** 积分明细，新的在前 */
     suspend fun pointRecords(cursor: String?, size: Int): AppResult<Page<PointRecord>>
 }
 
 class RemoteUserRepository(private val http: HttpClient) : UserRepository {
+    override suspend fun updateProfile(request: UpdateProfileRequest) = http.put<ApiEnvelope<User>>("/user/profile", jsonBody(request)).unwrap()
     override suspend fun assets() = http.get<ApiEnvelope<UserAssets>>("/user/assets").unwrap()
     override suspend fun pointRecords(cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<PointRecord>>>("/user/points", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+}
+
+/** 改头像、昵称，成功后同步到登录态 */
+class UpdateProfileUseCase(private val repo: UserRepository, private val sessions: SessionManager) {
+    suspend operator fun invoke(nickname: String? = null, avatar: String? = null): AppResult<User> {
+        val uid = sessions.current?.user?.id ?: return AppResult.Failure(AppError.Unauthorized())
+        val name = nickname?.trim()
+        name?.let(::nicknameError)?.let { return AppResult.Failure(AppError.Validation(it)) }
+        return repo.updateProfile(UpdateProfileRequest(name, avatar)).map { saved ->
+            // 等待期间可能换了账号；只同步这次改的字段（手机号等可能是脱敏后的）
+            val now = sessions.current?.user?.takeIf { it.id == uid } ?: return@map saved
+            now.copy(nickname = if (name != null) saved.nickname else now.nickname, avatar = if (avatar != null) saved.avatar else now.avatar).also(sessions::updateUser)
+        }
+    }
+
+    companion object {
+        const val MAX_NICKNAME = 16
+
+        /** 不合格时的提示，合格时为 null */
+        fun nicknameError(text: String): String? = when {
+            text.isBlank() -> "昵称不能为空"
+            text.trim().length > MAX_NICKNAME -> "昵称最多 $MAX_NICKNAME 个字"
+            else -> null
+        }
+    }
 }

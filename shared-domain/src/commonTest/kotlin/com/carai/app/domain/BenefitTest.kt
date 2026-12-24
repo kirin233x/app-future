@@ -1,6 +1,7 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.AssistantReply
@@ -38,6 +39,20 @@ class BenefitTest {
         assertEquals(all.size, all.map { it.id }.toSet().size)
         assertEquals(all.sortedByDescending { it.createdAtMillis }, all)
         assertTrue(all.any { it.points > 0 } && all.any { it.points < 0 })
+    }
+
+    @Test
+    fun profileChangeUpdatesSessionOnly() = runTest {
+        val g = graph()
+        val before = g.sessionManager.current!!
+        assertTrue(g.updateProfile(nickname = "  ") is AppResult.Failure)
+        assertTrue(g.updateProfile(nickname = "超".repeat(17)) is AppResult.Failure)
+        assertEquals(before, g.sessionManager.current)
+        g.updateProfile(avatar = "https://x/a.png")
+        assertEquals(before.user.nickname, g.sessionManager.current!!.user.nickname)
+        g.updateProfile(nickname = " 小路 ")
+        // 令牌、id、手机号都不变
+        assertEquals(before.copy(user = before.user.copy(nickname = "小路", avatar = "https://x/a.png")), g.sessionManager.current)
     }
 
     @Test

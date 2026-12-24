@@ -9,7 +9,7 @@ import com.carai.app.core.result.map
 import kotlinx.serialization.Serializable
 
 /** 图片用途，服务端据此决定审核规则、压缩规格和保存时长 */
-enum class UploadScene(val id: String) { POST("post"), FEEDBACK("feedback") }
+enum class UploadScene(val id: String) { POST("post"), FEEDBACK("feedback"), AVATAR("avatar") }
 
 @Serializable
 data class UploadedFile(val url: String)

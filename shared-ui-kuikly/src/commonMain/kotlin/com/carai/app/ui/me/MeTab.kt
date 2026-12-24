@@ -129,7 +129,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
 @Composable
 private fun UserHeader(user: User?) {
     Row(
-        Modifier.fillMaxWidth().padding(bottom = AppDimens.space2).throttleClick { if (user == null) Router.push(Pages.LOGIN) },
+        Modifier.fillMaxWidth().padding(bottom = AppDimens.space2).throttleClick { Router.push(if (user == null) Pages.LOGIN else Pages.PROFILE) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space4),
     ) {
         Avatar(user?.avatar, user?.nickname.orEmpty(), size = AvatarSize.XL)
@@ -137,7 +137,7 @@ private fun UserHeader(user: User?) {
             Text(user?.nickname ?: "登录 / 注册", style = TextStyle(fontSize = AppFonts.title * 1.2f, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
             HintText(user?.phone?.maskPhone() ?: "登录后同步车辆、订单与权益")
         }
-        if (user == null) AppIcon(AppIcons.ARROW_RIGHT, tint = AppColors.textSecondary)
+        AppIcon(AppIcons.ARROW_RIGHT, tint = AppColors.textSecondary)
     }
 }
 

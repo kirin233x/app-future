@@ -76,6 +76,7 @@ import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.session.SessionStore
 import com.carai.app.domain.settings.SettingsRepository
 import com.carai.app.domain.user.RemoteUserRepository
+import com.carai.app.domain.user.UpdateProfileUseCase
 import com.carai.app.domain.user.UserRepository
 import com.carai.app.domain.vehicle.RemoteVehicleRepository
 import com.carai.app.domain.vehicle.VehicleManager
@@ -309,6 +310,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val blockAuthor get() = BlockAuthorUseCase(notificationSettings, core.events)
     val addComment get() = AddCommentUseCase(communityRepository, core.events)
     val createPost get() = CreatePostUseCase(communityRepository, core.events)
+    val updateProfile get() = UpdateProfileUseCase(userRepository, sessionManager)
     val submitFeedback get() = SubmitFeedbackUseCase(feedbackRepository)
     val sendSmsCode get() = SendSmsCodeUseCase(authRepository)
     val login get() = LoginUseCase(authRepository, sessionManager)
