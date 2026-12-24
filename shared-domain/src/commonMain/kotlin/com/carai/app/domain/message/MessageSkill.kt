@@ -8,9 +8,11 @@ import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.router.LoginRequired
+import kotlin.math.roundToInt
 
-/** 助手的消息功能：未读、全部已读、免打扰、屏蔽某类消息 */
+/** 助手的消息功能：未读、全部已读、免打扰（可说多久）、屏蔽某类消息 */
 class MessageSkill(private val center: MessageCenter, private val settings: NotificationSettings) : AssistantSkill {
     override val id = "message"
     override val group = SkillGroup.MESSAGE
@@ -35,11 +37,18 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
         },
         AssistantFunction(
             name = "dnd_on", title = "打开免打扰", risk = FunctionRisk.LOW,
-            description = "打开免打扰，八小时后自动恢复；安全告警仍会提醒",
+            description = "临时不提醒消息，到时间自动恢复；安全告警仍会提醒。用户没说多久时是 $DEFAULT_HOURS 小时",
             examples = listOf("打开免打扰"),
-        ) {
-            settings.muteFor(MUTE_HOURS * 3600_000L)
-            AssistantReply.Text("接下来 $MUTE_HOURS 小时不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰"))
+            params = listOf(
+                FunctionParam("hours", "多少小时，可以是小数；用户没说就不传", problem = { muteProblem(hoursToMinutes(it)) }),
+                FunctionParam("minutes", "多少分钟，和小时只传一个", problem = { muteProblem(spoken(it)) }),
+            ),
+            patterns = listOf("静音", "免打扰").flatMap { listOf("$it{hours}小时", "$it{minutes}分钟") } +
+                listOf("别打扰我", "不要打扰我", "别提醒我").flatMap { listOf("{hours}小时内$it", "{minutes}分钟内$it") },
+        ) { call ->
+            val minutes = call.arg("minutes")?.let(::spoken) ?: call.arg("hours")?.let(::hoursToMinutes) ?: DEFAULT_HOURS * 60
+            settings.muteFor(minutes * 60_000L)
+            AssistantReply.Text("接下来 ${duration(minutes)}不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰"))
         },
         AssistantFunction(
             name = "dnd_off", title = "关闭免打扰", risk = FunctionRisk.LOW,
@@ -86,5 +95,21 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
         }
     }
 
-    private companion object { const val MUTE_HOURS = 8 }
+    /** 「两个半」「半」这类说法；听不懂时为 null */
+    private fun hoursToMinutes(said: String): Int? = said.replace("个", "").let { if (it == "半") 0.5 else SpokenNumber.parse(it) }?.let { (it * 60).roundToInt() }
+
+    private fun spoken(said: String): Int? = SpokenNumber.parse(said)?.roundToInt()
+
+    private fun muteProblem(minutes: Int?): String? = when (minutes) {
+        null -> "没听清要静音多久，请说一个数字"
+        in 1..MAX_HOURS * 60 -> null
+        else -> "静音时间只能在 1 分钟到 $MAX_HOURS 小时之间"
+    }
+
+    private fun duration(minutes: Int): String = listOfNotNull((minutes / 60).takeIf { it > 0 }?.let { "$it 小时" }, (minutes % 60).takeIf { it > 0 }?.let { "$it 分钟" }).joinToString(" ")
+
+    private companion object {
+        const val DEFAULT_HOURS = 8
+        const val MAX_HOURS = 24
+    }
 }

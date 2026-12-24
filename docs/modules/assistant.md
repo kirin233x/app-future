@@ -41,7 +41,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 2. 到这一步，原话和大模型就能用了。要让**本地模型**听懂各种说法，在 `intent-model/` 加语料重新训练（步骤见那里的 README）。
 3. 单测参考 `AssistantSessionTest`；`everyModelIntentHasAFunction` 会检查模型认识的意图都有对应功能。
 
-**固定句式**：说法固定、只有参数会变的，写进 `patterns`，不用训练模型，离线也能用。`搜索{keyword}` 取任意内容，`充到{percent:number}就停` 只取数字。整句对上才算，按书写顺序匹配。它排在模型前面，所以只写不会有第二种意思的说法：`找{keyword}` 会把「找充电站」抢走，不要这样写。
+**固定句式**：说法固定、只有参数会变的，写进 `patterns`，不用训练模型，离线也能用。`搜索{keyword}` 取任意内容，`充到{percent:number}就停` 只取数字。整句对上才算，按书写顺序匹配。它排在模型前面，所以只写不会有第二种意思的说法：`找{keyword}` 会把「找充电站」抢走，不要这样写。 参数里可能有「半」这类数字以外的说法时用 `{参数名}`，再由 `problem` 检查，例如「静音{hours}小时」能听懂「静音一个半小时」。
 
 参数有取值范围时，在 `FunctionParam` 里写 `problem`（返回不合理的原因）：不合理的值不会执行；本地模型给出这种值多半是整句听错了，会改问云端，没有云端就说明原因并反问。
 
@@ -60,7 +60,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 | `Card(text, dataKey, data, dsl)` | 动态卡片。DSL 与组件见 `domain/genui/registry/ComponentRegistry.kt`，例子见 `VehicleSkill` |
 | `Failed(text)` | 失败原因 |
 
-**本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）、`check_in`（签到）、`search`（搜索）。没有云端时只认 `examples` 里的原话和 `patterns` 里的句式；换种说法可能答非所问，例如「电池别充太满」。攒到真实语料后加进 `intent-model/` 重训。
+**本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）、`check_in`（签到）、`search`（搜索）、`dnd_on` 的时长（「打开免打扰」本身学过）。没有云端时只认 `examples` 里的原话和 `patterns` 里的句式；换种说法可能答非所问，例如「电池别充太满」。攒到真实语料后加进 `intent-model/` 重训。
 
 ## 动态卡片
 

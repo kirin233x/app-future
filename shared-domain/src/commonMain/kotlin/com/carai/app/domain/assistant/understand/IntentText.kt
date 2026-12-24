@@ -32,7 +32,7 @@ object SpokenNumber {
 
     fun parse(text: String): Double? {
         val t = text.trim().removeSuffix("度").replace('两', '二')
-        t.toDoubleOrNull()?.let { return it }
+        t.toDoubleOrNull()?.let { n -> return n.takeIf { it.isFinite() } }
         if (t.endsWith("半")) return parse(t.dropLast(1).removeSuffix("度"))?.plus(0.5)
         val (whole, frac) = t.split("点", limit = 2).let { it[0] to it.getOrNull(1) }
         val base = integer(whole) ?: return null

@@ -1,6 +1,8 @@
 package com.carai.app.domain.assistant
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.time.DateTimes
+import com.carai.app.core.time.FixedClock
 import com.carai.app.domain.AppConfig
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.assistant.understand.IntentWeights
@@ -84,6 +86,22 @@ class IntentModelTest {
     }
 
     @Test
+    fun muteLastsAsLongAsTheUserSaid() = runTest {
+        val clock = FixedClock(DateTimes.fromMillis(1_000_000))
+        val g = AppGraph(CoreGraph.forTest(clock = clock), AppConfig())
+        val understand = LocalUnderstanding(g.assistant, model)
+        mapOf("打开免打扰" to 480, "静音两小时" to 120, "免打扰半小时" to 30, "帮我静音一个半小时。" to 90, "静音 30 分钟" to 30, "1小时内别打扰我" to 60, "十分钟内不要打扰我" to 10).forEach { (text, minutes) ->
+            val call = assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single()
+            assertIs<AssistantReply.Text>(g.assistant[call.name]!!.execute(call), text)
+            assertEquals(clock.nowMillis() + minutes * 60_000L, g.notificationSettings.prefs.value.mutedUntil, text)
+        }
+        // 听不清或太久时不改设置
+        val before = g.notificationSettings.prefs.value
+        listOf("静音好几小时", "静音NaN小时", "静音100小时", "静音0分钟").forEach { assertTrue(assertIs<LocalPlan.Unsure>(understand.understand(it), it).problem != null, it) }
+        assertEquals(before, g.notificationSettings.prefs.value)
+    }
+
+    @Test
     fun sentencePatternsRejectMistakes() {
         assertFailsWith<IllegalArgumentException> { SentencePattern("查订单") }
         assertFailsWith<IllegalArgumentException> { SentencePattern("搜(.*){keyword}") }
@@ -103,6 +121,6 @@ class IntentModelTest {
     fun parsesSpokenNumbers() {
         mapOf("23" to 23.0, "22.5" to 22.5, "二十四" to 24.0, "十八" to 18.0, "二十" to 20.0, "十" to 10.0, "二十四度半" to 24.5, "二十二点五" to 22.5, "两" to 2.0)
             .forEach { (text, v) -> assertEquals(v, SpokenNumber.parse(text), text) }
-        listOf("", "很冷", "二三", "点五").forEach { assertNull(SpokenNumber.parse(it), it) }
+        listOf("", "很冷", "二三", "点五", "NaN", "Infinity").forEach { assertNull(SpokenNumber.parse(it), it) }
     }
 }
