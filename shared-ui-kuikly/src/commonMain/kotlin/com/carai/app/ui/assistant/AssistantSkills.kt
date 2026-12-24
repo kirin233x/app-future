@@ -1,0 +1,64 @@
+package com.carai.app.ui.assistant
+
+import com.carai.app.core.CoreGraph
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.router.LinkSource
+import com.carai.app.core.scan.ScanContent
+import com.carai.app.domain.assistant.AssistantFunction
+import com.carai.app.domain.assistant.AssistantRegistry
+import com.carai.app.domain.assistant.AssistantReply
+import com.carai.app.domain.assistant.AssistantSkill
+import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.NavigationSkill
+import com.carai.app.domain.assistant.PageTarget
+import com.carai.app.domain.web.WebScenes
+import com.carai.app.ui.router.Pages
+
+/** 需要认识页面的助手功能。能用「打开 xxx」到达的页面加在这里，第一个名字用来展示，其余是别名 */
+internal object AssistantSkills {
+    private val pages = listOf(
+        PageTarget(Pages.HOME, "爱车", "首页", "我的车", params = mapOf("tab" to "car")),
+        PageTarget(Pages.HOME, "社区", "论坛", "帖子", params = mapOf("tab" to "community")),
+        PageTarget(Pages.HOME, "精选商城", "商城", "精选", "商店", params = mapOf("tab" to "mall")),
+        PageTarget(Pages.HOME, "服务", "服务页", params = mapOf("tab" to "service")),
+        PageTarget(Pages.HOME, "我的", "个人中心", params = mapOf("tab" to "me")),
+        PageTarget(Pages.SETTINGS, "设置", "系统设置", "app设置"),
+        PageTarget(Pages.NOTIFICATION_SETTINGS, "通知设置", "消息设置", "推送设置", "免打扰设置"),
+        PageTarget(Pages.MESSAGE_CENTER, "消息中心", "消息", "通知", "我的消息"),
+        PageTarget(Pages.VEHICLE_CONTROL, "车辆控制", "控车", "远程控车", "车控"),
+        PageTarget(Pages.BIND_VEHICLE, "绑定车辆", "绑车", "添加车辆"),
+        PageTarget(Pages.CHARGING_STATIONS, "充电地图", "充电站", "充电桩"),
+        PageTarget(Pages.BOOKING, "维保预约", "预约保养", "保养", "维保", "维修", params = mapOf("type" to "maintenance")),
+        PageTarget(Pages.BOOKING, "预约试驾", "试驾", params = mapOf("type" to "test_drive")),
+        PageTarget(Pages.POST_EDITOR, "发动态", "发帖", "发帖页", "写帖子"),
+        PageTarget(Pages.FEEDBACK, "意见反馈", "反馈", "投诉建议"),
+        PageTarget(Pages.FEEDBACK_HISTORY, "我的反馈", "反馈记录", "反馈进度"),
+        PageTarget(Pages.PROFILE, "个人资料", "资料", "账号"),
+    )
+
+    fun register(registry: AssistantRegistry, core: CoreGraph) = registry.register(NavigationSkill(pages), ScanSkill(core))
+}
+
+/** 扫一扫 */
+private class ScanSkill(private val core: CoreGraph) : AssistantSkill {
+    override val id = "scan"
+    override val functions = listOf(
+        AssistantFunction(
+            name = "scan_code", title = "扫一扫", risk = FunctionRisk.LOW, description = "打开相机扫二维码：绑车、打开网页、查看内容",
+            examples = listOf("扫一扫", "扫二维码", "扫码"),
+        ) { scan() },
+    )
+
+    private suspend fun scan(): AssistantReply = when (val r = core.scanner.scan()) {
+        is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
+        is AppResult.Success -> when (val c = r.value) {
+            is ScanContent.Vin -> AssistantReply.Open(Pages.BIND_VEHICLE, "扫到了车架号，去绑定车辆", mapOf("vin" to c.raw))
+            is ScanContent.Text -> AssistantReply.Text("扫到的内容：${c.raw}")
+            is ScanContent.Link -> when {
+                core.router.openUrl(c.raw, LinkSource.SCAN) -> AssistantReply.Text("已打开")
+                c.raw.startsWith("http", ignoreCase = true) -> AssistantReply.Open(Pages.WEB, "正在打开网页", mapOf("url" to c.raw, "scene" to WebScenes.SCAN.id))
+                else -> AssistantReply.Text("暂不支持这个二维码")
+            }
+        }
+    }
+}

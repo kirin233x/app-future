@@ -1,0 +1,201 @@
+package com.carai.app.domain.assistant
+
+import com.carai.app.core.CoreGraph
+import com.carai.app.core.net.HttpClient
+import com.carai.app.core.net.HttpConfig
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.router.RouteRequirement
+import com.carai.app.core.time.FixedClock
+import com.carai.app.domain.assistant.understand.IntentModel
+import com.carai.app.domain.assistant.understand.LocalUnderstanding
+import com.carai.app.domain.assistant.understand.Understanding
+import com.carai.app.domain.genui.agent.LlmClient
+import com.carai.app.domain.genui.agent.LlmConfig
+import com.carai.app.domain.router.LoginRequired
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Instant
+import kotlinx.serialization.json.JsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class AssistantSessionTest {
+    private val ran = mutableListOf<FunctionCall>()
+    private val opened = mutableListOf<String>()
+    private var allowed = true
+    private var auth: AppResult<Unit> = AppResult.Success(Unit)
+    private var authCount = 0
+    private val clock = FixedClock(Instant.fromEpochMilliseconds(1_000_000))
+    private var intent = Understanding(null, 1f)
+
+    private val registry = AssistantRegistry().apply {
+        register(object : AssistantSkill {
+            override val id = "test"
+            override val functions = listOf(
+                fn("light_on", FunctionRisk.LOW, "开灯") { AssistantReply.Text("灯开了") },
+                fn("unlock", FunctionRisk.HIGH, "开锁", setOf(LoginRequired)) { AssistantReply.Text("已解锁") },
+                fn("info", FunctionRisk.QUERY, "看信息") {
+                    AssistantReply.Card("信息", "info", JsonObject(mapOf()), """{"type":"Text","props":{"text":"{{info.x}}"}}""")
+                },
+                fn("mute", FunctionRisk.LOW, "屏蔽", params = listOf(FunctionParam("category", "类型", required = true))) { AssistantReply.Text("好") },
+                fn("go", FunctionRisk.LOW, "去设置") { AssistantReply.Open("settings", "打开") },
+                fn("boom", FunctionRisk.LOW, "崩溃") { error("x") },
+            )
+        })
+    }
+
+    private fun fn(
+        name: String, risk: FunctionRisk, example: String, requires: Set<RouteRequirement> = emptySet(),
+        params: List<FunctionParam> = emptyList(), run: suspend () -> AssistantReply,
+    ) = AssistantFunction(name, name, name, risk, listOf(example), params, requires) { ran += it; run() }
+
+    private val host = object : AssistantHost {
+        override fun ensure(requires: Set<RouteRequirement>) = requires.isEmpty() || allowed
+        override fun open(page: String, params: Map<String, String>): Boolean { opened += page; return true }
+        override suspend fun authenticate(reason: String): AppResult<Unit> { authCount++; return auth }
+    }
+
+    private fun session(cloud: CloudAgent? = null): AssistantSession {
+        val model = object : IntentModel {
+            override val intents = emptyList<String>()
+            override fun understand(text: String) = intent
+        }
+        return AssistantSession(registry, LocalUnderstanding(registry, model), { cloud }, host, clock)
+    }
+
+    private val AssistantSession.last get() = messages.value.last()
+
+    @Test
+    fun runsLowRiskDirectly() = runTest {
+        val s = session()
+        s.send("开灯")
+        assertEquals("灯开了", assertIs<AssistantMessage.Reply>(s.last).text)
+        assertFalse(s.busy.value)
+    }
+
+    @Test
+    fun highRiskNeedsConfirmAndIdentity() = runTest {
+        val s = session()
+        s.send("开锁")
+        val card = assertIs<AssistantMessage.Confirm>(s.last)
+        assertTrue(ran.isEmpty(), "确认前不能执行")
+
+        auth = AppResult.Failure(AppError.Platform("biometric_failed", "验证未通过"))
+        s.confirm(card.id)
+        assertEquals(ConfirmState.FAILED, assertIs<AssistantMessage.Confirm>(s.last).state)
+        assertTrue(ran.isEmpty(), "身份验证没过不能执行")
+
+        auth = AppResult.Success(Unit)
+        s.send("开锁")
+        val again = assertIs<AssistantMessage.Confirm>(s.last)
+        s.confirm(again.id)
+        s.confirm(again.id)
+        assertEquals(1, ran.size, "重复点击只执行一次")
+        assertEquals(ConfirmState.DONE, assertIs<AssistantMessage.Confirm>(s.last).state)
+    }
+
+    @Test
+    fun confirmCanBeCancelledOrExpires() = runTest {
+        val s = session()
+        s.send("开锁")
+        s.cancel(s.last.id)
+        s.confirm(s.last.id)
+        s.send("开锁")
+        clock.advanceMillis(3 * 60_000L)
+        s.confirm(s.last.id)
+        assertEquals(ConfirmState.CANCELLED, assertIs<AssistantMessage.Confirm>(s.last).state)
+        assertTrue(ran.isEmpty())
+        assertEquals(0, authCount)
+    }
+
+    @Test
+    fun unmetRequirementStopsAndOffersRetry() = runTest {
+        allowed = false
+        val s = session()
+        s.send("开锁")
+        assertEquals(listOf("开锁"), assertIs<AssistantMessage.Reply>(s.last).suggestions)
+        assertTrue(ran.isEmpty())
+    }
+
+    @Test
+    fun lowConfidenceAsksInsteadOfActing() = runTest {
+        intent = Understanding("light_on", 0.6f)
+        val s = session()
+        s.send("亮堂点")
+        assertTrue(ran.isEmpty())
+        assertEquals(listOf("开灯"), assertIs<AssistantMessage.Reply>(s.last).suggestions)
+    }
+
+    @Test
+    fun missingArgumentAsksAndUnknownArgumentIsDropped() = runTest {
+        val s = session()
+        intent = Understanding("mute", 0.95f)
+        s.send("屏蔽掉")
+        assertTrue(ran.isEmpty())
+        intent = Understanding("mute", 0.95f, mapOf("category" to "活动", "evil" to "1"))
+        s.send("屏蔽活动")
+        assertEquals(mapOf("category" to "活动"), ran.single().args)
+    }
+
+    @Test
+    fun opensPagesAndSurvivesCrash() = runTest {
+        val s = session()
+        s.send("去设置")
+        assertEquals(listOf("settings"), opened)
+        s.send("崩溃")
+        assertTrue(assertIs<AssistantMessage.Reply>(s.last).failed)
+        assertFalse(s.busy.value)
+    }
+
+    private fun cloud(vararg replies: String): CloudAgent {
+        val queue = ArrayDeque(replies.toList())
+        val engine = MockHttpEngine().route(HttpMethod.POST, "/chat/completions") { MockHttpEngine.json(200, queue.removeFirst()) }
+        val http = HttpClient(engine, HttpConfig(baseUrlProvider = { "https://llm.test" }))
+        return CloudAgent(LlmClient(LlmConfig("https://llm.test", "k", "m"), http), registry) { it.requires.isEmpty() || allowed }
+    }
+
+    private fun call(name: String, args: String = "{}") =
+        """{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"$name","arguments":"${args.replace("\"", "\\\"")}"}}]}}]}"""
+
+    private fun say(text: String) = """{"choices":[{"message":{"role":"assistant","content":"${text.replace("\"", "\\\"")}"}}]}"""
+
+    @Test
+    fun cloudCannotSkipConfirmation() = runTest {
+        val s = session(cloud(call("unlock")))
+        s.send("芝麻开门")
+        assertIs<AssistantMessage.Confirm>(s.last)
+        assertTrue(ran.isEmpty(), "大模型不能直接执行高风险操作")
+    }
+
+    @Test
+    fun cloudQueriesThenAnswersWithCard() = runTest {
+        val s = session(cloud(call("info"), say("""{"type":"Text","props":{"text":"值 {{info.x}}"}}""")))
+        s.send("随便问问")
+        assertEquals(AnswerSource.CLOUD, assertIs<AssistantMessage.Card>(s.last).source)
+        assertEquals("info", ran.single().name)
+    }
+
+    @Test
+    fun cloudFailureFallsBackToLocalSuggestion() = runTest {
+        intent = Understanding("light_on", 0.6f)
+        val s = session(cloud("not json"))
+        s.send("亮堂点")
+        assertEquals(listOf("开灯"), assertIs<AssistantMessage.Reply>(s.last).suggestions)
+    }
+
+    @Test
+    fun registryRejectsDuplicates() {
+        assertFailsWith<IllegalArgumentException> {
+            registry.register(object : AssistantSkill {
+                override val id = "dup"
+                override val functions = listOf(fn("light_on", FunctionRisk.LOW, "x") { AssistantReply.Text("") })
+            })
+        }
+    }
+}

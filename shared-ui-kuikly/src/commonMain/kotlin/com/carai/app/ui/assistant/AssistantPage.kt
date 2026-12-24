@@ -1,0 +1,103 @@
+package com.carai.app.ui.assistant
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.carai.app.domain.assistant.AssistantMessage
+import com.carai.app.domain.assistant.AssistantSession
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppIconButton
+import com.carai.app.uikit.components.AppTextField
+import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.TopBarAction
+import com.carai.app.uikit.components.overlay.keyboardPadding
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.window.readablePadding
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.Row
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.foundation.lazy.items
+import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.text.input.ImeAction
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
+
+/** 助手对话页。能做什么由 `graph.assistant` 里登记的功能决定，这里只负责展示和输入，见 docs/modules/assistant.md */
+@Page(Pages.ASSISTANT)
+internal class AssistantPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val session = remember { graph.assistantSession() }
+        val scope = rememberSafeScope("assistant")
+        val messages by session.messages.collectAsState()
+        val busy by session.busy.collectAsState()
+        val list = rememberLazyListState()
+        val say: (String) -> Unit = { text -> scope.launch { session.send(text) } }
+
+        LaunchedEffect(messages.size) { if (messages.size > 1) list.animateScrollToItem(messages.size - 1) }
+
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+            AppTopBar(
+                "助手", topInset,
+                actions = listOf(
+                    TopBarAction("能做什么", AppIcons.QUESTION) { say("你能做什么") },
+                    TopBarAction("清空对话", AppIcons.DELETE) { session.clear() },
+                ),
+            )
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(), state = list,
+                contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                // 只有最后一条的快捷回复可以点，旧的收起来
+                val last = messages.lastOrNull()?.id
+                items(messages, key = { it.id }) { m -> MessageItem(m, session, latest = m.id == last, onSay = say) }
+            }
+            InputBar(busy, say)
+        }
+    }
+
+    @Composable
+    private fun MessageItem(m: AssistantMessage, session: AssistantSession, latest: Boolean, onSay: (String) -> Unit) {
+        val scope = rememberSafeScope("assistant_item")
+        when (m) {
+            is AssistantMessage.User -> UserBubble(m.text)
+            is AssistantMessage.Thinking -> ThinkingBubble()
+            is AssistantMessage.Reply -> ReplyBubble(m, if (latest) m.suggestions else emptyList(), onSay)
+            is AssistantMessage.Card -> CardBubble(m) { call, label -> scope.launch { session.act(call, label) } }
+            is AssistantMessage.Confirm -> ConfirmBubble(m, onConfirm = { scope.launch { session.confirm(m.id) } }, onCancel = { session.cancel(m.id) })
+        }
+    }
+
+    @Composable
+    private fun InputBar(busy: Boolean, onSend: (String) -> Unit) {
+        var text by remember { mutableStateOf("") }
+        fun send() {
+            if (text.isBlank() || busy) return
+            onSend(text)
+            text = ""
+        }
+        Row(
+            Modifier.fillMaxWidth().background(AppColors.cardBg).keyboardPadding(bottomInset.dp).padding(bottom = bottomInset.dp).padding(readablePadding(top = AppDimens.space2, bottom = AppDimens.space2)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
+        ) {
+            AppTextField(text, { text = it }, "说说你想做什么", Modifier.weight(1f), maxLength = 200, imeAction = ImeAction.Send, onImeAction = { send() })
+            AppIconButton(AppIcons.TO_TOP, "发送", tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
+        }
+    }
+}

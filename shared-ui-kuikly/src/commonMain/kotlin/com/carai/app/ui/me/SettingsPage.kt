@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.result.AppResult
 import com.carai.app.core.update.UpdateState
 import com.carai.app.domain.config.Flags
 import com.carai.app.ui.main.showUpdate
@@ -70,6 +69,7 @@ internal class SettingsPage : AppPage() {
         val reduceMotion by theme.reduceMotion.collectAsState()
         val updateInfo = remember { graph.remoteConfig[Flags.UPDATE] }
         val update = remember { graph.updates.check(updateInfo) }
+        val cloudAssistant by graph.settings.cloudAssistant.collectAsState()
         var notify by remember { mutableStateOf(false) }
         // 从系统设置返回后重新读取
         val foreground by graph.core.lifecycle.foreground.collectAsState()
@@ -107,13 +107,9 @@ internal class SettingsPage : AppPage() {
                             val options = listOf<AppLanguage?>(null) + AppLanguage.entries
                             choose(s.language, options.map { it?.nativeName ?: s.followSystem }, options.indexOf(language)) { graph.core.i18n.select(options[it]) }
                         })
-                        ListItem(s.notifications, if (notify) s.notificationsOn else s.notificationsOff, icon = AppIcons.BELL, onClick = {
-                            scope.launch {
-                                // 系统的授权弹窗只有一次机会，弹不出来或想关闭时去系统设置
-                                if (notify || graph.core.notifications.requestPermission() is AppResult.Failure) graph.core.system.openAppSettings()
-                                notify = graph.core.notifications.isAllowed()
-                            }
-                        })
+                        ListItem(s.notifications, if (notify) s.notificationsOn else s.notificationsOff, icon = AppIcons.BELL, onClick = { Router.push(Pages.NOTIFICATION_SETTINGS) })
+                        // 没有配置大模型时，助手只用本机模型，这个开关没有意义
+                        if (graph.config.llm.isValid) ListItem(s.cloudAssistant, icon = AppIcons.SPARKLE, subtitle = s.cloudAssistantHint, showArrow = false, trailing = { AppSwitch(cloudAssistant, graph.settings::setCloudAssistant) })
                         ListItem(s.systemPermissions, icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
                         ListItem(s.clearCache, icon = AppIcons.DELETE, onClick = { graph.core.cache.clear(); overlay.toastSuccess(s.cleared) })
                         ListItem(s.version, if (update == UpdateState.UpToDate) graph.core.device.appVersion.ifEmpty { "-" } else s.newVersion(updateInfo.latest), icon = AppIcons.INFO, onClick = {

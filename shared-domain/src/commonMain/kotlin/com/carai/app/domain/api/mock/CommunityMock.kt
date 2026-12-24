@@ -10,6 +10,7 @@ import com.carai.app.domain.api.ok
 import com.carai.app.domain.api.pageOf
 import com.carai.app.domain.community.Author
 import com.carai.app.domain.community.Comment
+import com.carai.app.domain.community.CreatePostRequest
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.LikeRequest
 import com.carai.app.domain.community.Post
@@ -39,11 +40,20 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
                 createdAtMillis = clock.nowMillis() - i * 47 * 60_000L,
             )
             id
-        }
+        }.toMutableList()
     }
 
     route(HttpMethod.GET, "/posts") { req ->
         ok(channels[req.query("channel")].orEmpty().map { posts.getValue(it) }.pageOf(req))
+    }
+    route(HttpMethod.POST, "/posts") { req ->
+        req.authed {
+            val r = req.body<CreatePostRequest>()
+            val post = Post("mine-${posts.size}", Author("me", "我"), r.content, r.images, r.topic, createdAtMillis = clock.nowMillis())
+            posts[post.id] = post
+            channels.getValue(FeedChannel.RECOMMEND.id).add(0, post.id)
+            ok(post)
+        }
     }
     route(HttpMethod.GET, "/posts/{id}") { req -> posts[req.path("id")]?.let { ok(it) } ?: fail(40401, "帖子不存在或已删除") }
     route(HttpMethod.GET, "/posts/{id}/comments") { req ->

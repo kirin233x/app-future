@@ -59,9 +59,46 @@ import com.carai.app.domain.user.RemoteUserRepository
 import com.carai.app.domain.user.UserRepository
 import com.carai.app.domain.vehicle.RemoteVehicleRepository
 import com.carai.app.domain.vehicle.VehicleManager
+import com.carai.app.domain.assistant.AppSkill
+import com.carai.app.domain.assistant.AssistantRegistry
+import com.carai.app.domain.assistant.AssistantSession
+import com.carai.app.domain.assistant.CloudAgent
+import com.carai.app.domain.assistant.CoreAssistantHost
+import com.carai.app.domain.assistant.understand.IntentWeights
+import com.carai.app.domain.assistant.understand.LocalUnderstanding
+import com.carai.app.domain.assistant.understand.TinyIntentModel
+import com.carai.app.domain.community.CommunitySkill
+import com.carai.app.domain.community.CreatePostUseCase
+import com.carai.app.domain.feedback.FeedbackRepository
+import com.carai.app.domain.feedback.FeedbackSkill
+import com.carai.app.domain.feedback.RemoteFeedbackRepository
+import com.carai.app.domain.feedback.SubmitFeedbackUseCase
+import com.carai.app.domain.genui.agent.LlmClient
+import com.carai.app.domain.message.MessageCenter
+import com.carai.app.domain.message.MessageRepository
+import com.carai.app.domain.message.MessageSkill
+import com.carai.app.domain.message.NotificationSettings
+import com.carai.app.domain.message.RemoteMessageRepository
+import com.carai.app.domain.message.SyncPrefsHandler
+import com.carai.app.domain.service.ServiceSkill
+import com.carai.app.domain.upload.RemoteUploadRepository
+import com.carai.app.domain.upload.UploadRepository
+import com.carai.app.domain.vehicle.VehicleSkill
+import com.carai.app.domain.web.AccountWebModule
+import com.carai.app.domain.web.AppWebModule
+import com.carai.app.domain.web.BasicWebModule
+import com.carai.app.domain.web.DeviceWebModule
+import com.carai.app.domain.web.RemoteWebTicketRepository
+import com.carai.app.domain.web.VehicleWebModule
+import com.carai.app.domain.web.WebTicketRepository
+import com.carai.app.domain.web.createWebApi
+import com.carai.app.core.web.WebApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.serialization.json.JsonObject
@@ -180,7 +217,58 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
     val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(apiClient) }
 
+    val messageRepository: MessageRepository by lazy { RemoteMessageRepository(apiClient) }
+    val feedbackRepository: FeedbackRepository by lazy { RemoteFeedbackRepository(apiClient) }
+    val uploadRepository: UploadRepository by lazy { RemoteUploadRepository(apiClient) }
+
+    // ---- 消息与通知 ----
+    /** 通知偏好：每类消息怎么收、免打扰、屏蔽的发送者 */
+    val notificationSettings by lazy { NotificationSettings(messageRepository, sessionManager, core.kv(KvIds.SETTINGS), core.offline, core.clock) }
+
+    /** 未读数与实时消息 */
+    val messages by lazy { MessageCenter(messageRepository, notificationSettings, sessionManager, core.notifications, core.events, core.clock) }
+
+    // ---- 助手 ----
+    /**
+     * 助手的功能表。业务模块写一个 `XxxSkill` 在这里登记，本地识别、大模型、卡片按钮就都能用；
+     * 需要知道页面的功能（打开页面、扫码）由 ui 层在 `AppRuntime` 里补充登记。
+     */
+    val assistant: AssistantRegistry by lazy {
+        AssistantRegistry().also {
+            it.register(
+                VehicleSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(),
+                MessageSkill(messages, notificationSettings), AppSkill(core, remoteConfig, updates, it),
+            )
+        }
+    }
+
+    /** 模型约 300 KB，第一次用到助手时才解析 */
+    private val intentModel by lazy { TinyIntentModel(IntentWeights.bundled()) }
+
+    /** 新开一次助手会话，由页面持有 */
+    fun assistantSession(): AssistantSession {
+        val host = CoreAssistantHost(core)
+        val cloud = CloudAgent(LlmClient(config.llm, llmClient), assistant) { f -> core.router.meets(f.requires) }
+        return AssistantSession(assistant, LocalUnderstanding(assistant, intentModel), { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value } }, host, core.clock)
+    }
+
+    // ---- 网页 ----
+    val webTicketRepository: WebTicketRepository by lazy { RemoteWebTicketRepository(apiClient) }
+
+    /** 网页（H5）能力：方法由模块注册，权限由域名规则和入口决定，见 docs/modules/web.md */
+    val web: WebApi by lazy {
+        createWebApi(
+            { remoteConfig[Flags.WEB_SITES] },
+            BasicWebModule(core), DeviceWebModule(core), AppWebModule(core),
+            AccountWebModule(core, sessionManager, webTicketRepository), VehicleWebModule(vehicles),
+        ).apply {
+            addCallInterceptor { c -> core.crash.breadcrumb("web", "${c.site.name} ${c.method}"); null }
+        }
+    }
+
     // ---- UseCase ----
+    val createPost get() = CreatePostUseCase(communityRepository, core.events)
+    val submitFeedback get() = SubmitFeedbackUseCase(feedbackRepository)
     val sendSmsCode get() = SendSmsCodeUseCase(authRepository)
     val login get() = LoginUseCase(authRepository, sessionManager)
     val logout get() = LogoutUseCase(sessionManager)
@@ -200,6 +288,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         core.router.installAppRules(pages, sessionManager, agreements, vehicles)
         settings.recordLaunch()
         core.offline.register(LikeHandler(communityRepository, core.events))
+        core.offline.register(SyncPrefsHandler(messageRepository))
         core.crash.setContext("env", env.current.value.id)
         core.crash.setUser(core.currentUserId())
         var uid = core.currentUserId()
@@ -225,8 +314,14 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
             agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) }
             supervisorScope {
                 launch { remoteConfig.refresh() }
+                launch {
+                    sessionManager.state.map { it?.user?.id }.distinctUntilChanged().filterNotNull().collect {
+                        notificationSettings.refresh()
+                        messages.refreshUnread()
+                    }
+                }
                 launch { PushRegistrar(core.notifications, sessionManager, apiClient).run() }
-                launch { RealtimeDispatcher(socket) { vehicles.refreshStatus() }.run() }
+                launch { RealtimeDispatcher(socket, onVehicleChanged = { vehicles.refreshStatus() }, onMessage = { messages.receive(it) }).run() }
                 socket.start(this)
             }
         }

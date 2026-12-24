@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.carai.app.core.util.WebAction
 import com.carai.app.core.util.WebUrlRules
+import com.carai.app.core.web.jsString
 import com.carai.app.uikit.router.Router
 import com.tencent.kuikly.compose.extension.MakeKuiklyComposeNode
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -165,20 +166,4 @@ fun AppWebView(
             },
         )
     }
-}
-
-/** 转成可以安全拼进脚本的 JS 字符串字面量 */
-internal fun jsString(s: String): String = buildString {
-    append('"')
-    s.forEach { c ->
-        when {
-            c == '"' || c == '\\' -> append('\\').append(c)
-            c == '\n' -> append("\\n")
-            c == '\r' -> append("\\r")
-            // 控制字符、行分隔符会让脚本语法错误；< 防止拼进 HTML 时提前闭合 script
-            c < ' ' || c == '\u2028' || c == '\u2029' || c == '<' -> append("\\u").append(c.code.toString(16).padStart(4, '0'))
-            else -> append(c)
-        }
-    }
-    append('"')
 }

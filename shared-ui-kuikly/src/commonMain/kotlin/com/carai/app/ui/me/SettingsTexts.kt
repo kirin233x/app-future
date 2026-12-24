@@ -25,6 +25,8 @@ internal interface SettingsStrings {
     val notifications: String
     val notificationsOn: String
     val notificationsOff: String
+    val cloudAssistant: String
+    val cloudAssistantHint: String
     val upToDate: String
     fun newVersion(v: String): String
     val clearCache: String
@@ -67,6 +69,8 @@ private object SettingsZh : SettingsStrings {
     override val notifications = "消息通知"
     override val notificationsOn = "已开启"
     override val notificationsOff = "未开启"
+    override val cloudAssistant = "助手使用云端大模型"
+    override val cloudAssistantHint = "手机上听不懂的话会发到云端理解；关闭后只在手机上处理"
     override val upToDate = "已是最新版本"
     override fun newVersion(v: String) = "发现新版本 $v"
     override val clearCache = "清除缓存"
@@ -107,6 +111,8 @@ private object SettingsEn : SettingsStrings {
     override val notifications = "Notifications"
     override val notificationsOn = "On"
     override val notificationsOff = "Off"
+    override val cloudAssistant = "Cloud assistant"
+    override val cloudAssistantHint = "Requests the phone can't understand are sent to the cloud. Off: on-device only"
     override val upToDate = "You're up to date"
     override fun newVersion(v: String) = "Version $v available"
     override val clearCache = "Clear cache"

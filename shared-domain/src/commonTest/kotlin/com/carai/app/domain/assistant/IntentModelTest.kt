@@ -1,0 +1,68 @@
+package com.carai.app.domain.assistant
+
+import com.carai.app.core.CoreGraph
+import com.carai.app.domain.AppConfig
+import com.carai.app.domain.AppGraph
+import com.carai.app.domain.assistant.understand.IntentWeights
+import com.carai.app.domain.assistant.understand.LocalPlan
+import com.carai.app.domain.assistant.understand.LocalUnderstanding
+import com.carai.app.domain.assistant.understand.SpokenNumber
+import com.carai.app.domain.assistant.understand.TinyIntentModel
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class IntentModelTest {
+    private val model = TinyIntentModel(IntentWeights.bundled())
+    private val registry = AppGraph(CoreGraph.forTest(), AppConfig()).assistant.apply { register(NavigationSkill(listOf(PageTarget("settings", "设置")))) }
+    private val local = LocalUnderstanding(registry, model)
+
+    /** 训练端和 App 端必须算出同样的结果，否则评测分数没有意义 */
+    @Test
+    fun matchesTrainingSide() {
+        IntentModelGolden.rows.forEach { g ->
+            val u = model.understand(g.text)
+            assertEquals(g.intent, u.intent, g.text)
+            assertTrue(abs(g.confidence - u.confidence) < 0.002f, "${g.text}：${g.confidence} / ${u.confidence}")
+            assertEquals(g.slots, u.slots, g.text)
+        }
+    }
+
+    @Test
+    fun everyModelIntentHasAFunction() {
+        // 扫码功能需要界面配合，由 ui 层登记
+        val missing = model.intents.filter { registry[it] == null } - "scan_code"
+        assertEquals(emptyList(), missing, "intent-model 里有语料、App 里没有对应功能")
+    }
+
+    @Test
+    fun negationAndQuestionsDoNotTrigger() {
+        listOf("不要解锁", "别开后备箱", "怎么解锁车辆", "为什么空调不制冷", "讲个笑话").forEach {
+            assertTrue(local.understand(it) !is LocalPlan.Run, it)
+        }
+    }
+
+    @Test
+    fun splitsIndependentActions() {
+        val plan = assertIs<LocalPlan.Run>(local.understand("打开空调然后锁车"))
+        assertEquals(listOf("ac_on", "vehicle_lock"), plan.calls.map { it.name })
+        // 前半句只是背景，不能拆
+        assertEquals(listOf("vehicle_unlock"), assertIs<LocalPlan.Run>(local.understand("我到车旁边了，帮我开门")).calls.map { it.name })
+    }
+
+    @Test
+    fun handlesAnyInput() {
+        listOf("", " ", "。", "😀😀", "a".repeat(5000), "\u0000\n\t", "反馈：" + "空调不制冷，".repeat(40)).forEach { model.understand(it) }
+        assertNull(model.understand("").intent)
+    }
+
+    @Test
+    fun parsesSpokenNumbers() {
+        mapOf("23" to 23.0, "22.5" to 22.5, "二十四" to 24.0, "十八" to 18.0, "二十" to 20.0, "十" to 10.0, "二十四度半" to 24.5, "二十二点五" to 22.5, "两" to 2.0)
+            .forEach { (text, v) -> assertEquals(v, SpokenNumber.parse(text), text) }
+        listOf("", "很冷", "二三", "点五").forEach { assertNull(SpokenNumber.parse(it), it) }
+    }
+}

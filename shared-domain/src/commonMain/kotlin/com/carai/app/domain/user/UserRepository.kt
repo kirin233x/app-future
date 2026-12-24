@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 
 /** 「我的」顶部资产 */
 @Serializable
-data class UserAssets(val points: Long = 0, val coupons: Int = 0, val orders: Int = 0, val unreadMessages: Int = 0)
+data class UserAssets(val points: Long = 0, val coupons: Int = 0, val orders: Int = 0)
 
 interface UserRepository {
     suspend fun assets(): AppResult<UserAssets>

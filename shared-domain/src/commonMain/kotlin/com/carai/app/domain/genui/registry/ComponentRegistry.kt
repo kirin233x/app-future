@@ -58,6 +58,9 @@ class ComponentRegistry(defs: List<ComponentDef>) {
 
     operator fun get(name: String): ComponentDef? = byName[name]
 
+    /** 去掉某些组件后的注册表 */
+    fun without(vararg names: String) = ComponentRegistry(all.filter { it.name !in names })
+
     /** 生成拼进 system prompt 的组件说明 */
     fun promptSpec(): String = buildString {
         appendLine("## 可用组件（只能使用以下组件，未列出的组件和属性会被丢弃）")

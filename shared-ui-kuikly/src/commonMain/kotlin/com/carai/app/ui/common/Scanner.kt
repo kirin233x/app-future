@@ -6,6 +6,7 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.router.LinkSource
 import com.carai.app.core.scan.ScanContent
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.OverlayController
@@ -14,7 +15,7 @@ import com.carai.app.uikit.util.rememberSafeScope
 import kotlinx.coroutines.launch
 
 /**
- * 扫一扫：本 App 链接走路由（只能打开对外开放的页面），网页先让用户确认再交给系统浏览器，车架号去绑车，其余显示内容。
+ * 扫一扫：本 App 链接走路由（只能打开对外开放的页面），网页在应用内打开（不认识的网站先确认），车架号去绑车，其余显示内容。
  * ```
  * val scan = rememberScanner(graph)
  * AppIconButton(AppIcons.SCAN, "扫一扫") { scan() }
@@ -48,9 +49,8 @@ private suspend fun handle(graph: AppGraph, overlay: OverlayController, content:
         is ScanContent.Text -> if (overlay.confirm("扫码结果", content.raw, confirmText = "复制")) graph.core.system.copyToClipboard(content.raw)
         is ScanContent.Link -> when {
             Router.openUrl(content.raw, LinkSource.SCAN) -> Unit
-            // 陌生二维码是钓鱼的常见入口：给用户看清网址，并且不在 App 内打开
-            content.raw.startsWith("http") ->
-                if (overlay.confirm("打开外部网页？", content.raw, confirmText = "打开") && !graph.core.system.openUrl(content.raw)) overlay.toast("无法打开链接")
+            // 陌生二维码是钓鱼的常见入口：按扫码入口的规则打开，不认识的网站先问用户，且拿不到登录态
+            content.raw.startsWith("http", ignoreCase = true) && Router.openWeb(content.raw, scene = WebScenes.SCAN.id) -> Unit
             else -> overlay.toast("暂不支持这个二维码")
         }
     }

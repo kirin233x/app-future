@@ -17,6 +17,16 @@ class SettingsRepository(kv: KeyValueStore) {
     private val _onlineMode = MutableStateFlow(onlineModeValue)
     val onlineMode: StateFlow<Boolean> = _onlineMode.asStateFlow()
 
+    private var cloudAssistantValue by kv.boolean("assistant_cloud", true)
+    private val _cloudAssistant = MutableStateFlow(cloudAssistantValue)
+    /** 助手拿不准时是否把问题发给云端大模型；关闭后只用手机上的模型 */
+    val cloudAssistant: StateFlow<Boolean> = _cloudAssistant.asStateFlow()
+
+    fun setCloudAssistant(value: Boolean) {
+        cloudAssistantValue = value
+        _cloudAssistant.value = value
+    }
+
     /** App 冷启动次数（演示 KV 持久化） */
     var launchCount by kv.int("launch_count", 0)
         private set

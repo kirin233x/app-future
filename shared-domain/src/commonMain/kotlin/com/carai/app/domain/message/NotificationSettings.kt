@@ -1,0 +1,82 @@
+package com.carai.app.domain.message
+
+import com.carai.app.core.offline.OfflineHandler
+import com.carai.app.core.offline.OfflineQueue
+import com.carai.app.core.offline.OfflineTask
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.onSuccess
+import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.getObject
+import com.carai.app.core.storage.putObject
+import com.carai.app.core.time.AppClock
+import com.carai.app.domain.session.SessionManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * 通知偏好的单一数据源。改动立即生效并写本地，再经离线队列提交到服务端：断网时改的，联网后自动补上。
+ * 未登录时只存在本机；登录后以服务端为准。
+ */
+class NotificationSettings(
+    private val repo: MessageRepository,
+    private val session: SessionManager,
+    private val kv: KeyValueStore,
+    private val offline: OfflineQueue,
+    private val clock: AppClock,
+) {
+    private var uid: String? = session.current?.user?.id
+    private val _prefs = MutableStateFlow(load())
+    val prefs: StateFlow<NotificationPrefs> = _prefs.asStateFlow()
+
+    init {
+        session.addListener { s ->
+            if (s?.user?.id != uid) {
+                uid = s?.user?.id
+                _prefs.value = load()
+            }
+        }
+    }
+
+    /** 从服务端拉取；本机有还没提交的改动时跳过，避免把用户刚改的盖掉 */
+    suspend fun refresh(): AppResult<NotificationPrefs> {
+        val owner = uid ?: return AppResult.Success(_prefs.value)
+        if (offline.hasPending(SyncPrefsHandler.MERGE_KEY)) return AppResult.Success(_prefs.value)
+        return repo.prefs().onSuccess { if (owner == uid && !offline.hasPending(SyncPrefsHandler.MERGE_KEY)) save(it) }
+    }
+
+    fun update(change: (NotificationPrefs) -> NotificationPrefs) {
+        val next = change(_prefs.value)
+        if (next == _prefs.value) return
+        save(next)
+        if (uid != null) offline.enqueue(SyncPrefsHandler.TYPE, next, NotificationPrefs.serializer(), SyncPrefsHandler.MERGE_KEY)
+    }
+
+    fun setMode(types: Collection<MessageType>, mode: ReceiveMode) = update { it.withMode(types, mode) }
+
+    fun block(sender: MessageSender) = update { p -> if (p.isBlocked(sender.id)) p else p.copy(blockedSenders = p.blockedSenders + sender) }
+
+    fun unblock(senderId: String) = update { p -> p.copy(blockedSenders = p.blockedSenders.filterNot { it.id == senderId }) }
+
+    /** 临时静音一段时间；0 = 立即恢复 */
+    fun muteFor(millis: Long) = update { it.copy(mutedUntil = if (millis <= 0) 0 else clock.nowMillis() + millis) }
+
+    private fun save(p: NotificationPrefs) {
+        _prefs.value = p
+        kv.putObject(key(), p)
+    }
+
+    private fun load(): NotificationPrefs = kv.getObject<NotificationPrefs>(key()) ?: NotificationPrefs()
+
+    private fun key() = "notify.prefs.${uid ?: "guest"}"
+}
+
+/** 把最新一次的偏好提交到服务端；相同 mergeKey 只保留最后一次 */
+class SyncPrefsHandler(private val repo: MessageRepository) : OfflineHandler<NotificationPrefs>(TYPE, NotificationPrefs.serializer()) {
+    override suspend fun execute(payload: NotificationPrefs, task: OfflineTask): AppResult<*> = repo.savePrefs(payload)
+
+    companion object {
+        const val TYPE = "notify.prefs"
+        const val MERGE_KEY = "notify.prefs"
+    }
+}

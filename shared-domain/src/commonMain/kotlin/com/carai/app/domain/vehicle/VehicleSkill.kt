@@ -1,0 +1,151 @@
+package com.carai.app.domain.vehicle
+
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.util.Formats
+import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.assistant.AssistantFunction
+import com.carai.app.domain.assistant.AssistantReply
+import com.carai.app.domain.assistant.AssistantSkill
+import com.carai.app.domain.assistant.FunctionParam
+import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.understand.SpokenNumber
+import com.carai.app.domain.router.AgreementRequired
+import com.carai.app.domain.router.LoginRequired
+import com.carai.app.domain.router.VehicleRequired
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+
+/** 助手的车辆功能：查车况、控车 */
+class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
+    override val id = "vehicle"
+
+    override val functions = listOf(
+        AssistantFunction(
+            name = "vehicle_status", title = "查看车况", risk = FunctionRisk.QUERY,
+            description = "查询当前车辆的电量、续航、里程、胎压、车门车窗、空调、充电状态和异常告警",
+            examples = listOf("我的车现在怎么样", "看看车况"),
+            requires = OWNER,
+        ) { status() },
+        control("vehicle_unlock", ControlCommand.UNLOCK, "解锁车辆", "远程解锁车门", FunctionRisk.HIGH, "解锁车辆"),
+        control("vehicle_lock", ControlCommand.LOCK, "锁车", "远程锁上车门", FunctionRisk.LOW, "锁车"),
+        AssistantFunction(
+            name = "ac_on", title = "打开空调", risk = FunctionRisk.LOW,
+            description = "远程打开空调或调节温度",
+            examples = listOf("打开空调"),
+            params = listOf(FunctionParam("temperature", "目标温度，$MIN_TEMP 到 $MAX_TEMP 之间的数字，单位摄氏度；用户没说就不传")),
+            requires = OWNER,
+        ) { call ->
+            val said = call.arg("temperature")
+            val target = said?.let(SpokenNumber::parse)
+            when {
+                said != null && target == null -> AssistantReply.Failed("没听清要调到多少度，请说一个数字")
+                target != null && target !in MIN_TEMP.toDouble()..MAX_TEMP.toDouble() -> AssistantReply.Failed("空调只能调到 $MIN_TEMP 到 $MAX_TEMP 度")
+                else -> send(ControlCommand.AC_ON, target)
+            }
+        },
+        control("ac_off", ControlCommand.AC_OFF, "关闭空调", "远程关闭空调", FunctionRisk.LOW, "关闭空调"),
+        control("window_open", ControlCommand.WINDOW_OPEN, "打开车窗", "远程打开车窗通风", FunctionRisk.HIGH, "打开车窗"),
+        control("window_close", ControlCommand.WINDOW_CLOSE, "关闭车窗", "远程关闭车窗", FunctionRisk.LOW, "关闭车窗"),
+        control("trunk_open", ControlCommand.TRUNK_OPEN, "打开后备箱", "远程打开后备箱", FunctionRisk.HIGH, "打开后备箱"),
+        control("trunk_close", ControlCommand.TRUNK_CLOSE, "关闭后备箱", "远程关闭后备箱", FunctionRisk.LOW, "关闭后备箱"),
+        control("find_car", ControlCommand.FIND, "闪灯鸣笛寻车", "让车辆闪灯鸣笛，帮用户找到车", FunctionRisk.LOW, "帮我找车"),
+    )
+
+    private fun control(name: String, command: ControlCommand, title: String, description: String, risk: FunctionRisk, example: String) =
+        AssistantFunction(name, title, description, risk, listOf(example), requires = OWNER) { send(command) }
+
+    private suspend fun send(command: ControlCommand, temperature: Double? = null): AssistantReply {
+        ready()?.let { return it }
+        return when (val r = vehicles.control(command, temperature)) {
+            is AppResult.Failure -> AssistantReply.Failed("${command.label}失败：${r.error.userMessage}")
+            is AppResult.Success -> AssistantReply.Text(
+                if (command == ControlCommand.AC_ON) "空调已打开，目标 ${Formats.temperature(r.value.acTargetCelsius)}，车内现在 ${Formats.temperature(r.value.cabinCelsius)}"
+                else "${command.label}成功",
+            )
+        }
+    }
+
+    /** 助手可能在爱车页加载之前就被打开，先确保车库已加载；返回非 null 表示不能继续 */
+    private suspend fun ready(): AssistantReply? {
+        if (!vehicles.garage.value.loaded) (vehicles.refresh() as? AppResult.Failure)?.let { return AssistantReply.Failed(it.error.userMessage) }
+        return if (vehicles.garage.value.current == null) AssistantReply.Open("bind_vehicle", "还没有绑定车辆，先绑定一台吧") else null
+    }
+
+    private suspend fun status(): AssistantReply {
+        ready()?.let { return it }
+        return when (val r = vehicles.refreshStatus()) {
+            is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
+            is AppResult.Success -> AssistantReply.Card(summary(r.value), DATA_KEY, r.value.toData(), cardOf(r.value))
+        }
+    }
+
+    private fun summary(s: VehicleStatus): String = s.alerts().firstOrNull()?.let { "有一项需要留意：$it" } ?: "车况正常，电量 ${s.batteryPercent}%"
+
+    /** 不含车架号、位置：这份数据可能会交给云端大模型 */
+    private fun VehicleStatus.toData(): JsonObject = buildJsonObject {
+        put("battery_pct", batteryPercent)
+        put("range_km", rangeKm)
+        put("odometer_km", odometerKm)
+        put("cabin_celsius", cabinCelsius)
+        put("doors", if (locked) "已上锁" else "未上锁")
+        put("windows", if (windowsOpen) "已打开" else "已关闭")
+        put("trunk", if (trunkOpen) "已打开" else "已关闭")
+        put("ac", if (acOn) "运行中 ${Formats.temperature(acTargetCelsius)}" else "已关闭")
+        put("charging", if (charging) "充电中，约 $chargeMinutesLeft 分钟充满" else "未充电")
+        putJsonArray("tires") {
+            tires.forEach { t -> addJsonObject { put("position", t.position); put("kpa", t.kpa); put("level", if (t.normal) "normal" else "warning") } }
+        }
+        putJsonArray("alerts") { alerts().forEach { add(it) } }
+    }
+
+    private fun VehicleStatus.alerts(): List<String> = buildList {
+        tires.filterNot { it.normal }.forEach { add("${it.position}轮胎压异常，${it.kpa} kPa") }
+        if (batteryPercent < LOW_BATTERY) add("电量偏低，建议尽快充电")
+        if (!locked) add("车门没有上锁")
+        if (windowsOpen) add("车窗没有关")
+        if (trunkOpen) add("后备箱没有关")
+    }
+
+    /** 有异常时把异常放最前面，并给出对应的处理按钮 */
+    private fun cardOf(s: VehicleStatus): String {
+        val alerts = s.alerts().indices.take(MAX_ALERTS).joinToString("") { """{"type":"StatusBadge","props":{"level":"warning","text":"${ref("alerts[$it]")}"}},""" }
+        val action = when {
+            !s.locked -> button("锁车", "vehicle_lock")
+            s.windowsOpen -> button("关闭车窗", "window_close")
+            s.batteryPercent < LOW_BATTERY -> button("找充电站", "charging_search")
+            s.tires.any { !it.normal } -> button("预约检修", "booking_maintenance")
+            else -> button("打开空调", "ac_on")
+        }
+        return """
+            {"type":"Column","children":[$alerts
+              {"type":"Row","children":[
+                {"type":"Gauge","props":{"label":"电量","value":"${ref("battery_pct")}","unit":"%","variant":"ring","level":"${if (s.batteryPercent < LOW_BATTERY) "warning" else "normal"}"}},
+                {"type":"Gauge","props":{"label":"续航","value":"${ref("range_km")}","unit":"km"}}]},
+              {"type":"List","children":[
+                {"type":"ListItem","props":{"title":"车门","trailing":"${ref("doors")}","level":"${if (s.locked) "normal" else "warning"}"}},
+                {"type":"ListItem","props":{"title":"车窗","trailing":"${ref("windows")}","level":"${if (s.windowsOpen) "warning" else "normal"}"}},
+                {"type":"ListItem","props":{"title":"空调","trailing":"${ref("ac")}"}},
+                {"type":"ListItem","props":{"title":"充电","trailing":"${ref("charging")}"}}]},
+              $action
+            ]}
+        """.trimIndent()
+    }
+
+    private fun ref(path: String) = "\$ref:$DATA_KEY.$path"
+
+    private fun button(label: String, tool: String) = """{"type":"Button","props":{"label":"$label","style":"secondary"},"action":{"tool":"$tool"}}"""
+
+    private companion object {
+        /** 与功能名一致，云端大模型按它引用数据 */
+        const val DATA_KEY = "vehicle_status"
+        const val MIN_TEMP = 16
+        const val MAX_TEMP = 32
+        const val LOW_BATTERY = 20
+        const val MAX_ALERTS = 3
+        val OWNER = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)
+    }
+}

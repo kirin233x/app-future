@@ -426,6 +426,7 @@ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag
 | **帧动画** `FrameAnimation` | 按固定帧率切换内容或图片，适合充电、扫描这类少量帧的动效。 | `frame_animation` |
 | **视频** `AppVideo` | 封面、进度拖动、静音、全屏、失败重试；滑出屏幕自动暂停。 | `video` |
 | **内嵌网页** `AppWebView` | 默认只打开 https；App 与网页双向通信；carai:// 链接走路由。 | `web_view` |
+| **网页容器** `WebContainer` | 按域名和入口开放 JS 方法，权限统一登记，打开网页时不用传回调。 | `web_container` |
 | **折线图** `LineChart` | 随时间变化的数据。点按或横向拖动查看每个点的数值。 | `line_chart` |
 | **柱状图** `BarChart` | 各时段用量对比，支持并排、堆叠和负值。 | `bar_chart` |
 | **环形图** `DonutChart` | 看各部分占比，右侧列出数值；点一项高亮，再点取消。 | `donut_chart` |
@@ -462,6 +463,16 @@ AppWebView(url, Modifier.fillMaxSize(), web,
     onMessage = { json -> handle(json) })
 web.evaluate("document.title") { title = it }
 // 网页里：window.CarAI.postMessage(JSON.stringify({type: 'close'}))
+
+// 网页容器
+Router.openWeb(url, scene = WebScenes.ACTIVITY.id)
+// 网页里：
+const user = await carai.call('account.profile')
+carai.on('theme', e => setDark(e.dark))
+// App 里登记方法：
+class OrderWebModule(..) : WebModule {
+    override val methods = listOf(WebMethod("order.pay", WebScopes.APP, "支付") { c -> .. })
+}
 
 // 折线图
 LineChart(

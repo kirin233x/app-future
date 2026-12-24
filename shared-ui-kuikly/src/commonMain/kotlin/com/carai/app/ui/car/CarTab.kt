@@ -123,6 +123,7 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary),
             )
         }
+        AppIconButton(AppIcons.SPARKLE, "助手") { Router.push(Pages.ASSISTANT) }
         AppIconButton(AppIcons.MORE, "更多") {
             scope.launch {
                 if (overlay.actionSheet(listOf(SheetAction("解绑车辆", icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin)) == 0 &&

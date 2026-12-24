@@ -1,0 +1,151 @@
+package com.carai.app.domain
+
+import com.carai.app.core.CoreGraph
+import com.carai.app.core.notify.FakeNotificationService
+import com.carai.app.core.result.errorOrNull
+import com.carai.app.core.result.getOrNull
+import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.community.FeedChannel
+import com.carai.app.domain.community.PostDraft
+import com.carai.app.domain.feedback.FeedbackRequest
+import com.carai.app.domain.feedback.FeedbackStatus
+import com.carai.app.domain.feedback.FeedbackType
+import com.carai.app.domain.message.AppMessage
+import com.carai.app.domain.message.Delivery
+import com.carai.app.domain.message.MessageCategory
+import com.carai.app.domain.message.MessageRepository
+import com.carai.app.domain.message.MessageSender
+import com.carai.app.domain.message.MessageType
+import com.carai.app.domain.message.NotificationPrefs
+import com.carai.app.domain.message.QuietHours
+import com.carai.app.domain.message.ReceiveMode
+import com.carai.app.domain.upload.UploadScene
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class MessageTest {
+    private val push = FakeNotificationService()
+
+    private suspend fun graph() = AppGraph(CoreGraph.forTest(notificationService = push), AppConfig(useMockApi = true)).apply { login("13812345678", MockApi.MOCK_SMS_CODE) }
+
+    private fun message(type: MessageType, sender: MessageSender? = null) = AppMessage("x", type.id, "标题", "内容", sender)
+
+    @Test
+    fun quietHoursCrossMidnight() {
+        val q = QuietHours(true, 22 * 60, 7 * 60)
+        assertTrue(q.contains(23 * 60) && q.contains(0) && q.contains(6 * 60 + 59))
+        assertFalse(q.contains(7 * 60) || q.contains(12 * 60))
+        assertFalse(QuietHours(true, 60, 60).contains(60), "起止相同视为没有设置")
+    }
+
+    @Test
+    fun safetyAlertIgnoresEverySwitch() {
+        val sender = MessageSender("u", "x")
+        val p = NotificationPrefs(enabled = false, quietHours = QuietHours(true, 0, 1439), mutedUntil = Long.MAX_VALUE, blockedSenders = listOf(sender))
+            .withMode(MessageType.entries, ReceiveMode.BLOCK)
+        assertEquals(Delivery.ALERT, p.decide(message(MessageType.VEHICLE_ALERT), 0, 100))
+        assertEquals(ReceiveMode.NOTIFY, p.modeOf(MessageType.VEHICLE_ALERT))
+        assertEquals(Delivery.DROP, p.decide(message(MessageType.LIKE), 0, 100))
+    }
+
+    @Test
+    fun eachRuleGivesTheExpectedDelivery() {
+        val p = NotificationPrefs()
+        val like = message(MessageType.LIKE, MessageSender("u1", "a"))
+        assertEquals(Delivery.ALERT, p.decide(like, 0, 600))
+        assertEquals(Delivery.QUIET, p.copy(enabled = false).decide(like, 0, 600))
+        assertEquals(Delivery.QUIET, p.copy(mutedUntil = 10).decide(like, 9, 600))
+        assertEquals(Delivery.ALERT, p.copy(mutedUntil = 10).decide(like, 10, 600))
+        assertEquals(Delivery.QUIET, p.withMode(listOf(MessageType.LIKE), ReceiveMode.SILENT).decide(like, 0, 600))
+        assertEquals(Delivery.DROP, p.copy(blockedSenders = listOf(MessageSender("u1", "a"))).decide(like, 0, 600))
+        assertEquals(Delivery.QUIET, p.decide(message(MessageType.MARKETING), 0, 600), "活动默认不推送")
+    }
+
+    @Test
+    fun unreadReadAndRealtime() = runTest {
+        val g = graph()
+        val before = assertNotNull(g.messages.refreshUnread().getOrNull())
+        assertTrue(before > 0)
+        assertEquals(before, push.badgeCount)
+
+        g.messages.receive(message(MessageType.COMMENT, MessageSender("u9", "b")))
+        assertEquals(before + 1, push.badgeCount)
+        assertEquals("标题", push.shown.values.last().title)
+
+        g.notificationSettings.update { it.copy(showPreview = false) }
+        g.messages.receive(message(MessageType.COMMENT).copy(id = "y"))
+        assertFalse(push.shown.getValue("msg-y").body.contains("内容"), "关闭预览后通知里不能出现正文")
+
+        g.messages.markAllRead()
+        assertEquals(0, push.badgeCount)
+    }
+
+    @Test
+    fun blockedSenderDisappearsFromList() = runTest {
+        val g = graph()
+        val all = g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items
+        val sender = all.first { it.sender != null }.sender!!
+        g.notificationSettings.block(sender)
+        val rest = g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items
+        assertTrue(rest.isNotEmpty() && rest.none { it.sender?.id == sender.id })
+        g.notificationSettings.unblock(sender.id)
+        assertEquals(all.size, g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items.size)
+    }
+
+    @Test
+    fun prefsAreKeptPerAccountAndNotOverwrittenBeforeSync() = runTest {
+        val g = graph()
+        g.notificationSettings.setMode(listOf(MessageType.LIKE), ReceiveMode.BLOCK)
+        // 还没提交到服务端，此时拉取不能把改动盖掉
+        g.notificationSettings.refresh()
+        assertEquals(ReceiveMode.BLOCK, g.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
+        g.logout()
+        assertEquals(ReceiveMode.NOTIFY, g.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        assertEquals(ReceiveMode.BLOCK, g.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
+    }
+
+    @Test
+    fun messageRepositoryPagesFiltersAndDeletes() = runTest {
+        val repo: MessageRepository = graph().messageRepository
+        val first = repo.list(null, null, 10).getOrNull()!!
+        assertEquals(10, first.items.size)
+        assertTrue(repo.list(null, first.nextKey, 10).getOrNull()!!.items.none { it.id == first.items[0].id })
+        assertTrue(repo.list(MessageCategory.VEHICLE, null, 50).getOrNull()!!.items.all { it.kind.category == MessageCategory.VEHICLE })
+        repo.delete(first.items[0].id)
+        assertTrue(repo.list(null, null, 50).getOrNull()!!.items.none { it.id == first.items[0].id })
+    }
+
+    @Test
+    fun spokenCategoriesMapToTypes() {
+        assertEquals(listOf(MessageType.MARKETING), MessageType.match("营销推送"))
+        assertEquals(MessageCategory.INTERACTION.types, MessageType.match("互动消息"))
+        assertEquals(listOf(MessageType.LIKE), MessageType.match("点赞通知"))
+        assertEquals(emptyList(), MessageType.match("天气"))
+    }
+
+    @Test
+    fun feedbackIsValidatedAndListed() = runTest {
+        val g = graph()
+        assertNotNull(g.submitFeedback(FeedbackRequest(FeedbackType.APP, "  坏了 ")).errorOrNull())
+        val sent = assertNotNull(g.submitFeedback(FeedbackRequest(FeedbackType.APP, " 页面加载太慢了 ")).getOrNull())
+        assertEquals("页面加载太慢了", sent.content)
+        val first = g.feedbackRepository.history(null, 10).getOrNull()!!.items.first()
+        assertEquals(sent.id to FeedbackStatus.SUBMITTED, first.id to first.status)
+        assertEquals(FeedbackType.SUGGESTION, FeedbackType.guess("建议增加车辆共享"))
+        assertEquals(FeedbackType.VEHICLE, FeedbackType.guess("空调不制冷"))
+    }
+
+    @Test
+    fun publishedPostAppearsFirst() = runTest {
+        val g = graph()
+        assertNotNull(g.createPost(PostDraft("  ")).errorOrNull())
+        val url = assertNotNull(g.uploadRepository.image("/tmp/a.jpg", UploadScene.POST).getOrNull())
+        val post = assertNotNull(g.createPost(PostDraft("今天去露营了", listOf(url), "自驾游")).getOrNull())
+        assertEquals(post.id, g.communityRepository.feed(FeedChannel.RECOMMEND, null, 5).getOrNull()!!.items.first().id)
+    }
+}

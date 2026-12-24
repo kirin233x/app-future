@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.carai.app.core.util.maskPhone
+import com.carai.app.domain.web.WebScenes
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.session.User
 import com.carai.app.ui.common.HintText
@@ -51,15 +52,20 @@ import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import com.carai.app.core.util.Formats
+import com.carai.app.uikit.components.BadgedBox
 
 /** 我的：账号 + 资产 + 常用功能 + 设置 */
 @Composable
 internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     val session by graph.sessionManager.state.collectAsState()
-    val openLink = rememberLinkOpener()
+    val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     val scan = rememberScanner(graph)
     val scanEnabled by remember { graph.remoteConfig.flow(Flags.SCAN) }.collectAsState(graph.remoteConfig[Flags.SCAN])
     val user = session?.user
+    val unread by graph.messages.unread.collectAsState()
+    LaunchedEffect(user?.id) { graph.messages.refreshUnread() }
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -73,11 +79,12 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
             item(key = "bar") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     if (scanEnabled) AppIconButton(AppIcons.SCAN, "扫一扫") { scan() }
+                    BadgedBox(Formats.badge(unread.values.sum()), inset = 6.dp) { AppIconButton(AppIcons.BELL, "消息中心") { Router.push(Pages.MESSAGE_CENTER) } }
                     AppIconButton(AppIcons.SETTINGS, "设置") { Router.push(Pages.SETTINGS) }
                 }
             }
             item(key = "user") { UserHeader(user) }
-            item(key = "assets") { AssetsCard(graph, user?.id) }
+            item(key = "assets") { AssetsCard(graph, user?.id, unread.values.sum()) }
             item(key = "entries") {
                 AppCard("常用功能") {
                     EntryGrid(
@@ -101,6 +108,8 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
             }
             item(key = "more") {
                 CellGroup {
+                    ListItem("助手", "查车况、控车、找充电站", icon = AppIcons.SPARKLE, onClick = { Router.push(Pages.ASSISTANT) })
+                    ListItem("意见反馈", icon = AppIcons.EDIT, onClick = { Router.push(Pages.FEEDBACK) })
                     ListItem("联系客服", "4000000000", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
                     ListItem("设置", icon = AppIcons.SETTINGS, onClick = { Router.push(Pages.SETTINGS) })
                     if (graph.config.debug) ListItem("开发工具箱", "仅调试包可见", icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
@@ -127,10 +136,10 @@ private fun UserHeader(user: User?) {
 
 /** 未登录时显示「–」，位置不变，登录后不跳动 */
 @Composable
-private fun AssetsCard(graph: AppGraph, uid: String?) {
+private fun AssetsCard(graph: AppGraph, uid: String?, unread: Int) {
     val assets = rememberResource(uid) { graph.userRepository.assets() }
     val a = assets.value.takeIf { uid != null }
-    val items = listOf("积分" to a?.points, "优惠券" to a?.coupons?.toLong(), "订单" to a?.orders?.toLong(), "消息" to a?.unreadMessages?.toLong())
+    val items = listOf("积分" to a?.points, "优惠券" to a?.coupons?.toLong(), "订单" to a?.orders?.toLong(), "消息" to a?.let { unread.toLong() })
     AppCard {
         StatisticRow(items.size) { i -> Statistic(items[i].first, items[i].second?.toDouble(), size = AppFonts.title * 1.1f, align = Alignment.CenterHorizontally) }
     }

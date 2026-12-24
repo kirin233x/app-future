@@ -1,0 +1,68 @@
+package com.carai.app.domain.assistant
+
+import com.carai.app.core.router.RouteRequirement
+import kotlinx.serialization.json.JsonObject
+
+/** 风险等级决定执行方式。拿不准时往高了定 */
+enum class FunctionRisk {
+    /** 只读。结果可以交还给大模型继续组织回答 */
+    QUERY,
+    /** 有副作用但可以轻易撤销：直接执行 */
+    LOW,
+    /** 影响人身或财产安全：先出确认卡片，再验证指纹 / 面容。大模型和本地模型都不能跳过 */
+    HIGH,
+}
+
+/** [options] 非空时只接受这些取值 */
+data class FunctionParam(val name: String, val description: String, val required: Boolean = false, val options: List<String> = emptyList())
+
+/** 一次调用。[args] 来自模型识别，按不可信输入处理 */
+data class FunctionCall(val name: String, val args: Map<String, String> = emptyMap()) {
+    /** 去掉首尾空白，空串当作没传 */
+    fun arg(name: String): String? = args[name]?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/**
+ * 助手能调用的一个功能，由各业务模块注册，见 docs/modules/assistant.md。
+ *
+ * @param name 全局唯一，小写加下划线。要让本地小模型也认识它，就在 `intent-model/data/templates.txt` 用同一个名字写语料
+ * @param title 给用户看的名字：确认卡片、「你能做什么」都用它
+ * @param description 给大模型看的说明：做什么、什么时候该用
+ * @param examples 用户原话。完全一致时直接命中，不经过模型；第一条还会作为引导语展示
+ * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
+ */
+class AssistantFunction(
+    val name: String,
+    val title: String,
+    val description: String,
+    val risk: FunctionRisk,
+    val examples: List<String>,
+    val params: List<FunctionParam> = emptyList(),
+    val requires: Set<RouteRequirement> = emptySet(),
+    val execute: suspend (FunctionCall) -> AssistantReply,
+)
+
+/** 一个业务模块提供的一组功能。在 `AppGraph.assistant` 里登记；页面层的功能在 `AppRuntime` 里登记 */
+interface AssistantSkill {
+    val id: String
+    val functions: List<AssistantFunction>
+}
+
+/** 功能的执行结果 */
+sealed interface AssistantReply {
+    val text: String
+
+    /** 一句话。[suggestions] 显示成可以点的快捷回复 */
+    data class Text(override val text: String, val suggestions: List<String> = emptyList()) : AssistantReply
+
+    /** 打开页面：[page] 是路由表里的页面名，登录、绑车等条件照常校验 */
+    data class Open(val page: String, override val text: String, val params: Map<String, String> = emptyMap()) : AssistantReply
+
+    /**
+     * 动态卡片：[dsl] 是 GenUI 的界面描述，用 `$ref:<dataKey>.字段` 引用 [data]。
+     * 接了大模型时，模型会拿到 [data] 并可以重新排一张更贴合问题的卡片。
+     */
+    data class Card(override val text: String, val dataKey: String, val data: JsonObject, val dsl: String) : AssistantReply
+
+    data class Failed(override val text: String) : AssistantReply
+}

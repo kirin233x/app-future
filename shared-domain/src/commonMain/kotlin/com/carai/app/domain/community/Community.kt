@@ -49,7 +49,11 @@ enum class FeedChannel(val id: String, val title: String) {
 @Serializable
 data class LikeRequest(val liked: Boolean)
 
+@Serializable
+data class CreatePostRequest(val content: String, val images: List<String> = emptyList(), val topic: String = "")
+
 interface CommunityRepository {
+    suspend fun create(request: CreatePostRequest): AppResult<Post>
     suspend fun feed(channel: FeedChannel, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun post(id: String): AppResult<Post>
     suspend fun comments(postId: String, cursor: String?, size: Int): AppResult<Page<Comment>>
@@ -91,6 +95,8 @@ class RemoteCommunityRepository(
             "/posts/$postId/like", jsonBody(LikeRequest(liked)),
             headers = idempotencyKey?.let { mapOf(IDEMPOTENCY_KEY_HEADER to it) }.orEmpty(),
         ).unwrap()
+
+    override suspend fun create(request: CreatePostRequest) = http.post<ApiEnvelope<Post>>("/posts", jsonBody(request)).unwrap()
 
     private companion object {
         const val CACHE_AGE_MS = 5 * 60_000L

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.paging.Paginator
+import com.carai.app.domain.web.WebScenes
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.mall.Product
 import com.carai.app.ui.common.BodyText
@@ -57,7 +58,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 internal fun MallTab(graph: AppGraph, insets: MainInsets) {
     val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
-    val openLink = rememberLinkOpener()
+    val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     val home = rememberResourceFlow { graph.mallRepository.home() }
     var category by remember { mutableStateOf<String?>(null) }
     val products = remember(category) {

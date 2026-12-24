@@ -127,6 +127,12 @@ interface UiStrings {
     // 链接
     val unsupportedLink: String
     val cannotOpenLink: String
+    val open: String
+    val openWebsite: String
+    fun openWebsiteHint(host: String): String
+    val leaveApp: String
+    fun leaveAppHint(url: String): String
+    val webLoadFailed: String
     val saveToAlbum: String
     val savedToAlbum: String
 
@@ -226,6 +232,12 @@ private object UiStringsZh : UiStrings {
     override fun monthDay(date: LocalDate) = "${date.monthNumber}月${date.dayOfMonth}日 ${LocaleFormats.of(AppLanguage.ZH_HANS).weekday(date.dayOfWeek)}"
     override val unsupportedLink = "不支持的链接"
     override val cannotOpenLink = "无法打开链接"
+    override val open = "打开"
+    override val openWebsite = "打开外部网站？"
+    override fun openWebsiteHint(host: String) = "$host\n这不是 CarAI 的网站，请不要输入账号和密码"
+    override val leaveApp = "离开当前应用"
+    override fun leaveAppHint(url: String) = "即将用其他应用打开：\n$url"
+    override val webLoadFailed = "网页打不开，请检查网络后重试"
     override val saveToAlbum = "保存到相册"
     override val savedToAlbum = "已保存到相册"
 }
@@ -319,6 +331,12 @@ private object UiStringsEn : UiStrings {
     override fun monthDay(date: LocalDate) = "${LocaleFormats.of(AppLanguage.EN).weekday(date.dayOfWeek)} ${date.dayOfMonth} ${months[date.monthNumber - 1]}"
     override val unsupportedLink = "This link isn't supported"
     override val cannotOpenLink = "Couldn't open the link"
+    override val open = "Open"
+    override val openWebsite = "Open external site?"
+    override fun openWebsiteHint(host: String) = "$host\nThis isn't a CarAI site. Don't enter your account or password"
+    override val leaveApp = "Leave this app"
+    override fun leaveAppHint(url: String) = "This will open in another app:\n$url"
+    override val webLoadFailed = "Couldn't load the page. Check your connection and try again"
     override val saveToAlbum = "Save to Photos"
     override val savedToAlbum = "Saved to Photos"
 }

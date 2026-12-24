@@ -24,7 +24,13 @@ object Pages {
     const val CHARGING_STATIONS = "charging_stations"
     const val BOOKING = "booking"                // type=maintenance|test_drive
     const val GENUI = "genui"
-    const val WEB = "web"                        // url（https）；title 可选，不传显示网页标题
+    const val POST_EDITOR = "post_editor"        // content 可选，预填内容
+    const val MESSAGE_CENTER = "message_center"  // category 可选：vehicle|interaction|service|activity
+    const val NOTIFICATION_SETTINGS = "notification_settings"
+    const val FEEDBACK = "feedback"              // content 可选，预填内容
+    const val FEEDBACK_HISTORY = "feedback_history"
+    const val ASSISTANT = "assistant"            // 助手对话页
+    const val WEB = "web"                        // url（https）；title 可选，不传显示网页标题；scene 入口名，见 WebScenes
     const val VIDEO = "video"                    // url；title / cover / start（毫秒）可选
 
     // ---- 开发工具 ----
@@ -81,7 +87,14 @@ object AppRoutes {
             RouteMeta(Pages.BIND_VEHICLE, "绑定车辆", requires = setOf(LoginRequired)),
             RouteMeta(Pages.CHARGING_STATIONS, "充电站", exported = true, links = listOf("/charging")),
             RouteMeta(Pages.BOOKING, "预约", exported = true, links = listOf("/booking/:type"), requires = setOf(LoginRequired)),
-            RouteMeta(Pages.GENUI, "AI 助手"),
+            RouteMeta(Pages.POST_EDITOR, "发动态", transition = RouteTransition.BOTTOM, requires = setOf(LoginRequired, AgreementRequired(Agreements.COMMUNITY))),
+            RouteMeta(Pages.MESSAGE_CENTER, "消息中心", exported = true, requires = setOf(LoginRequired)),
+            RouteMeta(Pages.NOTIFICATION_SETTINGS, "通知设置"),
+            RouteMeta(Pages.FEEDBACK, "意见反馈", requires = setOf(LoginRequired)),
+            RouteMeta(Pages.FEEDBACK_HISTORY, "我的反馈", requires = setOf(LoginRequired)),
+            // 不对外开放：外部链接不能替用户和助手说话
+            RouteMeta(Pages.ASSISTANT, "助手", launchMode = LaunchMode.SINGLE_TOP),
+            RouteMeta(Pages.GENUI, "动态界面演示"),
             // 不对外开放：外部链接不能让 App 打开任意网页
             RouteMeta(Pages.WEB, "网页"),
             RouteMeta(Pages.VIDEO, "视频播放", transition = RouteTransition.FADE),

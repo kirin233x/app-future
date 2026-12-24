@@ -1,0 +1,33 @@
+package com.carai.app.domain.assistant
+
+/** 能用「打开 xxx」到达的页面。[names] 第一个是显示名，其余是别名 */
+class PageTarget(val page: String, vararg val names: String, val params: Map<String, String> = emptyMap())
+
+/** 「打开设置」「消息中心在哪」。页面表由 ui 层提供（domain 不认识页面），见 `AssistantPages` */
+class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
+    override val id = "navigation"
+
+    override val functions = listOf(
+        AssistantFunction(
+            name = "open_page", title = "打开页面", risk = FunctionRisk.LOW,
+            description = "打开 App 里的某个页面，可选：" + targets.joinToString("、") { it.names.first() },
+            examples = listOf("打开设置"),
+            params = listOf(FunctionParam("page", "页面名称", required = true)),
+        ) { call -> open(call.arg("page").orEmpty()) },
+    )
+
+    private fun open(said: String): AssistantReply {
+        val t = find(said) ?: return AssistantReply.Text("没有找到「$said」页面", targets.take(SUGGESTIONS).map { "打开${it.names.first()}" })
+        return AssistantReply.Open(t.page, "正在打开${t.names.first()}", t.params)
+    }
+
+    /** 先完全一致，再看包含；包含时取最长的名字，避免「通知设置」命中「设置」 */
+    private fun find(said: String): PageTarget? {
+        val key = said.lowercase().removeSuffix("页面").removeSuffix("界面").removeSuffix("页").trim()
+        if (key.isEmpty()) return null
+        targets.firstOrNull { t -> t.names.any { it.lowercase() == key } }?.let { return it }
+        return targets.flatMap { t -> t.names.map { t to it.lowercase() } }.filter { (_, n) -> n in key || (key.length >= 2 && key in n) }.maxByOrNull { it.second.length }?.first
+    }
+
+    private companion object { const val SUGGESTIONS = 4 }
+}

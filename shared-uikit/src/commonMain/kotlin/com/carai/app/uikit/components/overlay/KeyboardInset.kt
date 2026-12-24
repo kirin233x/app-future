@@ -12,6 +12,7 @@ import com.carai.app.uikit.theme.AppMotion
 import com.tencent.kuikly.compose.animation.core.animateDpAsState
 import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.extension.keyboardHeightChange
+import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.composed
 import com.tencent.kuikly.compose.ui.unit.Dp
@@ -51,3 +52,10 @@ internal fun animatedKeyboardHeight(): Dp {
     val target = LocalKeyboardState.current?.height ?: 0.dp
     return animateDpAsState(target, tween(AppMotion.NORMAL, easing = AppMotion.enter)).value
 }
+
+/**
+ * 键盘弹起时把内容顶上去，用在底部的输入栏上。页面里的输入框要用 `AppTextField` / `AppTextArea`（它们会汇报键盘高度）。
+ * @param inset 内容已经留出的底部安全区，键盘弹起时不重复计算
+ */
+@Composable
+fun Modifier.keyboardPadding(inset: Dp = 0.dp): Modifier = padding(bottom = (animatedKeyboardHeight() - inset).coerceAtLeast(0.dp))

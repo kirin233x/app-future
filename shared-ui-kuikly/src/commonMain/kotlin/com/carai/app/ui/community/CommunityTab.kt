@@ -30,6 +30,7 @@ import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.Post
+import com.carai.app.domain.community.PostPublished
 import com.carai.app.domain.community.PostChanged
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
@@ -90,6 +91,9 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     LaunchedEffect(feeds) {
         graph.core.events.events<PostChanged>().collect { e -> feeds.forEach { f -> f.updateItem({ it.id == e.post.id }) { e.post } } }
     }
+    LaunchedEffect(feeds) {
+        graph.core.events.events<PostPublished>().collect { e -> feeds[FeedChannel.RECOMMEND.ordinal].update { old -> listOf(e.post) + old } }
+    }
     val onLike: (Post) -> Unit = { post ->
         if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) {
             scope.launch { graph.toggleLike(post).onFailure { overlay.toast(it.userMessage) } }
@@ -112,7 +116,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { overlay.toast("敬请期待") })
-                AppIconButton(AppIcons.ADD, "发帖") { if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("发帖功能开发中") }
+                AppIconButton(AppIcons.ADD, "发帖") { Router.push(Pages.POST_EDITOR) }
             }
             OfflineBanner(graph.communityRepository.feedStaleSince.collectAsState().value)
             TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->

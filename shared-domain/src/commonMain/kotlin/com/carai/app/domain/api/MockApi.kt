@@ -9,7 +9,9 @@ import com.carai.app.core.time.AppClock
 import com.carai.app.domain.api.mock.installApp
 import com.carai.app.domain.api.mock.installAuth
 import com.carai.app.domain.api.mock.installCommunity
+import com.carai.app.domain.api.mock.installFeedback
 import com.carai.app.domain.api.mock.installMall
+import com.carai.app.domain.api.mock.installMessage
 import com.carai.app.domain.api.mock.installService
 import com.carai.app.domain.api.mock.installVehicle
 import kotlinx.serialization.serializer
@@ -27,6 +29,8 @@ object MockApi {
         installCommunity(clock)
         installMall()
         installService()
+        installMessage(clock)
+        installFeedback(clock)
         installApp()
     }
 }

@@ -293,6 +293,10 @@ class AppRouter(
         return false
     }
 
+    /** 只判断是否满足，不打开任何页面。用于「能不能在后台查一下」这类没有用户操作的场景 */
+    fun meets(required: Collection<RouteRequirement>): Boolean =
+        requirements.check(required, includeGlobal = true) == RouteDecision.Proceed
+
     /**
      * 前置条件页（登录 / 协议 / 绑车）完成后调用：有待继续的目标页时用它替换当前页，否则返回上一页（结果为 true）。
      * 目标页会重新经过全部校验，所以多个条件会依次出现（先协议、再登录、再绑车）。

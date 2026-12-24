@@ -49,10 +49,13 @@ object Router {
     /** 打开链接；不是本 App 的链接返回 false。扫码 / H5 / 推送得到的链接必须传对应 [source] */
     fun openUrl(url: String, source: LinkSource = LinkSource.APP): Boolean = core.openUrl(url, source)
 
-    /** 应用内打开网页；没有配置网页页面时返回 false */
-    fun openWeb(url: String, title: String = ""): Boolean {
+    /**
+     * 应用内打开网页；没有配置网页页面时返回 false。
+     * @param scene 入口名，决定网页能用哪些方法（登记在 domain 的 `WebScenes`），见 docs/modules/web.md
+     */
+    fun openWeb(url: String, title: String = "", scene: String = ""): Boolean {
         val page = core.webPage ?: return false
-        push(page, mapOf("url" to url, "title" to title))
+        push(page, mapOf("url" to url, "title" to title, "scene" to scene))
         return true
     }
 

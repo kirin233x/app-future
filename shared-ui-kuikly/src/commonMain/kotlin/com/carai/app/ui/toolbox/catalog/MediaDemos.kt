@@ -13,6 +13,11 @@ import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.media.AppVideo
 import com.carai.app.uikit.components.media.AppWebView
+import com.carai.app.uikit.components.media.WebContainer
+import com.carai.app.core.web.WebScopes
+import com.carai.app.core.web.WebSite
+import com.carai.app.domain.App
+import com.carai.app.domain.web.WebScenes
 import com.carai.app.uikit.components.media.FrameAnimation
 import com.carai.app.uikit.components.media.VideoFit
 import com.carai.app.uikit.components.media.VideoStatus
@@ -61,6 +66,8 @@ internal val mediaDemos = DemoGroup("媒体与图形", listOf(
         code = "AppVideo(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f),\n    cover = coverUrl,\n    onFullscreen = { Router.push(Pages.VIDEO, mapOf(\"url\" to url)) })") { VideoDemo() },
     ComponentDemo("web_view", "内嵌网页", "AppWebView", AppIcons.GLOBE, "默认只打开 https；App 与网页双向通信；carai:// 链接走路由。",
         code = "val web = rememberWebViewState()\nAppWebView(url, Modifier.fillMaxSize(), web,\n    onMessage = { json -> handle(json) })\nweb.evaluate(\"document.title\") { title = it }\n// 网页里：window.CarAI.postMessage(JSON.stringify({type: 'close'}))") { WebViewDemo() },
+    ComponentDemo("web_container", "网页容器", "WebContainer", AppIcons.CODE, "按域名和入口开放 JS 方法，权限统一登记，打开网页时不用传回调。",
+        code = "Router.openWeb(url, scene = WebScenes.ACTIVITY.id)\n// 网页里：\nconst user = await carai.call('account.profile')\ncarai.on('theme', e => setDark(e.dark))\n// App 里登记方法：\nclass OrderWebModule(..) : WebModule {\n    override val methods = listOf(WebMethod(\"order.pay\", WebScopes.APP, \"支付\") { c -> .. })\n}") { WebContainerDemo() },
 ) + graphicsDemos)
 
 internal val demoImages = (1..9).map { "https://picsum.photos/seed/carai$it/600/400" }
@@ -202,8 +209,37 @@ private fun WebViewDemo() {
             AppButton("读取标题", Modifier.weight(1f), variant = ButtonVariant.Secondary) { web.evaluate("document.title") { overlay.toast(it.ifEmpty { "无返回" }) } }
         }
     }
-    DemoSection("网页页面 Pages.WEB") {
-        AppButton("打开网页") { Router.push(Pages.WEB, mapOf("url" to "https://m.baidu.com")) }
-        AppButton("不允许的地址（http）", variant = ButtonVariant.Secondary) { Router.push(Pages.WEB, mapOf("url" to "http://example.com", "title" to "网页")) }
+}
+
+/** 用全部权限打开自带的 HTML，逐个试 graph.web 里登记的方法 */
+@Composable
+private fun WebContainerDemo() {
+    val web = App.graph.web
+    val html = remember { methodHtml(web.allMethods.map { it.name to it.description }, web.allTopics.map { it.name }) }
+    DemoSection("JS 方法（自带 HTML，全部权限）") {
+        WebContainer(web, "", Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(AppDimens.radiusBlock)), html = html, htmlSite = WebSite("调试", scopes = WebScopes.ALL))
+    }
+    DemoSection("不同域名、不同入口") {
+        AppButton("自家网站：全部方法") { Router.openWeb("https://h5.example.com/activity", scene = WebScenes.ACTIVITY.id) }
+        AppButton("普通网站：只有基础方法", variant = ButtonVariant.Secondary) { Router.openWeb("https://m.baidu.com") }
+        AppButton("扫码打开：先确认", variant = ButtonVariant.Secondary) { Router.openWeb("https://m.baidu.com", scene = WebScenes.SCAN.id) }
+        AppButton("不支持的地址", variant = ButtonVariant.Secondary) { Router.openWeb("file:///sdcard/a.html") }
     }
 }
+
+private fun methodHtml(methods: List<Pair<String, String>>, topics: List<String>): String = """
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JS 方法</title>
+<style>body{font:14px/1.5 sans-serif;margin:12px;color:#222;background:#fff}#log{position:sticky;top:0;padding:10px;background:#f3f4f6;border-radius:8px;word-break:break-all;white-space:pre-wrap}
+button{display:block;width:100%;margin:6px 0;padding:10px;border:0;border-radius:8px;background:#eaf0ff;color:#2f6bff;text-align:left;font-size:14px}small{color:#666}</style></head>
+<body><div id="log">点下面的方法试试</div>
+${methods.joinToString("") { (name, hint) -> "<button onclick=\"run('$name')\">$name<br><small>${hint.replace("<", "&lt;")}</small></button>" }}
+<script>
+var P={'ui.toast':{text:'你好'},'ui.confirm':{title:'继续吗？',message:'来自网页'},'page.setTitle':{title:'新标题'},'page.open':{url:'carai://post_detail?id=p1'},
+'system.share':{text:'CarAI'},'system.copy':{text:'CarAI'},'system.vibrate':{type:'success'},'device.dial':{phone:'4000000000'},'app.openPage':{page:'settings'},'app.track':{name:'web_demo'}};
+function log(t){document.getElementById('log').textContent=t}
+function run(m){if(!window.carai)return log('carai 还没有准备好');
+carai.call(m,P[m]).then(function(r){log(m+' → '+JSON.stringify(r))},function(e){log(m+' 失败：'+e.code+' '+e.message)})}
+function start(){${topics.joinToString("") { "carai.on('$it',function(d){console.log('$it',d);if(window.ready)log('事件 $it：'+JSON.stringify(d))});" }}setTimeout(function(){window.ready=1},500)}
+window.carai?start():window.addEventListener('caraiready',start);
+</script></body></html>
+"""

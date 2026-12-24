@@ -10,6 +10,7 @@ import com.carai.app.domain.AppConfig
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.host.NativeEndpoints
+import com.carai.app.ui.assistant.AssistantSkills
 import com.carai.app.ui.router.AppRoutes
 import com.carai.app.uikit.bridge.RoutingChannel
 import com.carai.app.uikit.bridge.kuiklyPlatformServices
@@ -94,6 +95,7 @@ object AppRuntime {
         if (!Kit.isInstalled) Kit.install(CoreGraph(kuiklyPlatformServices(device)))
         App.install(AppGraph(Kit.core, config))
         AppRoutes.register(Kit.core.router)
+        AssistantSkills.register(App.graph.assistant, Kit.core)
     }
 
     private fun parseConfig(raw: String): Map<String, String> {

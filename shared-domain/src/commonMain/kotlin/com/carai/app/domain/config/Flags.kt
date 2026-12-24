@@ -2,6 +2,8 @@ package com.carai.app.domain.config
 
 import com.carai.app.core.config.ConfigKey
 import com.carai.app.core.update.UpdateInfo
+import com.carai.app.core.web.WebSite
+import kotlinx.serialization.builtins.ListSerializer
 
 /** 全部远程配置项。新开关在这里登记；功能全量后要删掉对应的开关和旧分支 */
 object Flags {
@@ -11,6 +13,8 @@ object Flags {
     val REALTIME = ConfigKey.bool("realtime_enabled", false)
     /** 版本升级 */
     val UPDATE = ConfigKey.json("app_update", UpdateInfo(), UpdateInfo.serializer())
+    /** 网站规则，整表替换 `WebSites.default`；空 = 用内置的 */
+    val WEB_SITES = ConfigKey.json("web_sites", emptyList(), ListSerializer(WebSite.serializer()))
 
     /** 调试面板可切换的开关 */
     val switches = listOf(SCAN, REALTIME)

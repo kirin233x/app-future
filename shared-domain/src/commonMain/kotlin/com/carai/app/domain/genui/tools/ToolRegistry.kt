@@ -34,15 +34,16 @@ data class ToolDef(
 
 /**
  * 工具注册表：模型 function calling 的 schema、DSL 动作校验、风险分级都从这里来。
+ * 助手的功能表（`AssistantRegistry`）也转换成它，由 [risk] 给出每个功能的等级。
  */
-class ToolRegistry(defs: List<ToolDef>) {
+class ToolRegistry(defs: List<ToolDef>, private val risk: ((tool: String) -> Risk)? = null) {
     private val byName = defs.associateBy { it.name }
 
     val all: List<ToolDef> get() = byName.values.toList()
 
     operator fun get(name: String): ToolDef? = byName[name]
 
-    fun riskOf(tool: String, args: JsonObject): Risk = when (tool) {
+    fun riskOf(tool: String, args: JsonObject): Risk = risk?.invoke(tool) ?: when (tool) {
         VEHICLE_CONTROL -> command(args)?.risk ?: Risk.HIGH // 未知指令按高风险处理
         else -> Risk.QUERY
     }
@@ -82,7 +83,7 @@ class ToolRegistry(defs: List<ToolDef>) {
         all.forEach { def ->
             appendLine("- ${def.name}：${def.description} 结果在 DSL 中用 \$ref:${def.dataKey}.<字段> 引用。")
         }
-        appendLine("- 车控指令及风险：" + CONTROL_COMMANDS.joinToString("；") { "${it.id}=${it.label}(${riskText(it.risk)})" })
+        if (VEHICLE_CONTROL in byName) appendLine("- 车控指令及风险：" + CONTROL_COMMANDS.joinToString("；") { "${it.id}=${it.label}(${riskText(it.risk)})" })
     }
 
     companion object {

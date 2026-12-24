@@ -9,6 +9,7 @@ import com.carai.app.domain.api.authed
 import com.carai.app.domain.api.body
 import com.carai.app.domain.api.fail
 import com.carai.app.domain.api.ok
+import com.carai.app.domain.web.WebTicket
 import com.carai.app.domain.auth.LoginRequest
 import com.carai.app.domain.auth.LoginResponse
 import com.carai.app.domain.auth.RefreshRequest
@@ -33,8 +34,10 @@ internal fun MockHttpEngine.installAuth() {
         if (!token.startsWith("mock-refresh-")) fail(40101, "登录已过期") else ok(RefreshResponse("mock-token-${Ids.short()}", token, 7_200, 604_800))
     }
     route(HttpMethod.GET, Api.PROFILE) { req -> req.authed { ok(User("u_me", "车主")) } }
-    route(HttpMethod.GET, "/user/assets") { req -> req.authed { ok(UserAssets(points = 12_680, coupons = 3, orders = 2, unreadMessages = 5)) } }
+    route(HttpMethod.GET, "/user/assets") { req -> req.authed { ok(UserAssets(points = 12_680, coupons = 3, orders = 2)) } }
     route(HttpMethod.GET, "/app/echo") { req ->
         MockHttpEngine.json(200, """{"code":0,"message":"ok","data":${AppJson.encodeToString(JsonObject.serializer(), JsonObject(mapOf("url" to JsonPrimitive(req.raw.url))))}}""")
     }
+
+    route(HttpMethod.POST, "/auth/web-ticket") { req -> req.authed { ok(WebTicket("ticket-demo", 60)) } }
 }
