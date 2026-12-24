@@ -14,8 +14,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
         AssistantFunction(
             name = "order_latest", title = "查最近的订单", risk = FunctionRisk.QUERY,
             description = "查询最近一笔商城订单的商品和状态，例如发货了没有",
-            // 本地模型还没有这个意图，常见说法都写在这里；其它说法由云端识别
-            examples = listOf("我的订单到哪了", "查订单", "查一下订单", "订单发货了吗", "我买的东西到哪了", "最近的订单"),
+            examples = listOf("我的订单到哪了", "查订单"),
             requires = setOf(LoginRequired),
         ) { latest() },
     )

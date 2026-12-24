@@ -47,6 +47,8 @@ import com.carai.app.domain.community.ToggleLikeUseCase
 import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.benefit.BenefitRepository
+import com.carai.app.domain.benefit.CouponSkill
+import com.carai.app.domain.report.DrivingReportSkill
 import com.carai.app.domain.benefit.RemoteBenefitRepository
 import com.carai.app.domain.report.DrivingReportRepository
 import com.carai.app.domain.report.RemoteDrivingReportRepository
@@ -255,7 +257,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val assistant: AssistantRegistry by lazy {
         AssistantRegistry().also {
             it.register(
-                VehicleSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository),
+                VehicleSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock),
+                DrivingReportSkill(drivingReportRepository, vehicles),
                 MessageSkill(messages, notificationSettings), AppSkill(core, remoteConfig, updates, it),
             )
         }

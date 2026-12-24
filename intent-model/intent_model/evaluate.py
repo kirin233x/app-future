@@ -22,12 +22,12 @@ def load_tiny(name: str):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--data", default="test.txt")
-    p.add_argument("--vocab", help="给了就一起评测教师")
+    p.add_argument("--vocab", help="给了并且训练过教师，就一起评测教师")
     p.add_argument("--errors", action="store_true", help="列出错例，只应该用在 dev.txt 上")
     args = p.parse_args()
     samples, names = load_samples(args.data), intents()
     runs = [(n, *load_tiny(n), False) for n in ("tiny_plain.pt", "tiny.pt") if (OUT / n).exists()]
-    if args.vocab:
+    if args.vocab and (OUT / "teacher.pt").exists():
         bvocab = bert_vocab(args.vocab)
         teacher = Rbt3(len(bvocab), len(names), len(slot_labels()))
         teacher.load_state_dict(torch.load(OUT / "teacher.pt", weights_only=True))

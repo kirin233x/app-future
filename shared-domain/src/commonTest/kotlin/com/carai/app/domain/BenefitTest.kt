@@ -3,6 +3,8 @@ package com.carai.app.domain
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.assistant.AssistantReply
+import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.benefit.Coupon
 import com.carai.app.domain.benefit.CouponStatus
 import com.carai.app.domain.benefit.Medal
@@ -12,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -41,6 +44,17 @@ class BenefitTest {
         assertEquals(1f, Medal("1", "a", "", 0, 10, earnedAtMillis = 1).progress)
         assertEquals(1f, Medal("1", "a", "", 20, 10).progress)
         assertEquals(0f, Medal("1", "a", "", 3, 0).progress)
+    }
+
+    @Test
+    fun assistantAnswersCouponAndReport() = runTest {
+        val g = graph()
+        val coupon = g.assistant["coupon_query"]!!.execute(FunctionCall("coupon_query"))
+        assertTrue("三天内到期" in coupon.text, coupon.text)
+        val card = assertIs<AssistantReply.Card>(g.assistant["driving_report"]!!.execute(FunctionCall("driving_report")))
+        assertEquals("driving_report", card.dataKey)
+        // 卡片引用的字段都要有数据
+        Regex("ref:driving_report\\.(\\w+)").findAll(card.dsl).forEach { assertTrue(it.groupValues[1] in card.data, it.value) }
     }
 
     @Test

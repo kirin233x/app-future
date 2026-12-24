@@ -221,7 +221,7 @@ class AssistantSession(
 
     private companion object {
         /** 引导语展示哪些功能，没注册的自动跳过 */
-        val STARTERS = listOf("vehicle_status", "ac_on", "charging_search", "post_create", "feedback_create")
+        val STARTERS = listOf("vehicle_status", "driving_report", "ac_on", "charging_search", "post_create", "feedback_create")
         const val MAX_INPUT = 500
         const val MAX_MESSAGES = 200
         const val CONFIRM_TTL_MS = 2 * 60_000L
