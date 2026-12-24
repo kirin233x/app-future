@@ -26,7 +26,7 @@ class KRBiometricModule : KuiklyRenderBaseModule() {
         // Android 无法区分指纹 / 人脸，统一报 other（有指纹硬件时报 fingerprint）
         BiometricManager.BIOMETRIC_SUCCESS -> ModuleSupport.ok("available" to true, "type" to type())
         BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> ModuleSupport.ok("available" to false, "type" to type(), "reason" to "not_enrolled")
-        BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE, BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
+        BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
             ModuleSupport.ok("available" to false, "type" to "none", "reason" to "not_supported")
         else -> ModuleSupport.ok("available" to false, "type" to type(), "reason" to "unknown")
     }

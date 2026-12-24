@@ -1,6 +1,8 @@
 package com.carai.app.core
 
 import com.carai.app.core.biometric.BiometricAuth
+import com.carai.app.core.biometric.BiometricAvailability
+import com.carai.app.core.biometric.BiometricType
 import com.carai.app.core.biometric.BiometricOutcome
 import com.carai.app.core.biometric.FakeBiometricService
 import com.carai.app.core.bridge.FakeNativeChannel
@@ -281,6 +283,18 @@ class FoundationTest {
         assertIs<AppError.Cancelled>((auth.authenticate("x") as AppResult.Failure).error)
         svc.outcome = BiometricOutcome("not_available")
         assertEquals("biometric_unavailable", ((auth.authenticate("x") as AppResult.Failure).error as AppError.Platform).code)
+    }
+
+    @Test
+    fun lockedBiometricIsNotTreatedAsMissing() = runTest {
+        val svc = FakeBiometricService(BiometricAvailability(false, BiometricType.NONE, "not_enrolled"), BiometricOutcome("locked"))
+        val auth = BiometricAuth(svc)
+        assertTrue(auth.authenticateIfEnrolled("解锁").isSuccess)
+        assertTrue(svc.reasons.isEmpty())
+        for (reason in listOf("locked", "unknown", null)) {
+            svc.availability = BiometricAvailability(false, BiometricType.FINGERPRINT, reason)
+            assertTrue(auth.authenticateIfEnrolled("解锁") is AppResult.Failure, "$reason")
+        }
     }
 
     // ---------------------------------------------------------------- 原生协议

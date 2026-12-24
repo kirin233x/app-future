@@ -39,6 +39,15 @@ class BiometricAuth(private val service: BiometricService) {
     suspend fun availability(): BiometricAvailability =
         runCatching { service.availability() }.getOrElse { BiometricAvailability(false, BiometricType.NONE, "unknown") }
 
+    /**
+     * 有条件就验证：设备不支持或没有录入时直接成功，此时调用方自己的确认弹窗就是唯一的一次确认。
+     * 失败次数过多被锁、状态不明时返回失败，不能当成「没有录入」放行。
+     */
+    suspend fun authenticateIfEnrolled(reason: String): AppResult<Unit> {
+        val a = availability()
+        return if (!a.available && a.reason in NOT_SET_UP) AppResult.Success(Unit) else authenticate(reason)
+    }
+
     suspend fun authenticate(reason: String): AppResult<Unit> {
         val outcome = runCatching { service.authenticate(reason) }.getOrElse { BiometricOutcome("error", it.message ?: "") }
         return when (outcome.code) {
@@ -51,6 +60,8 @@ class BiometricAuth(private val service: BiometricService) {
         }
     }
 }
+
+private val NOT_SET_UP = setOf("not_supported", "not_enrolled")
 
 /** 单测 / 预览 */
 class FakeBiometricService(

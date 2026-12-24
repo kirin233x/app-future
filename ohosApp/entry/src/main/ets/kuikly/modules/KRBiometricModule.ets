@@ -68,8 +68,9 @@ export class KRBiometricModule extends KuiklyRenderBaseModule {
       const r: AvailabilityResult = { ok: true, available: true, type: face === null ? 'face' : 'fingerprint' };
       return r;
     }
-    const reason = face === 'not_enrolled' || finger === 'not_enrolled' ? 'not_enrolled'
-      : (face === 'locked' || finger === 'locked' ? 'locked' : 'not_supported');
+    // 有一种被锁就报 locked：业务对「没有录入」会放行，不能掩盖被锁
+    const reason = face === 'locked' || finger === 'locked' ? 'locked'
+      : (face === 'not_enrolled' || finger === 'not_enrolled' ? 'not_enrolled' : 'not_supported');
     const r: AvailabilityResult = { ok: true, available: false, type: 'none', reason: reason };
     return r;
   }

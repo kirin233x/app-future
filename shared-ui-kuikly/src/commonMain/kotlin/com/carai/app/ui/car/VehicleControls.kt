@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Formats
@@ -32,7 +34,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 一个控车按钮的配置：开 / 关两条指令共用一个按钮。新增按钮只加配置，不改 UI。
- * @param confirmOn 执行 [on] 前二次确认（解锁、开窗、开后备箱等影响安全的操作）；第三步在这里接生物识别
+ * @param confirmOn 执行 [on] 前二次确认（解锁、开窗、开后备箱等影响安全的操作），确认后再验证指纹或面容
  */
 internal class ControlSpec(
     val icon: IconData,
@@ -77,7 +79,7 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
     }
 }
 
-/** 控车统一入口：前置条件 → 二次确认 → 下发并等待结果 → 提示 */
+/** 控车统一入口：前置条件 → 二次确认 + 身份验证 → 下发并等待结果 → 提示 */
 @Composable
 internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, temperature: Double?, confirm: Boolean) -> Unit {
     val overlay = LocalOverlay.current
@@ -87,6 +89,13 @@ internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, 
             if (Router.ensure(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)) {
                 scope.launch {
                     if (confirm && !overlay.confirm("确认${command.label}？", "请确认车辆周围环境安全")) return@launch
+                    if (confirm) {
+                        val auth = graph.core.biometric.authenticateIfEnrolled("验证身份以${command.label}")
+                        if (auth is AppResult.Failure) {
+                            if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
+                            return@launch
+                        }
+                    }
                     graph.core.tracker.click("vehicle_control", mapOf("command" to command.name.lowercase()))
                     graph.vehicles.control(command, temperature)
                         .onSuccess { overlay.toast("${command.label}成功") }

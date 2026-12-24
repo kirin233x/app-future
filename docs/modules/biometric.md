@@ -10,6 +10,7 @@
 | 方法 / 类型 | 说明 |
 |---|---|
 | `suspend availability(): BiometricAvailability(available, type, reason)` | `type`：`FINGERPRINT / FACE / NONE`；不可用时 `reason`（`not_enrolled` / `no_hardware` / …） |
+| `suspend authenticateIfEnrolled(reason): AppResult<Unit>` | 控车用。没有录入或不支持时直接成功（前面必须有确认弹窗）；被锁、状态不明时失败 |
 | `suspend authenticate(reason): AppResult<Unit>` | `reason` 显示在系统弹窗上 |
 
 | 原生 code | `AppError` |
