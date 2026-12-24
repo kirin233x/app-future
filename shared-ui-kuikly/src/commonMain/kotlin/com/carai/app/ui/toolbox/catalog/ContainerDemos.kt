@@ -45,7 +45,7 @@ import com.tencent.kuikly.compose.ui.unit.sp
 internal val containerDemos = DemoGroup("容器与列表", listOf(
     ComponentDemo("card", "卡片", "Card", AppIcons.ID_CARD, "标题、副标题、右侧操作，描边 / 投影 / 渐变",
         code = "AppCard(\"我的车辆\", action = \"管理\", onAction = { }) { … }\nAppCard(variant = CardVariant.ELEVATED) { … }") { CardDemo() },
-    ComponentDemo("swiper", "轮播", "Swiper / Banner", AppIcons.IMAGE, "自动播放、首尾循环、露出两侧、缩放",
+    ComponentDemo("swiper", "轮播", "Swiper / Banner", AppIcons.IMAGE, "自动播放、首尾循环、露出两侧、缩放；布局切换后可接着看原来那页",
         code = "Banner(items, showTitle = true) { open(it.link) }\nSwiper(count, Modifier.height(160.dp), peek = 24.dp, sideScale = 0.92f) { i -> … }") { SwiperDemo() },
     ComponentDemo("horizontal_cards", "横划卡", "HorizontalCards", AppIcons.LAYERS, "横向滑动，松手吸附到卡片起点",
         code = "HorizontalCards(items.size, itemWidth = 240.dp) { i -> CardView(items[i]) }") { HorizontalCardsDemo() },

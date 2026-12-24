@@ -68,6 +68,7 @@ internal class ProductDetailPage : AppPage() {
         LaunchedEffect(product.value?.id) { product.value?.let(graph.browsing::record) }
         var spec by remember { mutableStateOf(setOf(0)) }
         var count by remember { mutableStateOf(1.0) }
+        var imageIndex by remember { mutableStateOf(0) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("商品详情", topInset) {
@@ -84,7 +85,8 @@ internal class ProductDetailPage : AppPage() {
                     // 宽屏上方图会占满首屏，改为图在左、信息在右
                     val split = LocalWindowInfo.current.canSplit
                     val images: @Composable () -> Unit = {
-                        Banner(p.images.map { BannerItem(it) }, aspectRatio = 1f, autoPlayMs = 0) { overlay.previewImages(p.images, p.images.indexOf(it.imageUrl)) }
+                        // 折叠、展开会把图换到另一栏，要接着看原来那张
+                        Banner(p.images.map { BannerItem(it) }, aspectRatio = 1f, autoPlayMs = 0, initialPage = imageIndex, onPageChange = { imageIndex = it }) { overlay.previewImages(p.images, p.images.indexOf(it.imageUrl)) }
                     }
                     SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
                         if (split) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 16.dp)) { item { images() } }

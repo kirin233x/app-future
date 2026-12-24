@@ -40,6 +40,8 @@ fun Banner(
     indicator: SwiperIndicator = SwiperIndicator.DOT,
     peek: Dp = 0.dp,
     showTitle: Boolean = false,
+    initialPage: Int = 0,
+    onPageChange: (Int) -> Unit = {},
     onClick: (BannerItem) -> Unit = {},
 ) {
     if (items.isEmpty()) return
@@ -47,7 +49,7 @@ fun Banner(
     val card = peek > 0.dp
     Swiper(
         items.size, modifier.fillMaxWidth().aspectRatio(aspectRatio).let { if (card) it else it.clip(shape) },
-        autoPlayMs = autoPlayMs, peek = peek, sideScale = if (card) 0.92f else 1f, indicator = indicator,
+        autoPlayMs = autoPlayMs, peek = peek, sideScale = if (card) 0.92f else 1f, indicator = indicator, initialPage = initialPage, onPageChange = onPageChange,
     ) { i ->
         val item = items[i]
         Box((if (card) Modifier.clip(shape) else Modifier).fillMaxSize().clickable { onClick(item) }) {

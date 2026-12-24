@@ -60,6 +60,7 @@ private const val LoopRounds = 20
  * @param peek 两侧露出相邻页的宽度（卡片式）
  * @param sideScale 相邻页的缩放，1 = 不缩放
  * @param indicatorOutside 指示器放在内容下方而不是压在内容上（内容是浅色卡片时用）
+ * @param initialPage 第一次显示时停在第几页；布局切换会重建轮播时，用它和 [onPageChange] 接着看原来那页
  * ```
  * Swiper(cards.size, Modifier.height(160.dp), peek = 24.dp, sideScale = 0.92f) { i -> CardView(cards[i]) }
  * ```
@@ -75,13 +76,14 @@ fun Swiper(
     sideScale: Float = 1f,
     indicator: SwiperIndicator = SwiperIndicator.DOT,
     indicatorOutside: Boolean = false,
+    initialPage: Int = 0,
     onPageChange: (Int) -> Unit = {},
     page: @Composable (index: Int) -> Unit,
 ) {
     if (count <= 0) return
     val looping = loop && count > 1
     val total = if (looping) count * LoopRounds else count
-    val state = rememberPagerState(initialPage = if (looping) total / 2 else 0) { total }
+    val state = rememberPagerState(initialPage = (if (looping) total / 2 else 0) + initialPage.coerceIn(0, count - 1)) { total }
     val changed by rememberUpdatedState(onPageChange)
     val current = state.currentPage % count
     LaunchedEffect(current) { changed(current) }

@@ -354,7 +354,7 @@ StateView(resource.loadState, onRetry = resource::reload) { … }
 | 组件 | 说明 | 演示 id |
 |---|---|---|
 | **卡片** `Card` | 标题、副标题、右侧操作，描边 / 投影 / 渐变 | `card` |
-| **轮播** `Swiper / Banner` | 自动播放、首尾循环、露出两侧、缩放 | `swiper` |
+| **轮播** `Swiper / Banner` | 自动播放、首尾循环、露出两侧、缩放；布局切换后可接着看原来那页 | `swiper` |
 | **横划卡** `HorizontalCards` | 横向滑动，松手吸附到卡片起点 | `horizontal_cards` |
 | **折叠面板** `Collapse / Accordion` | 高度动画、箭头旋转，手风琴同时只开一个 | `collapse` |
 | **滑动操作** `SwipeAction` | 左滑露出删除、置顶，打开一个收起另一个 | `swipe_action` |
