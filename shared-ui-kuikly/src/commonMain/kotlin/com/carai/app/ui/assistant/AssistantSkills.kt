@@ -27,6 +27,7 @@ internal object AssistantSkills {
         PageTarget(Pages.MESSAGE_CENTER, "消息中心", "消息", "通知", "我的消息"),
         PageTarget(Pages.ORDERS, "我的订单", "订单", "订单列表", "买的东西"),
         PageTarget(Pages.ADDRESSES, "收货地址", "地址簿", "地址管理"),
+        PageTarget(Pages.POINTS, "我的积分", "积分", "积分明细"),
         PageTarget(Pages.COUPONS, "优惠券", "卡券", "代金券", "权益中心"),
         PageTarget(Pages.MEDALS, "车主勋章", "勋章"),
         PageTarget(Pages.DRIVING_REPORT, "行车报告", "驾驶报告", "驾驶评分", "电耗统计"),

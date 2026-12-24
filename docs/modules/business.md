@@ -72,6 +72,7 @@
 | 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（multipart：`file`、`scene`） |
 | 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |
 | 社区 | `GET·POST /posts`、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`、`PUT /posts/{id}/like` |
+| 积分 | `GET /user/points`（变动明细，新的在前，正数获得、负数使用）；余额在 `GET /user/assets` |
 | 作者与治理 | `GET /authors/{id}`、`GET /authors/{id}/posts`、`PUT /authors/{id}/follow`、`GET /user/following`、`POST /reports`；屏蔽名单在通知设置里（`/notification/prefs` 的 `blockedSenders`），**信息流、搜索、评论接口也要按它过滤** |
 | 我的帖子 | `GET /user/posts`、`GET /user/favorites`、`PUT /posts/{id}/favorite`、`DELETE /posts/{id}`；`Post.mine` 由服务端判断 |
 | 搜索 | `GET /search/posts?q`、`GET /search/products?q` |

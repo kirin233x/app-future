@@ -30,6 +30,17 @@ class BenefitTest {
     }
 
     @Test
+    fun pointRecordsArePagedNewestFirst() = runTest {
+        val g = graph()
+        val first = g.userRepository.pointRecords(null, 20).getOrNull()!!
+        val rest = g.userRepository.pointRecords(first.nextKey, 20).getOrNull()!!
+        val all = first.items + rest.items
+        assertEquals(all.size, all.map { it.id }.toSet().size)
+        assertEquals(all.sortedByDescending { it.createdAtMillis }, all)
+        assertTrue(all.any { it.points > 0 } && all.any { it.points < 0 })
+    }
+
+    @Test
     fun expiresSoonOnlyForUsableCoupons() {
         val day = 86_400_000L
         val c = Coupon("1", "t", 100, status = CouponStatus.USABLE, expiresAtMillis = 10 * day)

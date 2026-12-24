@@ -146,9 +146,9 @@ private fun UserHeader(user: User?) {
 private fun AssetsCard(graph: AppGraph, uid: String?, unread: Int) {
     val assets = rememberResource(uid) { graph.userRepository.assets() }
     val a = assets.value.takeIf { uid != null }
-    val pages = listOf(null, Pages.COUPONS, Pages.ORDERS, Pages.MESSAGE_CENTER)
+    val pages = listOf(Pages.POINTS, Pages.COUPONS, Pages.ORDERS, Pages.MESSAGE_CENTER)
     val items = listOf("积分" to a?.points, "优惠券" to a?.coupons?.toLong(), "订单" to a?.orders?.toLong(), "消息" to a?.let { unread.toLong() })
     AppCard {
-        StatisticRow(items.size) { i -> Statistic(items[i].first, items[i].second?.toDouble(), pages[i]?.let { p -> Modifier.throttleClick { Router.push(p) } } ?: Modifier, size = AppFonts.title * 1.1f, align = Alignment.CenterHorizontally) }
+        StatisticRow(items.size) { i -> Statistic(items[i].first, items[i].second?.toDouble(), Modifier.throttleClick { Router.push(pages[i]) }, size = AppFonts.title * 1.1f, align = Alignment.CenterHorizontally) }
     }
 }
