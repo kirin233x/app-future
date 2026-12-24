@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.domain.router.LoginRequired
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -81,7 +80,8 @@ internal class ProductDetailPage : AppPage() {
             }
             BottomActionBar(bottomInset) {
                 AppButton("立即购买", Modifier.fillMaxWidth(), enabled = product.value != null) {
-                    if (Router.ensure(LoginRequired)) overlay.toast("下单与支付开发中")
+                    val specs = spec.mapNotNull { product.value?.specs?.getOrNull(it) }.joinToString()
+                    Router.push(Pages.ORDER_CONFIRM, mapOf("id" to id, "spec" to specs, "count" to count.toInt()))
                 }
             }
         }

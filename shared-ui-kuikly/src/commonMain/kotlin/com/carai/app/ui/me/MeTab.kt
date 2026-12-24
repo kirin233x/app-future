@@ -98,6 +98,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
                         openLink(
                             when (it.key) {
                                 "garage" -> "carai://${Pages.VEHICLE_CONTROL}"
+                                "orders" -> "carai://${Pages.ORDERS}"
                                 "booking" -> "carai://${Pages.BOOKING}?type=test_drive"
                                 "charging" -> "carai://${Pages.CHARGING_STATIONS}"
                                 else -> null

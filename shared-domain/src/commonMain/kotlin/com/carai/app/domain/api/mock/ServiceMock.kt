@@ -24,7 +24,7 @@ internal fun MockHttpEngine.installService() {
                     ServiceEntry("maintenance", "维保预约", "wrench", link = "carai://booking?type=maintenance"),
                     ServiceEntry("test_drive", "预约试驾", "steering", badge = "新", link = "carai://booking?type=test_drive"),
                     ServiceEntry("control", "车辆控制", "lock", link = "carai://vehicle_control"),
-                    ServiceEntry("ai", "AI 助手", "sparkle", link = "carai://genui"),
+                    ServiceEntry("ai", "AI 助手", "sparkle", link = "carai://assistant"),
                     ServiceEntry("etc", "ETC 办理", "road"),
                 )),
                 ServiceGroup("车主权益", listOf(

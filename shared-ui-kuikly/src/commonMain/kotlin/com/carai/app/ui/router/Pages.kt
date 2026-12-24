@@ -19,6 +19,9 @@ object Pages {
     const val SETTINGS = "settings"
     const val POST_DETAIL = "post_detail"        // id
     const val PRODUCT_DETAIL = "product_detail"  // id
+    const val ORDER_CONFIRM = "order_confirm"    // id=商品 id；spec、count
+    const val ORDERS = "orders"
+    const val ORDER_DETAIL = "order_detail"      // id
     const val VEHICLE_CONTROL = "vehicle_control"
     const val BIND_VEHICLE = "bind_vehicle"    // vin 可选，预填车架号
     const val CHARGING_STATIONS = "charging_stations"
@@ -84,6 +87,9 @@ object AppRoutes {
             RouteMeta(Pages.SETTINGS, "设置"),
             RouteMeta(Pages.POST_DETAIL, "帖子详情", exported = true, links = listOf("/post/:id")),
             RouteMeta(Pages.PRODUCT_DETAIL, "商品详情", exported = true, links = listOf("/product/:id")),
+            RouteMeta(Pages.ORDER_CONFIRM, "确认订单", requires = setOf(LoginRequired)),
+            RouteMeta(Pages.ORDERS, "我的订单", exported = true, requires = setOf(LoginRequired)),
+            RouteMeta(Pages.ORDER_DETAIL, "订单详情", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.VEHICLE_CONTROL, "车辆控制", exported = true, requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
             RouteMeta(Pages.BIND_VEHICLE, "绑定车辆", requires = setOf(LoginRequired)),
             RouteMeta(Pages.CHARGING_STATIONS, "充电站", exported = true, links = listOf("/charging")),

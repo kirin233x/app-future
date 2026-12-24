@@ -10,8 +10,8 @@ import com.carai.app.domain.mall.MallCategory
 import com.carai.app.domain.mall.MallHome
 import com.carai.app.domain.mall.Product
 
-/** 商城：首页配置 + 商品 */
-internal fun MockHttpEngine.installMall() {
+/** 商城：首页配置 + 商品；返回商品供订单使用 */
+internal fun MockHttpEngine.installMall(): List<Product> {
     val categories = listOf(
         MallCategory("interior", "车内用品", "seat"), MallCategory("charge", "充电装备", "charge"),
         MallCategory("camp", "露营", "heat"), MallCategory("care", "养护", "wrench"),
@@ -53,4 +53,5 @@ internal fun MockHttpEngine.installMall() {
         ok(products.filter { category == null || it.categoryId == category }.pageOf(req))
     }
     route(HttpMethod.GET, "/products/{id}") { req -> products.firstOrNull { it.id == req.path("id") }?.let { ok(it) } ?: fail(40401, "商品已下架") }
+    return products
 }

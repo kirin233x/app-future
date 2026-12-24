@@ -1,0 +1,93 @@
+package com.carai.app.ui.order
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.carai.app.core.result.onFailure
+import com.carai.app.core.result.onSuccess
+import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.router.Pages
+import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.BottomActionBar
+import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.PriceText
+import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.window.readablePadding
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
+import com.carai.app.core.util.Ids
+import com.carai.app.domain.order.CreateOrderRequest
+import com.carai.app.domain.order.CreateOrderUseCase
+import com.carai.app.domain.order.Recipient
+import com.carai.app.uikit.components.AppTextArea
+import com.carai.app.uikit.components.AppTextField
+import com.carai.app.uikit.components.overlay.keyboardPadding
+import com.tencent.kuikly.compose.ui.text.input.KeyboardType
+
+/** 确认订单。参数：id（商品）、spec、count。显示的金额是估算，以服务端返回的订单为准 */
+@Page(Pages.ORDER_CONFIRM)
+internal class OrderConfirmPage : AppPage() {
+    @Composable
+    override fun Content() {
+        val id = params.optString("id")
+        val spec = params.optString("spec")
+        val count = params.optInt("count", 1).coerceIn(1, CreateOrderUseCase.MAX_COUNT)
+        val overlay = LocalOverlay.current
+        val scope = rememberSafeScope()
+        val product = rememberResource(id) { graph.mallRepository.product(id) }
+        // 页面打开期间不变：提交超时后再点一次不会重复下单
+        val requestId = remember { Ids.uuid() }
+        var to by remember { mutableStateOf(Recipient()) }
+        var submitting by remember { mutableStateOf(false) }
+
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
+            AppTopBar("确认订单", topInset)
+            Box(Modifier.weight(1f)) {
+                StateView(product.loadState, onRetry = product::reload) {
+                    val p = product.value ?: return@StateView
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
+                        item {
+                            AppCard("收货信息") {
+                                AppTextField(to.name, { to = to.copy(name = it) }, "姓名", maxLength = 20)
+                                AppTextField(to.phone, { to = to.copy(phone = it) }, "手机号", maxLength = 11, keyboardType = KeyboardType.Number)
+                                AppTextArea(to.address, { to = to.copy(address = it) }, "省市区、街道、门牌号", maxLength = 100, minHeight = 64.dp)
+                            }
+                        }
+                        item { AppCard { OrderItemRow(p.imageUrl, p.title, spec, count, p.priceCents) } }
+                    }
+                }
+            }
+            BottomActionBar(bottomInset) {
+                val p = product.value
+                BodyText("合计")
+                PriceText((p?.priceCents ?: 0) * count, Modifier.weight(1f), points = p?.points?.let { it * count })
+                AppButton("提交订单", enabled = p != null, loading = submitting) {
+                    scope.launch {
+                        submitting = true
+                        val r = graph.createOrder(CreateOrderRequest(requestId, id, spec, count, to))
+                        submitting = false
+                        r.onSuccess { Router.replace(Pages.ORDER_DETAIL, mapOf("id" to it.id)) }.onFailure { overlay.toast(it.userMessage) }
+                    }
+                }
+            }
+        }
+    }
+}

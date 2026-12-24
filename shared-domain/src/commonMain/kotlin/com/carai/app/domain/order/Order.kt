@@ -1,0 +1,82 @@
+package com.carai.app.domain.order
+
+import com.carai.app.core.event.EventBus
+import com.carai.app.core.json.SafeEnumSerializer
+import com.carai.app.core.json.jsonBody
+import com.carai.app.core.net.ApiEnvelope
+import com.carai.app.core.net.HttpClient
+import com.carai.app.core.net.unwrap
+import com.carai.app.core.paging.Page
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.map
+import com.carai.app.core.result.onSuccess
+import com.carai.app.core.util.Validators
+import com.carai.app.domain.api.PageDto
+import kotlinx.serialization.Serializable
+
+/** [id] 是接口取值；服务端新增的状态按 [UNKNOWN] 显示，不影响整个列表 */
+enum class OrderStatus(val id: String, val title: String) {
+    UNPAID("unpaid", "待付款"), PAID("paid", "待发货"), SHIPPED("shipped", "待收货"), DONE("done", "已完成"), CANCELLED("cancelled", "已取消"),
+    UNKNOWN("", "处理中");
+
+    object Safe : SafeEnumSerializer<OrderStatus>("OrderStatus", entries, UNKNOWN, { it.id })
+}
+
+@Serializable
+data class Recipient(val name: String = "", val phone: String = "", val address: String = "")
+
+/** 金额单位：分，都由服务端计算 */
+@Serializable
+data class Order(
+    val id: String, val productId: String, val title: String, val imageUrl: String, val spec: String = "", val count: Int = 1,
+    val unitCents: Long, val totalCents: Long, val totalPoints: Long = 0,
+    @Serializable(with = OrderStatus.Safe::class) val status: OrderStatus = OrderStatus.UNKNOWN,
+    val recipient: Recipient = Recipient(), val createdAtMillis: Long = 0,
+)
+
+/** 不带金额：价格以服务端为准。[requestId] 一次下单固定不变，超时重试时服务端据此去重 */
+@Serializable
+data class CreateOrderRequest(val requestId: String, val productId: String, val spec: String, val count: Int, val recipient: Recipient)
+
+/** 订单新建或状态变化，列表和详情据此更新 */
+data class OrderChanged(val order: Order)
+
+interface OrderRepository {
+    suspend fun create(request: CreateOrderRequest): AppResult<Order>
+    /** [status] 为 null 时查全部 */
+    suspend fun list(status: OrderStatus?, cursor: String?, size: Int): AppResult<Page<Order>>
+    suspend fun order(id: String): AppResult<Order>
+    suspend fun cancel(id: String): AppResult<Order>
+}
+
+class RemoteOrderRepository(private val http: HttpClient) : OrderRepository {
+    override suspend fun create(request: CreateOrderRequest) = http.post<ApiEnvelope<Order>>("/orders", jsonBody(request)).unwrap()
+    override suspend fun list(status: OrderStatus?, cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<Order>>>("/orders", mapOf("status" to status?.id, "cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+    override suspend fun order(id: String) = http.get<ApiEnvelope<Order>>("/orders/$id").unwrap()
+    override suspend fun cancel(id: String) = http.post<ApiEnvelope<Order>>("/orders/$id/cancel").unwrap()
+}
+
+class CreateOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
+    suspend operator fun invoke(request: CreateOrderRequest): AppResult<Order> {
+        val r = request.recipient.run { Recipient(name.trim(), phone.trim(), address.trim()) }
+        val error = when {
+            r.name.isEmpty() -> "请填写收货人"
+            !Validators.isMobile(r.phone) -> "请填写正确的手机号"
+            r.address.length < 5 -> "请填写详细地址"
+            request.count !in 1..MAX_COUNT -> "数量不正确"
+            else -> null
+        }
+        if (error != null) return AppResult.Failure(AppError.Validation(error))
+        return repo.create(request.copy(recipient = r)).onSuccess { events.post(OrderChanged(it)) }
+    }
+
+    companion object { const val MAX_COUNT = 99 }
+}
+
+class CancelOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
+    suspend operator fun invoke(order: Order): AppResult<Order> =
+        if (order.status != OrderStatus.UNPAID) AppResult.Failure(AppError.Validation("只有待付款的订单可以取消"))
+        else repo.cancel(order.id).onSuccess { events.post(OrderChanged(it)) }
+}
