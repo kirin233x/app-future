@@ -20,6 +20,7 @@ import com.carai.app.domain.message.MessageType
 import com.carai.app.domain.message.NotificationPrefs
 import com.carai.app.domain.message.QuietHours
 import com.carai.app.domain.message.ReceiveMode
+import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.upload.UploadScene
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -95,6 +96,31 @@ class MessageTest {
         assertTrue(rest.isNotEmpty() && rest.none { it.sender?.id == sender.id })
         g.notificationSettings.unblock(sender.id)
         assertEquals(all.size, g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items.size)
+    }
+
+    @Test
+    fun unreadCountFollowsSettings() = runTest {
+        val g = graph()
+        g.onAppStart(GuardPages("login", "agreement", "bind"))
+        g.messages.refreshUnread()
+        val sender = g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items.first { it.sender != null }.sender!!
+        suspend fun expected() = g.messages.page(null, null, 50).getOrNull()!!.items.filter { !it.read && g.notificationSettings.prefs.value.modeOf(it.kind) == ReceiveMode.NOTIFY }.size
+        val before = g.messages.unread.value.values.sum()
+
+        g.notificationSettings.block(sender)
+        assertTrue(g.core.offline.flush())
+        val blocked = g.messages.unread.value.values.sum()
+        assertTrue(blocked < before, "屏蔽后他的未读不再算")
+        assertEquals(expected(), blocked)
+        assertEquals(blocked, push.badgeCount)
+
+        g.notificationSettings.unblock(sender.id)
+        assertTrue(g.core.offline.flush())
+        assertEquals(before, g.messages.unread.value.values.sum())
+
+        g.notificationSettings.setMode(listOf(MessageType.VEHICLE_REMINDER), ReceiveMode.SILENT)
+        assertTrue(g.core.offline.flush())
+        assertFalse(MessageType.VEHICLE_REMINDER in g.messages.unread.value)
     }
 
     @Test

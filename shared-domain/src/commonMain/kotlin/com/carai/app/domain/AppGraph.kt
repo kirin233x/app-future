@@ -350,7 +350,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         core.router.installAppRules(pages, sessionManager, agreements, vehicles)
         settings.recordLaunch()
         core.offline.register(LikeHandler(communityRepository, core.events))
-        core.offline.register(SyncPrefsHandler(messageRepository))
+        core.offline.register(SyncPrefsHandler(messageRepository) { messages.refreshUnread() })
         core.crash.setContext("env", env.current.value.id)
         core.crash.setUser(core.currentUserId())
         var uid = core.currentUserId()

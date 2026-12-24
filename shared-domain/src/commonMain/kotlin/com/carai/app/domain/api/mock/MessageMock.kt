@@ -31,9 +31,9 @@ internal fun MockHttpEngine.installMessage(clock: AppClock) {
     val list = MutableList(27) { i -> seeds[i % seeds.size].copy(id = "m$i", createdAtMillis = clock.nowMillis() - i * 97 * 60_000L, read = i >= 6) }
     var prefs = NotificationPrefs()
 
-    route(HttpMethod.GET, "/messages/unread") { req -> req.authed { ok(list.filterNot { it.read }.groupingBy { it.type }.eachCount()) } }
+    route(HttpMethod.GET, "/messages/unread") { req -> req.authed { ok(list.filter { !it.read && prefs.accepts(it) }.groupingBy { it.type }.eachCount()) } }
     route(HttpMethod.GET, "/messages") { req ->
-        req.authed { ok(list.filter { m -> req.query("category").let { it.isNullOrEmpty() || m.kind.category.id == it } }.pageOf(req)) }
+        req.authed { ok(list.filter(prefs::accepts).filter { m -> req.query("category").let { it.isNullOrEmpty() || m.kind.category.id == it } }.pageOf(req)) }
     }
     route(HttpMethod.POST, "/messages/read") { req ->
         req.authed {

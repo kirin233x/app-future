@@ -71,9 +71,9 @@ class NotificationSettings(
     private fun key() = "notify.prefs.${uid ?: "guest"}"
 }
 
-/** 把最新一次的偏好提交到服务端；相同 mergeKey 只保留最后一次 */
-class SyncPrefsHandler(private val repo: MessageRepository) : OfflineHandler<NotificationPrefs>(TYPE, NotificationPrefs.serializer()) {
-    override suspend fun execute(payload: NotificationPrefs, task: OfflineTask): AppResult<*> = repo.savePrefs(payload)
+/** 把最新一次的偏好提交到服务端；相同 mergeKey 只保留最后一次。[onSaved]：未读数由服务端按偏好统计，提交后要重新取 */
+class SyncPrefsHandler(private val repo: MessageRepository, private val onSaved: suspend () -> Unit) : OfflineHandler<NotificationPrefs>(TYPE, NotificationPrefs.serializer()) {
+    override suspend fun execute(payload: NotificationPrefs, task: OfflineTask): AppResult<*> = repo.savePrefs(payload).also { if (it is AppResult.Success) onSaved() }
 
     companion object {
         const val TYPE = "notify.prefs"
