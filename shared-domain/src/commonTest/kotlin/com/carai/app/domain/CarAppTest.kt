@@ -155,6 +155,21 @@ class CarAppTest {
     }
 
     @Test
+    fun bookingCanBeCancelledOnce() = runTest {
+        val g = graph()
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        val store = g.serviceRepository.stores("深圳市").getOrNull()!!.first()
+        val date = DateTimes.today(clock = g.clock).plus(2, DateTimeUnit.DAY)
+        val b = g.createBooking(BookingType.TEST_DRIVE, store, date, null).getOrNull()!!
+        suspend fun first() = g.serviceRepository.bookings(null, 20).getOrNull()!!.items.first()
+        assertEquals(b, first())
+        assertTrue(b.cancellable)
+        assertEquals(false, g.serviceRepository.cancelBooking(b.id).getOrNull()!!.cancellable)
+        assertEquals("已取消", first().status)
+        assertIs<AppError.Business>(g.serviceRepository.cancelBooking(b.id).errorOrNull())
+    }
+
+    @Test
     fun mallAndBooking() = runTest {
         val g = graph()
         assertTrue(g.mallRepository.home().first().getOrNull()!!.banners.isNotEmpty())

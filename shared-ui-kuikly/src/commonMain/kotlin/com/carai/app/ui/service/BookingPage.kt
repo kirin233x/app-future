@@ -92,8 +92,8 @@ internal class BookingPage : AppPage() {
                         val r = graph.createBooking(type, store, date, garage.current?.vin, remark)
                         submitting = false
                         r.onSuccess {
-                            overlay.confirm("预约已提交", "${it.storeName}\n${it.date} · ${it.status}", confirmText = "知道了", cancelText = null)
-                            Router.back()
+                            val view = overlay.confirm("预约已提交", "${it.storeName}\n${it.date} · ${it.status}", confirmText = "查看预约", cancelText = "知道了")
+                            if (view) Router.replace(Pages.BOOKINGS) else Router.back()
                         }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }

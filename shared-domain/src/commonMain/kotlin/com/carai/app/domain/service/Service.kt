@@ -1,5 +1,8 @@
 package com.carai.app.domain.service
 
+import com.carai.app.core.paging.Page
+import com.carai.app.core.result.map
+import com.carai.app.domain.api.PageDto
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -55,14 +58,21 @@ enum class BookingType(val id: String, val title: String) {
 @Serializable
 data class BookingRequest(val type: BookingType, val storeId: String, val date: String, val vin: String? = null, val remark: String = "")
 
+/** [status] 直接显示；能不能取消由服务端的 [cancellable] 决定（临近到店、已完成的不能） */
 @Serializable
-data class Booking(val id: String, val type: BookingType, val storeName: String, val date: String, val status: String)
+data class Booking(
+    val id: String, val type: BookingType, val storeName: String, val date: String, val status: String,
+    val storePhone: String = "", val cancellable: Boolean = false,
+)
 
 interface ServiceRepository {
     suspend fun home(): AppResult<ServiceHome>
     suspend fun chargingStations(latitude: Double, longitude: Double): AppResult<List<ChargingStation>>
     suspend fun stores(city: String): AppResult<List<Store>>
     suspend fun createBooking(request: BookingRequest): AppResult<Booking>
+    /** 我的预约，新的在前 */
+    suspend fun bookings(cursor: String?, size: Int): AppResult<Page<Booking>>
+    suspend fun cancelBooking(id: String): AppResult<Booking>
 }
 
 class RemoteServiceRepository(private val http: HttpClient) : ServiceRepository {
@@ -71,6 +81,9 @@ class RemoteServiceRepository(private val http: HttpClient) : ServiceRepository 
         http.get<ApiEnvelope<List<ChargingStation>>>("/charging-stations", mapOf("lat" to latitude, "lng" to longitude)).unwrap()
     override suspend fun stores(city: String) = http.get<ApiEnvelope<List<Store>>>("/stores", mapOf("city" to city)).unwrap()
     override suspend fun createBooking(request: BookingRequest) = http.post<ApiEnvelope<Booking>>("/bookings", jsonBody(request)).unwrap()
+    override suspend fun bookings(cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<Booking>>>("/bookings", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
+    override suspend fun cancelBooking(id: String) = http.post<ApiEnvelope<Booking>>("/bookings/$id/cancel").unwrap()
 }
 
 /** 提交预约：校验门店、日期（最早明天）；维保必须带车辆 */

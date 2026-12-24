@@ -25,6 +25,7 @@ object Pages {
     const val ADDRESSES = "addresses"            // pick=1：点一条把地址 id 交回上一页
     const val ADDRESS_EDIT = "address_edit"      // id 可选，不传为新增；保存后交回地址 id
     const val COUPONS = "coupons"
+    const val BOOKINGS = "bookings"
     const val POINTS = "points"
     const val MEDALS = "medals"
     const val DRIVING_REPORT = "driving_report"
@@ -102,6 +103,7 @@ object AppRoutes {
             RouteMeta(Pages.ADDRESSES, "收货地址", requires = setOf(LoginRequired)),
             RouteMeta(Pages.ADDRESS_EDIT, "编辑地址", requires = setOf(LoginRequired)),
             RouteMeta(Pages.POINTS, "我的积分", exported = true, requires = setOf(LoginRequired)),
+            RouteMeta(Pages.BOOKINGS, "我的预约", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.COUPONS, "优惠券", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.MEDALS, "车主勋章", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.DRIVING_REPORT, "行车报告", exported = true, requires = setOf(LoginRequired, VehicleRequired)),

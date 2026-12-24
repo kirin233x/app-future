@@ -2,19 +2,27 @@ package com.carai.app.domain.api.mock
 
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.time.AppClock
+import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.api.authed
 import com.carai.app.domain.api.body
+import com.carai.app.domain.api.fail
 import com.carai.app.domain.api.ok
+import com.carai.app.domain.api.pageOf
 import com.carai.app.domain.service.Booking
 import com.carai.app.domain.service.BookingRequest
+import com.carai.app.domain.service.BookingType
 import com.carai.app.domain.service.ChargingStation
 import com.carai.app.domain.service.ServiceEntry
 import com.carai.app.domain.service.ServiceGroup
 import com.carai.app.domain.service.ServiceHome
 import com.carai.app.domain.service.Store
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 /** 服务：入口配置、充电站、门店、预约 */
-internal fun MockHttpEngine.installService() {
+internal fun MockHttpEngine.installService(clock: AppClock) {
     route(HttpMethod.GET, "/service/home") {
         ok(ServiceHome(
             notice = "节假日充电高峰，建议错峰出行", hotline = "4000000000",
@@ -23,6 +31,7 @@ internal fun MockHttpEngine.installService() {
                     ServiceEntry("charging", "充电地图", "charging_station", link = "carai://charging_stations"),
                     ServiceEntry("maintenance", "维保预约", "wrench", link = "carai://booking?type=maintenance"),
                     ServiceEntry("test_drive", "预约试驾", "steering", badge = "新", link = "carai://booking?type=test_drive"),
+                    ServiceEntry("bookings", "我的预约", "calendar", link = "carai://bookings"),
                     ServiceEntry("control", "车辆控制", "lock", link = "carai://vehicle_control"),
                     ServiceEntry("ai", "AI 助手", "sparkle", link = "carai://assistant"),
                     ServiceEntry("etc", "ETC 办理", "road"),
@@ -48,11 +57,24 @@ internal fun MockHttpEngine.installService() {
         val city = req.query("city").orEmpty()
         ok(listOf("体验中心", "授权服务中心", "交付中心").mapIndexed { i, n -> Store("$city-$i", "CarAI $city$n", "${city}示例大道 ${100 + i} 号", "4000000000").also { stores[it.id] = it } })
     }
-    var seq = 0
+    val today = DateTimes.today(clock = clock)
+    val bookings = mutableListOf(
+        Booking("b2", BookingType.TEST_DRIVE, "CarAI 深圳市体验中心", DateTimes.format(today.plus(3, DateTimeUnit.DAY)), "已确认", "4000000000", cancellable = true),
+        Booking("b1", BookingType.MAINTENANCE, "CarAI 深圳市授权服务中心", DateTimes.format(today.minus(40, DateTimeUnit.DAY)), "已完成", "4000000000"),
+    )
+    route(HttpMethod.GET, "/bookings") { req -> req.authed { ok(bookings.pageOf(req)) } }
+    route(HttpMethod.POST, "/bookings/{id}/cancel") { req ->
+        req.authed {
+            val i = bookings.indexOfFirst { it.id == req.path("id") && it.cancellable }
+            if (i < 0) fail(40901, "这个预约不能取消了，请联系门店")
+            else { bookings[i] = bookings[i].copy(status = "已取消", cancellable = false); ok(bookings[i]) }
+        }
+    }
     route(HttpMethod.POST, "/bookings") { req ->
         req.authed {
             val r = req.body<BookingRequest>()
-            ok(Booking("b${++seq}", r.type, stores[r.storeId]?.name.orEmpty(), r.date, "待确认"))
+            val store = stores[r.storeId]
+            ok(Booking("b${bookings.size + 1}", r.type, store?.name.orEmpty(), r.date, "待确认", store?.phone.orEmpty(), cancellable = true).also { bookings.add(0, it) })
         }
     }
 }

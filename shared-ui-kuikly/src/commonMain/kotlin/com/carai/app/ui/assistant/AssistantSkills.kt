@@ -36,6 +36,7 @@ internal object AssistantSkills {
         PageTarget(Pages.BIND_VEHICLE, "绑定车辆", "绑车", "添加车辆"),
         PageTarget(Pages.CHARGING_STATIONS, "充电地图", "充电站", "充电桩"),
         PageTarget(Pages.BOOKING, "维保预约", "预约保养", "保养", "维保", "维修", params = mapOf("type" to "maintenance")),
+        PageTarget(Pages.BOOKINGS, "我的预约", "预约记录", "预约进度"),
         PageTarget(Pages.BOOKING, "预约试驾", "试驾", params = mapOf("type" to "test_drive")),
         PageTarget(Pages.POST_EDITOR, "发动态", "发帖", "发帖页", "写帖子"),
         PageTarget(Pages.MY_POSTS, "我的发布", "我的帖子", "我发的帖子", params = mapOf("type" to "published")),

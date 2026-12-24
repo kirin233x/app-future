@@ -34,7 +34,7 @@ object MockApi {
         installOrder(clock, installMall(), installBenefit(clock))
         installAddress()
         installReport(clock)
-        installService()
+        installService(clock)
         installMessage(clock)
         installFeedback(clock)
         installApp()
