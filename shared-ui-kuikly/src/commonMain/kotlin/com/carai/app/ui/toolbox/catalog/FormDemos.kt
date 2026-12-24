@@ -5,7 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.form.Rules
 import com.carai.app.core.result.AppError
@@ -130,7 +130,7 @@ private class TestDriveForm : AppFormState() {
 internal fun DemoScope.TestDriveFormDemo() {
     val form = remember { TestDriveForm() }
     val overlay = LocalOverlay.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     val photos = rememberFakeUploader(maxCount = 3, failEvery = 9)
     val ids = remember { UploaderDemoIds() }
     val now = remember { graph.clock.now().toLocalDateTime(TimeZone.currentSystemDefault()) }

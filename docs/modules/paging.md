@@ -4,7 +4,7 @@
 列表分页的状态机：首屏加载、下拉刷新、加载更多、失败重试、到底、去重。纯 Kotlin，可单测；UI 侧由 uikit 的 `PagingList` / `PagingStaggeredGrid` 直接渲染。
 
 ## 入口
-`Paginator(scope, pageSize = 20, keyOf = { it.id }, source)`，`scope` 用页面的 `rememberCoroutineScope()`。
+`Paginator(scope, pageSize = 20, keyOf = { it.id }, source)`，`scope` 用页面的 `rememberSafeScope()`。
 
 ## 对外接口
 | 类型 / 方法 | 说明 |

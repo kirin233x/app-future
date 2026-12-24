@@ -2,7 +2,7 @@ package com.carai.app.ui.genui.pages
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.genui.chat.ChatController
 import com.carai.app.ui.genui.ui.DemoScreen
@@ -17,7 +17,7 @@ import com.tencent.kuikly.core.annotations.Page
 internal class GenUiPage : AppPage() {
     @Composable
     override fun Content() {
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         val controller = remember {
             ChatController(graph.config.llm, graph.llmClient, graph.settings, scope).also {
                 it.applyPreset(params.optString("presetScenario"), params.optString("presetQuestions"))

@@ -11,7 +11,7 @@ import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -61,7 +61,7 @@ internal class PostDetailPage : AppPage() {
 /** 详情内容。独立页面与社区宽屏右栏共用；[showBack] = false 时不显示返回键 */
 @Composable
 internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInset: Float, showBack: Boolean = true) {
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
     val post = rememberResource(id) { graph.communityRepository.post(id) }
     val comments = remember(id) { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }

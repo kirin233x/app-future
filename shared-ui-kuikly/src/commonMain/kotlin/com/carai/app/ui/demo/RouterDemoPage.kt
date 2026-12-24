@@ -5,7 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.router.LinkSource
 import com.carai.app.core.router.RouteEntry
@@ -52,7 +52,7 @@ internal class RouterDemoPage : AppPage() {
     @Composable
     private fun Demo() {
         val overlay = LocalOverlay.current
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         val stack by Router.core.stackFlow.collectAsState(Router.stack)
         var city by remember { mutableStateOf("未选择") }
 

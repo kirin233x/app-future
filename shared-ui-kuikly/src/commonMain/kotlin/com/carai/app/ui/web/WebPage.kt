@@ -6,7 +6,7 @@ import com.carai.app.core.router.LinkSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.json.asString
 import com.carai.app.core.json.parseJsonOrNull
@@ -53,7 +53,7 @@ internal class WebPage : AppPage() {
     override fun Content() {
         val web = rememberWebViewState()
         val overlay = LocalOverlay.current
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         val fixedTitle = remember { params.optString("title") }
         val back = { if (web.canGoBack) web.goBack() else Router.back() }
         BackHandler { back() }

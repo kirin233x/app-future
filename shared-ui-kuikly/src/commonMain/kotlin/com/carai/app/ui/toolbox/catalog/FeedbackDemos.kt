@@ -1,7 +1,7 @@
 package com.carai.app.ui.toolbox.catalog
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppSpinner
@@ -83,7 +83,7 @@ internal fun DemoButtons(vararg buttons: Pair<String, () -> Unit>) {
 @Composable
 private fun ToastDemo() {
     val overlay = LocalOverlay.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     DemoSection("样式") {
         DemoButtons(
             "文字" to { overlay.toast("已复制") },
@@ -113,7 +113,7 @@ private fun ToastDemo() {
 @Composable
 private fun LoadingDemo() {
     val overlay = LocalOverlay.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     fun run(millis: Long, end: () -> Unit) { scope.launch { overlay.showLoading("正在解锁"); delay(millis); end() } }
     DemoSection("遮罩加载") {
         DemoButtons(
@@ -137,7 +137,7 @@ private fun LoadingDemo() {
 @Composable
 private fun SnackbarDemo() {
     val overlay = LocalOverlay.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     DemoSection("基础用法") {
         DemoButtons(
             "纯文字" to { overlay.showSnackbar("已加入离线下载") },

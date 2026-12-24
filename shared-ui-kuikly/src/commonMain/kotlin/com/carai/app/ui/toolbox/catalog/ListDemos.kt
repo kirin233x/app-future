@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.paging.AppendStatus
 import com.carai.app.core.paging.PageSource
@@ -113,7 +113,7 @@ internal fun GroupedListDemo() {
 
 @Composable
 internal fun PagingListDemo() {
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     // 第 3 页第一次加载故意失败，用来看重试
     val paginator = remember {
         var failed = false

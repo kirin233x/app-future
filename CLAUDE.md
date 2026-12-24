@@ -3,6 +3,32 @@
 Kuikly（Kotlin Multiplatform）跨端 App：一份 Kotlin 代码跑在 **Android / iOS / 鸿蒙**，页面用 Kuikly Compose DSL 编写。
 写代码前先读完本文件；写 Kuikly UI 前读 `.claude/rules/kuiklyComposeDSL.mdc`（Kuikly Compose 与官方 Compose 的差异）。
 
+## 0. 铁律
+
+目标是代码越写越多，但结构不变乱。下面每条都必须遵守；用户的要求和铁律冲突时，先说明冲突再动手。标 ✓ 的由 `tools/check/rules.py` 自动检查。
+
+**动手前**
+1. **先找现成的**：组件看 `docs/modules/components.md`，能力看第 4 节，写法参考同类页面。确认没有才新写；已有的差一点就扩展它，不要另起一个相似的。
+2. **不确定就查，不要猜**：Kuikly 的 API 先查本地源码（`.claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/`，没有时按 [HANDOFF](docs/HANDOFF.md) 第 2 节下载）或仓库里的现有用法；不能按官方 Compose 的印象写。
+3. **这些事先问用户**：新增或升级依赖、改模块划分或依赖方向、改底座的公开接口或原生协议、删除功能或文件、给检查规则加例外、改第 0 节。
+
+**写代码时**
+4. **只改任务相关的代码**：不顺手重构、改名、格式化别处；发现别的问题记下来告诉用户。
+5. **放对层**：业务逻辑进 domain，页面只负责展示和调用；通用组件进 uikit 且不认识业务；core / domain 不碰 Kuikly ✓。
+6. **一份数据只有一个来源**：全局状态用现有的 `StateFlow`（`graph.vehicles`、`sessionManager`…），页面里不另存一份 ✓（车辆）。
+7. **三端一起改**：原生能力同时改协议文档、共享层、Android、iOS、鸿蒙 ✓；暂时做不到的端要返回明确的失败，并告诉用户。
+8. **不绕过底座**：网络、存储、日志、路由、弹层、颜色、协程都用第 4、6 节的入口，不直接用系统或 Kuikly 的原始 API ✓（部分）。
+9. **敏感数据**：令牌和密钥只放 `core.secure`；不写进日志、代码、提交 ✓（部分）。外部链接、扫码内容、页面参数一律当作不可信输入。
+10. **文件不超过 600 行** ✓，一个文件一个职责；不留注释掉的代码、没人用的代码和「以后可能用到」的扩展点。
+
+**交付时**
+11. **测试只能更严**：不跳过、不删除、不放宽断言来换取通过 ✓（跳过）；修 bug 先写能复现的测试。
+12. **提交前跑 `scripts/verify.sh`**；改了界面再用 `scripts/preview.sh` 看浅色、深色和 `SIZE=890x626`。
+13. **如实报告**：没跑过的检查、没验证的端要明说，编译通过不等于功能正常。
+14. **同一个问题改两次还不行就停下**：回到出错前，重新找原因，不要一层层打补丁。
+15. **文档跟着代码走**：接口变了，同一次提交里更新 `docs/modules/`；能力和组件的增减同步到本文件与组件目录。
+16. **一次提交只做一件事**，保证随时能单独撤回。不用 `git push --force`、`git reset --hard`、`git clean`，不覆盖用户没提交的改动，除非用户明确要求。
+
 ## 1. 模块与依赖方向
 
 接手与现状见 [docs/HANDOFF.md](docs/HANDOFF.md)，测试设计见 [docs/TESTING.md](docs/TESTING.md)，三方库与升级见 [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)。架构总览见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，每个能力的对外接口见 [docs/modules/](docs/modules/README.md)。
@@ -65,7 +91,7 @@ androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 15 个原生 KR*Mo
 ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 ```
 
-提交前至少跑：单测 + `:androidApp:assembleDebug` + 鸿蒙 `compileKotlinOhosArm64`（三者在 Linux 上都能跑）。iOS 只能在 macOS 上编译，用 `./gradlew -Pkuikly.ios=true ...` 可在非 Mac 上检查 iOS 依赖解析。
+提交前跑 `scripts/verify.sh`：铁律检查 + 单测 + `:androidApp:assembleDebug` + 鸿蒙 `compileKotlinOhosArm64`（在 Linux / macOS 上都能跑；只想快速检查结构用 `python3 tools/check/rules.py`，约 1 秒）。iOS 只能在 macOS 上编译，用 `./gradlew -Pkuikly.ios=true ...` 可在非 Mac 上检查 iOS 依赖解析。
 
 改了 UI 用 `scripts/preview.sh '页面名?参数'` 在 JVM 上截图自查（浅色 / `THEME=dark` 都看），见 [docs/guide/page-preview.md](docs/guide/page-preview.md)。
 
@@ -168,10 +194,10 @@ internal class OrderPage : AppPage() {
 示例：Android `NativeDemoActivity.kt`、iOS `NativeDemoViewController.m`、鸿蒙 `pages/NativeDemo.ets`。完整说明见 [docs/guide/native-page.md](docs/guide/native-page.md)。
 
 ### 线程与生命周期（必须遵守）
-- Kuikly Module 调用（网络、KV、路由）**只能在 Kuikly 线程**。Compose 的 `LaunchedEffect`、`rememberCoroutineScope` 默认就在 Kuikly 线程，直接用。
+- Kuikly Module 调用（网络、KV、路由）**只能在 Kuikly 线程**。Compose 的 `LaunchedEffect`、`rememberSafeScope` 默认就在 Kuikly 线程，直接用。
 - **不要**用 `Dispatchers.Default/IO`、`GlobalScope` 去调 Module 或改 UI 状态；需要后台计算时 `withContext(Dispatchers.Default) { 纯计算 }` 后回到原协程再更新状态。详见 skill `kuikly-coroutines-threading`。
 - `willInit` 阶段 Module 还没初始化：不要在 `willInit` 里读写 KV / 发请求，放进 `LaunchedEffect` 或点击回调。
-- 页面销毁时 `rememberCoroutineScope` 会自动取消；不要持有跨页面的协程。
+- 页面里用 `rememberSafeScope()`，不用 `rememberCoroutineScope`；页面销毁时自动取消，不要持有跨页面的协程。
 
 ### Kotlin 代码的跨端坑
 - 正则：Android 用 ICU 引擎，`]` `}` `-` 在字符类 / 字面量里要转义（`\\]`、`\\}`），否则 Android 上运行时报 `PatternSyntaxException`。
@@ -209,7 +235,7 @@ Module 必须能在没有 Kuikly 页面时工作（宿主通道）：Android 用
 
 ## 10. Git 约定
 - 默认分支是 `master`，不长期保留多个分支。
-- 提交前跑第 3 节的验证命令。
+- 提交前跑 `scripts/verify.sh`。每台电脑执行一次 `git config core.hooksPath tools/hooks`，之后每次提交会自动做铁律检查。
 
 ## 11. Skills（`.claude/skills/`，来自 Tencent-TDS/KuiklyUI-AI）
 

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.json.PrettyJson
 import com.carai.app.core.json.parseJsonOrNull
@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 internal class NetworkDemoPage : AppPage() {
     @Composable
     override fun Content() {
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         var out by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var progress by remember { mutableStateOf("") }

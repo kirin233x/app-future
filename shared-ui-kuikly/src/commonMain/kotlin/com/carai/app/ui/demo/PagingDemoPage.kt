@@ -5,7 +5,7 @@ import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.core.paging.PageSource
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.AppError
@@ -68,7 +68,7 @@ private fun demoPostSource(): PageSource<DemoPost> {
 internal class PagingDemoPage : AppPage() {
     @Composable
     override fun Content() {
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         val list = remember { Paginator(scope, pageSize = 10, keyOf = { it.id }, source = demoPostSource()) }
         val grid = remember { Paginator(scope, pageSize = 10, keyOf = { it.id }, source = demoPostSource()) }

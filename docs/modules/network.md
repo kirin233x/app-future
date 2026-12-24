@@ -70,7 +70,7 @@ graph.apiClient.uploadFor<UploadResult>(
 val path = Paths.join(graph.core.files.cacheDir, "manual.pdf")
 graph.core.httpClient(HttpConfig()).download("https://cdn.x.com/manual.pdf", path) { p -> progress = p.fraction }
 
-// 取消：直接取消协程（页面销毁时 rememberCoroutineScope 自动取消），原生请求随之取消
+// 取消：直接取消协程（页面销毁时 rememberSafeScope 自动取消），原生请求随之取消
 val job = scope.launch { client.download(...) }; job.cancel()
 ```
 

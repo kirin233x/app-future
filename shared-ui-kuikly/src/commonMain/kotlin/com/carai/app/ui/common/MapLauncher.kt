@@ -2,7 +2,7 @@ package com.carai.app.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.core.location.MapNavigation
 import com.carai.app.domain.AppGraph
 import com.carai.app.uikit.components.LocalOverlay
@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun rememberMapLauncher(graph: AppGraph): (lat: Double, lng: Double, name: String) -> Unit {
     val overlay = LocalOverlay.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     return remember(graph, overlay, scope) {
         { lat, lng, name ->
             scope.launch {

@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -81,7 +81,7 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
 @Composable
 internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, temperature: Double?, confirm: Boolean) -> Unit {
     val overlay = LocalOverlay.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     return remember(graph, overlay, scope) {
         { command, temperature, confirm ->
             if (Router.ensure(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)) {

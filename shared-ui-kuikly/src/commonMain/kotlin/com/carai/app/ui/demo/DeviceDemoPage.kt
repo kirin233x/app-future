@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.location.CoordType
 import com.carai.app.core.location.LocationOptions
@@ -32,7 +32,7 @@ internal class DeviceDemoPage : AppPage() {
     @Composable
     override fun Content() {
         val core = graph.core
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         var statuses by remember { mutableStateOf("") }
         var out by remember { mutableStateOf("") }

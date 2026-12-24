@@ -20,7 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
@@ -79,7 +79,7 @@ import kotlinx.coroutines.launch
 /** 社区：推荐（瀑布流）/ 关注 / 资讯（列表） */
 @Composable
 internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
     val session by graph.sessionManager.state.collectAsState()
     val uid = session?.user?.id

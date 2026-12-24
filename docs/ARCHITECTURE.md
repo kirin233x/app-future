@@ -137,7 +137,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
 ## 6. 线程模型
 
-- Kuikly 页面里的 Module 调用都在 Kuikly 线程（Compose 的 `LaunchedEffect` / `rememberCoroutineScope` 默认就是），走 Kuikly 通道。
+- Kuikly 页面里的 Module 调用都在 Kuikly 线程（Compose 的 `LaunchedEffect` / `rememberSafeScope` 默认就是），走 Kuikly 通道。
 - 原生页面调共享逻辑在**主线程**：共享层协程跑在 `HostDispatcher`（宿主 `runOnMain`），平台能力走宿主通道。`RoutingChannel` 按当前线程自动选择。
 - 共享可变状态（KV 缓存、监听列表、路由表、埋点公共参数…）都是写时复制，两条线程同时访问是安全的；全局状态是 `StateFlow`，Kuikly 收集方会自动切回 Kuikly 线程。
 - 同步调用（KV、文件、加解密）：原生立即返回字符串。

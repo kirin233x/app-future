@@ -9,7 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -51,7 +51,7 @@ internal class BookingPage : AppPage() {
     @Composable
     override fun Content() {
         val type = BookingType.of(params.optString("type"))
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         val garage by graph.vehicles.garage.collectAsState()
         var city by remember { mutableStateOf("深圳市") }

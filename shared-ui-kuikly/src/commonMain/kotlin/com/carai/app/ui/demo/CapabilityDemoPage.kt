@@ -5,7 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.cache.CachePolicy
 import com.carai.app.core.location.Geo
@@ -44,7 +44,7 @@ internal class CapabilityDemoPage : AppPage() {
     @Composable
     override fun Content() {
         val core = graph.core
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         var picked by remember { mutableStateOf<List<String>>(emptyList()) }
         var out by remember { mutableStateOf("") }

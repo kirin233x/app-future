@@ -5,6 +5,7 @@
 
 | 层 | 测什么 | 位置 | 运行环境 |
 |---|---|---|---|
+| 铁律检查 | 分层、三端登记是否齐全、版本一致、密钥、正则转义、文档链接 | `tools/check/rules.py` | Python，约 1 秒 |
 | 能力单测 | 门面逻辑、状态机、**原生协议的收发格式** | `shared-core/src/commonTest` | JVM，几秒 |
 | 业务单测 | 登录态、前置条件、Repository、离线、GenUI | `shared-domain/src/commonTest` | JVM，几秒 |
 | Android 宿主测试 | 页面栈、进程恢复、Deep Link、数据库真实 SQL | `androidApp/src/test` | Robolectric，约 1 分钟 |
@@ -14,7 +15,14 @@
 iOS、鸿蒙宿主目前没有自动化测试：两端的协议格式由共享层单测约束，实现靠真机清单。
 
 ## 2. 命令
-提交前（与 CLAUDE.md 第 3 节一致）：
+提交前一条命令跑完铁律检查、单测、Android 打包、鸿蒙 Kotlin 编译：
+```bash
+scripts/verify.sh
+```
+也可以单独跑：
+```bash
+python3 tools/check/rules.py
+```
 ```bash
 ./gradlew :shared-core:jvmTest :shared-domain:jvmTest
 ```

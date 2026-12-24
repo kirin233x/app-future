@@ -7,7 +7,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.platform.HapticType
 import com.carai.app.ui.car.CarSideArt
@@ -98,7 +98,7 @@ private enum class UnlockStage { LOCKED, SENDING, DONE }
 
 @Composable
 private fun UnlockScene() {
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     var stage by remember { mutableStateOf(UnlockStage.LOCKED) }
     DemoSection("按住按钮不放") {
         Box(Modifier.fillMaxWidth().height(170.dp), contentAlignment = Alignment.Center) {
@@ -242,7 +242,7 @@ private fun RollingDemo() {
 
 @Composable
 private fun FeedbackDemo() {
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     var liked by remember { mutableStateOf(false) }
     var starred by remember { mutableStateOf(false) }
     DemoSection("点赞 / 收藏") {
@@ -270,7 +270,7 @@ private fun FeedbackDemo() {
 @Composable
 private fun FlyDemo() {
     val fly = rememberFlyState()
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     var count by remember { mutableIntStateOf(0) }
     var bump by remember { mutableStateOf(false) }
     val landed = bump

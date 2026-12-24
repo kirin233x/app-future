@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.uikit.components.ActionSheet
 import com.carai.app.uikit.components.AppBottomSheet
@@ -67,7 +67,7 @@ internal val dialogDemo = ComponentDemo(
     """.trimIndent(),
 ) {
     val overlay = LocalOverlay.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     var image by remember { mutableStateOf(false) }
     var stacked by remember { mutableStateOf(false) }
     var custom by remember { mutableStateOf(false) }
@@ -151,7 +151,7 @@ internal val actionSheetDemo = ComponentDemo(
     """.trimIndent(),
 ) {
     val overlay = LocalOverlay.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     var show by remember { mutableStateOf(false) }
     fun pick(actions: List<SheetAction>, title: String? = null) {
         scope.launch { overlay.actionSheet(actions, title)?.let { overlay.toast(actions[it].title) } ?: overlay.toast("已取消") }

@@ -66,7 +66,7 @@ Android / iOS 与鸿蒙是**两次独立的构建**，源码相同、Kotlin 编�
 ## 5. 升级
 | 升级 | 要一起改 | 注意 |
 |---|---|---|
-| Kuikly | 两个 toml、`Podfile`、`oh-package.json5` | 三端必须同一版本；先确认 CocoaPods 和 ohpm 都已发布该版本 |
+| Kuikly | 两个 toml、`Podfile`、`oh-package.json5`、本地的 Kuikly 参考源码 | 三端必须同一版本；先确认 CocoaPods 和 ohpm 都已发布该版本 |
 | Kotlin（Android / iOS） | `kotlin`、`ksp`、`kuikly` 后缀 | Kuikly 要有对应 Kotlin 后缀的版本 |
 | Kotlin（鸿蒙） | 以上三项 + 三个 kotlinx 库 | 只能用腾讯发布的 KBA 版本 |
 | MMKV | toml、`Podfile`、`oh-package.json5` | 三端可分别升，建议一致 |

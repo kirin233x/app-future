@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 internal class BindVehiclePage : AppPage() {
     @Composable
     override fun Content() {
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         var vin by remember { mutableStateOf(params.optString("vin").take(17)) }
         var submitting by remember { mutableStateOf(false) }

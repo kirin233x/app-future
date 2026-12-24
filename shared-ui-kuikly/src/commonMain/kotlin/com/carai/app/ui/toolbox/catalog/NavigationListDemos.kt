@@ -6,7 +6,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppDrawer
@@ -139,7 +139,7 @@ internal fun IndexBarDemo() {
     val brands = remember { "ABCDFHJKLMNPQST".map { l -> l.toString() to (1..3).map { "$l 城市 $it" } } }
     val starts = remember { brands.runningFold(0) { a, b -> a + b.second.size + 1 } }
     val list = rememberLazyListState()
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     val current by remember { derivedStateOf { brands[starts.indexOfLast { it <= list.firstVisibleItemIndex }.coerceIn(0, brands.lastIndex)].first } }
     DemoSection("按住右侧字母上下滑", plain = true) {
         DemoStage(380.dp) {

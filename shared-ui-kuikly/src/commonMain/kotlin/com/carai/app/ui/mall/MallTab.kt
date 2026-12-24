@@ -8,7 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.paging.Paginator
 import com.carai.app.domain.AppGraph
@@ -55,7 +55,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 /** 精选：搜索 + Banner + 公告 + 分类筛选 + 双列商品 */
 @Composable
 internal fun MallTab(graph: AppGraph, insets: MainInsets) {
-    val scope = rememberCoroutineScope()
+    val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
     val openLink = rememberLinkOpener()
     val home = rememberResourceFlow { graph.mallRepository.home() }

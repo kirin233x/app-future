@@ -26,6 +26,19 @@
 | 鸿蒙 | DevEco Studio 5.0+（API 12+）、`OHOS_SDK_HOME`；能访问 `mirrors.tencent.com` |
 | 重新生成图标（可选） | Node.js |
 
+**给 AI 准备 Kuikly 源码**（强烈建议，尤其是 AI 不能查网页时）。版本必须和工程一致；删掉 `.git` 是为了不让 skill 自带的脚本把它更新到别的版本：
+```bash
+git clone --depth 1 --branch 2.32.0 https://github.com/Tencent-TDS/KuiklyUI.git .claude/skills/kuikly-compose-ui-framework/references/KuiklyUI
+```
+```bash
+rm -rf .claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/.git
+```
+
+**打开提交前的自动检查**（每台电脑一次）：
+```bash
+git config core.hooksPath tools/hooks
+```
+
 本地要自己创建、不入库的文件（都有 `*.example` 模板，除 `sdk.dir` 外不填也能跑，默认用 Mock 接口）：
 `local.properties`、`iosApp/iosApp/AppConfig.plist`、`ohosApp/entry/src/main/resources/rawfile/app_config.json`。
 
@@ -36,7 +49,7 @@
 | 本端原生代码 | 直接运行 | 直接运行；增删文件先跑 `gen_xcodeproj.rb` + `pod install` | 直接运行 |
 | 三方库版本 | Gradle 同步 | `pod install` | ohpm 同步；共享层依赖再跑 `build_shared.sh` |
 
-UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[说明](guide/page-preview.md)）。提交前跑 [TESTING](TESTING.md) 的「提交前」三条命令。
+UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[说明](guide/page-preview.md)）。提交前跑 `scripts/verify.sh`。
 
 工程没有配置 CI，提交前的检查要手动跑。
 

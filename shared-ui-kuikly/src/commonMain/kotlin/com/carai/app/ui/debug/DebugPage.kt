@@ -5,7 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.tracker.MemoryTrackerProvider
@@ -40,7 +40,7 @@ internal class DebugPage : AppPage() {
         val core = graph.core
         val env by graph.env.current.collectAsState()
         val overlay = LocalOverlay.current
-        val scope = rememberCoroutineScope()
+        val scope = rememberSafeScope()
         var out by remember { mutableStateOf("") }
         val trackerMemory = remember {
             DebugTrackerMemory.provider.also { if (DebugTrackerMemory.attached.not()) { core.tracker.addProvider(it); DebugTrackerMemory.attached = true } }

@@ -47,7 +47,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
                 h.groups.forEach { group ->
                     item(key = group.title) {
                         AppCard(group.title) {
-                            EntryGrid(group.entries.map { EntryItem(it.key, it.title, AppIcons.of(it.icon), badge = it.badge, tint = entryTints[it.icon]) }) { item ->
+                            EntryGrid(group.entries.map { EntryItem(it.key, it.title, AppIcons.of(it.icon), badge = it.badge, tint = entryTint(it.icon)) }) { item ->
                                 graph.core.tracker.click("service_entry", mapOf("key" to item.key))
                                 openLink(group.entries.first { it.key == item.key }.link)
                             }
@@ -68,6 +68,10 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
 }
 
 /** 高频入口用语义色区分，其余跟随品牌色 */
-private val entryTints = mapOf(
-    "charge" to Color(0xFF1FA35C), "charging_station" to Color(0xFF1FA35C), "wrench" to Color(0xFFE08600), "rescue" to Color(0xFFE5484D),
-)
+@Composable
+private fun entryTint(icon: String): Color? = when (icon) {
+    "charge", "charging_station" -> AppColors.success
+    "wrench" -> AppColors.warning
+    "rescue" -> AppColors.danger
+    else -> null
+}
