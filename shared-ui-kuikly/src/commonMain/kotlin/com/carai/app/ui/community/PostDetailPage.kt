@@ -152,9 +152,8 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                 ) { c -> CommentRow(c, graph, onReply = { write(c) }, onDelete = { delete(c) }) { moderation(ReportTarget.COMMENT, c.id, c.author) } }
             }
         }
-        BottomActionBar(bottomInset) {
-            CommentEntry { write() }
-        }
+        // 帖子没加载出来（已删除、断网）时没有东西可评论
+        if (post.value != null) BottomActionBar(bottomInset) { CommentEntry { write() } }
     }
 }
 

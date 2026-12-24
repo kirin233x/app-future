@@ -98,7 +98,7 @@ internal class AuthorPage : AppPage() {
                         TitleText(p.author.name)
                         if (p.author.badge.isNotEmpty()) Tag(p.author.badge)
                     }
-                    HintText("${Formats.count(p.posts)} 动态 · ${Formats.count(p.followers)} 粉丝 · ${Formats.count(p.following)} 关注", maxLines = 1)
+                    HintText("${Formats.count(p.posts)} 动态 · ${Formats.count(p.followers)} 粉丝 · ${Formats.count(p.following)} 关注", maxLines = 2)
                 }
                 FollowButton(graph, p, onChanged)
             }
