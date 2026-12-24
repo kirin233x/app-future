@@ -192,6 +192,36 @@ class AssistantSessionTest {
     }
 
     @Test
+    fun yesRunsWhatWasSuggested() = runTest {
+        val s = session()
+        suspend fun unsure(call: Understanding, text: String) {
+            intent = call
+            s.send(text)
+            intent = Understanding(null, 1f)
+        }
+        unsure(Understanding("mute", 0.6f, mapOf("category" to "评论")), "评论太多了")
+        val asked = assertIs<AssistantMessage.Reply>(s.last)
+        assertEquals("你是想「mute：评论」吗？", asked.text)
+        // 快捷回复和用户说的是同一件事，不能换成示例里的参数
+        s.send(asked.suggestions.single())
+        assertEquals(FunctionCall("mute", mapOf("category" to "评论")), ran.single())
+        s.send("是的")
+        assertEquals(1, ran.size, "答过一次就结束")
+
+        unsure(Understanding("light_on", 0.6f), "亮堂点")
+        s.send("不是")
+        assertEquals("好的，那换个说法告诉我", assertIs<AssistantMessage.Reply>(s.last).text)
+        s.send("对")
+        assertEquals(1, ran.size)
+
+        // 高风险的一样要出确认卡片
+        unsure(Understanding("unlock", 0.6f), "门")
+        s.send("对。")
+        assertIs<AssistantMessage.Confirm>(s.last)
+        assertEquals(1, ran.size)
+    }
+
+    @Test
     fun unreasonableArgumentIsTreatedAsMisheard() = runTest {
         intent = Understanding("dim", 0.95f, mapOf("level" to "80"))
         val offline = session()

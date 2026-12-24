@@ -67,8 +67,8 @@ class AssistantSession(
 
     private var nextId = 1
 
-    /** 刚反问过的调用，和等用户回答的参数名 */
-    private var asked: Pair<FunctionCall, String>? = null
+    /** 刚问过用户、等着回答的问题 */
+    private var asked: Question? = null
 
     init { greet() }
 
@@ -92,16 +92,7 @@ class AssistantSession(
             add { AssistantMessage.User(it, input) }
             val question = asked.also { asked = null }
             val plan = local.understand(input)
-            // 一句明确的新指令优先；其余的看像不像在回答刚才的问题
-            if (question != null && plan !is LocalPlan.Run) {
-                val (call, param) = question
-                val answer = registry.clean(input)
-                if (answer in GIVE_UP) { add { AssistantMessage.Reply(it, "好的，有需要再叫我", source = AnswerSource.LOCAL) }; return@exclusive }
-                if (registry[call.name]?.params?.firstOrNull { it.name == param }?.isAnswer?.invoke(answer) == true) {
-                    invoke(call.copy(args = call.args + (param to answer)), input, AnswerSource.LOCAL)
-                    return@exclusive
-                }
-            }
+            if (question != null && answer(question, input, isCommand = plan is LocalPlan.Run)) return@exclusive
             when (plan) {
                 is LocalPlan.Run -> {
                     log.i("local: ${plan.calls.joinToString { it.name }} confidence=${plan.confidence}")
@@ -111,6 +102,31 @@ class AssistantSession(
                 LocalPlan.NotFound -> askCloud(input) { unknown() }
             }
         }
+    }
+
+    /** 把 [input] 当作对 [question] 的回答；不像回答时返回 false，按一句新的话处理。明确的新指令优先于补参数 */
+    private suspend fun answer(question: Question, input: String, isCommand: Boolean): Boolean {
+        val said = registry.clean(input)
+        val call = when (question) {
+            is Question.Suggested -> when (said) {
+                in YES -> question.call
+                in NO, in GIVE_UP -> return say("好的，那换个说法告诉我")
+                else -> return false
+            }
+            is Question.Missing -> when {
+                isCommand -> return false
+                said in GIVE_UP -> return say("好的，有需要再叫我")
+                !question.param.isAnswer(said) -> return false
+                else -> question.call.copy(args = question.call.args + (question.param.name to said))
+            }
+        }
+        invoke(call, input, AnswerSource.LOCAL)
+        return true
+    }
+
+    private fun say(text: String): Boolean {
+        add { AssistantMessage.Reply(it, text, source = AnswerSource.LOCAL) }
+        return true
     }
 
     /** 点击卡片里的按钮。与说出来走同一套校验 */
@@ -153,7 +169,7 @@ class AssistantSession(
         val call = registry.sanitize(raw)
         if (call == null) {
             val missing = f.params.first { p -> p.required && raw.arg(p.name).let { it == null || (p.options.isNotEmpty() && it !in p.options) } }
-            asked = raw to missing.name
+            asked = Question.Missing(raw, missing)
             add { AssistantMessage.Reply(it, missing.ask, source = source) }
             return false
         }
@@ -212,7 +228,13 @@ class AssistantSession(
 
     private fun suggest(call: FunctionCall, problem: String?) {
         val f = registry[call.name] ?: return unknown()
-        add { AssistantMessage.Reply(it, problem?.let { p -> "$p。" }.orEmpty() + "你是想「${f.title}」吗？", listOf(f.examples.first()), AnswerSource.LOCAL) }
+        // 不合理的参数不带进去；缺必填参数时，用户答「是」之后会接着问
+        val guess = (if (problem == null) registry.sanitize(call) else null) ?: FunctionCall(f.name)
+        asked = Question.Suggested(guess)
+        val detail = guess.args.values.joinToString("、").let { if (it.isEmpty()) "" else "：" + it.take(MAX_DETAIL) }
+        // 示例里带着别的参数时不能当快捷回复，会改错对象
+        val reply = if (guess.args.isEmpty() && f.params.none { it.required }) f.examples.first() else "是的"
+        add { AssistantMessage.Reply(it, problem?.let { p -> "$p。" }.orEmpty() + "你是想「${f.title}$detail」吗？", listOf(reply), AnswerSource.LOCAL) }
     }
 
     private fun unknown() {
@@ -240,10 +262,20 @@ class AssistantSession(
 
     private fun update(m: AssistantMessage) { _messages.value = _messages.value.map { if (it.id == m.id) m else it } }
 
+    private sealed interface Question {
+        /** 缺一个必填参数 */
+        data class Missing(val call: FunctionCall, val param: FunctionParam) : Question
+        /** 「你是想 xx 吗？」 */
+        data class Suggested(val call: FunctionCall) : Question
+    }
+
     private companion object {
+        val YES = setOf("是", "是的", "对", "对的", "嗯", "好", "好的", "可以", "没错", "确定")
+        val NO = setOf("不是", "不对", "不", "不要")
         /** 引导语展示哪些功能，没注册的自动跳过 */
         val STARTERS = listOf("vehicle_status", "driving_report", "ac_on", "charging_search", "post_create", "feedback_create")
         val GIVE_UP = setOf("算了", "不用了", "不要了", "取消", "没事了", "没事")
+        const val MAX_DETAIL = 20
         const val MAX_INPUT = 500
         const val MAX_MESSAGES = 200
         const val CONFIRM_TTL_MS = 2 * 60_000L
