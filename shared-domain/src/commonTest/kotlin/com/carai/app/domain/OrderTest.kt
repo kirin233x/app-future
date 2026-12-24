@@ -142,4 +142,13 @@ class OrderTest {
         val o = AppJson.decodeFromString(Order.serializer(), """{"id":"1","productId":"p","title":"t","imageUrl":"","unitCents":1,"totalCents":1,"status":"refunding"}""")
         assertEquals(OrderStatus.UNKNOWN, o.status)
     }
+
+    @Test
+    fun assistantReportsShipping() = runTest {
+        val g = graph()
+        val f = g.assistant["order_shipping"]!!
+        assertTrue("派送" in f.execute(FunctionCall(f.name)).text)
+        g.confirmReceipt(g.orderRepository.list(OrderStatus.SHIPPED, null, 1).getOrNull()!!.items.first())
+        assertEquals("没有正在配送的订单", f.execute(FunctionCall(f.name)).text)
+    }
 }

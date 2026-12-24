@@ -1,5 +1,7 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.assistant.FunctionCall
+import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.vehicle.CommandState
 import com.carai.app.domain.vehicle.CommandRecord
 import com.carai.app.core.json.AppJson
@@ -233,6 +235,24 @@ class CarAppTest {
         assertEquals(saved, g.vehicles.chargeSettings().getOrNull())
         g.vehicles.bind("LCARA100000000009")
         assertEquals(s, g.vehicles.chargeSettings().getOrNull())
+    }
+
+    @Test
+    fun assistantReadsAndChangesChargeLimit() = runTest {
+        val g = graph()
+        g.signIn()
+        val f = g.assistant["charge_limit"]!!
+        suspend fun say(percent: String?) = f.execute(FunctionCall(f.name, percent?.let { mapOf("percent" to it) }.orEmpty()))
+        suspend fun limit() = g.vehicles.chargeSettings().getOrNull()!!.limitPercent
+        assertTrue("90%" in say(null).text)
+        assertTrue("80%" in say("80%").text)
+        assertEquals(80, limit())
+        say("百分之七十"); assertEquals(70, limit())
+        // 页面滑块只有 5 的倍数
+        say("83"); assertEquals(85, limit())
+        assertIs<AssistantReply.Failed>(say("30"))
+        assertIs<AssistantReply.Failed>(say("满一点"))
+        assertEquals(85, limit())
     }
 
     @Test

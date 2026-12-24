@@ -19,7 +19,24 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
             examples = listOf("我的订单到哪了", "查订单"),
             requires = setOf(LoginRequired),
         ) { latest() },
+        AssistantFunction(
+            name = "order_shipping", title = "查物流", risk = FunctionRisk.QUERY,
+            description = "查询正在配送的商城订单的最新物流动态，例如快递到哪了",
+            examples = listOf("快递到哪了", "查物流", "查快递", "查一下快递", "物流信息"),
+            requires = setOf(LoginRequired),
+        ) { shipping() },
     )
+
+    private suspend fun shipping(): AssistantReply {
+        val order = when (val r = orders.list(OrderStatus.SHIPPED, null, 1)) {
+            is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
+            is AppResult.Success -> r.value.items.firstOrNull() ?: return AssistantReply.Text("没有正在配送的订单", listOf("打开我的订单"))
+        }
+        return when (val r = orders.shipping(order.id)) {
+            is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
+            is AppResult.Success -> AssistantReply.Text("「${order.title}」：${r.value.events.firstOrNull()?.text ?: "刚发货，还没有物流动态"}", listOf("打开我的订单"))
+        }
+    }
 
     private suspend fun latest(): AssistantReply = when (val r = orders.list(null, null, 1)) {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)

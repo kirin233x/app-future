@@ -56,6 +56,8 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 | `Card(text, dataKey, data, dsl)` | 动态卡片。DSL 与组件见 `domain/genui/registry/ComponentRegistry.kt`，例子见 `VehicleSkill` |
 | `Failed(text)` | 失败原因 |
 
+**本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）。没有云端时只认 `examples` 里的原话；换种说法可能答非所问，例如「充到 80 就停」会被当成调空调（温度超范围，不会执行）。攒到真实语料后加进 `intent-model/` 重训。
+
 ## 动态卡片
 
 沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。新增卡片组件：`ComponentRegistry` 登记 + `GenUiRenderer` 渲染。原来的演示页留在工具箱里（`Pages.GENUI`）。

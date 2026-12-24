@@ -113,6 +113,7 @@ import com.carai.app.domain.message.SyncPrefsHandler
 import com.carai.app.domain.service.ServiceSkill
 import com.carai.app.domain.upload.RemoteUploadRepository
 import com.carai.app.domain.upload.UploadRepository
+import com.carai.app.domain.vehicle.ChargeSkill
 import com.carai.app.domain.vehicle.VehicleSkill
 import com.carai.app.domain.web.AccountWebModule
 import com.carai.app.domain.web.AppWebModule
@@ -281,7 +282,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val assistant: AssistantRegistry by lazy {
         AssistantRegistry().also {
             it.register(
-                VehicleSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
+                VehicleSkill(vehicles), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
                 DrivingReportSkill(drivingReportRepository, vehicles),
                 MessageSkill(messages, notificationSettings), AppSkill(core, remoteConfig, updates, it),
             )
