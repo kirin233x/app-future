@@ -1,0 +1,44 @@
+package com.carai.app.domain.assistant.understand
+
+/** 口语里的钟点 → 一天中的第几分钟：「晚上十点半」「早上7点」「22:30」。听不懂返回 null */
+object SpokenTime {
+    private val PATTERN = Regex("(?:第二天|次日)?(凌晨|半夜|早上|早晨|上午|中午|下午|傍晚|晚上|夜里)?([0-9零一二两三四五六七八九十]+)(?:点钟|点|时|:|：)(半|一刻|三刻|[0-9零一二三四五六七八九十]+分?)?")
+    private const val DAY = 24 * 60
+    private const val NOON = 12
+
+    fun parse(text: String): Int? = read(text)?.minute
+
+    /** 起止时间。没说上午下午的「十点到七点」按晚上十点算 */
+    fun range(from: String, to: String): Pair<Int, Int>? {
+        val start = read(from) ?: return null
+        val end = read(to) ?: return null
+        val evening = start.period == null && start.minute in 6 * 60 until NOON * 60 && start.minute > end.minute
+        return (if (evening) start.minute + NOON * 60 else start.minute) to end.minute
+    }
+
+    private class Clock(val period: String?, val minute: Int)
+
+    private fun read(text: String): Clock? {
+        val m = PATTERN.matchEntire(text.trim().replace(" ", "")) ?: return null
+        val period = m.groupValues[1].ifEmpty { null }
+        val hour = whole(m.groupValues[2])?.takeIf { it in 0..24 } ?: return null
+        val minute = when (val t = m.groupValues[3]) {
+            "" -> 0
+            "半" -> 30
+            "一刻" -> 15
+            "三刻" -> 45
+            else -> whole(t.removeSuffix("分").trimStart('零'))?.takeIf { it in 0..59 } ?: return null
+        }
+        val h = when (period) {
+            "下午", "傍晚" -> if (hour < NOON) hour + NOON else hour
+            // 「晚上一点」是后半夜，「晚上十二点」是零点
+            "晚上", "夜里" -> if (hour == NOON) 24 else if (hour in 5 until NOON) hour + NOON else hour
+            "中午" -> if (hour in 1..3) hour + NOON else hour
+            "凌晨", "半夜" -> if (hour == NOON) 0 else hour
+            else -> hour
+        }
+        return Clock(period, (h * 60 + minute) % DAY)
+    }
+
+    private fun whole(text: String): Int? = text.toIntOrNull() ?: SpokenNumber.parse(text)?.toInt()
+}

@@ -9,10 +9,11 @@ import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.assistant.understand.SpokenNumber
+import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.router.LoginRequired
 import kotlin.math.roundToInt
 
-/** 助手的消息功能：未读、全部已读、免打扰（可说多久）、屏蔽某类消息 */
+/** 助手的消息功能：未读、全部已读、免打扰（可说多久，或每天的时段）、屏蔽某类消息 */
 class MessageSkill(private val center: MessageCenter, private val settings: NotificationSettings) : AssistantSkill {
     override val id = "message"
     override val group = SkillGroup.MESSAGE
@@ -59,6 +60,14 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
             AssistantReply.Text("已恢复消息提醒")
         },
         AssistantFunction(
+            name = "quiet_hours", title = "每天定时免打扰", risk = FunctionRisk.LOW,
+            description = "设置每天固定的免打扰时段并打开。只是临时静音一会儿用 dnd_on",
+            examples = listOf("每天晚上十点到早上七点免打扰"), openers = listOf("每天免打扰", "定时免打扰", "设置免打扰时段", "设置免打扰时间"),
+            params = listOf(clockParam("from", "从几点开始"), clockParam("to", "到几点结束")),
+            patterns = listOf("免打扰", "别打扰我", "不要打扰我").flatMap { listOf("每天{from}到{to}$it", "{from}到{to}$it") } +
+                listOf("免打扰时段改成{from}到{to}", "免打扰时间改成{from}到{to}"),
+        ) { call -> quietHours(call.arg("from").orEmpty(), call.arg("to").orEmpty()) },
+        AssistantFunction(
             name = "notify_mute", title = "屏蔽一类消息", risk = FunctionRisk.LOW,
             description = "不再接收某一类消息", params = listOf(category),
             examples = listOf("屏蔽活动消息"), openers = listOf("屏蔽消息", "屏蔽通知", "屏蔽一类消息"),
@@ -69,6 +78,20 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
             examples = listOf("恢复活动消息"), openers = listOf("恢复消息", "恢复一类消息"),
         ) { setMode(it, ReceiveMode.NOTIFY) },
     )
+
+    private fun clockParam(name: String, what: String) = FunctionParam(
+        name, "免打扰$what，如 22:00", required = true, ask = "$what？比如晚上十点、早上七点半",
+        isAnswer = { SpokenTime.parse(it) != null }, problem = { if (SpokenTime.parse(it) == null) "没听清$what，可以说「晚上十点」或「22:00」" else null },
+    )
+
+    private fun quietHours(from: String, to: String): AssistantReply {
+        val (start, end) = SpokenTime.range(from, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十点到早上七点」")
+        if (start == end) return AssistantReply.Failed("开始和结束不能是同一个时间")
+        settings.update { it.copy(quietHours = QuietHours(true, start, end)) }
+        return AssistantReply.Text("好的，每天 ${clock(start)} 到${if (end < start) "第二天" else ""} ${clock(end)} 不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰", "打开通知设置"))
+    }
+
+    private fun clock(minute: Int) = "${(minute / 60).toString().padStart(2, '0')}:${(minute % 60).toString().padStart(2, '0')}"
 
     private suspend fun unread(): AssistantReply {
         (center.refreshUnread() as? AppResult.Failure)?.let { return AssistantReply.Failed(it.error.userMessage) }

@@ -11,7 +11,9 @@ import com.carai.app.domain.assistant.understand.IntentWeights
 import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.SpokenNumber
+import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.assistant.understand.TinyIntentModel
+import com.carai.app.domain.message.QuietHours
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
@@ -161,6 +163,43 @@ class IntentModelTest {
     fun handlesAnyInput() {
         listOf("", " ", "。", "😀😀", "a".repeat(5000), "\u0000\n\t", "反馈：" + "空调不制冷，".repeat(40)).forEach { model.understand(it) }
         assertNull(model.understand("").intent)
+    }
+
+    @Test
+    fun parsesSpokenClock() {
+        mapOf(
+            "晚上十点" to 22 * 60, "晚上十点半" to 22 * 60 + 30, "早上7点" to 7 * 60, "22:30" to 22 * 60 + 30, "22:05" to 22 * 60 + 5, "下午三点一刻" to 15 * 60 + 15,
+            "晚上十二点" to 0, "晚上一点" to 60, "凌晨 2 点" to 120, "中午十二点" to 720, "中午一点" to 780, "24点" to 0, "第二天早上七点" to 420, "二十三点四十五分" to 23 * 60 + 45, "十点零五分" to 605,
+        ).forEach { (text, v) -> assertEquals(v, SpokenTime.parse(text), text) }
+        listOf("", "十点钟左右", "25点", "10:75", "明天", "十").forEach { assertNull(SpokenTime.parse(it), it) }
+        assertEquals(22 * 60 to 7 * 60, SpokenTime.range("十点", "七点"))
+        assertEquals(12 * 60 to 14 * 60, SpokenTime.range("12点", "14点"))
+        assertEquals(9 * 60 to 7 * 60, SpokenTime.range("早上九点", "七点"))
+    }
+
+    @Test
+    fun quietHoursBySpeaking() = runTest {
+        val g = AppGraph(CoreGraph.forTest(), AppConfig())
+        val host = object : AssistantHost {
+            override fun ensure(requires: Set<RouteRequirement>) = true
+            override fun open(page: String, params: Map<String, String>) = true
+            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+        }
+        val s = AssistantSession(g.assistant, LocalUnderstanding(g.assistant, model), { null }, host, g.core.clock)
+        fun quiet() = g.notificationSettings.prefs.value.quietHours
+        s.send("每天晚上十点到早上七点免打扰")
+        assertEquals(QuietHours(true, 22 * 60, 7 * 60), quiet(), s.messages.value.last().toString())
+        s.send("关闭免打扰")
+        assertEquals(false, quiet().enabled)
+        s.send("23:30到6:30别打扰我")
+        assertEquals(QuietHours(true, 23 * 60 + 30, 6 * 60 + 30), quiet())
+        // 只说一半时依次问开始和结束
+        s.send("设置免打扰时段")
+        s.send("晚上十一点")
+        s.send("早上八点")
+        assertEquals(QuietHours(true, 23 * 60, 8 * 60), quiet(), s.messages.value.last().toString())
+        s.send("每天十点到十点免打扰")
+        assertEquals(QuietHours(true, 23 * 60, 8 * 60), quiet())
     }
 
     @Test
