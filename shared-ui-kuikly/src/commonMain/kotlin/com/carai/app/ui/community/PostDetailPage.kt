@@ -33,6 +33,11 @@ import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.BottomActionBar
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
+import com.carai.app.uikit.components.PromptSpec
+import com.carai.app.domain.community.AddCommentUseCase
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.router.Router
@@ -66,6 +71,8 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
     val post = rememberResource(id) { graph.communityRepository.post(id) }
     val comments = remember(id) { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }
     LaunchedEffect(comments) { comments.refresh() }
+    // 发布失败的内容留着，再次打开时接着写
+    var unsent by remember(id) { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         AppTopBar("帖子详情", topInset, showBack = showBack) {
@@ -99,7 +106,14 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
         }
         BottomActionBar(bottomInset) {
             CommentEntry {
-                if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) overlay.toast("评论功能开发中")
+                val p = post.value ?: return@CommentEntry
+                if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
+                    val text = overlay.prompt(PromptSpec("写评论", initial = unsent, placeholder = "友善的评论会让人心情变好", maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = "发布")) ?: return@launch
+                    unsent = text
+                    overlay.withLoading { graph.addComment(p, text) }
+                        .onSuccess { c -> unsent = ""; post.update(p.copy(comments = p.comments + 1)); comments.update { listOf(c) + it } }
+                        .onFailure { overlay.toast(it.userMessage) }
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ import com.carai.app.domain.api.ok
 import com.carai.app.domain.api.pageOf
 import com.carai.app.domain.community.Author
 import com.carai.app.domain.community.Comment
+import com.carai.app.domain.community.CreateCommentRequest
 import com.carai.app.domain.community.CreatePostRequest
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.LikeRequest
@@ -43,6 +44,9 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
         }.toMutableList()
     }
 
+    // 新发的评论，排在固定评论前面
+    val added = HashMap<String, List<Comment>>()
+
     route(HttpMethod.GET, "/posts") { req ->
         ok(channels[req.query("channel")].orEmpty().map { posts.getValue(it) }.pageOf(req))
     }
@@ -58,9 +62,20 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
     route(HttpMethod.GET, "/posts/{id}") { req -> posts[req.path("id")]?.let { ok(it) } ?: fail(40401, "帖子不存在或已删除") }
     route(HttpMethod.GET, "/posts/{id}/comments") { req ->
         val post = posts[req.path("id")]
-        ok(List(post?.comments ?: 0) { i ->
+        val mine = added[post?.id].orEmpty()
+        ok((mine + List((post?.comments ?: 0) - mine.size) { i ->
             Comment("${post!!.id}-c$i", Author("a${i % 9}", "车主${2001 + i % 9}"), listOf("写得真好，收藏了", "同款车型，确实如此", "请问用的什么轮胎？")[i % 3], post.createdAtMillis + i * 60_000L)
-        }.pageOf(req))
+        }).pageOf(req))
+    }
+    route(HttpMethod.POST, "/posts/{id}/comments") { req ->
+        req.authed {
+            val post = posts[req.path("id")] ?: return@authed fail(40401, "帖子不存在或已删除")
+            val mine = added[post.id].orEmpty()
+            val comment = Comment("${post.id}-mine${mine.size}", Author("me", "我"), req.body<CreateCommentRequest>().content, clock.nowMillis())
+            added[post.id] = listOf(comment) + mine
+            posts[post.id] = post.copy(comments = post.comments + 1)
+            ok(comment)
+        }
     }
     route(HttpMethod.PUT, "/posts/{id}/like") { req ->
         req.authed {

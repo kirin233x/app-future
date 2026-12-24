@@ -52,11 +52,15 @@ data class LikeRequest(val liked: Boolean)
 @Serializable
 data class CreatePostRequest(val content: String, val images: List<String> = emptyList(), val topic: String = "")
 
+@Serializable
+data class CreateCommentRequest(val content: String)
+
 interface CommunityRepository {
     suspend fun create(request: CreatePostRequest): AppResult<Post>
     suspend fun feed(channel: FeedChannel, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun post(id: String): AppResult<Post>
     suspend fun comments(postId: String, cursor: String?, size: Int): AppResult<Page<Comment>>
+    suspend fun addComment(postId: String, content: String): AppResult<Comment>
     /** [idempotencyKey]：离线队列重放时传任务 id */
     suspend fun like(postId: String, liked: Boolean, idempotencyKey: String? = null): AppResult<Post>
     /** 当前信息流是离线缓存时为缓存时间（毫秒），是最新数据时为 null；页面据此显示「离线内容」提示 */
@@ -90,6 +94,9 @@ class RemoteCommunityRepository(
     override suspend fun comments(postId: String, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Comment>>>("/posts/$postId/comments", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
 
+    override suspend fun addComment(postId: String, content: String) =
+        http.post<ApiEnvelope<Comment>>("/posts/$postId/comments", jsonBody(CreateCommentRequest(content))).unwrap()
+
     override suspend fun like(postId: String, liked: Boolean, idempotencyKey: String?) =
         http.put<ApiEnvelope<Post>>(
             "/posts/$postId/like", jsonBody(LikeRequest(liked)),
@@ -122,6 +129,18 @@ class ToggleLikeUseCase(private val repo: CommunityRepository, private val event
         events.post(PostChanged(changed))
         return AppResult.Success(changed)
     }
+}
+
+/** 发表评论；成功后各处的评论数一起更新 */
+class AddCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
+    suspend operator fun invoke(post: Post, content: String): AppResult<Comment> {
+        val text = content.trim()
+        if (text.isEmpty()) return AppResult.Failure(AppError.Validation("写点什么再发吧"))
+        if (text.length > MAX_LENGTH) return AppResult.Failure(AppError.Validation("最多 $MAX_LENGTH 字"))
+        return repo.addComment(post.id, text).onSuccess { events.post(PostChanged(post.copy(comments = post.comments + 1))) }
+    }
+
+    companion object { const val MAX_LENGTH = 200 }
 }
 
 private fun Post.toggleLike() = copy(liked = !liked, likes = (likes + if (liked) -1 else 1).coerceAtLeast(0))

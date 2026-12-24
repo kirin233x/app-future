@@ -68,6 +68,7 @@ import com.carai.app.domain.assistant.understand.IntentWeights
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.TinyIntentModel
 import com.carai.app.domain.community.CommunitySkill
+import com.carai.app.domain.community.AddCommentUseCase
 import com.carai.app.domain.community.CreatePostUseCase
 import com.carai.app.domain.feedback.FeedbackRepository
 import com.carai.app.domain.feedback.FeedbackSkill
@@ -267,6 +268,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     }
 
     // ---- UseCase ----
+    val addComment get() = AddCommentUseCase(communityRepository, core.events)
     val createPost get() = CreatePostUseCase(communityRepository, core.events)
     val submitFeedback get() = SubmitFeedbackUseCase(feedbackRepository)
     val sendSmsCode get() = SendSmsCodeUseCase(authRepository)

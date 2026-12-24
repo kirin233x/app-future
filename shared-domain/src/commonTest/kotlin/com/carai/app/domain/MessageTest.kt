@@ -121,6 +121,17 @@ class MessageTest {
     }
 
     @Test
+    fun commentUpdatesCountEverywhere() = runTest {
+        val g = graph()
+        val post = g.communityRepository.feed(com.carai.app.domain.community.FeedChannel.RECOMMEND, null, 5).getOrNull()!!.items[1]
+        assertTrue(g.addComment(post, "  ").getOrNull() == null)
+        val c = g.addComment(post, " 好看 ").getOrNull()!!
+        assertEquals("好看", c.content)
+        assertEquals(c.id, g.communityRepository.comments(post.id, null, 5).getOrNull()!!.items.first().id)
+        assertEquals(post.comments + 1, g.communityRepository.post(post.id).getOrNull()!!.comments)
+    }
+
+    @Test
     fun spokenCategoriesMapToTypes() {
         assertEquals(listOf(MessageType.MARKETING), MessageType.match("营销推送"))
         assertEquals(MessageCategory.INTERACTION.types, MessageType.match("互动消息"))
