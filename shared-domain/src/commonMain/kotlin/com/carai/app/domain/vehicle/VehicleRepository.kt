@@ -26,6 +26,8 @@ interface VehicleRepository {
     suspend fun status(vin: String): AppResult<VehicleStatus>
     suspend fun sendCommand(vin: String, request: ControlRequest): AppResult<CommandTicket>
     suspend fun commandResult(vin: String, id: String): AppResult<CommandTicket>
+    suspend fun chargeSettings(vin: String): AppResult<ChargeSettings>
+    suspend fun saveChargeSettings(vin: String, settings: ChargeSettings): AppResult<ChargeSettings>
     /** 控车记录，新的在前，包含其他手机和助手下发的 */
     suspend fun commandRecords(vin: String, cursor: String?, size: Int): AppResult<Page<CommandRecord>>
 }
@@ -40,6 +42,9 @@ class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository 
         http.post<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands", jsonBody(request)).unwrap()
     override suspend fun commandResult(vin: String, id: String) =
         http.get<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands/$id").unwrap()
+    override suspend fun chargeSettings(vin: String) = http.get<ApiEnvelope<ChargeSettings>>("/vehicles/$vin/charge-settings").unwrap()
+    override suspend fun saveChargeSettings(vin: String, settings: ChargeSettings) =
+        http.put<ApiEnvelope<ChargeSettings>>("/vehicles/$vin/charge-settings", jsonBody(settings)).unwrap()
     override suspend fun commandRecords(vin: String, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<CommandRecord>>>("/vehicles/$vin/commands", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
 }

@@ -22,6 +22,8 @@ import com.carai.app.ui.common.rememberMapLauncher
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.CellGroup
+import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ButtonVariant
@@ -87,6 +89,9 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         if (!split) item(key = "hero") { Hero(graph, vehicle, status, onRefresh) }
         item(key = "controls") {
             Reveal(index = 1, group = entry) { AppCard("快捷控车", action = "全部", onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) } }
+        }
+        item(key = "charge") {
+            CellGroup { ListItem("充电设置", "上限、预约充电", icon = AppIcons.BATTERY_CHARGING, onClick = { Router.push(Pages.CHARGE_SETTINGS) }) }
         }
         item(key = "location") {
             AppCard {

@@ -221,6 +221,21 @@ class CarAppTest {
     }
 
     @Test
+    fun chargeSettingsAreSavedPerVehicle() = runTest {
+        val g = graph()
+        g.signIn()
+        val s = g.vehicles.chargeSettings().getOrNull()!!
+        val vin = g.vehicles.garage.value.current!!.vin
+        assertIs<AppError.Validation>(g.vehicles.saveChargeSettings(vin, s.copy(limitPercent = 40)).errorOrNull())
+        assertIs<AppError.Validation>(g.vehicles.saveChargeSettings(vin, s.copy(scheduled = true, startMinute = 60, endMinute = 60)).errorOrNull())
+        val saved = s.copy(limitPercent = 80, scheduled = true)
+        assertEquals(saved, g.vehicles.saveChargeSettings(vin, saved).getOrNull())
+        assertEquals(saved, g.vehicles.chargeSettings().getOrNull())
+        g.vehicles.bind("LCARA100000000009")
+        assertEquals(s, g.vehicles.chargeSettings().getOrNull())
+    }
+
+    @Test
     fun mallAndBooking() = runTest {
         val g = graph()
         assertTrue(g.mallRepository.home().first().getOrNull()!!.banners.isNotEmpty())

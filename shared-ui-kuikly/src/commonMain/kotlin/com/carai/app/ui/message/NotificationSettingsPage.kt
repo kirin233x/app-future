@@ -14,6 +14,9 @@ import com.carai.app.domain.message.NotificationPrefs
 import com.carai.app.domain.message.MessageType
 import com.carai.app.domain.message.ReceiveMode
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.endMinuteText
+import com.carai.app.ui.common.minuteText
+import com.carai.app.ui.common.minuteToTime
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppTopBar
@@ -40,7 +43,6 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalTime
 
 private enum class TimeField { START, END }
 
@@ -100,8 +102,8 @@ internal class NotificationSettingsPage : AppPage() {
                     CellGroup("免打扰") {
                         SwitchItem("每天定时免打扰", q.enabled, { on -> settings.update { it.copy(quietHours = it.quietHours.copy(enabled = on)) } }, description = "这段时间只进消息中心，不响铃", enabled = prefs.enabled)
                         if (q.enabled && prefs.enabled) {
-                            ListItem("开始时间", clock(q.startMinute), onClick = { editing = TimeField.START })
-                            ListItem("结束时间", if (q.endMinute <= q.startMinute) "次日 ${clock(q.endMinute)}" else clock(q.endMinute), onClick = { editing = TimeField.END })
+                            ListItem("开始时间", minuteText(q.startMinute), onClick = { editing = TimeField.START })
+                            ListItem("结束时间", endMinuteText(q.startMinute, q.endMinute), onClick = { editing = TimeField.END })
                         }
                     }
                 }
@@ -136,7 +138,7 @@ internal class NotificationSettingsPage : AppPage() {
         }
         val q = prefs.quietHours
         TimePickerSheet(
-            editing != null, time(if (editing == TimeField.END) q.endMinute else q.startMinute), onDismiss = { editing = null },
+            editing != null, minuteToTime(if (editing == TimeField.END) q.endMinute else q.startMinute), onDismiss = { editing = null },
             title = if (editing == TimeField.END) "结束时间" else "开始时间", minuteStep = 15,
         ) { t ->
             val minute = t.hour * 60 + t.minute
@@ -146,9 +148,6 @@ internal class NotificationSettingsPage : AppPage() {
             if (next.startMinute == next.endMinute) overlay.toast("开始和结束时间不能相同") else settings.update { it.copy(quietHours = next) }
         }
     }
-
-    private fun time(minute: Int) = LocalTime(minute / 60 % 24, minute % 60)
-    private fun clock(minute: Int) = time(minute).let { "${it.hour.toString().padStart(2, '0')}:${it.minute.toString().padStart(2, '0')}" }
 }
 
 private val ReceiveMode.hint: String

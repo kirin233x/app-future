@@ -9,6 +9,7 @@ import com.carai.app.domain.api.fail
 import com.carai.app.domain.api.ok
 import com.carai.app.domain.api.pageOf
 import com.carai.app.domain.vehicle.BindVehicleRequest
+import com.carai.app.domain.vehicle.ChargeSettings
 import com.carai.app.domain.vehicle.CommandRecord
 import com.carai.app.domain.vehicle.CommandState
 import com.carai.app.domain.vehicle.CommandTicket
@@ -25,6 +26,7 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
         Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345"),
     )
     val status = HashMap<String, VehicleStatus>()
+    val charge = HashMap<String, ChargeSettings>()
     val pending = HashMap<String, Pair<ControlRequest, Int>>()
     var seq = 0
     val now = clock.nowMillis()
@@ -64,6 +66,10 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
     }
     route(HttpMethod.DELETE, "/vehicles/{vin}") { req -> req.authed { ok(garage.removeAll { it.vin == req.path("vin") }) } }
     route(HttpMethod.GET, "/vehicles/{vin}/status") { req -> req.authed { ok(statusOf(req.path("vin"))) } }
+    route(HttpMethod.GET, "/vehicles/{vin}/charge-settings") { req -> req.authed { ok(charge[req.path("vin")] ?: ChargeSettings()) } }
+    route(HttpMethod.PUT, "/vehicles/{vin}/charge-settings") { req ->
+        req.authed { ok(req.body<ChargeSettings>().also { charge[req.path("vin")] = it }) }
+    }
     route(HttpMethod.POST, "/vehicles/{vin}/commands") { req ->
         req.authed {
             val id = "cmd_${++seq}"

@@ -90,12 +90,15 @@ class VehicleManager(
         }
     }
 
-    /** 当前车的控车记录；车库还没加载时先加载 */
-    suspend fun commandRecords(cursor: String?, size: Int): AppResult<Page<CommandRecord>> {
-        if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
-        val vin = _garage.value.current?.vin ?: return noVehicle()
-        return repo.commandRecords(vin, cursor, size)
-    }
+    /** 当前车的控车记录 */
+    suspend fun commandRecords(cursor: String?, size: Int): AppResult<Page<CommandRecord>> = withCurrent { repo.commandRecords(it, cursor, size) }
+
+    /** 当前车的充电设置 */
+    suspend fun chargeSettings(): AppResult<ChargeSettings> = withCurrent { repo.chargeSettings(it) }
+
+    /** [vin] 用读到设置时的那辆车，避免中途换车后存到另一辆上 */
+    suspend fun saveChargeSettings(vin: String, settings: ChargeSettings): AppResult<ChargeSettings> =
+        settings.error()?.let { AppResult.Failure(AppError.Validation(it)) } ?: repo.saveChargeSettings(vin, settings)
 
     suspend fun bind(vin: String): AppResult<Vehicle> {
         val code = vin.trim().uppercase()
@@ -150,6 +153,12 @@ class VehicleManager(
     }
 
     private fun cacheKey(vin: String) = "${CACHE_PREFIX}status:$vin"
+    /** 直接打开二级页时车库可能还没加载：先加载，失败时返回真实原因 */
+    private suspend fun <T> withCurrent(block: suspend (vin: String) -> AppResult<T>): AppResult<T> {
+        if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
+        return block(_garage.value.current?.vin ?: return noVehicle())
+    }
+
     private fun noVehicle() = AppResult.Failure(AppError.Validation("请先绑定车辆"))
 
     companion object {
