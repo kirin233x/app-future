@@ -2,6 +2,7 @@ package com.carai.app.domain.vehicle
 
 import com.carai.app.core.util.Validators
 import com.carai.app.core.cache.CacheStore
+import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -87,6 +88,13 @@ class VehicleManager(
         } finally {
             _running.value -= command
         }
+    }
+
+    /** 当前车的控车记录；车库还没加载时先加载 */
+    suspend fun commandRecords(cursor: String?, size: Int): AppResult<Page<CommandRecord>> {
+        if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
+        val vin = _garage.value.current?.vin ?: return noVehicle()
+        return repo.commandRecords(vin, cursor, size)
     }
 
     suspend fun bind(vin: String): AppResult<Vehicle> {

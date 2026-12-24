@@ -1,5 +1,8 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.vehicle.CommandState
+import com.carai.app.domain.vehicle.CommandRecord
+import com.carai.app.core.json.AppJson
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.router.RecordingNavigator
 import com.carai.app.core.router.RouteMeta
@@ -198,6 +201,23 @@ class CarAppTest {
         g.vehicles.update(vin, plate = "")
         assertEquals("小白" to "", g.vehicles.garage.value.current!!.let { it.name to it.plate })
         assertIs<AppError.Business>(g.vehicles.update("LCARA100000000008", name = "x").errorOrNull())
+    }
+
+    @Test
+    fun controlLeavesRecord() = runTest {
+        val g = graph()
+        // 车库加载失败时给出真实原因，不能说成「没有车」
+        val notSignedIn = g.vehicles.commandRecords(null, 20).errorOrNull()
+        assertTrue(notSignedIn != null && notSignedIn !is AppError.Validation)
+        g.signIn()
+        val before = g.vehicles.commandRecords(null, 20).getOrNull()!!.items
+        assertTrue(before.any { it.state == CommandState.FAILED && it.message.isNotEmpty() })
+        g.vehicles.control(ControlCommand.FIND)
+        val after = g.vehicles.commandRecords(null, 20).getOrNull()!!.items
+        assertEquals(before.size + 1, after.size)
+        assertEquals(ControlCommand.FIND to CommandState.SUCCESS, after.first().let { it.command to it.state })
+        // 旧版本收到新指令时不影响整页解析
+        assertEquals(null, AppJson.decodeFromString<CommandRecord>("""{"id":"1","command":"fly","state":"success"}""").command)
     }
 
     @Test

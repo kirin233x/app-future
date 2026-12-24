@@ -30,6 +30,7 @@ object Pages {
     const val MEDALS = "medals"
     const val DRIVING_REPORT = "driving_report"
     const val VEHICLE_CONTROL = "vehicle_control"
+    const val CONTROL_RECORDS = "control_records"
     const val GARAGE = "garage"
     const val BIND_VEHICLE = "bind_vehicle"    // vin 可选，预填车架号
     const val CHARGING_STATIONS = "charging_stations"
@@ -109,6 +110,7 @@ object AppRoutes {
             RouteMeta(Pages.MEDALS, "车主勋章", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.DRIVING_REPORT, "行车报告", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.VEHICLE_CONTROL, "车辆控制", exported = true, requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
+            RouteMeta(Pages.CONTROL_RECORDS, "控车记录", requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.GARAGE, "我的车辆", requires = setOf(LoginRequired)),
             RouteMeta(Pages.BIND_VEHICLE, "绑定车辆", requires = setOf(LoginRequired)),
             RouteMeta(Pages.CHARGING_STATIONS, "充电站", exported = true, links = listOf("/charging")),

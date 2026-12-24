@@ -4,7 +4,10 @@ import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
+import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.map
+import com.carai.app.domain.api.PageDto
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -23,6 +26,8 @@ interface VehicleRepository {
     suspend fun status(vin: String): AppResult<VehicleStatus>
     suspend fun sendCommand(vin: String, request: ControlRequest): AppResult<CommandTicket>
     suspend fun commandResult(vin: String, id: String): AppResult<CommandTicket>
+    /** 控车记录，新的在前，包含其他手机和助手下发的 */
+    suspend fun commandRecords(vin: String, cursor: String?, size: Int): AppResult<Page<CommandRecord>>
 }
 
 class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository {
@@ -35,4 +40,6 @@ class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository 
         http.post<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands", jsonBody(request)).unwrap()
     override suspend fun commandResult(vin: String, id: String) =
         http.get<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands/$id").unwrap()
+    override suspend fun commandRecords(vin: String, cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<CommandRecord>>>("/vehicles/$vin/commands", mapOf("cursor" to cursor, "size" to size)).unwrap().map { it.toPage() }
 }

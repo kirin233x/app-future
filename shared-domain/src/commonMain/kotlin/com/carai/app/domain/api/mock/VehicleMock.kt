@@ -7,7 +7,9 @@ import com.carai.app.domain.api.authed
 import com.carai.app.domain.api.body
 import com.carai.app.domain.api.fail
 import com.carai.app.domain.api.ok
+import com.carai.app.domain.api.pageOf
 import com.carai.app.domain.vehicle.BindVehicleRequest
+import com.carai.app.domain.vehicle.CommandRecord
 import com.carai.app.domain.vehicle.CommandState
 import com.carai.app.domain.vehicle.CommandTicket
 import com.carai.app.domain.vehicle.ControlCommand
@@ -25,6 +27,16 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
     val status = HashMap<String, VehicleStatus>()
     val pending = HashMap<String, Pair<ControlRequest, Int>>()
     var seq = 0
+    val now = clock.nowMillis()
+    // 历史记录只属于默认车辆；之后下发的指令也记在这里
+    val records = hashMapOf(
+        garage.first().vin to listOf(
+            CommandRecord("h1", ControlCommand.LOCK, CommandState.SUCCESS, "我 · 手机", createdAtMillis = now - 2 * HOUR),
+            CommandRecord("h2", ControlCommand.AC_ON, CommandState.SUCCESS, "我 · 助手", createdAtMillis = now - 3 * HOUR),
+            CommandRecord("h3", ControlCommand.TRUNK_OPEN, CommandState.FAILED, "我 · 手机", "车辆行驶中，无法打开后备箱", now - 26 * HOUR),
+            CommandRecord("h4", ControlCommand.UNLOCK, CommandState.SUCCESS, "我 · 平板", createdAtMillis = now - 27 * HOUR),
+        ),
+    )
 
     fun statusOf(vin: String) = status.getOrPut(vin) {
         VehicleStatus(
@@ -55,10 +67,14 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
     route(HttpMethod.POST, "/vehicles/{vin}/commands") { req ->
         req.authed {
             val id = "cmd_${++seq}"
-            pending[id] = req.body<ControlRequest>() to 0
+            val r = req.body<ControlRequest>()
+            pending[id] = r to 0
+            val vin = req.path("vin")
+            records[vin] = listOf(CommandRecord(id, r.command, operator = "我 · 手机", createdAtMillis = clock.nowMillis())) + records[vin].orEmpty()
             ok(CommandTicket(id))
         }
     }
+    route(HttpMethod.GET, "/vehicles/{vin}/commands") { req -> req.authed { ok(records[req.path("vin")].orEmpty().pageOf(req)) } }
     route(HttpMethod.GET, "/vehicles/{vin}/commands/{id}") { req ->
         req.authed {
             val id = req.path("id")
@@ -67,10 +83,13 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
             pending[id] = command to queried + 1
             if (queried < 1) return@authed ok(CommandTicket(id))
             status[vin] = statusOf(vin).apply(command)
+            records[vin] = records[vin].orEmpty().map { if (it.id == id) it.copy(state = CommandState.SUCCESS) else it }
             ok(CommandTicket(id, CommandState.SUCCESS))
         }
     }
 }
+
+private const val HOUR = 3_600_000L
 
 private fun VehicleStatus.apply(r: ControlRequest): VehicleStatus = when (r.command) {
     ControlCommand.LOCK -> copy(locked = true)

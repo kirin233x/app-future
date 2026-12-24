@@ -65,6 +65,20 @@ enum class CommandState {
 @Serializable
 data class CommandTicket(val id: String, val state: CommandState = CommandState.PENDING, val message: String = "")
 
+/**
+ * 一条控车记录。[command] 为 null 表示这个版本还不认识的指令；[operator] 是谁、用什么操作的（服务端给出）；
+ * [message] 是失败原因
+ */
+@Serializable
+data class CommandRecord(
+    val id: String,
+    val command: ControlCommand? = null,
+    val state: CommandState = CommandState.PENDING,
+    val operator: String = "",
+    val message: String = "",
+    val createdAtMillis: Long = 0,
+)
+
 /** 我的车库。[loaded] = false 表示还没从服务端拿到列表（不能当成「没有车」） */
 data class GarageState(
     val loaded: Boolean = false,

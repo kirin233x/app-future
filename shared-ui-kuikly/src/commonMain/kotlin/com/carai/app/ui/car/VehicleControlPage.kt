@@ -24,6 +24,7 @@ import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -60,7 +61,7 @@ internal class VehicleControlPage : AppPage() {
         }
         val status by graph.vehicles.status.collectAsState()
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("车辆控制", topInset)
+            AppTopBar("车辆控制", topInset) { AppIconButton(AppIcons.HISTORY, "控车记录") { Router.push(Pages.CONTROL_RECORDS) } }
             val s = status
             StateView(if (s != null) LoadState.Content else load.loadState, onRetry = load::reload, loading = { DashboardSkeleton() }) {
                 if (s == null) return@StateView
