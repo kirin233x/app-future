@@ -133,6 +133,17 @@ class MessageTest {
     }
 
     @Test
+    fun topicListsOnlyItsPosts() = runTest {
+        val g = graph()
+        suspend fun posts() = g.communityRepository.topicPosts("改装", null, 20).getOrNull()!!.items
+        assertTrue(posts().isNotEmpty() && posts().all { it.topic == "改装" })
+        val mine = g.createPost(PostDraft("换了轮毂", topic = "改装")).getOrNull()!!
+        g.createPost(PostDraft("没有话题"))
+        assertEquals(mine.id, posts().first().id)
+        assertTrue(g.communityRepository.topicPosts("不存在的话题", null, 20).getOrNull()!!.items.isEmpty())
+    }
+
+    @Test
     fun replyAndDeleteComment() = runTest {
         val g = graph()
         val post = g.communityRepository.post("recommend-1").getOrNull()!!

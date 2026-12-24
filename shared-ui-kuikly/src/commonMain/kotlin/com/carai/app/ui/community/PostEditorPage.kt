@@ -39,7 +39,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
 
-/** 发帖：文字 + 图片 + 话题。参数 content 预填内容（助手带过来的）；离开时可存草稿，下次继续写 */
+/** 发帖：文字 + 图片 + 话题。参数 content 预填内容（助手带过来的）、topic 预选话题（话题页带过来的）；离开时可存草稿，下次继续写 */
 @Page(Pages.POST_EDITOR)
 internal class PostEditorPage : AppPage() {
     @Composable
@@ -50,7 +50,9 @@ internal class PostEditorPage : AppPage() {
         val given = remember { params.optString("content") }
         val saved = remember { if (given.isEmpty()) drafts.load(PostDraft.KEY, PostDraft.serializer()) else null }
         var content by remember { mutableStateOf(saved?.content ?: given) }
-        var topic by remember { mutableStateOf(saved?.topic.orEmpty()) }
+        var topic by remember { mutableStateOf(params.optString("topic").ifEmpty { saved?.topic.orEmpty() }) }
+        // 从话题页进来时，那个话题可能不在推荐里
+        val topics = remember { (listOf(topic).filter { it.isNotEmpty() } + CreatePostUseCase.TOPICS).distinct() }
         var submitting by remember { mutableStateOf(false) }
         val photos = rememberUploaderState(CreatePostUseCase.MAX_IMAGES) { path, progress -> graph.uploadRepository.image(path, UploadScene.POST, progress) }
         remember(photos) { saved?.images?.let(photos::load) }
@@ -104,7 +106,7 @@ internal class PostEditorPage : AppPage() {
                 }
                 item(key = "topic") {
                     AppCard("添加话题") {
-                        ChipGroup(CreatePostUseCase.TOPICS, setOf(CreatePostUseCase.TOPICS.indexOf(topic)), { s -> topic = s.firstOrNull()?.let(CreatePostUseCase.TOPICS::get).orEmpty() })
+                        ChipGroup(topics, setOf(topics.indexOf(topic)), { s -> topic = s.firstOrNull()?.let(topics::get).orEmpty() })
                     }
                 }
             }

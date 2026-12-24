@@ -193,13 +193,13 @@ private fun PostCard(post: Post, onOpen: (Post) -> Unit, onLike: () -> Unit) {
 
 /** 列表样式 */
 @Composable
-internal fun PostRow(post: Post, graph: AppGraph, onOpen: (Post) -> Unit, openAuthor: Boolean = true, onLike: () -> Unit) {
-    AppCard(onClick = { onOpen(post) }) { PostBody(post, graph, onLike, maxLines = 4, openAuthor = openAuthor) }
+internal fun PostRow(post: Post, graph: AppGraph, onOpen: (Post) -> Unit, openAuthor: Boolean = true, openTopic: Boolean = true, onLike: () -> Unit) {
+    AppCard(onClick = { onOpen(post) }) { PostBody(post, graph, onLike, maxLines = 4, openAuthor = openAuthor, openTopic = openTopic) }
 }
 
-/** 作者 + 正文 + 九宫格 + 互动栏，列表与详情共用；[openAuthor] 点作者打开主页，已经在主页时关掉 */
+/** 作者 + 正文 + 九宫格 + 互动栏，列表与详情共用；[openAuthor] 点作者打开主页、[openTopic] 点话题打开话题页，已经在那个页面时关掉 */
 @Composable
-internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines: Int = Int.MAX_VALUE, openAuthor: Boolean = true) {
+internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines: Int = Int.MAX_VALUE, openAuthor: Boolean = true, openTopic: Boolean = true) {
     val overlay = LocalOverlay.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -218,7 +218,10 @@ internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines:
         BodyText(post.content, maxLines = maxLines)
         ImageGrid(post.images) { overlay.previewImages(post.images, it) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.weight(1f)) { if (post.topic.isNotEmpty()) Tag(post.topic, icon = AppIcons.HASH, size = TagSize.MEDIUM, pill = true) }
+            Box(Modifier.weight(1f)) { if (post.topic.isNotEmpty()) Tag(
+                    post.topic, icon = AppIcons.HASH, size = TagSize.MEDIUM, pill = true,
+                    onClick = if (openTopic) ({ Router.push(Pages.TOPIC, mapOf("name" to post.topic)) }) else null,
+                ) }
             AppIcon(AppIcons.COMMENT, size = 16.dp, tint = AppColors.textSecondary)
             HintText(" ${Formats.count(post.comments)}")
             LikeButton(post, onLike)

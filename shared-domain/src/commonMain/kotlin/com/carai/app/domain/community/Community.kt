@@ -74,6 +74,8 @@ interface CommunityRepository {
     suspend fun feed(channel: FeedChannel, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun post(id: String): AppResult<Post>
     suspend fun search(keyword: String, cursor: String?, size: Int): AppResult<Page<Post>>
+    /** 话题下的帖子，新的在前 */
+    suspend fun topicPosts(topic: String, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun mine(list: MyPostList, cursor: String?, size: Int): AppResult<Page<Post>>
     suspend fun favorite(postId: String, favorited: Boolean): AppResult<Post>
     suspend fun delete(postId: String): AppResult<Unit>
@@ -110,6 +112,10 @@ class RemoteCommunityRepository(
 
     override suspend fun search(keyword: String, cursor: String?, size: Int) =
         http.get<ApiEnvelope<PageDto<Post>>>("/search/posts", mapOf("q" to keyword, "cursor" to cursor, "size" to size)).unwrap()
+            .map { it.visible().toPage() }
+
+    override suspend fun topicPosts(topic: String, cursor: String?, size: Int) =
+        http.get<ApiEnvelope<PageDto<Post>>>("/topics/posts", mapOf("name" to topic, "cursor" to cursor, "size" to size)).unwrap()
             .map { it.visible().toPage() }
 
     override suspend fun mine(list: MyPostList, cursor: String?, size: Int) =

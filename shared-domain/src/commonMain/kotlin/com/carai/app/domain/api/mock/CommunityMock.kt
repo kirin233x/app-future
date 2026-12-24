@@ -64,6 +64,7 @@ internal fun MockHttpEngine.installCommunity(clock: AppClock) {
         val q = req.query("q").orEmpty()
         ok(posts.values.filter { q in it.content || q in it.topic || q in it.author.name }.sortedByDescending { it.createdAtMillis }.pageOf(req))
     }
+    route(HttpMethod.GET, "/topics/posts") { req -> ok(posts.values.filter { it.topic == req.query("name") }.sortedByDescending { it.createdAtMillis }.pageOf(req)) }
     route(HttpMethod.GET, "/user/posts") { req -> req.authed { ok(posts.values.filter { it.mine }.sortedByDescending { it.createdAtMillis }.pageOf(req)) } }
     route(HttpMethod.GET, "/user/favorites") { req -> req.authed { ok(favorites.asReversed().mapNotNull { posts[it] }.pageOf(req)) } }
     route(HttpMethod.PUT, "/posts/{id}/favorite") { req ->
