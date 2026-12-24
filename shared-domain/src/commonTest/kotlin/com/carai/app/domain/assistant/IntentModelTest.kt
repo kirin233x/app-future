@@ -8,6 +8,7 @@ import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.assistant.understand.TinyIntentModel
+import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,9 +68,19 @@ class IntentModelTest {
         mapOf("充到80就停" to "80", "帮我充到 90%" to "90%", "充电上限改成百分之八十。" to "百分之八十").forEach { (text, v) ->
             assertEquals(FunctionCall("charge_limit", mapOf("percent" to v)), only(text), text)
         }
+        assertEquals("自驾 露营", only("搜一下自驾 露营！").args["keyword"])
+        assertEquals("Model Y 脚垫", only("帮我搜索Model Y 脚垫").args["keyword"])
         // 是在问进度，不是要改上限
         assertTrue((local.understand("充到90%了吗") as? LocalPlan.Run)?.calls?.none { it.name == "charge_limit" } ?: true)
         assertEquals(listOf("charge_limit", "vehicle_lock"), assertIs<LocalPlan.Run>(local.understand("充到80就停，然后锁车")).calls.map { it.name })
+        assertNull(registry.matchPattern("搜"))
+    }
+
+    @Test
+    fun searchOpensTheRightPage() = runTest {
+        suspend fun open(text: String) = registry.matchPattern(text)!!.let { registry[it.name]!!.execute(it) }.let { assertIs<AssistantReply.Open>(it) }
+        assertEquals("search" to mapOf("q" to "自驾游"), open("搜一下自驾游的帖子").let { it.page to it.params })
+        assertEquals("charging_stations", open("搜一下附近的充电桩").page)
     }
 
     @Test
