@@ -11,6 +11,7 @@ import com.carai.app.domain.assistant.understand.TinyIntentModel
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -55,9 +56,30 @@ class IntentModelTest {
 
     @Test
     fun unreasonableValueIsNotRunDirectly() {
-        // 模型没学过充电上限，会认成空调 80 度
-        assertEquals("空调只能调到 16 到 32 度", assertIs<LocalPlan.Unsure>(local.understand("充到80就停")).problem)
+        assertEquals("空调只能调到 16 到 32 度", assertIs<LocalPlan.Unsure>(local.understand("空调调到80度")).problem)
+        assertEquals("充电上限只能在 50% 到 100% 之间", assertIs<LocalPlan.Unsure>(local.understand("充到30就停")).problem)
         assertEquals("24", assertIs<LocalPlan.Run>(local.understand("空调调到24度")).calls.single().args["temperature"])
+    }
+
+    @Test
+    fun fixedSentencesTakeArgumentsWithoutTheModel() {
+        fun only(text: String) = assertIs<LocalPlan.Run>(local.understand(text), text).calls.single()
+        mapOf("充到80就停" to "80", "帮我充到 90%" to "90%", "充电上限改成百分之八十。" to "百分之八十").forEach { (text, v) ->
+            assertEquals(FunctionCall("charge_limit", mapOf("percent" to v)), only(text), text)
+        }
+        // 是在问进度，不是要改上限
+        assertTrue((local.understand("充到90%了吗") as? LocalPlan.Run)?.calls?.none { it.name == "charge_limit" } ?: true)
+        assertEquals(listOf("charge_limit", "vehicle_lock"), assertIs<LocalPlan.Run>(local.understand("充到80就停，然后锁车")).calls.map { it.name })
+    }
+
+    @Test
+    fun sentencePatternsRejectMistakes() {
+        assertFailsWith<IllegalArgumentException> { SentencePattern("查订单") }
+        assertFailsWith<IllegalArgumentException> { SentencePattern("搜(.*){keyword}") }
+        assertFailsWith<IllegalArgumentException> {
+            AssistantFunction("a", "a", "a", FunctionRisk.LOW, listOf("a"), patterns = listOf("找{word}")) { AssistantReply.Text("") }
+        }
+        assertEquals(mapOf("from" to "深圳", "to" to "广州"), SentencePattern("从{from}到{to}").match("从深圳到广州"))
     }
 
     @Test

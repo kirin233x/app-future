@@ -35,6 +35,8 @@ data class FunctionCall(val name: String, val args: Map<String, String> = emptyM
  * @param title 给用户看的名字：确认卡片、「你能做什么」都用它
  * @param description 给大模型看的说明：做什么、什么时候该用
  * @param examples 用户原话。完全一致时直接命中，不经过模型；第一条还会作为引导语展示
+ * @param patterns 带参数的固定句式，如 `搜索{keyword}`、`充到{percent:number}就停`。整句对上就直接命中，不经过模型；写在前面的优先。
+ *   `{参数名}` 取任意内容，`{参数名:number}` 只取数字（含「八十」「百分之八十」）。只写不会有第二种意思的说法
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
 class AssistantFunction(
@@ -45,8 +47,18 @@ class AssistantFunction(
     val examples: List<String>,
     val params: List<FunctionParam> = emptyList(),
     val requires: Set<RouteRequirement> = emptySet(),
+    val patterns: List<String> = emptyList(),
     private val action: suspend (FunctionCall) -> AssistantReply,
 ) {
+    private val sentences = patterns.map(::SentencePattern)
+
+    init {
+        sentences.forEach { s -> require(s.params.all { n -> params.any { it.name == n } }) { "功能 $name 的句式里有没登记的参数" } }
+    }
+
+    /** [text] 符合某个句式时，返回带参数的调用 */
+    fun matchPattern(text: String): FunctionCall? = sentences.firstNotNullOfOrNull { it.match(text) }?.let { FunctionCall(name, it) }
+
     /** 参数取值不合理的原因，没有问题时为 null */
     fun problem(call: FunctionCall): String? = params.firstNotNullOfOrNull { p -> call.arg(p.name)?.let(p.problem) }
 

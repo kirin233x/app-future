@@ -38,6 +38,12 @@ class AssistantRegistry {
         return if (key.isEmpty()) null else functions.firstOrNull { f -> f.params.none { it.required } && f.examples.any { simplify(it) == key } }
     }
 
+    /** 用户原话符合某个功能的句式（忽略首尾的标点和语气词）；参数里的标点和空格保留 */
+    fun matchPattern(text: String): FunctionCall? {
+        val said = text.trim { !it.isLetterOrDigit() && it != '%' && it != '％' }.replace(FILLER, "").trim()
+        return functions.firstNotNullOfOrNull { it.matchPattern(said) }
+    }
+
     /** 只保留登记过的参数，枚举参数取值不对的丢弃。返回 null 表示缺必填参数 */
     fun sanitize(call: FunctionCall): FunctionCall? {
         val f = this[call.name] ?: return null

@@ -13,7 +13,7 @@ sealed interface LocalPlan {
 }
 
 /**
- * 本地识别：先比对注册时写的原话，再用小模型。全程不联网。
+ * 本地识别：先比对注册时写的原话和句式，再用小模型。全程不联网。
  * 「打开空调然后锁车」这类多个动作的句子，会在每一段都认得很确定时拆开执行。
  */
 class LocalUnderstanding(private val registry: AssistantRegistry, private val model: IntentModel) {
@@ -21,6 +21,10 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
     fun understand(text: String): LocalPlan {
         registry.matchExample(text)?.let { return LocalPlan.Run(listOf(FunctionCall(it.name)), 1f) }
         split(text)?.let { return it }
+        registry.matchPattern(text)?.let { call ->
+            val problem = registry[call.name]?.problem(call)
+            return if (problem == null) LocalPlan.Run(listOf(call), 1f) else LocalPlan.Unsure(call, 1f, problem)
+        }
         val u = model.understand(text)
         val call = u.toCall() ?: return LocalPlan.NotFound
         // 「充到80就停」被认成空调 80 度：值不合理说明多半听错了，把握再高也不执行
@@ -36,7 +40,7 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
     private fun split(text: String): LocalPlan.Run? {
         val parts = text.split(SEPARATOR).map { it.trim() }.filter { it.length >= 2 }
         if (parts.size !in 2..MAX_ACTIONS) return null
-        val each = parts.map { model.understand(it) }
+        val each = parts.map { p -> registry.matchPattern(p)?.let { Understanding(it.name, 1f, it.args) } ?: model.understand(p) }
         val calls = each.mapNotNull { it.toCall() }
         // 有一段拿不准就不拆：「我到车旁边了，开门」整句才是一个意思
         if (calls.size != parts.size || each.any { it.confidence < ACCEPT || CONTENT_SLOT in it.slots }) return null

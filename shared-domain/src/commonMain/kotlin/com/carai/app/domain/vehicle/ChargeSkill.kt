@@ -25,6 +25,10 @@ class ChargeSkill(private val vehicles: VehicleManager) : AssistantSkill {
             description = "查看或修改车辆的充电上限（充到百分之多少停止）。用户没说数值时只查看，不修改。不用于查找充电站",
             examples = listOf("查看充电上限", "充电上限是多少", "充电上限", "充到多少停"),
             params = listOf(FunctionParam("percent", "要改成的上限，${ChargeSettings.MIN_LIMIT} 到 ${ChargeSettings.MAX_LIMIT} 之间的数字；用户没说就不传", problem = ::percentProblem)),
+            patterns = listOf(
+                "充到{percent:number}", "充到{percent:number}就停", "充到{percent:number}停", "充到{percent:number}就行", "充电充到{percent:number}",
+                "充电上限改成{percent:number}", "充电上限改为{percent:number}", "充电上限设为{percent:number}", "充电上限设置为{percent:number}", "充电上限调到{percent:number}",
+            ),
             requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired),
         ) { call ->
             val target = call.arg("percent")?.let(::parsePercent)
