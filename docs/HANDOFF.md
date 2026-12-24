@@ -75,11 +75,14 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 帖子分享链接 | `community/PostDetailPage.kt` |
 | 协议正文 | `shared-domain/.../agreement/Agreements` |
 | 后端接口 | 全部是 Mock，路径与字段是自拟的，清单见 [business](modules/business.md) |
+| 网页域名规则 | `shared-domain/.../web/AppWeb.kt` 的 `WebSites`，也可用远程配置下发（[web](modules/web.md)） |
+| 网页免登录 | 后端要提供 `POST /auth/web-ticket`（[web](modules/web.md)） |
+| 通知屏蔽 | 推送要由服务端按用户的通知设置过滤，App 只能过滤前台消息（[business](modules/business.md)） |
 | 埋点 / 推送 SDK | 三端 `KRTrackerModule.adapter`、Android `KRPushModule.adapter`（[tracker](modules/tracker.md)、[notify](modules/notify.md)） |
 | Android release 签名 | 目前用 debug 签名（`androidApp/build.gradle.kts`），上架前换掉；R8 未开启 |
 | 版本号 | 三端各自维护且目前不一致：Android `build.gradle.kts` 0.1.0、iOS `Info.plist` 1.0、鸿蒙 `app.json5` 1.0.0。启用版本升级提示前先统一 |
 
-**还没做的业务**：社区和商城的搜索、发帖、评论输入、订单、支付。路线见 [car-app-plan](product/car-app-plan.md)。
+**还没做的业务**：支付（要先选渠道，再接三端 SDK；入口在 `order/OrderDetailPage.kt`）、收货地址簿、我的发布 / 收藏 / 优惠券 / 勋章。路线见 [car-app-plan](product/car-app-plan.md)。
 
 ## 6. 代码生成工具
 | 生成什么 | 命令 | 何时跑 |
@@ -88,4 +91,5 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | `AppIcons.kt` | `cd tools/icons && npm i && npm run gen` | 改了 `icons.json` |
 | `docs/modules/components.md` | `python3 tools/docs/gen_components.py` | 新增组件或改了组件说明 |
 | 三端 App 图标与启动图 | `node tools/app-icon/generate.js`（需要 Playwright 和 Chromium） | 改图标 |
+| `IntentModelData.kt`（助手的本地模型） | 见 [intent-model](../intent-model/README.md) | 改了意图语料 |
 | `iosApp.xcodeproj` | `ruby iosApp/scripts/gen_xcodeproj.rb` | 增删 iOS 源文件；在 Xcode 里手改的工程设置会被覆盖，长期设置写进脚本 |
