@@ -100,8 +100,11 @@ interface AssistantSkill {
 sealed interface AssistantReply {
     val text: String
 
-    /** 一句话。[suggestions] 显示成可以点的快捷回复 */
-    data class Text(override val text: String, val suggestions: List<String> = emptyList()) : AssistantReply
+    /**
+     * 一句话。[suggestions] 显示成可以点的快捷回复。
+     * [undo] 改了用户的设置时写上怎么改回去，助手会附一个「撤销」；设置后来又被改过的，返回 [changedSince] 不要硬改
+     */
+    data class Text(override val text: String, val suggestions: List<String> = emptyList(), val undo: (suspend () -> AssistantReply)? = null) : AssistantReply
 
     /** 打开页面：[page] 是路由表里的页面名，登录、绑车等条件照常校验 */
     data class Open(val page: String, override val text: String, val params: Map<String, String> = emptyMap()) : AssistantReply
@@ -113,4 +116,8 @@ sealed interface AssistantReply {
     data class Card(override val text: String, val dataKey: String, val data: JsonObject, val dsl: String) : AssistantReply
 
     data class Failed(override val text: String) : AssistantReply
+
+    companion object {
+        val changedSince = Failed("设置后来又改过了，没有撤销")
+    }
 }

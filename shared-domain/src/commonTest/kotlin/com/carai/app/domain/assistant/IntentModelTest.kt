@@ -3,6 +3,7 @@ package com.carai.app.domain.assistant
 import com.carai.app.domain.api.MockApi
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.getOrNull
 import com.carai.app.core.router.RouteRequirement
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.time.FixedClock
@@ -300,6 +301,53 @@ class IntentModelTest {
             assertTrue("自己操作" in reply.text, "不能让人以为已经办好了：${reply.text}")
         }
         assertTrue(understand.understand("不要退出登录") !is LocalPlan.Run)
+    }
+
+    @Test
+    fun lastChangeCanBeUndone() = runTest {
+        val g = AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true))
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        g.vehicles.refresh()
+        val host = object : AssistantHost {
+            override fun ensure(requires: Set<RouteRequirement>) = true
+            override fun open(page: String, params: Map<String, String>) = true
+            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+        }
+        val s = AssistantSession(g.assistant, LocalUnderstanding(g.assistant, model), { null }, host, g.core.clock)
+        fun last() = s.messages.value.last() as AssistantMessage.Reply
+        val prefs = g.notificationSettings.prefs.value
+        s.send("撤销")
+        assertTrue("没有可以撤销" in last().text)
+
+        s.send("每天晚上十点到早上七点免打扰")
+        assertTrue("撤销" in last().suggestions)
+        // 中间查了别的，不影响撤销
+        s.send("看看车况")
+        s.send("撤销")
+        assertEquals(prefs, g.notificationSettings.prefs.value)
+        s.send("撤销")
+        assertTrue("没有可以撤销" in last().text, "只能撤销一次")
+
+        val charge = g.vehicles.chargeSettings().getOrNull()
+        s.send("每天晚上十点到早上六点充电，打开免打扰")
+        assertTrue(g.notificationSettings.prefs.value.mutedUntil > 0)
+        s.send("改回来")
+        assertEquals(charge, g.vehicles.chargeSettings().getOrNull(), "一句话里改的几处一起恢复")
+        assertEquals(prefs, g.notificationSettings.prefs.value)
+
+        // 后来在设置页改过，不能盖掉
+        s.send("屏蔽活动消息")
+        g.notificationSettings.update { it.copy(showPreview = false) }
+        val edited = g.notificationSettings.prefs.value
+        s.send("撤销")
+        assertEquals(edited, g.notificationSettings.prefs.value)
+        assertTrue(last().failed)
+
+        // 打开空调不是设置，不能撤销到更早的那次
+        s.send("屏蔽点赞消息")
+        s.send("打开空调")
+        s.send("撤销")
+        assertTrue("没有可以撤销" in last().text)
     }
 
     @Test

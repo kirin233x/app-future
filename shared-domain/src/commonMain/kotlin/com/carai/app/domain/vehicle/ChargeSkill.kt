@@ -1,7 +1,7 @@
 package com.carai.app.domain.vehicle
 
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.result.flatMap
+import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
@@ -68,12 +68,25 @@ class ChargeSkill(private val vehicles: VehicleManager) : AssistantSkill {
 
     /** 读出现在的设置，改完存回去；没改到的项保持原样 */
     private suspend fun save(change: (ChargeSettings) -> ChargeSettings, done: (ChargeSettings) -> String): AssistantReply {
-        val saved = vehicles.chargeSettings().flatMap { old ->
-            vehicles.garage.value.current?.let { vehicles.saveChargeSettings(it.vin, change(old)) } ?: AppResult.Success(old)
+        val old = when (val r = vehicles.chargeSettings()) {
+            is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
+            is AppResult.Success -> r.value
         }
-        return when (saved) {
-            is AppResult.Failure -> AssistantReply.Failed(saved.error.userMessage)
-            is AppResult.Success -> AssistantReply.Text(done(saved.value), listOf(OPEN_PAGE))
+        val vin = vehicles.garage.value.current?.vin ?: return AssistantReply.Failed("还没有绑定车辆")
+        return when (val r = vehicles.saveChargeSettings(vin, change(old))) {
+            is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
+            is AppResult.Success -> AssistantReply.Text(done(r.value), listOf(OPEN_PAGE)) { restore(vin, old, r.value) }
+        }
+    }
+
+    /** 换了车、或者在设置页又改过，就不动 */
+    private suspend fun restore(vin: String, old: ChargeSettings, expected: ChargeSettings): AssistantReply {
+        val now = vehicles.chargeSettings()
+        if (now is AppResult.Failure) return AssistantReply.Failed(now.error.userMessage)
+        if (vehicles.garage.value.current?.vin != vin || now.getOrNull() != expected) return AssistantReply.changedSince
+        return when (val r = vehicles.saveChargeSettings(vin, old)) {
+            is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
+            is AppResult.Success -> AssistantReply.Text("已恢复原来的充电设置", listOf(OPEN_PAGE))
         }
     }
 

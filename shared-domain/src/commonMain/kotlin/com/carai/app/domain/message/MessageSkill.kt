@@ -56,18 +56,19 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
             patterns = listOf("静音", "免打扰").flatMap { listOf("$it{hours}小时", "$it{minutes}分钟", "${it}到{until}", "今晚${it}到{until}") } +
                 listOf("别打扰我", "不要打扰我", "别提醒我").flatMap { listOf("{hours}小时内$it", "{minutes}分钟内$it", "{until}前$it", "{until}之前$it") },
         ) { call ->
-            call.arg("until")?.let(::waitFor)?.let { return@AssistantFunction muteUntil(it) }
+            // 对齐到整分：说到七点，就在 7:00:00 恢复
+            call.arg("until")?.let(::waitFor)?.let { wait ->
+                return@AssistantFunction change({ muteForWholeMinutes(wait) }) { "到${mutedUntilText()} 前不打扰你，车辆安全告警仍会提醒" }
+            }
             val minutes = call.arg("minutes")?.let(::spoken) ?: call.arg("hours")?.let(::hoursToMinutes) ?: DEFAULT_HOURS * 60
-            settings.muteFor(minutes * 60_000L)
-            AssistantReply.Text("接下来 ${duration(minutes)}不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰"))
+            change({ muteFor(minutes * 60_000L) }) { "接下来 ${duration(minutes)}不打扰你，车辆安全告警仍会提醒" }
         },
         AssistantFunction(
             name = "dnd_off", title = "关闭免打扰", risk = FunctionRisk.LOW,
             description = "关闭免打扰，恢复消息提醒",
             examples = listOf("关闭免打扰", "取消免打扰", "取消每天免打扰", "关闭定时免打扰"),
         ) {
-            settings.update { it.copy(mutedUntil = 0, quietHours = it.quietHours.copy(enabled = false)) }
-            AssistantReply.Text("已恢复消息提醒")
+            change({ update { it.copy(mutedUntil = 0, quietHours = it.quietHours.copy(enabled = false)) } }) { "已恢复消息提醒" }
         },
         AssistantFunction(
             name = "quiet_hours", title = "每天定时免打扰", risk = FunctionRisk.LOW,
@@ -91,16 +92,21 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
 
     private fun waitFor(said: String): Int? = DateTimes.fromMillis(clock.nowMillis()).toLocalDateTime(DateTimes.timeZone()).let { SpokenTime.minutesUntil(said, it.hour * 60 + it.minute) }
 
-    private fun muteUntil(wait: Int): AssistantReply {
-        settings.muteForWholeMinutes(wait)
-        return AssistantReply.Text("到${settings.mutedUntilText()} 前不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰"))
+    /** 改通知设置，并记下怎么改回去 */
+    private fun change(edit: NotificationSettings.() -> Unit, text: NotificationSettings.() -> String): AssistantReply {
+        val old = settings.prefs.value
+        settings.edit()
+        val new = settings.prefs.value
+        return AssistantReply.Text(settings.text(), listOf("打开通知设置")) {
+            if (settings.prefs.value != new) AssistantReply.changedSince
+            else { settings.update { old }; AssistantReply.Text("已恢复原来的通知设置", listOf("打开通知设置")) }
+        }
     }
 
     private fun quietHours(from: String, to: String): AssistantReply {
         val (start, end) = SpokenTime.range(from, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十点到早上七点」")
         if (start == end) return AssistantReply.Failed("开始和结束不能是同一个时间")
-        settings.update { it.copy(quietHours = QuietHours(true, start, end)) }
-        return AssistantReply.Text("好的，每天 ${clockRangeText(start, end)} 不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰", "打开通知设置"))
+        return change({ update { it.copy(quietHours = QuietHours(true, start, end)) } }) { "好的，每天 ${clockRangeText(start, end)} 不打扰你，车辆安全告警仍会提醒" }
     }
 
     private suspend fun unread(): AssistantReply {
@@ -121,10 +127,7 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
         return when {
             types.isEmpty() -> AssistantReply.Open("notification_settings", "没找到「$said」对应的类型，在这里选一下吧")
             allowed.isEmpty() -> AssistantReply.Text("安全告警关系到人身安全，不能关闭")
-            else -> {
-                settings.setMode(allowed, mode)
-                AssistantReply.Text("$verb：" + allowed.joinToString("、") { it.title }, listOf("打开通知设置"))
-            }
+            else -> change({ setMode(allowed, mode) }) { "$verb：" + allowed.joinToString("、") { it.title } }
         }
     }
 

@@ -14,12 +14,10 @@ class AppSkill(private val core: CoreGraph, private val config: RemoteConfig, pr
 
     override val functions = listOf(
         AssistantFunction("dark_mode_on", "打开深色模式", "把 App 界面切换为深色", FunctionRisk.LOW, listOf("打开深色模式")) {
-            core.theme.setMode(ThemeMode.DARK)
-            AssistantReply.Text("已切换到深色模式", listOf("关闭深色模式"))
+            theme(ThemeMode.DARK, "已切换到深色模式")
         },
         AssistantFunction("dark_mode_off", "关闭深色模式", "把 App 界面切换为浅色", FunctionRisk.LOW, listOf("关闭深色模式")) {
-            core.theme.setMode(ThemeMode.LIGHT)
-            AssistantReply.Text("已切换到浅色模式", listOf("打开深色模式"))
+            theme(ThemeMode.LIGHT, "已切换到浅色模式")
         },
         AssistantFunction("app_update", "检查更新", "检查 App 是否有新版本，有的话打开下载页", FunctionRisk.LOW, listOf("检查更新")) {
             val version = core.device.appVersion.ifEmpty { "-" }
@@ -36,6 +34,16 @@ class AppSkill(private val core: CoreGraph, private val config: RemoteConfig, pr
             AssistantReply.Text("想做什么直接说就行，比如：\n" + lines.joinToString("\n"), groups.take(SAMPLES).map { it.second.first().examples.first() })
         },
     )
+
+    private fun theme(mode: ThemeMode, text: String): AssistantReply {
+        val old = core.theme.mode.value
+        core.theme.setMode(mode)
+        // 原来可能是「跟随系统」，说反过来的指令回不到那里
+        return AssistantReply.Text(text) {
+            if (core.theme.mode.value != mode) AssistantReply.changedSince
+            else { core.theme.setMode(old); AssistantReply.Text("已恢复原来的外观") }
+        }
+    }
 
     private suspend fun open(url: String, latest: String): AssistantReply =
         if (core.system.openUrl(url)) AssistantReply.Text("发现新版本 $latest，已打开下载页") else AssistantReply.Failed("打不开下载页，请到应用商店更新")

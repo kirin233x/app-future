@@ -71,12 +71,18 @@ class AssistantSession(
     /** 刚问过用户、等着回答的问题 */
     private var asked: Question? = null
 
+    /** 上一句话改掉的设置怎么改回去；同一句里改了几处就有几个 */
+    private var undo: List<suspend () -> AssistantReply> = emptyList()
+    private var undoTurn = 0
+    private var turn = 0
+
     init { greet() }
 
     fun clear() {
         if (_busy.value) return
         _messages.value = emptyList()
         asked = null
+        undo = emptyList()
         cloud()?.clear()
         greet()
     }
@@ -92,6 +98,7 @@ class AssistantSession(
         exclusive {
             add { AssistantMessage.User(it, input) }
             val question = asked.also { asked = null }
+            if (registry.clean(input) in UNDO) return@exclusive undoLast()
             val plan = local.understand(input)
             if (question != null && answer(question, input, isCommand = plan is LocalPlan.Run || plan is LocalPlan.Declined)) return@exclusive
             when (plan) {
@@ -187,26 +194,43 @@ class AssistantSession(
             return false
         }
         if (f.risk == FunctionRisk.HIGH) {
+            remember(null)
             add { AssistantMessage.Confirm(it, f.title, call, clock.nowMillis()) }
             return true
         }
         val reply = thinking { run(f, call) }
+        if (f.risk != FunctionRisk.QUERY) remember((reply as? AssistantReply.Text)?.undo)
         show(reply, source)
         return reply !is AssistantReply.Failed
     }
 
-    private suspend fun run(f: AssistantFunction, call: FunctionCall): AssistantReply = try {
-        f.execute(call)
+    private suspend fun run(f: AssistantFunction, call: FunctionCall): AssistantReply = guarded(f.name) { f.execute(call) }
+
+    private suspend fun guarded(name: String, action: suspend () -> AssistantReply): AssistantReply = try {
+        action()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {
-        log.e("function ${f.name} failed", e)
+        log.e("function $name failed", e)
         AssistantReply.Failed("出了点问题，请稍后再试")
+    }
+
+    /** 「撤销」只管最近一句话做的事；查询不影响 */
+    private fun remember(action: (suspend () -> AssistantReply)?) {
+        if (undoTurn != turn) undo = emptyList()
+        undoTurn = turn
+        if (action != null) undo = undo + action
+    }
+
+    private suspend fun undoLast() {
+        val actions = undo.reversed().also { undo = emptyList() }
+        if (actions.isEmpty()) { say("没有可以撤销的操作"); return }
+        for (a in actions) show(thinking { guarded("undo", a) }, AnswerSource.LOCAL)
     }
 
     private fun show(reply: AssistantReply, source: AnswerSource) {
         when (reply) {
-            is AssistantReply.Text -> add { AssistantMessage.Reply(it, reply.text, reply.suggestions, source) }
+            is AssistantReply.Text -> add { AssistantMessage.Reply(it, reply.text, reply.suggestions + listOfNotNull(UNDO.first().takeIf { reply.undo != null }), source) }
             is AssistantReply.Failed -> add { AssistantMessage.Reply(it, reply.text, source = source, failed = true) }
             is AssistantReply.Open -> {
                 add { AssistantMessage.Reply(it, reply.text, source = source) }
@@ -262,6 +286,7 @@ class AssistantSession(
     private suspend fun exclusive(block: suspend () -> Unit) {
         if (_busy.value) return
         _busy.value = true
+        turn++
         try { block() } finally { _busy.value = false }
     }
 
@@ -289,6 +314,7 @@ class AssistantSession(
         val NO = setOf("不是", "不对", "不", "不要")
         /** 引导语展示哪些功能，没注册的自动跳过 */
         val STARTERS = listOf("vehicle_status", "driving_report", "ac_on", "charging_search", "post_create", "feedback_create")
+        val UNDO = listOf("撤销", "撤回", "撤销刚才的", "撤销刚才的操作", "改回来", "改回去", "恢复原样")
         val GIVE_UP = setOf("算了", "不用了", "不要了", "取消", "没事了", "没事")
         const val MAX_DETAIL = 20
         const val MAX_INPUT = 500

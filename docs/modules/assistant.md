@@ -57,7 +57,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 | 返回 | 效果 |
 |---|---|
-| `Text(text, suggestions)` | 一句话 + 可点的快捷回复 |
+| `Text(text, suggestions, undo)` | 一句话 + 可点的快捷回复。改了用户设置的要写 `undo`（怎么改回去），助手会附「撤销」；例子见 `MessageSkill.change` |
 | `Open(page, text, params)` | 打开页面，页面自己的前置条件照常生效 |
 | `Card(text, dataKey, data, dsl)` | 动态卡片。DSL 与组件见 `domain/genui/registry/ComponentRegistry.kt`，例子见 `VehicleSkill` |
 | `Failed(text)` | 失败原因 |
