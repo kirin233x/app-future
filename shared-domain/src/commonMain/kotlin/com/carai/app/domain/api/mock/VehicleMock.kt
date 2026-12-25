@@ -21,8 +21,8 @@ import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 
-/** 车辆：内存中保存车库与车况，指令第 2 次查询时执行成功并改变车况 */
-internal fun MockHttpEngine.installVehicle(clock: AppClock) {
+/** 车辆：内存中保存车库与车况，指令第 2 次查询时执行成功并改变车况。返回车库，给授权接口共用 */
+internal fun MockHttpEngine.installVehicle(clock: AppClock): MutableList<Vehicle> {
     val garage = mutableListOf(
         Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345", features = VehicleFeature.entries.map { it.id }),
     )
@@ -94,6 +94,7 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
             ok(CommandTicket(id, CommandState.SUCCESS))
         }
     }
+    return garage
 }
 
 private const val HOUR = 3_600_000L

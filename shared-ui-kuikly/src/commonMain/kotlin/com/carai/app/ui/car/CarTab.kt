@@ -18,6 +18,7 @@ import com.carai.app.ui.main.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppIconButton
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.LocalOverlay
@@ -88,6 +89,7 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
                 !garage.loaded -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = { attempt++ }, loading = { DashboardSkeleton() }) {}
                 current == null -> EmptyView("还没有绑定车辆", icon = AppIcons.CAR) {
                     AppButton("绑定车辆", Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
+                    AppButton("别人授权给我的车", variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
                 }
                 else -> {
                     VehicleHeader(graph, garage, current)
@@ -126,7 +128,7 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
         AppIconButton(AppIcons.SPARKLE, "助手") { Router.push(Pages.ASSISTANT) }
         AppIconButton(AppIcons.MORE, "更多") {
             scope.launch {
-                when (overlay.actionSheet(listOf(SheetAction("管理车辆", icon = AppIcons.SETTINGS), SheetAction("解绑车辆", icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
+                when (overlay.actionSheet(listOf(SheetAction("管理车辆", icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) "归还车辆" else "解绑车辆", icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
                     0 -> Router.push(Pages.GARAGE)
                     1 -> unbindVehicle(graph, overlay, current)
                 }

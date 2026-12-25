@@ -13,7 +13,9 @@ import com.carai.app.core.result.AppError
 import androidx.compose.runtime.Composable
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.TirePressure
+import com.carai.app.domain.vehicle.allows
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.ui.common.BodyText
@@ -91,9 +93,13 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
             Reveal(index = 1, group = entry) { AppCard("快捷控车", action = "全部", onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) } }
         }
         item(key = "charge") {
-            CellGroup { ListItem("充电设置", "上限、预约充电", icon = AppIcons.BATTERY_CHARGING, onClick = { Router.push(Pages.CHARGE_SETTINGS) }) }
+            CellGroup {
+                if (vehicle.allows(SharePermission.CHARGE)) ListItem("充电设置", "上限、预约充电", icon = AppIcons.BATTERY_CHARGING, onClick = { Router.push(Pages.CHARGE_SETTINGS) })
+                if (vehicle.borrowed) ListItem("${vehicle.ownerName}授权给你的车", untilText(vehicle.accessUntilMillis), icon = AppIcons.KEY, showArrow = false)
+                else ListItem("用车授权", "给家人、借车", icon = AppIcons.KEY, onClick = { Router.push(Pages.VEHICLE_SHARES) })
+            }
         }
-        item(key = "location") {
+        if (vehicle.allows(SharePermission.LOCATION)) item(key = "location") {
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                     AppIcon(AppIcons.LOCATION, size = AppDimens.iconL, tint = AppColors.brand, filled = true)

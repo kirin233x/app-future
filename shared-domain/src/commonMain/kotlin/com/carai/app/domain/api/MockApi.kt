@@ -18,6 +18,7 @@ import com.carai.app.domain.api.mock.installReport
 import com.carai.app.domain.api.mock.installOrder
 import com.carai.app.domain.api.mock.installMessage
 import com.carai.app.domain.api.mock.installService
+import com.carai.app.domain.api.mock.installShare
 import com.carai.app.domain.api.mock.installVehicle
 import kotlinx.serialization.serializer
 
@@ -30,7 +31,7 @@ object MockApi {
 
     fun install(engine: MockHttpEngine, clock: AppClock): MockHttpEngine = engine.apply {
         installAuth()
-        installVehicle(clock)
+        installShare(clock, installVehicle(clock))
         installCommunity(clock)
         val reviews = MockReviews(clock)
         installOrder(clock, installMall(reviews), installBenefit(clock), reviews)

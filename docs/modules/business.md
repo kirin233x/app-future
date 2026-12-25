@@ -42,6 +42,14 @@
 
 **只有部分车型有的功能**（加热、除霜、哨兵、宠物 / 露营模式）登记在 `VehicleFeature`：车辆接口的 `features` 说支持哪些，车况的 `active` 说哪些开着。不支持的不显示，`control` 也会拒绝；助手按清单自动生成「打开 / 关闭」两个功能。
 
+### 用车授权 `vehicleShareRepository`、`saveShare(...)`、`acceptInvite(id)`
+车主按 `SharePermission`（控车、充电设置、位置、用车记录）和期限授权给别人的手机号；对方在「我的车辆」接受后，车出现在他的 `garage` 里，`borrowed = true`。
+
+- 用到某项权限的页面先看 `vehicle.allows(SharePermission.X)`，不允许就不显示；`VehicleManager` 的方法也会检查并给出原因。**服务端必须再检查一遍**，并在到期时收回。
+- 没有授权位置时，服务端不能在车况里返回经纬度和地址。
+- 新的隐私数据或能力要授权时，在 `SharePermission` 加一项，授权页自动多一个开关。
+- 邀请的有效期、短信通知、最多几个人由服务端决定。
+
 ### 消息与通知设置
 | 接口 | 说明 |
 |---|---|

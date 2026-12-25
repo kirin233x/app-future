@@ -12,6 +12,11 @@ data class Vehicle(
     val imageUrl: String = "",
     /** 这款车支持哪些可选功能，取值见 [VehicleFeature.id]；不认识的忽略 */
     val features: List<String> = emptyList(),
+    /** 别人授权给我用的车；[permissions] 见 [SharePermission.id]，[accessUntilMillis] 为 0 表示长期 */
+    val borrowed: Boolean = false,
+    val ownerName: String = "",
+    val permissions: List<String> = emptyList(),
+    val accessUntilMillis: Long = 0,
 )
 
 @Serializable

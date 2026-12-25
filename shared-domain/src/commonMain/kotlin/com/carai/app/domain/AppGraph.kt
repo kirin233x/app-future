@@ -118,7 +118,11 @@ import com.carai.app.domain.service.ServiceSkill
 import com.carai.app.domain.upload.RemoteUploadRepository
 import com.carai.app.domain.upload.UploadRepository
 import com.carai.app.domain.vehicle.ChargeSkill
+import com.carai.app.domain.vehicle.AcceptInviteUseCase
 import com.carai.app.domain.vehicle.FeatureSkill
+import com.carai.app.domain.vehicle.RemoteVehicleShareRepository
+import com.carai.app.domain.vehicle.SaveShareUseCase
+import com.carai.app.domain.vehicle.VehicleShareRepository
 import com.carai.app.domain.vehicle.VehicleSkill
 import com.carai.app.domain.web.AccountWebModule
 import com.carai.app.domain.web.AppWebModule
@@ -251,6 +255,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val browsing by lazy { BrowsingHistory(core.kv(), core.clock, sessionManager) }
 
     // ---- Repository ----
+    val vehicleShareRepository: VehicleShareRepository by lazy { RemoteVehicleShareRepository(apiClient) }
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
     val userRepository: UserRepository by lazy { RemoteUserRepository(apiClient) }
     val communityRepository: CommunityRepository by lazy { 
@@ -322,6 +327,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     }
 
     // ---- UseCase ----
+    val saveShare get() = SaveShareUseCase(vehicleShareRepository, sessionManager, core.clock)
+    val acceptInvite get() = AcceptInviteUseCase(vehicleShareRepository, vehicles)
     val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
     val saveAddress get() = SaveAddressUseCase(addressRepository)
     val submitReview get() = SubmitReviewUseCase(reviewRepository, core.events)

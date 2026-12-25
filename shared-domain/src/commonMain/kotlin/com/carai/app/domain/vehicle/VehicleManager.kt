@@ -79,6 +79,7 @@ class VehicleManager(
     suspend fun control(command: ControlCommand, temperature: Double? = null): AppResult<VehicleStatus> {
         val vehicle = _garage.value.current ?: return noVehicle()
         val vin = vehicle.vin
+        vehicle.denied(SharePermission.CONTROL)?.let { return it }
         if (!vehicle.supports(command)) return AppResult.Failure(AppError.Validation("这款车不支持${VehicleFeature.of(command)?.label.orEmpty()}"))
         if (command in _running.value) return AppResult.Failure(AppError.Validation("指令执行中，请稍候"))
         _running.value += command
@@ -93,10 +94,10 @@ class VehicleManager(
     }
 
     /** 当前车的控车记录 */
-    suspend fun commandRecords(cursor: String?, size: Int): AppResult<Page<CommandRecord>> = withCurrent { repo.commandRecords(it, cursor, size) }
+    suspend fun commandRecords(cursor: String?, size: Int): AppResult<Page<CommandRecord>> = withCurrent(SharePermission.RECORDS) { repo.commandRecords(it, cursor, size) }
 
     /** 当前车的充电设置 */
-    suspend fun chargeSettings(): AppResult<ChargeSettings> = withCurrent { repo.chargeSettings(it) }
+    suspend fun chargeSettings(): AppResult<ChargeSettings> = withCurrent(SharePermission.CHARGE) { repo.chargeSettings(it) }
 
     /** [vin] 用读到设置时的那辆车，避免中途换车后存到另一辆上 */
     suspend fun saveChargeSettings(vin: String, settings: ChargeSettings): AppResult<ChargeSettings> =
@@ -156,10 +157,14 @@ class VehicleManager(
 
     private fun cacheKey(vin: String) = "${CACHE_PREFIX}status:$vin"
     /** 直接打开二级页时车库可能还没加载：先加载，失败时返回真实原因 */
-    private suspend fun <T> withCurrent(block: suspend (vin: String) -> AppResult<T>): AppResult<T> {
+    private suspend fun <T> withCurrent(permission: SharePermission, block: suspend (vin: String) -> AppResult<T>): AppResult<T> {
         if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
-        return block(_garage.value.current?.vin ?: return noVehicle())
+        val vehicle = _garage.value.current ?: return noVehicle()
+        return vehicle.denied(permission) ?: block(vehicle.vin)
     }
+
+    private fun Vehicle.denied(permission: SharePermission): AppResult.Failure? =
+        if (allows(permission)) null else AppResult.Failure(AppError.Validation("车主没有授权你使用「${permission.label}」"))
 
     private fun noVehicle() = AppResult.Failure(AppError.Validation("请先绑定车辆"))
 
