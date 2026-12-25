@@ -27,6 +27,8 @@ internal fun MockHttpEngine.installMessage(clock: AppClock) {
         AppMessage("", MessageType.MARKETING.id, "周末充电半价", "本周六日，指定超充站服务费五折。", link = "carai://charging_stations"),
         AppMessage("", MessageType.SYSTEM.id, "新设备登录提醒", "你的账号在一台新设备上登录。如果不是你本人操作，请尽快修改密码。"),
         AppMessage("", MessageType.ORDER.id, "你的反馈有回复了", "感谢反馈，充电地图加载慢的问题会在下个版本修复。", link = "carai://feedback_history"),
+        AppMessage("", MessageType.VEHICLE_ALERT.id, "哨兵：有人长时间停留", "车辆周围有异常，已保存录像。", link = "carai://sentry_event?id=se0"),
+        AppMessage("", MessageType.VEHICLE_REMINDER.id, "车辆系统有新版本", "3.2.0 可以下载了。", link = "carai://software_update"),
     )
     val list = MutableList(27) { i -> seeds[i % seeds.size].copy(id = "m$i", createdAtMillis = clock.nowMillis() - i * 97 * 60_000L, read = i >= 6) }
     var prefs = NotificationPrefs()

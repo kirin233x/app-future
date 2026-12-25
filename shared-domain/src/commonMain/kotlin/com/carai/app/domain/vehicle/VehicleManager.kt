@@ -164,10 +164,16 @@ class VehicleManager(
      * 当前车；没有绑车、或车主没有授权 [permission] 时失败。按车查数据的业务（场景、行程、升级…）都从这里取车架号。
      * 直接打开二级页时车库可能还没加载：先加载，失败时返回真实原因。
      */
-    suspend fun currentFor(permission: SharePermission): AppResult<Vehicle> {
+    suspend fun currentFor(permission: SharePermission): AppResult<Vehicle> = current { it.denied(permission) }
+
+    /** 只有车主能做的事：升级系统、授权给别人 */
+    suspend fun currentOwned(): AppResult<Vehicle> =
+        current { if (it.borrowed) AppResult.Failure(AppError.Validation("只有车主能使用这个功能")) else null }
+
+    private suspend fun current(check: (Vehicle) -> AppResult.Failure?): AppResult<Vehicle> {
         if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
         val vehicle = _garage.value.current ?: return noVehicle()
-        return vehicle.denied(permission) ?: AppResult.Success(vehicle)
+        return check(vehicle) ?: AppResult.Success(vehicle)
     }
 
     private suspend fun <T> withCurrent(permission: SharePermission, block: suspend (vin: String) -> AppResult<T>): AppResult<T> =

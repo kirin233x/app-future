@@ -68,6 +68,16 @@
 - `trips(vin, cursor, size)` / `trip(vin, id)` / `delete(vin, id)`。行程含去过的地方，只存服务端，不缓存。行程轨迹图要接地图 SDK 后再加。
 - 两者都需要 `SharePermission.RECORDS`。
 
+### 车辆系统升级 `vehicleSoftwareRepository`
+- 只有车主能用：车架号从 `vehicles.currentOwned()` 取。App 自己的升级是 `graph.updates`，两者无关。
+- `software / download / install(vin, version, atMillis) / cancelSchedule / setAutoInstall` 都返回最新的 `VehicleSoftware`。`UpdateState.busy` 时页面每 3 秒查一次进度。
+- 安装期间车不能用：页面先说明后果，再验证身份；服务端仍要检查挡位、电量、车内是否有人。不给助手开放安装，只能打开页面。
+
+### 哨兵事件 `sentryRepository`
+- `events(vin, cursor, size) / event(vin, id) / delete(vin, id)`，需要 `SharePermission.RECORDS`；打开详情就算已读。
+- 推送和消息直接链到 `carai://sentry_event?id=xx`。事件类型在 `SentryEventType`，不认识的显示成「周围有异常」。
+- 画面里可能有路人：不缓存到本机，录像地址由服务端给有时效的 https 链接。
+
 ### 消息与通知设置
 | 接口 | 说明 |
 |---|---|

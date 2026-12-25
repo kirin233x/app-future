@@ -19,8 +19,10 @@ import com.carai.app.domain.api.mock.installReport
 import com.carai.app.domain.api.mock.installOrder
 import com.carai.app.domain.api.mock.installMessage
 import com.carai.app.domain.api.mock.installScene
+import com.carai.app.domain.api.mock.installSentry
 import com.carai.app.domain.api.mock.installService
 import com.carai.app.domain.api.mock.installShare
+import com.carai.app.domain.api.mock.installSoftware
 import com.carai.app.domain.api.mock.installTrip
 import com.carai.app.domain.api.mock.installVehicle
 import kotlinx.serialization.serializer
@@ -39,6 +41,8 @@ object MockApi {
         installScene(cars)
         installChargingHistory(clock, cars)
         installTrip(clock, cars)
+        installSoftware(clock, cars)
+        installSentry(clock, cars)
         installCommunity(clock)
         val reviews = MockReviews(clock)
         installOrder(clock, installMall(reviews), installBenefit(clock), reviews)

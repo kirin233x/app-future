@@ -35,6 +35,9 @@ object Pages {
     const val CHARGING_HISTORY = "charging_history"
     const val TRIPS = "trips"
     const val TRIP_DETAIL = "trip_detail"      // id；删除后交回 true
+    const val SOFTWARE_UPDATE = "software_update"  // 车辆系统升级
+    const val SENTRY_EVENTS = "sentry_events"
+    const val SENTRY_EVENT = "sentry_event"    // id；删除后交回 true
     const val VEHICLE_CONTROL = "vehicle_control"
     const val CHARGE_SETTINGS = "charge_settings"
     const val CONTROL_RECORDS = "control_records"
@@ -131,6 +134,10 @@ object AppRoutes {
             RouteMeta(Pages.CHARGING_HISTORY, "充电统计", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.TRIPS, "行程记录", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.TRIP_DETAIL, "行程详情", requires = setOf(LoginRequired, VehicleRequired)),
+            // 这三个要能从推送直接打开
+            RouteMeta(Pages.SOFTWARE_UPDATE, "系统升级", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
+            RouteMeta(Pages.SENTRY_EVENTS, "哨兵记录", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
+            RouteMeta(Pages.SENTRY_EVENT, "记录详情", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.VEHICLE_CONTROL, "车辆控制", exported = true, requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
             RouteMeta(Pages.CHARGE_SETTINGS, "充电设置", requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
             RouteMeta(Pages.CONTROL_RECORDS, "控车记录", requires = setOf(LoginRequired, VehicleRequired)),

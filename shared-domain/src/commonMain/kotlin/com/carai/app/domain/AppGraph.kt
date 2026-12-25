@@ -68,6 +68,10 @@ import com.carai.app.domain.order.SaveAddressUseCase
 import com.carai.app.domain.order.CancelOrderUseCase
 import com.carai.app.domain.order.ConfirmReceiptUseCase
 import com.carai.app.domain.order.CreateOrderUseCase
+import com.carai.app.domain.ota.RemoteVehicleSoftwareRepository
+import com.carai.app.domain.ota.VehicleSoftwareRepository
+import com.carai.app.domain.sentry.RemoteSentryRepository
+import com.carai.app.domain.sentry.SentryRepository
 import com.carai.app.domain.order.OrderRepository
 import com.carai.app.domain.order.OrderSkill
 import com.carai.app.domain.order.RemoteOrderRepository
@@ -283,6 +287,9 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val reviewRepository: ReviewRepository by lazy { RemoteReviewRepository(apiClient, isBlocked = { notificationSettings.prefs.value.isBlocked(it) }) }
     val addressRepository: AddressRepository by lazy { RemoteAddressRepository(apiClient) }
     val benefitRepository: BenefitRepository by lazy { RemoteBenefitRepository(apiClient) }
+    /** 车辆系统升级；App 自己的升级是 [updates] */
+    val vehicleSoftwareRepository: VehicleSoftwareRepository by lazy { RemoteVehicleSoftwareRepository(apiClient, core.clock) }
+    val sentryRepository: SentryRepository by lazy { RemoteSentryRepository(apiClient) }
     val tripRepository: TripRepository by lazy { RemoteTripRepository(apiClient) }
     val chargingHistoryRepository: ChargingHistoryRepository by lazy { RemoteChargingHistoryRepository(apiClient) }
     val drivingReportRepository: DrivingReportRepository by lazy { RemoteDrivingReportRepository(apiClient) }

@@ -17,7 +17,9 @@ import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.TirePressure
 import com.carai.app.domain.vehicle.allows
 import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.rememberMapLauncher
@@ -130,7 +132,9 @@ private fun vehicleEntries(vehicle: Vehicle): List<EntryItem> = listOfNotNull(
     EntryItem(Pages.CHARGING_HISTORY, "充电统计", AppIcons.CHARGE).takeIf { vehicle.allows(SharePermission.RECORDS) },
     EntryItem(Pages.TRIPS, "行程记录", AppIcons.ROUTE).takeIf { vehicle.allows(SharePermission.RECORDS) },
     EntryItem(Pages.DRIVING_REPORT, "行车报告", AppIcons.CHART).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.SENTRY_EVENTS, "哨兵记录", AppIcons.SHIELD).takeIf { vehicle.allows(SharePermission.RECORDS) && vehicle.supports(VehicleFeature.SENTRY) },
     EntryItem(Pages.VEHICLE_SHARES, "用车授权", AppIcons.KEY).takeUnless { vehicle.borrowed },
+    EntryItem(Pages.SOFTWARE_UPDATE, "系统升级", AppIcons.DOWNLOAD).takeUnless { vehicle.borrowed },
 )
 
 /** 续航大数字 + 电量条 + 车辆图 */
