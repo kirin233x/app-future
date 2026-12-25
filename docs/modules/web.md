@@ -64,6 +64,10 @@ window.carai ? start() : window.addEventListener('caraiready', start)   // App �
 失败时 Promise 被拒绝，错误对象有 `code` 和 `message`：`not_available`（没有这个方法或没权限）、`invalid_params`、`unauthorized`、`permission_denied`、`cancelled`、`too_many_calls`、`error` 等。
 所有方法和说明在工具箱「网页容器」里可以逐个点着试；代码在 `domain/web/AppWebModules.kt`。
 
+**给网页同事的文件**（`docs/web-sdk/`，复制到网页工程里用）：
+- `carai.d.ts`：全部方法、参数、返回值和事件的 TypeScript 声明。
+- `carai-mock.js`：在普通浏览器里模拟 `window.carai`，不装 App 也能开发。可以改返回值、模拟失败、触发事件、模拟权限少的入口；在 App 里打开时自动不生效。只在开发环境引入。
+
 **登录**：网页拿不到令牌。`account.ticket` 返回一次性票据，网页交给自己的服务端换登录态。后端 `POST /auth/web-ticket {origin}` 要保证：60 秒内有效、只能用一次、只能由申请时的域名兑换。未登录时先 `account.login`，再用 `session` 事件等结果。
 
 ## 联调
@@ -82,9 +86,10 @@ class OrderWebModule(private val orders: OrderRepository) : WebModule {
 ```
 
 1. 在 `AppGraph.web` 的 `createWebApi(..)` 里登记；名字重复启动就报错。
-2. 返回 `AppResult`、Map、List、基础类型或 Unit；要告诉网页原因时抛 `WebCallException(code, message)`，其他异常网页只看到「调用失败」。
-3. 参数不可信：限制长度，编号交给服务端校验。涉及钱和控车的操作不要做成方法，打开 App 页面让用户自己点。
-4. 只有某个嵌入页面需要、要用页面状态的方法：`WebContainer(remember { graph.web.extend(module) }, url)`，不影响其他网页。
+2. 同时更新 `docs/web-sdk/` 的两个文件，再改 `WebTest` 里的清单（登记的方法变了它会失败，提醒你更新）。
+3. 返回 `AppResult`、Map、List、基础类型或 Unit；要告诉网页原因时抛 `WebCallException(code, message)`，其他异常网页只看到「调用失败」。
+4. 参数不可信：限制长度，编号交给服务端校验。涉及钱和控车的操作不要做成方法，打开 App 页面让用户自己点。
+5. 只有某个嵌入页面需要、要用页面状态的方法：`WebContainer(remember { graph.web.extend(module) }, url)`，不影响其他网页。
 
 ## 拦截器
 
@@ -101,4 +106,4 @@ class OrderWebModule(private val orders: OrderRepository) : WebModule {
 
 ## 测试
 
-`WebBridgeTest`（权限、凭证、事件、拦截器、限频）、`WebTest`（域名表、打开规则、票据）。注入的脚本在桌面 Chromium 里手工验证过；三端 WebView 里的表现要在真机上确认：工具箱 → 网页容器。
+`WebBridgeTest`（权限、凭证、事件、拦截器、限频）、`WebTest`（域名表、打开规则、票据）、方法清单变化时提醒更新 `docs/web-sdk/`。注入的脚本在桌面 Chromium 里手工验证过；三端 WebView 里的表现要在真机上确认：工具箱 → 网页容器。

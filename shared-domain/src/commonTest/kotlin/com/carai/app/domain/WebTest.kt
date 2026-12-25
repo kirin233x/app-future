@@ -31,6 +31,23 @@ class WebTest {
 
     private fun open(url: String) = web.prepare(url, WebScenes.ACTIVITY)
 
+    /** `docs/web-sdk/` 给网页同事用的声明和模拟脚本按这份清单写：这里失败时，两个文件和清单一起改 */
+    @Test
+    fun webSdkFilesCoverAllMethods() {
+        val methods = listOf(
+            "app.info", "app.openPage", "app.track",
+            "ui.toast", "ui.confirm",
+            "page.close", "page.setTitle", "page.confirmLeave", "page.open",
+            "system.share", "system.copy", "system.vibrate",
+            "device.location", "device.scan", "device.dial",
+            "account.profile", "account.login", "account.ticket",
+            "media.uploadImages",
+            "vehicle.current", "vehicle.status",
+        )
+        assertEquals(methods.sorted(), graph.web.allMethods.map { it.name }.sorted(), "同时更新 docs/web-sdk/carai.d.ts 和 carai-mock.js")
+        assertEquals(listOf("foreground", "language", "network", "session", "theme"), graph.web.allTopics.map { it.name }.sorted(), "同时更新 docs/web-sdk/carai.d.ts 和 carai-mock.js")
+    }
+
     @Test
     fun openRules() {
         assertEquals("https://h5.example.com/a?x=1&from=app#top", assertIs<WebOpenDecision.Rewrite>(open("https://h5.example.com/a?x=1#top")).url)
