@@ -74,6 +74,9 @@ class AssistantSession(
     /** 上一句话改掉的设置怎么改回去；同一句里改了几处就有几个 */
     private var undo: List<suspend () -> AssistantReply> = emptyList()
     private var undoTurn = 0
+
+    /** 上一句没听懂或听错的原话；用户愿意时可以反馈 */
+    private var missed: String? = null
     private var turn = 0
 
     init { greet() }
@@ -83,6 +86,7 @@ class AssistantSession(
         _messages.value = emptyList()
         asked = null
         undo = emptyList()
+        missed = null
         cloud()?.clear()
         greet()
     }
@@ -98,7 +102,12 @@ class AssistantSession(
         exclusive {
             add { AssistantMessage.User(it, input) }
             val question = asked.also { asked = null }
+            val wrong = missed.also { missed = null }
             if (registry.clean(input) in UNDO) return@exclusive undoLast()
+            if (wrong != null && registry.clean(input) == REPORT) {
+                invoke(FunctionCall(FEEDBACK, mapOf("content" to "希望助手能听懂：「$wrong」\n我想做的是：")), RESUME, AnswerSource.LOCAL)
+                return@exclusive
+            }
             val plan = local.understand(input)
             if (question != null && answer(question, input, isCommand = plan is LocalPlan.Run || plan is LocalPlan.Declined)) return@exclusive
             when (plan) {
@@ -108,7 +117,7 @@ class AssistantSession(
                 }
                 is LocalPlan.Unsure -> askCloud(input) { suggest(plan.call, plan.problem, input) }
                 is LocalPlan.Declined -> say("好的，先不${registry[plan.function]?.title}")
-                LocalPlan.NotFound -> askCloud(input) { unknown() }
+                LocalPlan.NotFound -> askCloud(input) { unknown(input) }
             }
         }
     }
@@ -119,7 +128,7 @@ class AssistantSession(
         val call = when (question) {
             is Question.Suggested -> when (said) {
                 in YES -> question.call
-                in NO, in GIVE_UP -> return say("好的，那换个说法告诉我")
+                in NO, in GIVE_UP -> return say("好的，那换个说法告诉我", question.said?.let(::reportable).orEmpty())
                 else -> return false
             }
             is Question.Missing -> when {
@@ -133,8 +142,8 @@ class AssistantSession(
         return true
     }
 
-    private fun say(text: String): Boolean {
-        add { AssistantMessage.Reply(it, text, source = AnswerSource.LOCAL) }
+    private fun say(text: String, suggestions: List<String> = emptyList()): Boolean {
+        add { AssistantMessage.Reply(it, text, suggestions, AnswerSource.LOCAL) }
         return true
     }
 
@@ -175,7 +184,7 @@ class AssistantSession(
 
     /** [said] 是条件不满足时给用户的「再来一次」。返回 false 表示没有执行，后面的动作也不要继续 */
     private suspend fun invoke(raw: FunctionCall, said: String, source: AnswerSource): Boolean {
-        val f = registry[raw.name] ?: return unknown().let { false }
+        val f = registry[raw.name] ?: return unknown(said).let { false }
         val call = registry.sanitize(raw)
         if (call == null) {
             val missing = f.params.first { p -> p.required && raw.arg(p.name).let { it == null || (p.options.isNotEmpty() && it !in p.options) } }
@@ -263,19 +272,27 @@ class AssistantSession(
     }
 
     private fun suggest(call: FunctionCall, problem: String?, said: String) {
-        val f = registry[call.name] ?: return unknown()
+        val f = registry[call.name] ?: return unknown(said)
         if (f.immediate && problem == null && SpokenDelay.mentioned(said)) { registry.sanitize(call)?.let { askNow(f, it, AnswerSource.LOCAL); return } }
         // 不合理的参数不带进去；缺必填参数时，用户答「是」之后会接着问
         val guess = (if (problem == null) registry.sanitize(call) else null) ?: FunctionCall(f.name)
-        asked = Question.Suggested(guess)
+        asked = Question.Suggested(guess, said)
         val detail = guess.args.values.joinToString("、").let { if (it.isEmpty()) "" else "：" + it.take(MAX_DETAIL) }
         // 示例里带着别的参数时不能当快捷回复，会改错对象
         val reply = if (guess.args.isEmpty() && f.params.none { it.required }) f.examples.first() else "是的"
         add { AssistantMessage.Reply(it, problem?.let { p -> "$p。" }.orEmpty() + "你是想「${f.title}$detail」吗？", listOf(reply), AnswerSource.LOCAL) }
     }
 
-    private fun unknown() {
-        add { AssistantMessage.Reply(it, "这个我还不会。你可以试试：", STARTERS.mapNotNull { n -> registry[n]?.examples?.first() }, AnswerSource.LOCAL) }
+    private fun unknown(said: String) {
+        val report = reportable(said)
+        say("这个我还不会。你可以试试：", STARTERS.filter { it != FEEDBACK || report.isEmpty() }.mapNotNull { n -> registry[n]?.examples?.first() } + report)
+    }
+
+    /** 记下没听懂的 [said]，返回「反馈这句话」按钮。只有用户点了、在反馈页自己提交，才会发出去 */
+    private fun reportable(said: String): List<String> {
+        if (said == RESUME || registry[FEEDBACK] == null) return emptyList()
+        missed = said
+        return listOf(REPORT)
     }
 
     private suspend fun <T> thinking(block: suspend () -> T): T {
@@ -303,8 +320,8 @@ class AssistantSession(
     private sealed interface Question {
         /** 缺一个必填参数 */
         data class Missing(val call: FunctionCall, val param: FunctionParam) : Question
-        /** 「你是想 xx 吗？」 */
-        data class Suggested(val call: FunctionCall) : Question
+        /** 「你是想 xx 吗？」[said] 是没把握的原话，答「不是」时可以反馈 */
+        data class Suggested(val call: FunctionCall, val said: String? = null) : Question
     }
 
     private companion object {
@@ -313,6 +330,8 @@ class AssistantSession(
         val YES = setOf("是", "是的", "对", "对的", "嗯", "好", "好的", "可以", "没错", "确定", RESUME)
         val NO = setOf("不是", "不对", "不", "不要")
         /** 引导语展示哪些功能，没注册的自动跳过 */
+        const val REPORT = "反馈这句话"
+        const val FEEDBACK = "feedback_create"
         val STARTERS = listOf("vehicle_status", "driving_report", "ac_on", "charging_search", "post_create", "feedback_create")
         val UNDO = listOf("撤销", "撤回", "撤销刚才的", "撤销刚才的操作", "改回来", "改回去", "恢复原样")
         val GIVE_UP = setOf("算了", "不用了", "不要了", "取消", "没事了", "没事")

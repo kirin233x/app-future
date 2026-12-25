@@ -161,6 +161,37 @@ class IntentModelTest {
         }
     }
 
+    /** 没听懂的话由用户决定要不要反馈：点了才打开反馈页，内容带上原话 */
+    @Test
+    fun misunderstoodWordsCanBeReported() = runTest {
+        val opened = mutableListOf<Pair<String, String?>>()
+        val host = object : AssistantHost {
+            override fun ensure(requires: Set<RouteRequirement>) = true
+            override fun open(page: String, params: Map<String, String>) = opened.add(page to params["content"])
+            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+        }
+        val s = AssistantSession(registry, local, { null }, host, FixedClock(DateTimes.fromMillis(1_000_000)))
+        fun reply() = assertIs<AssistantMessage.Reply>(s.messages.value.last())
+        s.send("今天天气怎么样")
+        assertTrue("反馈这句话" in reply().suggestions)
+        assertTrue(opened.isEmpty())
+        s.send("反馈这句话")
+        assertEquals("feedback", opened.single().first)
+        assertTrue("「今天天气怎么样」" in opened.single().second!!)
+
+        s.send("开始充电")
+        assertTrue(reply().text.startsWith("你是想"), reply().text)
+        s.send("不是")
+        assertTrue("反馈这句话" in reply().suggestions)
+        s.send("反馈这句话")
+        assertTrue("「开始充电」" in opened.last().second!!)
+
+        s.send("今天天气怎么样")
+        s.send("你能做什么")
+        s.send("反馈这句话")
+        assertTrue(opened.size == 2 || opened.last().second?.contains("天气") != true, "隔了一句就不再指那句话")
+    }
+
     @Test
     fun changingTheSubjectIsNotAnAnswer() = runTest {
         val opened = mutableListOf<String>()
