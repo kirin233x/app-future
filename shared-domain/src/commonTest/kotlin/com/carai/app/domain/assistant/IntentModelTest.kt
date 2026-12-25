@@ -483,6 +483,18 @@ class IntentModelTest {
         }
     }
 
+    /** 说了两件事只听出一件时要问，不能只做一件；「解锁车」里没有「锁车」 */
+    @Test
+    fun asksWhenAnotherActionWasMissed() {
+        listOf("锁车开空调26度可以吗", "锁车帮我把空调打开").forEach {
+            val plan = assertIs<LocalPlan.Unsure>(local.understand(it), it)
+            assertEquals("ac_on" to "一次说了几件事，我没听全", plan.call.name to plan.problem)
+        }
+        listOf("帮我解锁车" to "vehicle_unlock", "开窗通风" to "window_open", "锁车状态怎么样" to "vehicle_status").forEach { (text, name) ->
+            assertEquals(name, assertIs<LocalPlan.Run>(local.understand(text), text).calls.single().name)
+        }
+    }
+
     /** 联调时要能看出是哪一步认出来的 */
     @Test
     fun explainsWhichStepUnderstood() {

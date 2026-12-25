@@ -39,7 +39,12 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         chain(registry.clean(text))?.takeIf { it.size in 2..MAX_ACTIONS && it.distinctBy { c -> c.name }.size == it.size }
             ?.let { return LocalExplanation(LocalPlan.Run(it, 1f), LocalSource.SPLIT) }
         val guess = model.understand(text)
-        return LocalExplanation(judge(guess), LocalSource.MODEL, guess)
+        val plan = judge(guess)
+        // 只听出其中一个动作就执行，用户会以为另一个（如锁车）也做了
+        if (plan is LocalPlan.Run && saysMore(registry.clean(text), plan.calls.single().name)) {
+            return LocalExplanation(LocalPlan.Unsure(plan.calls.single(), plan.confidence, "一次说了几件事，我没听全"), LocalSource.MODEL, guess)
+        }
+        return LocalExplanation(plan, LocalSource.MODEL, guess)
     }
 
     private fun judge(u: Understanding): LocalPlan {
@@ -85,6 +90,14 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         val call = u.toCall()?.takeIf { u.confidence >= ACCEPT && it.name == f.name && it.args.isNotEmpty() && f.problem(it) == null } ?: return null
         // 参数后面还有别的话，说明没听全
         return listOf(call).takeIf { rest.replace(" ", "").let { r -> call.args.values.any { v -> r.startsWith(v.replace(" ", "")) && r.length <= v.length + MAX_UNIT } } }
+    }
+
+    /** [said] 听成了 [name]，但开头或结尾还有另一个 chain 命令。去掉它剩下的仍然是 [name]，才说明真的是两件事：「解锁车」里没有「锁车」 */
+    private fun saysMore(said: String, name: String): Boolean {
+        if (registry[name]?.chain.isNullOrEmpty()) return false
+        val others = registry.functions.filter { it.name != name }.flatMap { it.chain }
+        val rests = others.filter { said.startsWith(it) }.map { said.drop(it.length) } + others.filter { said.endsWith(it) }.map { said.dropLast(it.length) }
+        return rests.any { rest -> rest.length >= 2 && model.understand(rest).let { it.intent == name && it.confidence >= ACCEPT } }
     }
 
     private fun Understanding.toCall(): FunctionCall? = intent?.takeIf { registry[it] != null }?.let { FunctionCall(it, slots) }
