@@ -405,6 +405,9 @@ class IntentModelTest {
         say("空调再调低一点。"); assertEquals(24.0, target())
         say("调低十度"); assertEquals(16.0, target(), "不低于最低温度")
         assertTrue("最低" in say("再低一点").text)
+        for (text in listOf("空调再低两度", "空调低两度", "把空调温度调低两度", "温度再低 2 度", "把温度再调低两度")) {
+            assertEquals("ac_adjust", assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single().name, text)
+        }
         assertTrue(understand.understand("调低二十度") !is LocalPlan.Run)
         assertTrue(understand.understand("今天比昨天低两度") !is LocalPlan.Run)
     }

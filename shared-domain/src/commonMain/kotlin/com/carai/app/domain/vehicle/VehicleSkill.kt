@@ -175,8 +175,8 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         const val MIN_TEMP = 16
         const val MAX_TEMP = 32
         const val MAX_ADJUST = 10.0
-        /** 「（空调 / 温度）（再）（调）低两度」 */
-        val ADJUST = listOf("", "再", "调", "再调", "空调", "空调调", "空调再调", "把空调调", "温度调", "温度再调", "把温度调")
+        /** 「（把）（空调 / 温度）（再）（调）低两度」 */
+        val ADJUST = listOf("", "空调", "温度", "空调温度", "把空调", "把温度", "把空调温度").flatMap { what -> listOf("", "再", "调", "再调").map { what + it } }
         const val LOW_BATTERY = 20
         const val MAX_ALERTS = 3
         val OWNER = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)
