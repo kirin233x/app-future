@@ -36,10 +36,19 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 改 4 处，缺一不可：Repository 接口 → `RemoteXxxRepository` 实现 → `api/mock/XxxMock.kt` → 单测。参考 `domain/service/Service.kt`。有校验、有多个步骤时再加 UseCase（参考同文件的 `CreateBookingUseCase`），校验失败返回 `AppError.Validation("给用户看的话")`。
 
 ### 给网页（H5）加方法、加域名
-方法写 `WebModule`，登记到 `AppGraph.web`；域名写 `WebSites`。打开网页的地方只传 `scene`，不传回调。步骤见 [web.md](../modules/web.md)。
+方法写 `WebModule`，登记到 `AppGraph.web`；域名写 `WebSites`。打开网页的地方只传 `scene`，不传回调。步骤见 [web.md](../modules/web.md)；加了方法要同时更新 `docs/web-sdk/` 的两个文件和 `WebTest` 里的清单。
 
 ### 让助手支持一个新功能
 写 `XxxSkill` 登记到 `AppGraph.assistant`；会影响人身或财产的必须 `FunctionRisk.HIGH`。步骤见 [assistant.md](../modules/assistant.md)。
+
+写完在「调试面板 → 助手联调」里输入几种说法，看是不是认到自己的功能、参数有没有丢。常见错误：把带参数的说法（「空调低两度」）写进 `examples`，参数会丢；要写进 `patterns` 或 `sayings`。
+
+### 给助手的卡片加组件
+先看现有组件够不够（`List`、`Gauge`、`Chart`…，见 `domain/genui/registry/ComponentRegistry.kt`）。确实要加：
+1. `ComponentRegistry.default()` 登记名称、说明、属性。数值和数据源用 `REF_ONLY`，不让大模型自己写数字。
+2. `ui/genui/render/GenUiRenderer.kt` 的 `RenderNode` 加一个分支，用 uikit 现成的组件画，不要在这里重新画一个。
+3. `DslParserTest` 加用例：正常、缺数据、写错属性。参考 `chartOnlyShowsBoundData`。
+4. 提示词由登记表自动生成，不用改。
 
 ### 改已有页面
 先从头到尾读完这个文件，再改。只动需要的部分。文件接近 600 行时把一块界面拆成同目录的新文件。

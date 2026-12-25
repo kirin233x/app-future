@@ -60,6 +60,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 依赖下载失败 | Kuikly 只在腾讯镜像；公司网络要代理时写进 `~/.gradle/gradle.properties` 的 `systemProp.https.proxyHost / proxyPort` |
 | Android 能编译但运行时 `PatternSyntaxException` | 正则在 Android 上要转义 `}` 和 `]`，桌面单测发现不了 |
 | 页面显示「页面出错了」 | 页面上就有堆栈；日志过滤：Android `KRException`、iOS `[CarAI]`、鸿蒙 `CarAI` |
+| 助手听错或没听懂、网页调不通方法、消息没弹通知 | 「我的 → 调试面板」（调试包）里的助手联调 / 网页联调 / 通知联调，会直接说明原因 |
 | 鸿蒙编译提示 `ksp-2.0.21-1.0.27 is too old` | 正常提示，忽略 |
 
 ## 5. 工程现状
@@ -96,7 +97,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 
 前两处涉及登录和页面基类，按 [CLAUDE.md](../CLAUDE.md) 第 3 条，改之前先确认。
 
-**还没做的业务**：支付（要先选渠道，再接三端 SDK；入口在 `order/OrderDetailPage.kt`）、服务页的 ETC / 发票 / 数字钥匙。路线见 [car-app-plan](product/car-app-plan.md)。
+**还没做的业务**：注销账号（应用商店要求有注册就要能注销；改动已写好，涉及登录文件，等负责人确认后合入，注销后果的说明要法务确认）、支付（要先选渠道，再接三端 SDK；入口在 `order/OrderDetailPage.kt`）、服务页的 ETC / 发票 / 数字钥匙。路线见 [car-app-plan](product/car-app-plan.md)。
 
 ## 6. 代码生成工具
 | 生成什么 | 命令 | 何时跑 |
