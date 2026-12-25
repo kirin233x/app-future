@@ -46,6 +46,7 @@ data class FunctionCall(val name: String, val args: Map<String, String> = emptyM
  * @param openers 只说了一半的话，如「搜索」「屏蔽消息」：完全一致时直接反问缺的必填参数；第一条会展示在「能做什么」里
  * @param sayings 带着固定参数的原话 → 参数，如「取消我的预约」→ 打开我的预约页。完全一致时直接调用
  * @param immediate 只能马上执行。用户说的是以后（「十分钟后打开空调」）时先问要不要现在做，不会直接执行。控车类功能要写
+ * @param chain 可以和别的功能连着说的短句，如「锁车关空调」里的「锁车」。只写意思唯一的命令，不写「车锁了」这种也可能是陈述的话
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
 class AssistantFunction(
@@ -60,6 +61,7 @@ class AssistantFunction(
     val openers: List<String> = emptyList(),
     val sayings: Map<String, Map<String, String>> = emptyMap(),
     val immediate: Boolean = false,
+    val chain: List<String> = emptyList(),
     private val action: suspend (FunctionCall) -> AssistantReply,
 ) {
     private val sentences = patterns.map(::SentencePattern)

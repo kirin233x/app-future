@@ -469,6 +469,20 @@ class IntentModelTest {
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
+    /** 没有停顿词的连说。以前「锁车开空调26度」只开空调，锁车被悄悄丢掉 */
+    @Test
+    fun actionsSaidInOneBreathAreAllDone() {
+        fun calls(text: String) = (local.understand(text) as? LocalPlan.Run)?.calls.orEmpty().map { it.name to it.args }
+        val none = emptyMap<String, String>()
+        assertEquals(listOf("vehicle_lock" to none, "ac_off" to none), calls("帮我锁车关空调吧"))
+        assertEquals(listOf("ac_off" to none, "vehicle_lock" to none), calls("关空调再锁车"))
+        assertEquals(listOf("vehicle_lock" to none, "window_close" to none, "ac_off" to none), calls("锁车关窗关空调"))
+        assertEquals(listOf("vehicle_lock" to none, "ac_on" to mapOf("temperature" to "26")), calls("锁车开空调26度"))
+        listOf("锁车关空调没", "能锁车关空调吗", "锁车别关空调", "不锁车关空调", "昨天锁车关空调", "空调关了锁车没", "锁车开空调60度").forEach {
+            assertTrue(calls(it).isEmpty(), "$it：${calls(it)}")
+        }
+    }
+
     /** 联调时要能看出是哪一步认出来的 */
     @Test
     fun explainsWhichStepUnderstood() {

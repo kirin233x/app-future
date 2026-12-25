@@ -36,6 +36,8 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
             val problem = registry[call.name]?.problem(call)
             return LocalExplanation(if (problem == null) LocalPlan.Run(listOf(call), 1f) else LocalPlan.Unsure(call, 1f, problem), LocalSource.PATTERN)
         }
+        chain(registry.clean(text))?.takeIf { it.size in 2..MAX_ACTIONS && it.distinctBy { c -> c.name }.size == it.size }
+            ?.let { return LocalExplanation(LocalPlan.Run(it, 1f), LocalSource.SPLIT) }
         val guess = model.understand(text)
         return LocalExplanation(judge(guess), LocalSource.MODEL, guess)
     }
@@ -70,6 +72,21 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         return LocalPlan.Run(calls, each.minOf { it.confidence })
     }
 
+    /**
+     * 「锁车关空调」「锁车开空调 26 度」：中间没有停顿词。整句必须完全由各功能的 chain 短句拼成，
+     * 多一个字（「没」「吗」「别」）就不算；只有最后一个动作可以带参数，由小模型取。
+     */
+    private fun chain(said: String): List<FunctionCall>? {
+        val (f, phrase) = registry.functions.flatMap { f -> f.chain.filter(said::startsWith).map { f to it } }.maxByOrNull { it.second.length } ?: return null
+        val rest = said.drop(phrase.length).replace(LINK, "")
+        if (rest.isEmpty()) return listOf(FunctionCall(f.name))
+        chain(rest)?.let { return listOf(FunctionCall(f.name)) + it }
+        val u = model.understand(said)
+        val call = u.toCall()?.takeIf { u.confidence >= ACCEPT && it.name == f.name && it.args.isNotEmpty() && f.problem(it) == null } ?: return null
+        // 参数后面还有别的话，说明没听全
+        return listOf(call).takeIf { rest.replace(" ", "").let { r -> call.args.values.any { v -> r.startsWith(v.replace(" ", "")) && r.length <= v.length + MAX_UNIT } } }
+    }
+
     private fun Understanding.toCall(): FunctionCall? = intent?.takeIf { registry[it] != null }?.let { FunctionCall(it, slots) }
 
     companion object {
@@ -77,6 +94,9 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         const val ACCEPT = 0.8f
         const val MAYBE = 0.45f
         private const val MAX_ACTIONS = 3
+        /** 参数后面的单位，如「26 度」「26 摄氏度」 */
+        private const val MAX_UNIT = 3
+        private val LINK = Regex("^[\\s、]*(?:再|并|和)?\\s*")
         private const val CONTENT_SLOT = "content"
         private val NEGATION = Regex("(?:先|千万|暂时)?(?:不要|不用|不想|不需要|别)(?:再|先)?")
         private val SEPARATOR = Regex("[，,；;。]|然后|并且|顺便|同时|再把|接着|还有")
