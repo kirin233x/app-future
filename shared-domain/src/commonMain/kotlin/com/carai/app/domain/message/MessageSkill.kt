@@ -105,7 +105,7 @@ class MessageSkill(
         AssistantFunction(
             name = "push_off", title = "关闭推送", risk = FunctionRisk.LOW,
             description = "关闭全部推送，消息仍进消息中心，安全告警仍会提醒。只关一类用 notify_mute，临时关用 dnd_on",
-            examples = listOf("关闭推送", "关闭所有通知", "关闭全部通知", "关闭所有消息", "关闭全部消息", "关闭通知", "只接收安全告警"),
+            examples = listOf("关闭推送", "关闭所有通知", "关闭全部通知", "关闭所有消息", "关闭全部消息", "关闭通知", "把所有通知都关了", "把通知都关了", "只接收安全告警"),
         ) { change({ update { it.copy(enabled = false) } }) { "推送已关闭，消息仍会进消息中心，车辆安全告警仍会提醒" } },
         AssistantFunction(
             name = "push_on", title = "打开推送", risk = FunctionRisk.LOW,
@@ -119,12 +119,7 @@ class MessageSkill(
     private fun waitFor(said: String): Int? = DateTimes.fromMillis(clock.nowMillis()).toLocalDateTime(DateTimes.timeZone()).let { SpokenTime.minutesUntil(said, it.hour * 60 + it.minute) }
 
     /** 改通知设置，并记下怎么改回去 */
-    private fun change(edit: NotificationSettings.() -> Unit, text: NotificationSettings.() -> String): AssistantReply {
-        val undo = settings.undoable(edit)
-        return AssistantReply.Text(settings.text(), listOf("打开通知设置")) {
-            if (undo()) AssistantReply.Text("已恢复原来的通知设置", listOf("打开通知设置")) else AssistantReply.changedSince
-        }
-    }
+    private fun change(edit: NotificationSettings.() -> Unit, text: NotificationSettings.() -> String) = settings.changeByAssistant(edit, text)
 
     private fun quietHours(from: String, to: String): AssistantReply {
         val (start, end) = SpokenTime.range(from, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十点到早上七点」")
@@ -189,5 +184,13 @@ class MessageSkill(
         const val MAX_HOURS = 24
         /** 「除了安全告警都屏蔽」说的是反过来的意思 */
         val EXCEPT = listOf("除", "以外", "只")
+    }
+}
+
+/** 改通知设置，并让用户能说「撤销」改回去 */
+internal fun NotificationSettings.changeByAssistant(edit: NotificationSettings.() -> Unit, text: NotificationSettings.() -> String): AssistantReply {
+    val undo = undoable(edit)
+    return AssistantReply.Text(text(), listOf("打开通知设置")) {
+        if (undo()) AssistantReply.Text("已恢复原来的通知设置", listOf("打开通知设置")) else AssistantReply.changedSince
     }
 }

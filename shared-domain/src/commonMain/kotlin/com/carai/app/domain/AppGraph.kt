@@ -109,6 +109,7 @@ import com.carai.app.domain.genui.agent.LlmClient
 import com.carai.app.domain.message.MessageCenter
 import com.carai.app.domain.message.MessageRepository
 import com.carai.app.domain.message.MessageSkill
+import com.carai.app.domain.message.SenderSkill
 import com.carai.app.domain.message.NotificationSettings
 import com.carai.app.domain.message.RemoteMessageRepository
 import com.carai.app.domain.message.SyncPrefsHandler
@@ -287,7 +288,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
             it.register(
                 VehicleSkill(vehicles), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
                 DrivingReportSkill(drivingReportRepository, vehicles),
-                MessageSkill(messages, notificationSettings, clock, core.notifications::isAllowed), AppSkill(core, remoteConfig, updates, it),
+                MessageSkill(messages, notificationSettings, clock, core.notifications::isAllowed), SenderSkill(messages, notificationSettings), AppSkill(core, remoteConfig, updates, it),
             )
         }
     }
