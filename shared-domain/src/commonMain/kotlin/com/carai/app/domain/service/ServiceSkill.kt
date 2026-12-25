@@ -6,10 +6,10 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.platform.SystemService
 import com.carai.app.core.util.Formats
-import com.carai.app.core.location.Geo
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
+import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.LoginRequired
@@ -26,9 +26,13 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
     override val functions = listOf(
         AssistantFunction(
             name = "charging_search", title = "找充电站", risk = FunctionRisk.QUERY,
-            description = "查找附近的充电站，返回名称、距离、空闲桩数和每度电价格",
+            description = "查找用户当前位置附近的充电站，返回名称、距离、空闲桩数和每度电价格。不能按别的地点找",
             examples = listOf("附近有充电站吗", "找充电站"),
-        ) { charging() },
+            params = listOf(
+                FunctionParam("wish", "筛选条件，多个用逗号隔开：fast 只要快充 / free 只要有空闲桩 / cheapest 价格低的在前；没说就不填", find = StationWish::find),
+                FunctionParam("place", "用户说的不是当前位置的地点，如「公司」「家」；没说就不填", find = { PLACE.find(it)?.value }),
+            ),
+        ) { charging(StationWish.parse(it.arg("wish")), elsewhere = it.arg("place") != null) },
         AssistantFunction(
             name = "booking_maintenance", title = "预约保养维修", risk = FunctionRisk.LOW,
             description = "打开保养、维修、检修的预约页面，由用户自己选门店和时间",
@@ -64,17 +68,21 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
             ?: AssistantReply.Text("你还没有预约", listOf("预约保养", "预约试驾"))
     }
 
-    private suspend fun charging(): AssistantReply {
+    private suspend fun charging(filter: StationFilter, elsewhere: Boolean): AssistantReply {
         // 对话里不能干等，室内没信号时尽快退回默认位置
         val located = location.lastLocation?.let { AppResult.Success(it) } ?: location.current(LocationOptions(timeoutMs = LOCATE_TIMEOUT_MS))
         val here = located.getOrNull()
         val lat = here?.latitude ?: DEFAULT_LAT
         val lng = here?.longitude ?: DEFAULT_LNG
-        val list = when (val r = repo.chargingStations(lat, lng)) {
+        val all = when (val r = repo.chargingStations(lat, lng)) {
             is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
-            is AppResult.Success -> r.value.map { it to Geo.distanceMeters(lat, lng, it.latitude, it.longitude) }.sortedBy { it.second }.take(MAX_STATIONS)
+            is AppResult.Success -> r.value
         }
-        if (list.isEmpty()) return AssistantReply.Text("附近没有找到充电站")
+        if (all.isEmpty()) return AssistantReply.Text("附近没有找到充电站")
+        val matched = filter.apply(all, lat, lng)
+        val kind = (if (filter.freeOnly) "有空闲桩的" else "") + if (filter.fastOnly) "快充站" else "充电站"
+        if (matched.isEmpty()) return AssistantReply.Text("附近没有$kind，要看看全部充电站吗？", listOf("附近有充电站吗"))
+        val list = matched.take(MAX_STATIONS)
         val data = buildJsonObject {
             putJsonArray("stations") {
                 list.forEach { (s, distance) ->
@@ -91,13 +99,14 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
             }
         }
         val text = when (located) {
-            is AppResult.Success -> "附近有 ${list.size} 个充电站，离你最近的排在前面"
-            is AppResult.Failure -> "${located.error.userMessage}。先列出默认位置附近的 ${list.size} 个充电站，距离仅供参考"
+            is AppResult.Success -> (if (elsewhere) "目前只能按你现在的位置找。" else "") + "附近有 ${matched.size} 个$kind，${if (filter.cheapest) "价格低的" else "离你最近的"}排在前面"
+            is AppResult.Failure -> "${located.error.userMessage}。先列出默认位置附近的 ${matched.size} 个$kind，距离仅供参考"
         }
         return AssistantReply.Card(text, "charging_search", data, CARD)
     }
 
     private companion object {
+        val PLACE = Regex("公司|单位|家附近|我家|高速")
         const val MAX_STATIONS = 4
         const val LOCATE_TIMEOUT_MS = 5_000L
         const val DEFAULT_LAT = 22.5405

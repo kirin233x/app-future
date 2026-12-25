@@ -13,3 +13,19 @@ data class StationFilter(val fastOnly: Boolean = false, val freeOnly: Boolean = 
         return if (cheapest) near.sortedBy { it.station.centsPerKwh } else near
     }
 }
+
+/** 对助手说的找充电站条件：「附近有空位的快充」「最便宜的充电站」 */
+internal enum class StationWish(val id: String, private val words: Regex) {
+    FAST("fast", Regex("快充|超充")),
+    FREE("free", Regex("空位|空闲|空桩|有位|不用排队|不排队")),
+    CHEAPEST("cheapest", Regex("便宜|价格低|价格最低|省钱"));
+
+    companion object {
+        fun find(sentence: String): String? = entries.filter { it.words.containsMatchIn(sentence) }.joinToString(",") { it.id }.ifEmpty { null }
+
+        fun parse(ids: String?): StationFilter {
+            val said = ids.orEmpty().split(',').map { it.trim() }
+            return StationFilter(fastOnly = FAST.id in said, freeOnly = FREE.id in said, cheapest = CHEAPEST.id in said)
+        }
+    }
+}

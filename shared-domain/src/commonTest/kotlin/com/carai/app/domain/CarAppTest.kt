@@ -7,6 +7,11 @@ import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.vehicle.CommandState
 import com.carai.app.domain.vehicle.CommandRecord
 import com.carai.app.core.json.AppJson
+import com.carai.app.core.location.FakeLocationProvider
+import com.carai.app.domain.assistant.understand.LocalPlan
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.router.RecordingNavigator
 import com.carai.app.core.router.RouteMeta
@@ -309,6 +314,25 @@ class CarAppTest {
         val text = g.assistant["charging_search"]!!.execute(FunctionCall("charging_search")).text
         assertTrue("定位超时" in text && "权限" !in text && "离你最近" !in text, text)
         assertTrue(waited <= 5_000, "对话里不能让人干等：$waited")
+    }
+
+    /** 说了条件就要按条件找；换个地点目前做不到，要说明 */
+    @Test
+    fun assistantFindsStationsByWish() = runTest {
+        val g = AppGraph(CoreGraph.forTest(locationProvider = FakeLocationProvider()), AppConfig(useMockApi = true))
+        suspend fun ask(text: String): AssistantReply.Card {
+            val call = assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand(text), text).calls.single()
+            assertEquals("charging_search", call.name, text)
+            return assertIs(g.assistant[call.name]!!.execute(call), text)
+        }
+        fun AssistantReply.Card.all(key: String) = data["stations"]!!.jsonArray.map { it.jsonObject[key]!!.jsonPrimitive.content }
+        assertTrue("离你最近" in ask("附近的充电站").text)
+        assertTrue(ask("附近有空闲的充电桩吗").all("free").none { it == "0" })
+        assertTrue(ask("找快充站").all("speed").all { it == "快充" })
+        val cheap = ask("最便宜的充电站在哪")
+        assertTrue("价格低的排在前面" in cheap.text, cheap.text)
+        assertEquals(cheap.all("price").sorted(), cheap.all("price"))
+        ask("公司附近的充电站").let { assertTrue(it.text.startsWith("目前只能按你现在的位置找"), it.text) }
     }
 
     @Test
