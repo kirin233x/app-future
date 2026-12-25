@@ -19,6 +19,10 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.annotation.VisibleForTesting
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsCompat
 import com.tencent.kuikly.core.render.android.export.IKuiklyRenderViewExport
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderCallback
 import org.json.JSONTokener
@@ -55,6 +59,29 @@ class KRAppWebView(context: Context) : FrameLayout(context), IKuiklyRenderViewEx
         // 不支持下载，交给共享层决定（通常转系统浏览器）
         w.setDownloadListener { url, _, _, _, _ -> emit("onOpenUrl", mapOf("url" to url)) }
         addView(w, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    @VisibleForTesting
+    internal var windowInsets: () -> WindowInsetsCompat? = { ViewCompat.getRootWindowInsets(this) }
+
+    init {
+        // 不用 OnApplyWindowInsetsListener：外层的系统布局会先把键盘信息吃掉，传不到这里。动画回调不受影响
+        ViewCompat.setWindowInsetsAnimationCallback(this, object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+            override fun onProgress(insets: WindowInsetsCompat, running: List<WindowInsetsAnimationCompat>) = insets
+            override fun onEnd(animation: WindowInsetsAnimationCompat) = avoidKeyboard()
+        })
+    }
+
+    /**
+     * 宿主窗口不随键盘缩放（adjustNothing），这里把被键盘挡住的部分让出来，网页变矮后会自己把输入框滚到可见处。
+     * Android 11 以下系统不告诉我们键盘高度，保持原样。
+     */
+    private fun avoidKeyboard() {
+        val keyboard = windowInsets()?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+        val at = IntArray(2).also(::getLocationInWindow)
+        val below = rootView.height - (at[1] + height)
+        val covered = if (keyboard == 0) 0 else (keyboard - below).coerceIn(0, height)
+        if (covered != paddingBottom) setPadding(0, 0, 0, covered)
     }
 
     @Suppress("UNCHECKED_CAST")

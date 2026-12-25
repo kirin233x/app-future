@@ -55,6 +55,7 @@ python3 tools/check/rules.py
 | `DslParserTest` `ActionAndAgentTest` | GenUI 解析容错、车控风险分级 |
 | `PageStackTest` `KRDatabaseModuleTest` | Android 页面栈与进程恢复；SQL 类型与事务回滚 |
 | `WebFileChooserTest`（androidApp） | 网页选文件：类型过滤、取消后能再点、不收本 App 的私有文件 |
+| `KRAppWebViewTest`（androidApp） | 键盘弹起时网页只让出被挡住的部分 |
 | `HostResultsTest`（androidApp） | 选图时，图片读完之前代理页不关（关了读取授权会被收回） |
 
 ## 4. 怎么写新测试
@@ -96,7 +97,7 @@ python3 tools/check/rules.py
 | 扫码 | 扫 `carai://home?tab=service` → 到服务页；扫 17 位车架号 → 绑车页已填好；拒绝相机权限 → 引导去设置 |
 | 通知 | 发一条 → 点击回到爱车页；App 被杀掉后点击也能打开 |
 | 通知设置 | 用调试面板 → 通知联调模拟收到各类消息：关掉一类消息 → 不再弹出；免打扰时段内只进消息中心；关闭内容显示 → 横幅不露内容 |
-| 网页 | 工具箱 → 网页容器：逐个点方法有返回；点 page.confirmLeave 后「模拟返回」会先问；切深色时网页收到事件；普通网站标题下显示域名；带 `<input type=file>` 的网页能选文件、取消后还能再点；`alert` / `confirm` 会弹出；点文件下载会问是否用浏览器打开 |
+| 网页 | 工具箱 → 网页容器：逐个点方法有返回；点 page.confirmLeave 后「模拟返回」会先问；切深色时网页收到事件；普通网站标题下显示域名；带 `<input type=file>` 的网页能选文件、取消后还能再点；点页面底部的输入框不会被键盘挡住；`alert` / `confirm` 会弹出；点文件下载会问是否用浏览器打开 |
 | 助手 | 「开空调 26 度」直接执行；「解锁车辆」先确认再验证指纹；「打开通知设置」跳转；键盘弹起时输入栏在键盘上方；问「这周开了多少公里」能看到柱状图，点柱子显示数值 |
 | 发帖 | 选图上传 → 发布 → 社区列表最前面出现；写一半退出 → 存草稿，再进来还在 |
 | 图片 | 选图、拍照、长按大图保存 → 相册里有 |
