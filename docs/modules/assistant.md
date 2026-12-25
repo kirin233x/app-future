@@ -37,7 +37,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 }
 ```
 
-1. 在 `AppGraph.assistant` 登记，助手页右上角的「能做什么」会自动列出来（点一条等于说出它的第一条 `examples`）。需要认识页面的（打开页面、扫码）写在 `ui/assistant/AssistantSkills.kt`；只是「打开某个页面」，在那里的页面表加一行就行，「打开 + 每个名字」会自动听得懂；页面里能办的事（「取消我的预约」「退出登录」）写进那一行的 `tasks`，助手会带用户过去，不替用户操作。列表页想接住卡片里「查看全部」带来的条件，在那一行写 `filterable = true`，页面读 `filter` 参数（认不出的取值要忽略），例子见充电站列表。
+1. 在 `AppGraph.assistant` 登记，助手页右上角的「能做什么」会自动列出来（点一条等于说出它的第一条 `examples`）。需要认识页面的（打开页面、扫码）写在 `ui/assistant/AssistantSkills.kt`；只是「打开某个页面」，在那里的页面表加一行就行，「打开 xx」「去 xx」「xx 在哪」会自动听得懂（和别的功能撞了，先登记的优先，如「爱车在哪」是找车）；页面里能办的事（「取消我的预约」「退出登录」）写进那一行的 `tasks`，助手会带用户过去，不替用户操作。列表页想接住卡片里「查看全部」带来的条件，在那一行写 `filterable = true`，页面读 `filter` 参数（认不出的取值要忽略），例子见充电站列表。
 2. 到这一步，原话和大模型就能用了。要让**本地模型**听懂各种说法，在 `intent-model/` 加语料重新训练（步骤见那里的 README）。
 3. 单测参考 `AssistantSessionTest`；`registeredPhrasesReachTheirOwnFunction` 会检查登记的说法没有被别的功能抢走、没有丢参数（带参数的说法写进 `patterns` 或 `sayings`，不要写进 `examples`）；`everyModelIntentHasAFunction` 会检查模型认识的意图都有对应功能。
 

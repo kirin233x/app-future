@@ -21,7 +21,7 @@ class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
             description = "打开 App 里的某个页面，可选：" + targets.joinToString("、") { it.names.first() },
             examples = listOf("打开设置"), openers = listOf("打开页面"),
             // 页面名是确定的，不交给模型猜：「打开爱车」会被听成解锁车辆
-            sayings = targets.flatMap { it.names.toList() }.flatMap { n -> listOf("打开$n" to n, "进入$n" to n) }.associate { (said, n) -> said to mapOf("page" to n) } +
+            sayings = targets.flatMap { it.names.toList() }.flatMap { n -> (GO.map { it + n } + WHERE.map { n + it }).map { it to mapOf("page" to n) } }.toMap() +
                 targets.flatMap { it.tasks }.associateWith { mapOf("page" to it) },
             params = listOf(
                 FunctionParam("page", "页面名称", required = true, ask = "想打开哪个页面？", isAnswer = { find(it) != null }),
@@ -46,5 +46,9 @@ class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
         return targets.flatMap { t -> t.names.map { t to it.lowercase() } }.filter { (_, n) -> n in key || (key.length >= 2 && key in n) }.maxByOrNull { it.second.length }?.first
     }
 
-    private companion object { const val SUGGESTIONS = 4 }
+    private companion object {
+        const val SUGGESTIONS = 4
+        val GO = listOf("打开", "进入", "去", "跳到", "跳转到", "切换到", "回到", "怎么进", "怎么去", "怎么打开", "在哪打开", "在哪看")
+        val WHERE = listOf("在哪", "在哪里", "在哪儿", "在哪看", "在哪里看", "怎么打开", "怎么进", "怎么找")
+    }
 }

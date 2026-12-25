@@ -338,15 +338,17 @@ class IntentModelTest {
     /** 页面登记的每个名字，说「打开 xx」都要真的打开它；这些名字单靠模型会听错或听不懂 */
     @Test
     fun everyPageNameCanBeOpened() = runTest {
-        val names = listOf("爱车", "首页", "论坛", "我的订单", "待付款订单", "消息", "预约试驾", "驾驶评分", "我的反馈")
+        val names = listOf("爱车", "首页", "论坛", "我的订单", "待付款订单", "消息", "预约试驾", "驾驶评分", "我的反馈", "充电站")
         val assistant = AppGraph(CoreGraph.forTest(), AppConfig()).assistant.apply { register(NavigationSkill(names.mapIndexed { i, n -> PageTarget("p$i", n) })) }
         val understanding = LocalUnderstanding(assistant, model)
         names.forEachIndexed { i, n ->
-            listOf("打开$n", "帮我打开$n", "进入$n。").forEach { said ->
+            listOf("打开$n", "帮我打开$n", "进入$n。", "去$n", "怎么进$n？", "${n}在哪里看", "${n}怎么打开").forEach { said ->
                 val call = assertIs<LocalPlan.Run>(understanding.understand(said), said).calls.single()
                 assertEquals("p$i", assertIs<AssistantReply.Open>(assistant[call.name]!!.execute(call), said).page, said)
             }
         }
+        listOf("爱车在哪", "我的车在哪里？").forEach { assertEquals("find_car", assertIs<LocalPlan.Run>(understanding.understand(it), it).calls.single().name, "要找车，不是找页面") }
+        assertEquals("charging_search", assertIs<LocalPlan.Run>(understanding.understand("充电站在哪")).calls.single().name, "直接列出来，比打开页面快")
     }
 
     /** 卡片按钮带来的条件只交给声明了能筛选的页面 */

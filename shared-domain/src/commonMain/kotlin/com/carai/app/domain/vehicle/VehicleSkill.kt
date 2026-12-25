@@ -63,7 +63,13 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         control("window_close", ControlCommand.WINDOW_CLOSE, "关闭车窗", "远程关闭车窗", FunctionRisk.LOW, "关闭车窗", "关窗", "关车窗", "关上车窗", "把车窗关了", "把窗关了"),
         control("trunk_open", ControlCommand.TRUNK_OPEN, "打开后备箱", "远程打开后备箱", FunctionRisk.HIGH, "打开后备箱", "开后备箱"),
         control("trunk_close", ControlCommand.TRUNK_CLOSE, "关闭后备箱", "远程关闭后备箱", FunctionRisk.LOW, "关闭后备箱", "关后备箱", "关上后备箱"),
-        control("find_car", ControlCommand.FIND, "闪灯鸣笛寻车", "让车辆闪灯鸣笛，帮用户找到车", FunctionRisk.LOW, "帮我找车"),
+        AssistantFunction(
+            name = "find_car", title = "闪灯鸣笛寻车", risk = FunctionRisk.LOW, description = "让车辆闪灯鸣笛，帮用户找到车",
+            examples = listOf("帮我找车"),
+            // 「爱车」「我的车辆」也是页面名，问在哪是找车，不是找页面
+            sayings = listOf("车", "我的车", "爱车", "我的爱车", "我的车辆").flatMap { c -> listOf("在哪", "在哪里", "在哪儿").map { c + it } }.associateWith { emptyMap() },
+            requires = OWNER, immediate = true, chain = listOf("帮我找车"),
+        ) { send(ControlCommand.FIND) },
     )
 
     private fun control(name: String, command: ControlCommand, title: String, description: String, risk: FunctionRisk, example: String, vararg short: String) =

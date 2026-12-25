@@ -13,6 +13,9 @@ class AssistantRegistry {
 
     private val groupOf = HashMap<String, SkillGroup>()
 
+    /** 固定说法 → 调用；几百条，查表比逐条比对快。重复时先登记的优先 */
+    private val sayings = HashMap<String, FunctionCall>()
+
     val functions: List<AssistantFunction> get() = byName.values.toList()
 
     /** 按分组列出全部功能，没有功能的组不出现 */
@@ -28,6 +31,7 @@ class AssistantRegistry {
             require(f.examples.isNotEmpty()) { "功能 ${f.name} 至少要写一条 examples" }
             byName[f.name] = f
             groupOf[f.name] = skill.group
+            f.sayings.forEach { (said, args) -> simplify(said).let { if (it !in sayings) sayings[it] = FunctionCall(f.name, args) } }
         }
     }
 
@@ -42,9 +46,7 @@ class AssistantRegistry {
     /** 用户原话和 sayings 一致，或符合某个功能的句式（忽略首尾的标点和语气词）；参数里的标点和空格保留 */
     fun matchPattern(text: String): FunctionCall? {
         val said = clean(text)
-        val key = simplify(text)
-        return functions.firstNotNullOfOrNull { f -> f.sayings.entries.firstOrNull { simplify(it.key) == key }?.let { FunctionCall(f.name, it.value) } }
-            ?: functions.firstNotNullOfOrNull { it.matchPattern(said) }
+        return sayings[simplify(text)] ?: functions.firstNotNullOfOrNull { it.matchPattern(said) }
     }
 
     /** 去掉首尾的标点和语气词 */

@@ -28,6 +28,8 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
             name = "charging_search", title = "找充电站", risk = FunctionRisk.QUERY,
             description = "查找用户当前位置附近的充电站，返回名称、距离、空闲桩数和每度电价格。不能按别的地点找",
             examples = listOf("附近有充电站吗", "找充电站"),
+            // 「充电站」也是页面名，问在哪直接列出来，比打开页面快
+            sayings = listOf("充电站", "充电桩").flatMap { s -> listOf("在哪", "在哪里", "在哪儿").map { s + it } }.associateWith { emptyMap() },
             params = listOf(
                 FunctionParam("wish", "筛选条件，多个用逗号隔开：fast 只要快充 / free 只要有空闲桩 / cheapest 价格低的在前；没说就不填", find = StationWish::find),
                 FunctionParam("place", "用户说的不是当前位置的地点，如「公司」「家」；没说就不填", find = { PLACE.find(it)?.value }),
