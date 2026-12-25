@@ -3,8 +3,12 @@ package com.carai.app.domain.assistant
 /**
  * 能用「打开 xxx」到达的页面。[names] 第一个是显示名，其余是别名。
  * [tasks] 在这个页面里能办的事，用户原话，如「取消我的预约」：助手不替用户操作，带到页面让用户自己点。页面真能办才写
+ * [filterable] 页面会读 `filter` 参数：回答卡片的「查看全部」按钮可以把刚才说的条件带过去。取值由页面解析，认不出的要忽略
  */
-class PageTarget(val page: String, vararg val names: String, val params: Map<String, String> = emptyMap(), val tasks: List<String> = emptyList())
+class PageTarget(
+    val page: String, vararg val names: String, val params: Map<String, String> = emptyMap(), val tasks: List<String> = emptyList(),
+    val filterable: Boolean = false,
+)
 
 /** 「打开设置」「消息中心在哪」。页面表由 ui 层提供（domain 不认识页面），见 `AssistantPages` */
 class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
@@ -17,14 +21,17 @@ class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
             description = "打开 App 里的某个页面，可选：" + targets.joinToString("、") { it.names.first() },
             examples = listOf("打开设置"), openers = listOf("打开页面"),
             sayings = targets.flatMap { it.tasks }.associateWith { mapOf("page" to it) },
-            params = listOf(FunctionParam("page", "页面名称", required = true, ask = "想打开哪个页面？", isAnswer = { find(it) != null })),
-        ) { call -> open(call.arg("page").orEmpty()) },
+            params = listOf(
+                FunctionParam("page", "页面名称", required = true, ask = "想打开哪个页面？", isAnswer = { find(it) != null }),
+                FunctionParam("filter", "从卡片按钮带来的筛选条件；用户直接说打开页面时不填"),
+            ),
+        ) { call -> open(call.arg("page").orEmpty(), call.arg("filter")) },
     )
 
-    private fun open(said: String): AssistantReply {
+    private fun open(said: String, filter: String?): AssistantReply {
         targets.firstOrNull { said in it.tasks }?.let { return AssistantReply.Open(it.page, "这个要你自己操作，已打开「${it.names.first()}」", it.params) }
         val t = find(said) ?: return AssistantReply.Text("没有找到「$said」页面", targets.take(SUGGESTIONS).map { "打开${it.names.first()}" })
-        return AssistantReply.Open(t.page, "正在打开${t.names.first()}", t.params)
+        return AssistantReply.Open(t.page, "正在打开${t.names.first()}", if (t.filterable && filter != null) t.params + ("filter" to filter) else t.params)
     }
 
     /** 先完全一致，再看包含；包含时取最长的名字，避免「通知设置」命中「设置」 */

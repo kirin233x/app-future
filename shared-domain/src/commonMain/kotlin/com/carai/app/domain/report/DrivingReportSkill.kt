@@ -51,7 +51,7 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
     private fun reply(r: DrivingReport, period: ReportPeriod): AssistantReply {
         val consumption = r.consumption ?: return AssistantReply.Text("${period.title}没有行驶记录")
         val text = "${period.title}开了 ${Formats.number(r.distanceKm, 1)} 公里，百公里 ${Formats.number(consumption, 1)} 度电"
-        return AssistantReply.Card(text, DATA_KEY, r.toData(consumption, period), CARD)
+        return AssistantReply.Card(text, DATA_KEY, r.toData(consumption, period), card(period))
     }
 
     private fun DrivingReport.toData(consumption: Double, period: ReportPeriod): JsonObject = buildJsonObject {
@@ -72,14 +72,15 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
         val MONTH = Regex("(?i)这个?月|本月|近?一个月|近?(?:30|三十)天|month")
         /** 查得了的和查不了的都要认出来：问「上个月」却答近 7 天，用户会看错 */
         val PERIOD = Regex(WEEK.pattern + "|" + MONTH.pattern + "|上个?月|上周|上个?星期|去年|今年|昨天|前天|今天|半年|一年|[0-9一二两三四五六七八九十]+月份?|[0-9一二两三四五六七八九十]+天")
-        val CARD = """
+        fun card(period: ReportPeriod) = """
             {"type":"Column","children":[
               {"type":"Gauge","props":{"label":"驾驶评分","value":"${'$'}ref:$DATA_KEY.score","max":"${'$'}ref:$DATA_KEY.score_max","unit":"分","variant":"ring","level":"normal"}},
               {"type":"Chart","props":{"title":"${'$'}ref:$DATA_KEY.chart_title","source":"${'$'}ref:$DATA_KEY.days","label":"${'$'}ref:item.label","value":"${'$'}ref:item.distance","unit":" km"}},
               {"type":"List","children":[
                 {"type":"ListItem","props":{"title":"里程","trailing":"${'$'}ref:$DATA_KEY.distance"}},
                 {"type":"ListItem","props":{"title":"电耗","trailing":"${'$'}ref:$DATA_KEY.consumption"}},
-                {"type":"ListItem","props":{"title":"行驶时长","trailing":"${'$'}ref:$DATA_KEY.duration"}}]}
+                {"type":"ListItem","props":{"title":"行驶时长","trailing":"${'$'}ref:$DATA_KEY.duration"}}]},
+              {"type":"Button","props":{"label":"查看行车报告","style":"secondary"},"action":{"tool":"open_page","args":{"page":"行车报告","filter":"${period.id}"}}}
             ]}
         """.trimIndent()
     }

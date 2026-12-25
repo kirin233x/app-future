@@ -15,6 +15,7 @@ import com.carai.app.uikit.components.Statistic
 import androidx.compose.runtime.Composable
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.service.StationFilter
+import com.carai.app.domain.service.StationWish
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -64,7 +65,7 @@ internal class ChargingStationsPage : AppPage() {
         val lng = here?.longitude ?: DEFAULT_LNG
         val stations = rememberResource { graph.serviceRepository.chargingStations(lat, lng) }
         LaunchedEffect(here) { if (here !== initial) stations.reload() }
-        var filter by remember { mutableStateOf(StationFilter()) }
+        var filter by remember { mutableStateOf(StationWish.parse(params.optString("filter"))) }
         val shown = remember(stations.value, lat, lng, filter) { filter.apply(stations.value.orEmpty(), lat, lng) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("附近充电站", topInset)

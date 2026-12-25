@@ -335,6 +335,15 @@ class IntentModelTest {
     }
 
     /** 页面里能办的事：带用户过去，不替用户操作 */
+    /** 卡片按钮带来的条件只交给声明了能筛选的页面 */
+    @Test
+    fun filterGoesOnlyToPagesThatReadIt() = runTest {
+        val f = NavigationSkill(listOf(PageTarget("stations", "充电站", filterable = true), PageTarget("settings", "设置"))).functions.single()
+        suspend fun open(page: String) = assertIs<AssistantReply.Open>(f.execute(FunctionCall("open_page", mapOf("page" to page, "filter" to "fast")))).params
+        assertEquals(mapOf("filter" to "fast"), open("充电站"))
+        assertEquals(emptyMap(), open("设置"))
+    }
+
     @Test
     fun tasksOpenTheirPage() = runTest {
         val skill = NavigationSkill(listOf(PageTarget("bookings", "我的预约", tasks = listOf("取消我的预约")), PageTarget("settings", "设置", params = mapOf("a" to "1"), tasks = listOf("退出登录"))))

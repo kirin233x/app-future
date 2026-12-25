@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
 internal class DrivingReportPage : AppPage() {
     @Composable
     override fun Content() {
-        var period by remember { mutableStateOf(ReportPeriod.WEEK) }
+        var period by remember { mutableStateOf(params.optString("filter").let { id -> ReportPeriod.entries.find { it.id == id } } ?: ReportPeriod.WEEK) }
         val report = rememberResource(period) { load(period) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("行车报告", topInset)

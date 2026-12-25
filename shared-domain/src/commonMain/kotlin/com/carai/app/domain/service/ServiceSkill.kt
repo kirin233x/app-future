@@ -102,7 +102,7 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
             is AppResult.Success -> (if (elsewhere) "目前只能按你现在的位置找。" else "") + "附近有 ${matched.size} 个$kind，${if (filter.cheapest) "价格低的" else "离你最近的"}排在前面"
             is AppResult.Failure -> "${located.error.userMessage}。先列出默认位置附近的 ${matched.size} 个$kind，距离仅供参考"
         }
-        return AssistantReply.Card(text, "charging_search", data, CARD)
+        return AssistantReply.Card(text, "charging_search", data, card(filter))
     }
 
     private companion object {
@@ -111,11 +111,12 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
         const val LOCATE_TIMEOUT_MS = 5_000L
         const val DEFAULT_LAT = 22.5405
         const val DEFAULT_LNG = 113.9345
-        val CARD = """
+        /** 按钮把条件带到列表页，不用重新选 */
+        fun card(filter: StationFilter) = """
             {"type":"Column","children":[
               {"type":"List","props":{"source":"${'$'}ref:charging_search.stations"},"children":[
                 {"type":"ListItem","props":{"title":"{{item.name}}","subtitle":"{{item.distance}} · {{item.speed}} · {{item.price}}","trailing":"空闲 {{item.free}}/{{item.total}}","level":"${'$'}ref:item.level"}}]},
-              {"type":"Button","props":{"label":"查看全部并导航","style":"secondary"},"action":{"tool":"open_page","args":{"page":"充电站"}}}
+              {"type":"Button","props":{"label":"查看全部并导航","style":"secondary"},"action":{"tool":"open_page","args":{"page":"充电站","filter":"${StationWish.idsOf(filter)}"}}}
             ]}
         """.trimIndent()
     }

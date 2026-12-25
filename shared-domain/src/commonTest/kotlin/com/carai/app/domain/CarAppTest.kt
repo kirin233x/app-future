@@ -1,6 +1,7 @@
 package com.carai.app.domain
 
 import com.carai.app.domain.service.StationFilter
+import com.carai.app.domain.service.StationWish
 import com.carai.app.domain.service.ChargingStation
 import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.assistant.AssistantReply
@@ -329,6 +330,8 @@ class CarAppTest {
         assertTrue("离你最近" in ask("附近的充电站").text)
         assertTrue(ask("附近有空闲的充电桩吗").all("free").none { it == "0" })
         assertTrue(ask("找快充站").all("speed").all { it == "快充" })
+        assertTrue("\"filter\":\"fast\"" in ask("找快充站").dsl, "点查看全部时条件要带过去")
+        assertEquals(StationFilter(fastOnly = true, cheapest = true), StationWish.parse(StationWish.idsOf(StationFilter(fastOnly = true, cheapest = true))))
         val cheap = ask("最便宜的充电站在哪")
         assertTrue("价格低的排在前面" in cheap.text, cheap.text)
         assertEquals(cheap.all("price").sorted(), cheap.all("price"))
