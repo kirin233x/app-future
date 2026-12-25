@@ -292,13 +292,13 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     }
 
     /** 模型约 300 KB，第一次用到助手时才解析 */
-    private val intentModel by lazy { TinyIntentModel(IntentWeights.bundled()) }
+    val assistantUnderstanding by lazy { LocalUnderstanding(assistant, TinyIntentModel(IntentWeights.bundled())) }
 
     /** 新开一次助手会话，由页面持有 */
     fun assistantSession(): AssistantSession {
         val host = CoreAssistantHost(core)
         val cloud = CloudAgent(LlmClient(config.llm, llmClient), assistant) { f -> core.router.meets(f.requires) }
-        return AssistantSession(assistant, LocalUnderstanding(assistant, intentModel), { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value } }, host, core.clock)
+        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value } }, host, core.clock)
     }
 
     // ---- 网页 ----

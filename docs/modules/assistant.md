@@ -78,6 +78,11 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 - 云端默认开启但需要配置 `llm.*`；用户可以在「设置 → 助手使用云端大模型」关闭。
 - 发给云端的是用户原话、功能说明和查询结果（如电量、胎压）。上线前要在隐私协议里写明。
 
+## 联调
+
+「我的 → 调试面板 → 助手联调」（仅调试包）：输入一句话，看由哪一步认出来（原话 / 否定 / 拆句 / 句式 / 小模型）、模型的把握、参数、风险和前置条件。只分析，不执行，也不联网。
+代码里用 `graph.assistantUnderstanding.explain(text)`。
+
 ## 测试
 
 `IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）。云端大模型没有用真实服务验证过。

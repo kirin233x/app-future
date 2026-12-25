@@ -70,6 +70,7 @@ internal class DebugPage : AppPage() {
                     }, onClick = { graph.remoteConfig.override(key.name, null) })
                 }
             }
+            section("助手联调") { AssistantSection(graph) }
             section("网页联调") { WebSection(graph) }
             section("性能（最近 100 条）") {
                 AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {

@@ -14,6 +14,7 @@ import com.carai.app.domain.AppGraph
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.understand.IntentWeights
 import com.carai.app.domain.assistant.understand.LocalPlan
+import com.carai.app.domain.assistant.understand.LocalSource
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.assistant.understand.SpokenTime
@@ -428,6 +429,19 @@ class IntentModelTest {
             }
         }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+    }
+
+    /** 联调时要能看出是哪一步认出来的 */
+    @Test
+    fun explainsWhichStepUnderstood() {
+        fun source(text: String) = local.explain(text).source
+        assertEquals(LocalSource.EXAMPLE, source("打开空调"))
+        assertEquals(LocalSource.DECLINED, source("不要打开空调"))
+        assertEquals(LocalSource.SPLIT, source("打开空调然后锁车"))
+        assertEquals(LocalSource.PATTERN, source("空调再低两度"))
+        val chat = local.explain("今天天气不错啊")
+        assertEquals(LocalSource.MODEL, chat.source)
+        assertEquals(model.understand("今天天气不错啊"), chat.guess)
     }
 
     @Test

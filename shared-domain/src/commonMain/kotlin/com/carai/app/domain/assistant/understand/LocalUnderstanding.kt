@@ -14,21 +14,33 @@ sealed interface LocalPlan {
     data object NotFound : LocalPlan
 }
 
+/** 是哪一步得出的结论，排在前面的优先 */
+enum class LocalSource { EXAMPLE, DECLINED, SPLIT, PATTERN, MODEL }
+
+/** 结论和它的来历，联调用。[guess] 是小模型的原始输出，走到最后一步才有 */
+data class LocalExplanation(val plan: LocalPlan, val source: LocalSource, val guess: Understanding? = null)
+
 /**
  * 本地识别：先比对注册时写的原话和句式，再用小模型。全程不联网。
  * 「打开空调然后锁车」这类多个动作的句子，会在每一段都认得很确定时拆开执行。
  */
 class LocalUnderstanding(private val registry: AssistantRegistry, private val model: IntentModel) {
 
-    fun understand(text: String): LocalPlan {
-        registry.matchExample(text)?.let { return LocalPlan.Run(listOf(FunctionCall(it.name)), 1f) }
-        declined(text)?.let { return it }
-        split(text)?.let { return it }
+    fun understand(text: String): LocalPlan = explain(text).plan
+
+    fun explain(text: String): LocalExplanation {
+        registry.matchExample(text)?.let { return LocalExplanation(LocalPlan.Run(listOf(FunctionCall(it.name)), 1f), LocalSource.EXAMPLE) }
+        declined(text)?.let { return LocalExplanation(it, LocalSource.DECLINED) }
+        split(text)?.let { return LocalExplanation(it, LocalSource.SPLIT) }
         registry.matchPattern(text)?.let { call ->
             val problem = registry[call.name]?.problem(call)
-            return if (problem == null) LocalPlan.Run(listOf(call), 1f) else LocalPlan.Unsure(call, 1f, problem)
+            return LocalExplanation(if (problem == null) LocalPlan.Run(listOf(call), 1f) else LocalPlan.Unsure(call, 1f, problem), LocalSource.PATTERN)
         }
-        val u = model.understand(text)
+        val guess = model.understand(text)
+        return LocalExplanation(judge(guess), LocalSource.MODEL, guess)
+    }
+
+    private fun judge(u: Understanding): LocalPlan {
         val call = u.toCall() ?: return LocalPlan.NotFound
         // 「充到80就停」被认成空调 80 度：值不合理说明多半听错了，把握再高也不执行
         val problem = registry[call.name]?.problem(call)
