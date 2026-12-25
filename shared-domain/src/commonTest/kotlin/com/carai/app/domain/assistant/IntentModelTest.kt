@@ -15,6 +15,8 @@ import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.assistant.understand.TinyIntentModel
 import com.carai.app.domain.message.QuietHours
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.toInstant
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
@@ -106,6 +108,32 @@ class IntentModelTest {
         val before = g.notificationSettings.prefs.value
         listOf("静音好几小时", "静音NaN小时", "静音100小时", "静音0分钟").forEach { assertTrue(assertIs<LocalPlan.Unsure>(understand.understand(it), it).problem != null, it) }
         assertEquals(before, g.notificationSettings.prefs.value)
+    }
+
+    @Test
+    fun muteUntilAClock() = runTest {
+        fun at(h: Int, m: Int = 0) = h * 60 + m
+        mapOf(
+            ("明早七点" to at(23)) to 8 * 60, ("明早七点" to at(1)) to 6 * 60, ("明早七点" to at(6)) to 25 * 60, ("早上七点" to at(22, 30)) to 510,
+            ("七点" to at(14)) to 5 * 60, ("七点" to at(20)) to 11 * 60, ("今晚十点" to at(18)) to 4 * 60, ("明天下午三点" to at(10)) to 29 * 60, ("22:30" to at(22)) to 30,
+        ).forEach { (said, minutes) -> assertEquals(minutes, SpokenTime.minutesUntil(said.first, said.second), said.toString()) }
+
+        val clock = FixedClock(LocalDateTime(2026, 3, 4, 22, 30, 40).toInstant(DateTimes.timeZone()))
+        val g = AppGraph(CoreGraph.forTest(clock = clock), AppConfig())
+        val understand = LocalUnderstanding(g.assistant, model)
+        listOf("免打扰到明早七点", "今晚静音到早上七点", "明早7点之前别打扰我").forEach { text ->
+            g.notificationSettings.muteFor(0)
+            val call = assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single()
+            assertTrue("到明天 07:00" in assertIs<AssistantReply.Text>(g.assistant[call.name]!!.execute(call), text).text)
+            assertEquals(LocalDateTime(2026, 3, 5, 7, 0).toInstant(DateTimes.timeZone()).toEpochMilliseconds(), g.notificationSettings.prefs.value.mutedUntil, text)
+        }
+        // 设置页的「到早上 7:00」与助手一致
+        g.notificationSettings.muteFor(0)
+        assertEquals(null, g.notificationSettings.mutedUntilText())
+        g.notificationSettings.muteUntilClock(7 * 60)
+        assertEquals("明天 07:00", g.notificationSettings.mutedUntilText())
+        g.notificationSettings.muteUntilClock(23 * 60)
+        assertEquals("今天 23:00", g.notificationSettings.mutedUntilText())
     }
 
     @Test

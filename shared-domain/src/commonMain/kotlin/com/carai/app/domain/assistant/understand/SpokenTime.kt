@@ -5,6 +5,7 @@ object SpokenTime {
     private val PATTERN = Regex("(?:从|每天从|每天)?(?:第二天|次日|明天)?(凌晨|半夜|深夜|明早|早上|早晨|早|上午|中午|下午|傍晚|每晚|晚上|晚|夜里)?([0-9零一二两三四五六七八九十]+)(?:点钟|点|时|:|：)(整|半|一刻|三刻|[0-9零一二三四五六七八九十]+分?)?")
     private const val DAY = 24 * 60
     private const val NOON = 12
+    private const val DAWN = 5 * 60
     private val AFTERNOON = setOf("下午", "傍晚")
 
     fun parse(text: String): Int? = read(text)?.minute
@@ -26,6 +27,19 @@ object SpokenTime {
         if (start.period == null || end.period != null || end.hour !in 1..NOON) return begin to end.minute
         val candidates = listOf(end.minute, (end.minute + NOON * 60) % DAY).filter { it != begin }
         return begin to candidates.minBy { (it - begin + DAY) % DAY }
+    }
+
+    /**
+     * 从现在（[now]，一天中的第几分钟）到用户说的钟点还有多少分钟，如「明早七点」「今晚十点」。
+     * 没说上午下午时取最先到的；半夜里说的「明早」指的是天亮后，不是再过一天。
+     */
+    fun minutesUntil(text: String, now: Int): Int? {
+        val said = text.trim().replace("今晚", "晚上").removePrefix("今天")
+        val c = read(said) ?: return null
+        val targets = if (c.period == null && c.hour in 1..NOON && !said.startsWith("明")) listOf(c.minute, c.minute + NOON * 60) else listOf(c.minute)
+        val wait = targets.minOf { t -> (t - now + 2 * DAY) % DAY }.let { if (it == 0) DAY else it }
+        val nextDay = said.startsWith("明") && now >= DAWN && now + wait < DAY
+        return if (nextDay) wait + DAY else wait
     }
 
     private class Clock(val period: String?, val hour: Int, val minute: Int)

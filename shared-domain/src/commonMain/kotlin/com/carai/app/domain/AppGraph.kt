@@ -286,7 +286,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
             it.register(
                 VehicleSkill(vehicles), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
                 DrivingReportSkill(drivingReportRepository, vehicles),
-                MessageSkill(messages, notificationSettings), AppSkill(core, remoteConfig, updates, it),
+                MessageSkill(messages, notificationSettings, clock), AppSkill(core, remoteConfig, updates, it),
             )
         }
     }

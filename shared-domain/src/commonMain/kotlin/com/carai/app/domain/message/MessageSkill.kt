@@ -1,6 +1,8 @@
 package com.carai.app.domain.message
 
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.time.AppClock
+import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
@@ -14,9 +16,10 @@ import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.router.LoginRequired
 import kotlin.math.roundToInt
+import kotlinx.datetime.toLocalDateTime
 
-/** 助手的消息功能：未读、全部已读、免打扰（可说多久，或每天的时段）、屏蔽某类消息 */
-class MessageSkill(private val center: MessageCenter, private val settings: NotificationSettings) : AssistantSkill {
+/** 助手的消息功能：未读、全部已读、免打扰（可说多久、到几点，或每天的时段）、屏蔽某类消息 */
+class MessageSkill(private val center: MessageCenter, private val settings: NotificationSettings, private val clock: AppClock) : AssistantSkill {
     override val id = "message"
     override val group = SkillGroup.MESSAGE
 
@@ -45,10 +48,15 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
             params = listOf(
                 FunctionParam("hours", "多少小时，可以是小数；用户没说就不传", problem = { muteProblem(hoursToMinutes(it)) }),
                 FunctionParam("minutes", "多少分钟，和小时只传一个", problem = { muteProblem(spoken(it)) }),
+                FunctionParam(
+                    "until", "静音到几点，如 明早 7:00；和小时、分钟只传一个", isAnswer = { waitFor(it) != null },
+                    problem = { if (waitFor(it) == null) "没听清到几点，可以说「免打扰到明早七点」" else null },
+                ),
             ),
-            patterns = listOf("静音", "免打扰").flatMap { listOf("$it{hours}小时", "$it{minutes}分钟") } +
-                listOf("别打扰我", "不要打扰我", "别提醒我").flatMap { listOf("{hours}小时内$it", "{minutes}分钟内$it") },
+            patterns = listOf("静音", "免打扰").flatMap { listOf("$it{hours}小时", "$it{minutes}分钟", "${it}到{until}", "今晚${it}到{until}") } +
+                listOf("别打扰我", "不要打扰我", "别提醒我").flatMap { listOf("{hours}小时内$it", "{minutes}分钟内$it", "{until}前$it", "{until}之前$it") },
         ) { call ->
+            call.arg("until")?.let(::waitFor)?.let { return@AssistantFunction muteUntil(it) }
             val minutes = call.arg("minutes")?.let(::spoken) ?: call.arg("hours")?.let(::hoursToMinutes) ?: DEFAULT_HOURS * 60
             settings.muteFor(minutes * 60_000L)
             AssistantReply.Text("接下来 ${duration(minutes)}不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰"))
@@ -80,6 +88,13 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
             examples = listOf("恢复活动消息"), openers = listOf("恢复消息", "恢复一类消息"),
         ) { setMode(it, ReceiveMode.NOTIFY) },
     )
+
+    private fun waitFor(said: String): Int? = DateTimes.fromMillis(clock.nowMillis()).toLocalDateTime(DateTimes.timeZone()).let { SpokenTime.minutesUntil(said, it.hour * 60 + it.minute) }
+
+    private fun muteUntil(wait: Int): AssistantReply {
+        settings.muteForWholeMinutes(wait)
+        return AssistantReply.Text("到${settings.mutedUntilText()} 前不打扰你，车辆安全告警仍会提醒", listOf("关闭免打扰"))
+    }
 
     private fun quietHours(from: String, to: String): AssistantReply {
         val (start, end) = SpokenTime.range(from, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十点到早上七点」")

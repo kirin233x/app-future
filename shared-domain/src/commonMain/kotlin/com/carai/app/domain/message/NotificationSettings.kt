@@ -9,10 +9,12 @@ import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.storage.getObject
 import com.carai.app.core.storage.putObject
 import com.carai.app.core.time.AppClock
+import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.session.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * 通知偏好的单一数据源。改动立即生效并写本地，再经离线队列提交到服务端：断网时改的，联网后自动补上。
@@ -61,6 +63,24 @@ class NotificationSettings(
     /** 临时静音一段时间；0 = 立即恢复 */
     fun muteFor(millis: Long) = update { it.copy(mutedUntil = if (millis <= 0) 0 else clock.nowMillis() + millis) }
 
+    /** 临时静音 [minutes] 分钟后的整分，如 22:30:40 说「到七点」，就在 07:00:00 恢复 */
+    fun muteForWholeMinutes(minutes: Int) = update { it.copy(mutedUntil = (clock.nowMillis() / 60_000 + minutes) * 60_000) }
+
+    /** 临时静音到下一个钟点，[minuteOfDay] = 一天中的第几分钟 */
+    fun muteUntilClock(minuteOfDay: Int) {
+        val now = DateTimes.fromMillis(clock.nowMillis()).toLocalDateTime(DateTimes.timeZone())
+        val wait = (minuteOfDay - now.hour * 60 - now.minute + DAY_MINUTES) % DAY_MINUTES
+        muteForWholeMinutes(if (wait == 0) DAY_MINUTES else wait)
+    }
+
+    /** 临时静音到什么时候，如「明天 07:00」；没有静音时为 null */
+    fun mutedUntilText(): String? {
+        val until = prefs.value.mutedUntil
+        if (until <= clock.nowMillis()) return null
+        val today = DateTimes.isSameDay(DateTimes.fromMillis(clock.nowMillis()), DateTimes.fromMillis(until))
+        return (if (today) "今天 " else "明天 ") + DateTimes.formatMillis(until, "HH:mm")
+    }
+
     private fun save(p: NotificationPrefs) {
         _prefs.value = p
         kv.putObject(key(), p)
@@ -69,6 +89,10 @@ class NotificationSettings(
     private fun load(): NotificationPrefs = kv.getObject<NotificationPrefs>(key()) ?: NotificationPrefs()
 
     private fun key() = "notify.prefs.${uid ?: "guest"}"
+
+    private companion object {
+        const val DAY_MINUTES = 24 * 60
+    }
 }
 
 /** 把最新一次的偏好提交到服务端；相同 mergeKey 只保留最后一次。[onSaved]：未读数由服务端按偏好统计，提交后要重新取 */

@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.message.MessageCategory
 import com.carai.app.domain.message.NotificationPrefs
 import com.carai.app.domain.message.MessageType
@@ -84,13 +83,16 @@ internal class NotificationSettingsPage : AppPage() {
                 item(key = "general") {
                     CellGroup(footer = "车辆安全告警不受这里的设置影响，始终会提醒你。") {
                         SwitchItem("接收推送通知", prefs.enabled, { on -> settings.update { it.copy(enabled = on) } }, description = "关闭后消息仍会进消息中心")
-                        val muted = prefs.mutedUntil > graph.clock.nowMillis()
+                        val mutedUntil = settings.mutedUntilText()
                         ListItem(
-                            "临时静音", if (muted) "到 ${DateTimes.format(DateTimes.fromMillis(prefs.mutedUntil), "HH:mm")}" else "未开启", enabled = prefs.enabled,
+                            "临时静音", mutedUntil?.let { "到$it" } ?: "未开启", enabled = prefs.enabled,
                             onClick = {
                                 scope.launch {
-                                    val options = listOf("1 小时" to 1, "3 小时" to 3, "8 小时" to 8) + if (muted) listOf("立即恢复" to 0) else emptyList()
-                                    overlay.actionSheet(options.map { SheetAction(it.first) }, "这段时间不推送")?.let { settings.muteFor(options[it].second * 3600_000L) }
+                                    val options = listOf<Pair<String, () -> Unit>>(
+                                        "1 小时" to { settings.muteFor(HOUR) }, "3 小时" to { settings.muteFor(3 * HOUR) }, "8 小时" to { settings.muteFor(8 * HOUR) },
+                                        "到早上 7:00" to { settings.muteUntilClock(7 * 60) },
+                                    ) + if (mutedUntil != null) listOf("立即恢复" to { settings.muteFor(0) }) else emptyList()
+                                    overlay.actionSheet(options.map { SheetAction(it.first) }, "这段时间不推送")?.let { options[it].second() }
                                 }
                             },
                         )
@@ -166,3 +168,5 @@ private val ReceiveMode.hint: String
         ReceiveMode.SILENT -> "不打扰，想看的时候再看"
         ReceiveMode.BLOCK -> "消息中心里也不出现"
     }
+
+private const val HOUR = 3600_000L
