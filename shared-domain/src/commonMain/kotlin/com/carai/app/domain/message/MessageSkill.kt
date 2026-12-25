@@ -23,6 +23,7 @@ class MessageSkill(
     private val center: MessageCenter, private val settings: NotificationSettings, private val clock: AppClock,
     /** 手机系统有没有允许 App 发通知 */
     private val systemAllowed: suspend () -> Boolean,
+    private val senders: SenderSkill,
 ) : AssistantSkill {
     override val id = "message"
     override val group = SkillGroup.MESSAGE
@@ -88,7 +89,7 @@ class MessageSkill(
             sayings = listOf("关闭安全告警", "关闭告警").associateWith { mapOf("category" to "安全告警") },
             patterns = listOf("屏蔽{category}", "不再接收{category}"),
             examples = listOf("屏蔽活动消息"), openers = listOf("屏蔽消息", "屏蔽通知", "屏蔽一类消息"),
-        ) { setMode(it, ReceiveMode.BLOCK) },
+        ) { call -> senders.blockExact(call.arg("category").orEmpty()) ?: setMode(call, ReceiveMode.BLOCK) },
         AssistantFunction(
             name = "notify_unmute", title = "恢复一类消息", risk = FunctionRisk.LOW,
             description = "恢复接收某一类消息", params = listOf(category),

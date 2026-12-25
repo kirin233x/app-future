@@ -285,10 +285,11 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
      */
     val assistant: AssistantRegistry by lazy {
         AssistantRegistry().also {
+            val senders = SenderSkill(messages, notificationSettings)
             it.register(
                 VehicleSkill(vehicles), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
                 DrivingReportSkill(drivingReportRepository, vehicles),
-                MessageSkill(messages, notificationSettings, clock, core.notifications::isAllowed), SenderSkill(messages, notificationSettings), AppSkill(core, remoteConfig, updates, it),
+                MessageSkill(messages, notificationSettings, clock, core.notifications::isAllowed, senders), senders, AppSkill(core, remoteConfig, updates, it),
             )
         }
     }

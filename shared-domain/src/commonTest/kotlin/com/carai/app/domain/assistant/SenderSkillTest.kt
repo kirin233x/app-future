@@ -1,6 +1,8 @@
 package com.carai.app.domain.assistant
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.domain.AppConfig
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.assistant.understand.LocalPlan
@@ -51,5 +53,23 @@ class SenderSkillTest {
         listOf("屏蔽他", "屏蔽功能在哪", "怎么屏蔽一个人", "不要屏蔽老王", "屏蔽所有消息").forEach {
             assertTrue((understand.understand(it) as? LocalPlan.Run)?.calls.orEmpty().none { c -> c.name == "sender_block" }, it)
         }
+    }
+
+    /** 昵称里带「充电」：说的和昵称完全一致就是在说这个人，不能去关「用车提醒」 */
+    @Test
+    fun nicknameThatLooksLikeAMessageType() = runTest {
+        val list = """{"code":0,"data":{"items":[{"id":"m1","type":"like","title":"t","content":"c","sender":{"id":"u9","name":"老王爱充电"}}],"nextCursor":null}}"""
+        val g = AppGraph(CoreGraph.forTest(MockHttpEngine().on(HttpMethod.GET, "/messages") { MockHttpEngine.json(200, list) }), AppConfig(useMockApi = false))
+        g.sessionManager.login(Session("t", user = User("u1", "测试", "13800138000")))
+        suspend fun say(text: String): AssistantReply {
+            val call = assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand(text), text).calls.single()
+            return g.assistant[call.name]!!.execute(call)
+        }
+        val before = g.notificationSettings.prefs.value
+        assertTrue("已屏蔽「老王爱充电」" in say("屏蔽老王爱充电").text)
+        assertEquals(before.copy(blockedSenders = listOf(MessageSender("u9", "老王爱充电"))), g.notificationSettings.prefs.value)
+        assertTrue("已取消屏蔽「老王爱充电」" in say("取消屏蔽老王爱充电").text)
+        assertEquals(before, g.notificationSettings.prefs.value)
+        assertTrue("用车提醒" in say("屏蔽充电消息").text)
     }
 }
