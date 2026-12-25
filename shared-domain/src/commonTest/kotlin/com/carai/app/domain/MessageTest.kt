@@ -13,6 +13,7 @@ import com.carai.app.domain.feedback.FeedbackType
 import com.carai.app.domain.community.MyPostList
 import com.carai.app.domain.message.AppMessage
 import com.carai.app.domain.message.Delivery
+import com.carai.app.domain.message.DeliveryReason
 import com.carai.app.domain.message.MessageCategory
 import com.carai.app.domain.message.MessageRepository
 import com.carai.app.domain.message.MessageSender
@@ -52,6 +53,22 @@ class MessageTest {
         assertEquals(Delivery.ALERT, p.decide(message(MessageType.VEHICLE_ALERT), 0, 100))
         assertEquals(ReceiveMode.NOTIFY, p.modeOf(MessageType.VEHICLE_ALERT))
         assertEquals(Delivery.DROP, p.decide(message(MessageType.LIKE), 0, 100))
+    }
+
+    /** 几条规则同时成立时，给出的是最先起作用的那条 */
+    @Test
+    fun explainsWhyAMessageIsNotShown() {
+        val like = message(MessageType.LIKE)
+        val quiet = NotificationPrefs(quietHours = QuietHours(true, 0, 60))
+        assertEquals(DeliveryReason.QUIET_HOURS, quiet.explain(like, 0, 30))
+        assertEquals(DeliveryReason.ALLOWED, quiet.explain(like, 0, 90))
+        val muted = quiet.copy(mutedUntil = 10)
+        assertEquals(DeliveryReason.MUTED, muted.explain(like, 0, 30))
+        val silent = muted.withMode(listOf(MessageType.LIKE), ReceiveMode.SILENT)
+        assertEquals(DeliveryReason.TYPE_SILENT, silent.explain(like, 0, 30))
+        assertEquals(DeliveryReason.PUSH_OFF, silent.copy(enabled = false).explain(like, 0, 30))
+        assertEquals(DeliveryReason.TYPE_BLOCKED, muted.withMode(listOf(MessageType.LIKE), ReceiveMode.BLOCK).explain(like, 0, 30))
+        assertEquals(DeliveryReason.LOCKED, silent.copy(enabled = false).explain(message(MessageType.VEHICLE_ALERT), 0, 30))
     }
 
     @Test

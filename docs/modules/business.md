@@ -46,6 +46,7 @@
 | `messages.unread: StateFlow<Map<MessageType, Int>>` | 未读数的唯一来源；设为「只进消息中心」的类型不计 |
 | `messages.page(category, cursor, size)` / `markRead` / `markAllRead` / `delete` | 列表接 `Paginator` |
 | `messages.receive(message)` | 长连接收到消息时调用：按设置弹通知、只进列表或丢弃，并发 `MessageReceived` 事件 |
+| `messages.explain(message): DeliveryReason` | 按现在的设置会怎么处理、为什么；「调试面板 → 通知联调」可以模拟收到各类消息 |
 | `notificationSettings.prefs: StateFlow<NotificationPrefs>` | 总开关、每类的接收方式、免打扰时段、临时静音、屏蔽名单、是否显示内容 |
 | `setMode(types, mode)` / `block(sender)` / `unblock(id)` / `muteFor(ms)` / `update { }` | 立即生效并存本机，经离线队列同步到账号；断网也能改 |
 

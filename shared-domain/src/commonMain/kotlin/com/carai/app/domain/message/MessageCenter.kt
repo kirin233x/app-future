@@ -66,11 +66,16 @@ class MessageCenter(
 
     suspend fun delete(message: AppMessage): AppResult<Boolean> = repo.delete(message.id).onSuccess { if (!message.read) reduce(message.kind) }
 
+    /** 按现在的设置，这条消息会怎么处理、为什么 */
+    fun explain(message: AppMessage): DeliveryReason {
+        val now = clock.now().toLocalDateTime(timeZone())
+        return settings.prefs.value.explain(message, clock.nowMillis(), now.hour * 60 + now.minute)
+    }
+
     /** 长连接收到消息：按用户的设置决定弹通知、只进列表还是丢弃 */
     fun receive(message: AppMessage): Delivery {
         val prefs = settings.prefs.value
-        val now = clock.now().toLocalDateTime(timeZone())
-        val delivery = prefs.decide(message, clock.nowMillis(), now.hour * 60 + now.minute)
+        val delivery = explain(message).delivery
         if (delivery == Delivery.DROP) return delivery
         if (countable(message.kind)) publish(_unread.value + (message.kind to (_unread.value[message.kind] ?: 0) + 1))
         events.post(MessageReceived(message))
