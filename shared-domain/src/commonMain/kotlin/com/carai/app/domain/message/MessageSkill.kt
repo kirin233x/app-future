@@ -76,10 +76,10 @@ class MessageSkill(
             change({ update { it.copy(mutedUntil = 0, quietHours = it.quietHours.copy(enabled = false)) } }) { "已恢复消息提醒" }
         },
         AssistantFunction(
-            name = "quiet_hours", title = "每天定时免打扰", risk = FunctionRisk.LOW,
-            description = "设置每天固定的免打扰时段并打开。只是临时静音一会儿用 dnd_on",
+            name = "quiet_hours", title = "定时免打扰", risk = FunctionRisk.LOW,
+            description = "设置固定的免打扰时段并打开，可以是每天、工作日或周末；不是每天的，把「工作日」「周末」写在 from 前面。只是临时静音一会儿用 dnd_on",
             examples = listOf("每天晚上十点到早上七点免打扰"), openers = listOf("每天免打扰", "定时免打扰", "设置免打扰时段", "设置免打扰时间"),
-            params = listOf(clockParam("from", "从几点开始", listOf("晚上十点", "晚上十一点"), start = true), clockParam("to", "到几点结束", listOf("早上七点", "早上八点"))),
+            params = listOf(clockParam("from", "从几点开始", listOf("晚上十点", "晚上十一点"), start = true, clean = { daysOf(it).second }), clockParam("to", "到几点结束", listOf("早上七点", "早上八点"))),
             patterns = listOf("免打扰", "别打扰我", "不要打扰我").flatMap { listOf("{from}到{to}$it", "{from}至{to}$it") } +
                 listOf("免打扰时段", "免打扰时间").flatMap { listOf("${it}改成{from}到{to}", "把${it}改成{from}到{to}", "把${it}设成{from}到{to}") },
         ) { call -> quietHours(call.arg("from").orEmpty(), call.arg("to").orEmpty()) },
@@ -122,10 +122,20 @@ class MessageSkill(
     /** 改通知设置，并记下怎么改回去 */
     private fun change(edit: NotificationSettings.() -> Unit, text: NotificationSettings.() -> String) = settings.changeByAssistant(edit, text)
 
+    /** 「工作日晚上十点」→ 工作日 +「晚上十点」；没说哪几天时为 null */
+    private fun daysOf(said: String): Pair<QuietDays?, String> {
+        val text = said.trim()
+        val m = DAYS.find(text) ?: return (if (EVERY.containsMatchIn(text)) QuietDays.EVERY_DAY else null) to text
+        return (if (m.groupValues[1].isNotEmpty()) QuietDays.WORKDAYS else QuietDays.WEEKEND) to text.drop(m.value.length)
+    }
+
     private fun quietHours(from: String, to: String): AssistantReply {
-        val (start, end) = SpokenTime.range(from, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十点到早上七点」")
+        val (days, clock) = daysOf(from)
+        val (start, end) = SpokenTime.range(clock, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十点到早上七点」")
         if (start == end) return AssistantReply.Failed("开始和结束不能是同一个时间")
-        return change({ update { it.copy(quietHours = QuietHours(true, start, end)) } }) { "好的，每天 ${clockRangeText(start, end)} 不打扰你，车辆安全告警仍会提醒" }
+        // 没说哪几天就保持原来的
+        val quiet = QuietHours(true, start, end, days ?: settings.prefs.value.quietHours.days)
+        return change({ update { it.copy(quietHours = quiet) } }) { "好的，${quiet.days.title} ${clockRangeText(start, end)} 不打扰你，车辆安全告警仍会提醒" }
     }
 
     private suspend fun status(): AssistantReply {
@@ -136,7 +146,7 @@ class MessageSkill(
             "手机的系统通知没有开，收不到任何推送".takeUnless { systemAllowed() },
             "推送关着，消息只进消息中心".takeUnless { p.enabled },
             muted?.let { "临时静音到$it" },
-            "每天 ${clockRangeText(p.quietHours.startMinute, p.quietHours.endMinute)} 免打扰".takeIf { p.quietHours.enabled },
+            "${p.quietHours.days.title} ${clockRangeText(p.quietHours.startMinute, p.quietHours.endMinute)} 免打扰".takeIf { p.quietHours.enabled },
             titles(ReceiveMode.BLOCK)?.let { "不接收：$it" },
             titles(ReceiveMode.SILENT)?.let { "只进消息中心、不推送：$it" },
             "屏蔽了 ${p.blockedSenders.size} 个人的消息".takeIf { p.blockedSenders.isNotEmpty() },
@@ -182,6 +192,8 @@ class MessageSkill(
 
     private companion object {
         const val DEFAULT_HOURS = 8
+        val DAYS = Regex("^(?:从|每个?)?(?:(工作日|(?:周|星期)一[到至](?:周|星期)?五)|(?:周末|周六日|周六(?:和|到|至)?周日|双休日))的?")
+        val EVERY = Regex("^从?每")
         const val MAX_HOURS = 24
         /** 「除了安全告警都屏蔽」说的是反过来的意思 */
         val EXCEPT = listOf("除", "以外", "只")

@@ -14,13 +14,30 @@ enum class ReceiveMode(val title: String) {
     @SerialName("block") BLOCK("不接收"),
 }
 
-/** 免打扰时段，按一天中的分钟数；开始晚于结束表示跨夜。每天都生效 */
+/** 免打扰时段在哪些天生效；不考虑法定节假日 */
 @Serializable
-data class QuietHours(val enabled: Boolean = false, val startMinute: Int = 22 * 60, val endMinute: Int = 7 * 60) {
-    fun contains(minuteOfDay: Int): Boolean = when {
+enum class QuietDays(val title: String, private val days: IntRange) {
+    @SerialName("every_day") EVERY_DAY("每天", 1..7),
+    @SerialName("workdays") WORKDAYS("周一到周五", 1..5),
+    @SerialName("weekend") WEEKEND("周六和周日", 6..7);
+
+    /** [dayOfWeek] 周一 = 1，周日 = 7 */
+    operator fun contains(dayOfWeek: Int) = dayOfWeek in days
+}
+
+/** 免打扰时段，按一天中的分钟数；开始晚于结束表示跨夜，跨夜时按开始那天算：周五 22:00 到周六 07:00 属于周五 */
+@Serializable
+data class QuietHours(
+    val enabled: Boolean = false, val startMinute: Int = 22 * 60, val endMinute: Int = 7 * 60, val days: QuietDays = QuietDays.EVERY_DAY,
+) {
+    val overnight: Boolean get() = startMinute > endMinute
+
+    /** [dayOfWeek] 周一 = 1，周日 = 7 */
+    fun contains(minuteOfDay: Int, dayOfWeek: Int): Boolean = when {
         !enabled || startMinute == endMinute -> false
-        startMinute < endMinute -> minuteOfDay in startMinute until endMinute
-        else -> minuteOfDay >= startMinute || minuteOfDay < endMinute
+        !overnight -> minuteOfDay in startMinute until endMinute && dayOfWeek in days
+        minuteOfDay >= startMinute -> dayOfWeek in days
+        else -> minuteOfDay < endMinute && (if (dayOfWeek == 1) 7 else dayOfWeek - 1) in days
     }
 }
 
@@ -54,17 +71,17 @@ data class NotificationPrefs(
     fun accepts(message: AppMessage): Boolean = !isBlocked(message.sender?.id) && modeOf(message.kind) != ReceiveMode.BLOCK
 
     /** 是否弹通知；安全告警不受总开关、免打扰影响 */
-    fun decide(message: AppMessage, nowMillis: Long, minuteOfDay: Int): Delivery = explain(message, nowMillis, minuteOfDay).delivery
+    fun decide(message: AppMessage, nowMillis: Long, minuteOfDay: Int, dayOfWeek: Int): Delivery = explain(message, nowMillis, minuteOfDay, dayOfWeek).delivery
 
     /** 排在前面的原因优先 */
-    fun explain(message: AppMessage, nowMillis: Long, minuteOfDay: Int): DeliveryReason = when {
+    fun explain(message: AppMessage, nowMillis: Long, minuteOfDay: Int, dayOfWeek: Int): DeliveryReason = when {
         message.kind.locked -> DeliveryReason.LOCKED
         isBlocked(message.sender?.id) -> DeliveryReason.SENDER_BLOCKED
         modeOf(message.kind) == ReceiveMode.BLOCK -> DeliveryReason.TYPE_BLOCKED
         !enabled -> DeliveryReason.PUSH_OFF
         modeOf(message.kind) == ReceiveMode.SILENT -> DeliveryReason.TYPE_SILENT
         nowMillis < mutedUntil -> DeliveryReason.MUTED
-        quietHours.contains(minuteOfDay) -> DeliveryReason.QUIET_HOURS
+        quietHours.contains(minuteOfDay, dayOfWeek) -> DeliveryReason.QUIET_HOURS
         else -> DeliveryReason.ALLOWED
     }
 }
@@ -77,7 +94,7 @@ enum class DeliveryReason(val delivery: Delivery, val text: String) {
     PUSH_OFF(Delivery.QUIET, "推送总开关关着"),
     TYPE_SILENT(Delivery.QUIET, "这类消息设为只进消息中心"),
     MUTED(Delivery.QUIET, "正在临时静音"),
-    QUIET_HOURS(Delivery.QUIET, "在每天的免打扰时段内"),
+    QUIET_HOURS(Delivery.QUIET, "在免打扰时段内"),
     ALLOWED(Delivery.ALERT, "设置允许提醒"),
 }
 

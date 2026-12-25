@@ -20,6 +20,7 @@ import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.assistant.understand.TinyIntentModel
 import com.carai.app.domain.message.MessageSender
+import com.carai.app.domain.message.QuietDays
 import com.carai.app.domain.message.QuietHours
 import kotlin.math.abs
 import kotlin.test.Test
@@ -275,7 +276,16 @@ class IntentModelTest {
             s.send(it)
             assertEquals(QuietHours(true, 22 * 60, 7 * 60), quiet(), it)
         }
-        s.send("23点到8点免打扰")
+        listOf("工作日晚上十点到早上七点免打扰", "周一到周五晚上十点到七点别打扰我").forEach {
+            s.send("关闭免打扰")
+            s.send(it)
+            assertEquals(QuietHours(true, 22 * 60, 7 * 60, QuietDays.WORKDAYS), quiet(), it)
+        }
+        s.send("把免打扰时间改成晚上十一点到七点")
+        assertEquals(QuietHours(true, 23 * 60, 7 * 60, QuietDays.WORKDAYS), quiet(), "没说哪几天就保持原来的")
+        s.send("周末下午一点到三点免打扰")
+        assertEquals(QuietHours(true, 13 * 60, 15 * 60, QuietDays.WEEKEND), quiet())
+        s.send("每天23点到8点免打扰")
         s.send("每天十点到十点免打扰")
         assertEquals(QuietHours(true, 23 * 60, 8 * 60), quiet())
     }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.carai.app.core.result.AppResult
 import com.carai.app.domain.message.MessageCategory
 import com.carai.app.domain.message.NotificationPrefs
+import com.carai.app.domain.message.QuietDays
 import com.carai.app.domain.message.MessageType
 import com.carai.app.domain.message.ReceiveMode
 import com.carai.app.ui.base.AppPage
@@ -102,10 +103,16 @@ internal class NotificationSettingsPage : AppPage() {
                 item(key = "quiet") {
                     val q = prefs.quietHours
                     CellGroup("免打扰") {
-                        SwitchItem("每天定时免打扰", q.enabled, { on -> settings.update { it.copy(quietHours = it.quietHours.copy(enabled = on)) } }, description = "这段时间只进消息中心，不响铃", enabled = prefs.enabled)
+                        SwitchItem("定时免打扰", q.enabled, { on -> settings.update { it.copy(quietHours = it.quietHours.copy(enabled = on)) } }, description = "这段时间只进消息中心，不响铃", enabled = prefs.enabled)
                         if (q.enabled && prefs.enabled) {
                             ListItem("开始时间", minuteText(q.startMinute), onClick = { editing = TimeField.START })
                             ListItem("结束时间", endMinuteText(q.startMinute, q.endMinute), onClick = { editing = TimeField.END })
+                            ListItem("重复", q.days.title, subtitle = if (q.overnight && q.days != QuietDays.EVERY_DAY) "跨过零点时按开始那天算" else null, onClick = {
+                                scope.launch {
+                                    overlay.actionSheet(QuietDays.entries.map { SheetAction(it.title, selected = it == q.days) }, "在哪些天免打扰")
+                                        ?.let { i -> settings.update { it.copy(quietHours = it.quietHours.copy(days = QuietDays.entries[i])) } }
+                                }
+                            })
                         }
                     }
                 }

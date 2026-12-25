@@ -1,6 +1,7 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.json.AppJson
 import com.carai.app.core.notify.FakeNotificationService
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
@@ -21,6 +22,7 @@ import com.carai.app.domain.message.MessageRepository
 import com.carai.app.domain.message.MessageSender
 import com.carai.app.domain.message.MessageType
 import com.carai.app.domain.message.NotificationPrefs
+import com.carai.app.domain.message.QuietDays
 import com.carai.app.domain.message.QuietHours
 import com.carai.app.domain.message.ReceiveMode
 import com.carai.app.domain.router.GuardPages
@@ -37,14 +39,36 @@ class MessageTest {
 
     private suspend fun graph() = AppGraph(CoreGraph.forTest(notificationService = push), AppConfig(useMockApi = true)).apply { login("13812345678", MockApi.MOCK_SMS_CODE) }
 
+    private companion object {
+        const val MON = 1
+        const val FRI = 5
+        const val SAT = 6
+        const val SUN = 7
+    }
+
     private fun message(type: MessageType, sender: MessageSender? = null) = AppMessage("x", type.id, "标题", "内容", sender)
 
     @Test
     fun quietHoursCrossMidnight() {
         val q = QuietHours(true, 22 * 60, 7 * 60)
-        assertTrue(q.contains(23 * 60) && q.contains(0) && q.contains(6 * 60 + 59))
-        assertFalse(q.contains(7 * 60) || q.contains(12 * 60))
-        assertFalse(QuietHours(true, 60, 60).contains(60), "起止相同视为没有设置")
+        assertTrue(q.contains(23 * 60, MON) && q.contains(0, MON) && q.contains(6 * 60 + 59, MON))
+        assertFalse(q.contains(7 * 60, MON) || q.contains(12 * 60, MON))
+        assertFalse(QuietHours(true, 60, 60).contains(60, MON), "起止相同视为没有设置")
+    }
+
+    /** 跨夜时按开始那天算 */
+    @Test
+    fun quietHoursOnSomeDays() {
+        val late = 23 * 60
+        val early = 6 * 60
+        val work = QuietHours(true, 22 * 60, 7 * 60, QuietDays.WORKDAYS)
+        assertTrue(work.contains(late, FRI) && work.contains(early, SAT), "周五晚上一直到周六早上")
+        assertFalse(work.contains(late, SAT) || work.contains(early, SUN) || work.contains(late, SUN) || work.contains(early, MON), "周日晚上到周一早上不算")
+        val weekend = QuietHours(true, 13 * 60, 15 * 60, QuietDays.WEEKEND)
+        assertTrue(weekend.contains(14 * 60, SAT) && weekend.contains(14 * 60, SUN))
+        assertFalse(weekend.contains(14 * 60, FRI))
+        // 老数据没有这一项，服务端以后加了新取值，都按每天算
+        listOf("{}", """{"days":"holiday"}""").forEach { assertEquals(QuietDays.EVERY_DAY, AppJson.decodeFromString(QuietHours.serializer(), it).days) }
     }
 
     @Test
@@ -52,9 +76,9 @@ class MessageTest {
         val sender = MessageSender("u", "x")
         val p = NotificationPrefs(enabled = false, quietHours = QuietHours(true, 0, 1439), mutedUntil = Long.MAX_VALUE, blockedSenders = listOf(sender))
             .withMode(MessageType.entries, ReceiveMode.BLOCK)
-        assertEquals(Delivery.ALERT, p.decide(message(MessageType.VEHICLE_ALERT), 0, 100))
+        assertEquals(Delivery.ALERT, p.decide(message(MessageType.VEHICLE_ALERT), 0, 100, MON))
         assertEquals(ReceiveMode.NOTIFY, p.modeOf(MessageType.VEHICLE_ALERT))
-        assertEquals(Delivery.DROP, p.decide(message(MessageType.LIKE), 0, 100))
+        assertEquals(Delivery.DROP, p.decide(message(MessageType.LIKE), 0, 100, MON))
     }
 
     @Test
@@ -77,28 +101,28 @@ class MessageTest {
     fun explainsWhyAMessageIsNotShown() {
         val like = message(MessageType.LIKE)
         val quiet = NotificationPrefs(quietHours = QuietHours(true, 0, 60))
-        assertEquals(DeliveryReason.QUIET_HOURS, quiet.explain(like, 0, 30))
-        assertEquals(DeliveryReason.ALLOWED, quiet.explain(like, 0, 90))
+        assertEquals(DeliveryReason.QUIET_HOURS, quiet.explain(like, 0, 30, MON))
+        assertEquals(DeliveryReason.ALLOWED, quiet.explain(like, 0, 90, MON))
         val muted = quiet.copy(mutedUntil = 10)
-        assertEquals(DeliveryReason.MUTED, muted.explain(like, 0, 30))
+        assertEquals(DeliveryReason.MUTED, muted.explain(like, 0, 30, MON))
         val silent = muted.withMode(listOf(MessageType.LIKE), ReceiveMode.SILENT)
-        assertEquals(DeliveryReason.TYPE_SILENT, silent.explain(like, 0, 30))
-        assertEquals(DeliveryReason.PUSH_OFF, silent.copy(enabled = false).explain(like, 0, 30))
-        assertEquals(DeliveryReason.TYPE_BLOCKED, muted.withMode(listOf(MessageType.LIKE), ReceiveMode.BLOCK).explain(like, 0, 30))
-        assertEquals(DeliveryReason.LOCKED, silent.copy(enabled = false).explain(message(MessageType.VEHICLE_ALERT), 0, 30))
+        assertEquals(DeliveryReason.TYPE_SILENT, silent.explain(like, 0, 30, MON))
+        assertEquals(DeliveryReason.PUSH_OFF, silent.copy(enabled = false).explain(like, 0, 30, MON))
+        assertEquals(DeliveryReason.TYPE_BLOCKED, muted.withMode(listOf(MessageType.LIKE), ReceiveMode.BLOCK).explain(like, 0, 30, MON))
+        assertEquals(DeliveryReason.LOCKED, silent.copy(enabled = false).explain(message(MessageType.VEHICLE_ALERT), 0, 30, MON))
     }
 
     @Test
     fun eachRuleGivesTheExpectedDelivery() {
         val p = NotificationPrefs()
         val like = message(MessageType.LIKE, MessageSender("u1", "a"))
-        assertEquals(Delivery.ALERT, p.decide(like, 0, 600))
-        assertEquals(Delivery.QUIET, p.copy(enabled = false).decide(like, 0, 600))
-        assertEquals(Delivery.QUIET, p.copy(mutedUntil = 10).decide(like, 9, 600))
-        assertEquals(Delivery.ALERT, p.copy(mutedUntil = 10).decide(like, 10, 600))
-        assertEquals(Delivery.QUIET, p.withMode(listOf(MessageType.LIKE), ReceiveMode.SILENT).decide(like, 0, 600))
-        assertEquals(Delivery.DROP, p.copy(blockedSenders = listOf(MessageSender("u1", "a"))).decide(like, 0, 600))
-        assertEquals(Delivery.QUIET, p.decide(message(MessageType.MARKETING), 0, 600), "活动默认不推送")
+        assertEquals(Delivery.ALERT, p.decide(like, 0, 600, MON))
+        assertEquals(Delivery.QUIET, p.copy(enabled = false).decide(like, 0, 600, MON))
+        assertEquals(Delivery.QUIET, p.copy(mutedUntil = 10).decide(like, 9, 600, MON))
+        assertEquals(Delivery.ALERT, p.copy(mutedUntil = 10).decide(like, 10, 600, MON))
+        assertEquals(Delivery.QUIET, p.withMode(listOf(MessageType.LIKE), ReceiveMode.SILENT).decide(like, 0, 600, MON))
+        assertEquals(Delivery.DROP, p.copy(blockedSenders = listOf(MessageSender("u1", "a"))).decide(like, 0, 600, MON))
+        assertEquals(Delivery.QUIET, p.decide(message(MessageType.MARKETING), 0, 600, MON), "活动默认不推送")
     }
 
     @Test

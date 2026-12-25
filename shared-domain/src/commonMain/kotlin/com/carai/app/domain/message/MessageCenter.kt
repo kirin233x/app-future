@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toLocalDateTime
 
 /** 收到一条新消息（长连接），消息列表据此插到最前面 */
@@ -69,7 +70,7 @@ class MessageCenter(
     /** 按现在的设置，这条消息会怎么处理、为什么 */
     fun explain(message: AppMessage): DeliveryReason {
         val now = clock.now().toLocalDateTime(timeZone())
-        return settings.prefs.value.explain(message, clock.nowMillis(), now.hour * 60 + now.minute)
+        return settings.prefs.value.explain(message, clock.nowMillis(), now.hour * 60 + now.minute, now.dayOfWeek.isoDayNumber)
     }
 
     /** 长连接收到消息：按用户的设置决定弹通知、只进列表还是丢弃 */

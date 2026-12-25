@@ -47,7 +47,7 @@
 | `messages.page(category, cursor, size)` / `markRead` / `markAllRead` / `delete` | 列表接 `Paginator` |
 | `messages.receive(message)` | 长连接收到消息时调用：按设置弹通知、只进列表或丢弃，并发 `MessageReceived` 事件 |
 | `messages.explain(message): DeliveryReason` | 按现在的设置会怎么处理、为什么；「调试面板 → 通知联调」可以模拟收到各类消息 |
-| `notificationSettings.prefs: StateFlow<NotificationPrefs>` | 总开关、每类的接收方式、免打扰时段、临时静音、屏蔽名单、是否显示内容 |
+| `notificationSettings.prefs: StateFlow<NotificationPrefs>` | 总开关、每类的接收方式、免打扰时段（每天 / 周一到周五 / 周末，`quietHours.days`；跨夜按开始那天算，服务端推送也要按同样的规则）、临时静音、屏蔽名单、是否显示内容 |
 | `setMode(types, mode)` / `block(sender)` / `unblock(id)` / `muteFor(ms)` / `update { }` | 立即生效并存本机，经离线队列同步到账号；断网也能改 |
 
 - **新消息类型**：在 `MessageType` 加一项（标题、分类、关键词），消息中心、通知设置、助手自动支持。涉及安全的设 `locked = true`，用户不能关闭，免打扰时也提醒。
