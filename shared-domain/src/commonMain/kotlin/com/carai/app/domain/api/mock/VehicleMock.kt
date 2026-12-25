@@ -21,8 +21,15 @@ import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 
-/** 车辆：内存中保存车库与车况，指令第 2 次查询时执行成功并改变车况。返回车库，给授权接口共用 */
-internal fun MockHttpEngine.installVehicle(clock: AppClock): MutableList<Vehicle> {
+/** 其它模拟接口要用的车辆数据 */
+internal interface MockCars {
+    val vehicles: MutableList<Vehicle>
+    /** 执行一条指令，返回失败原因，成功时为空 */
+    fun execute(vin: String, request: ControlRequest, by: String): String
+}
+
+/** 车辆：内存中保存车库与车况，指令第 2 次查询时执行成功并改变车况。返回 [MockCars]，给授权、场景接口共用 */
+internal fun MockHttpEngine.installVehicle(clock: AppClock): MockCars {
     val garage = mutableListOf(
         Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345", features = VehicleFeature.entries.map { it.id }),
     )
@@ -94,7 +101,14 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock): MutableList<Vehicle
             ok(CommandTicket(id, CommandState.SUCCESS))
         }
     }
-    return garage
+    return object : MockCars {
+        override val vehicles = garage
+        override fun execute(vin: String, request: ControlRequest, by: String): String {
+            status[vin] = statusOf(vin).apply(request)
+            records[vin] = listOf(CommandRecord("cmd_${++seq}", request.command, CommandState.SUCCESS, "我 · $by", createdAtMillis = clock.nowMillis())) + records[vin].orEmpty()
+            return ""
+        }
+    }
 }
 
 private const val HOUR = 3_600_000L

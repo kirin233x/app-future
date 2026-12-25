@@ -41,6 +41,7 @@ internal object AssistantSkills {
         PageTarget(Pages.CONTROL_RECORDS, "控车记录", "操作记录", "开锁记录", "解锁记录"),
         PageTarget(Pages.BROWSING, "浏览记录", "浏览历史", "看过的帖子", "看过的商品"),
         PageTarget(Pages.GARAGE, "我的车辆", "车库", "车辆管理", "管理车辆", tasks = listOf("切换车辆", "换一台车", "解绑车辆", "修改车牌", "改车牌")),
+        PageTarget(Pages.SCENES, "用车场景", "智慧场景", "我的场景", "一键场景", tasks = listOf("定时开空调", "预约备车", "定时备车", "预约开空调")),
         PageTarget(Pages.VEHICLE_SHARES, "用车授权", "授权用车", "车辆授权", "亲友用车", tasks = listOf("把车借给别人", "授权给别人", "授权给家人", "取消授权", "收回授权")),
         PageTarget(Pages.BIND_VEHICLE, "绑定车辆", "绑车", "添加车辆", tasks = listOf("绑定新车", "添加一台车")),
         PageTarget(Pages.CHARGING_STATIONS, "充电地图", "充电站", "充电桩", filterable = true),

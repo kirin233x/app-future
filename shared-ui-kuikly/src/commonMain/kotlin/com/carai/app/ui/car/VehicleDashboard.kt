@@ -24,8 +24,8 @@ import com.carai.app.ui.common.rememberMapLauncher
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.CellGroup
-import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.components.EntryGrid
+import com.carai.app.uikit.components.EntryItem
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ButtonVariant
@@ -92,11 +92,9 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         item(key = "controls") {
             Reveal(index = 1, group = entry) { AppCard("快捷控车", action = "全部", onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) } }
         }
-        item(key = "charge") {
-            CellGroup {
-                if (vehicle.allows(SharePermission.CHARGE)) ListItem("充电设置", "上限、预约充电", icon = AppIcons.BATTERY_CHARGING, onClick = { Router.push(Pages.CHARGE_SETTINGS) })
-                if (vehicle.borrowed) ListItem("${vehicle.ownerName}授权给你的车", untilText(vehicle.accessUntilMillis), icon = AppIcons.KEY, showArrow = false)
-                else ListItem("用车授权", "给家人、借车", icon = AppIcons.KEY, onClick = { Router.push(Pages.VEHICLE_SHARES) })
+        item(key = "entries") {
+            AppCard("用车", subtitle = if (vehicle.borrowed) "${vehicle.ownerName}授权给你 · ${untilText(vehicle.accessUntilMillis)}" else null) {
+                EntryGrid(vehicleEntries(vehicle)) { Router.push(it.key) }
             }
         }
         if (vehicle.allows(SharePermission.LOCATION)) item(key = "location") {
@@ -124,6 +122,13 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         }
     } })
 }
+
+/** 当前车能用的功能，key 是页面名。被授权的车只显示车主允许的 */
+private fun vehicleEntries(vehicle: Vehicle): List<EntryItem> = listOfNotNull(
+    EntryItem(Pages.SCENES, "用车场景", AppIcons.LAYERS).takeIf { vehicle.allows(SharePermission.CONTROL) },
+    EntryItem(Pages.CHARGE_SETTINGS, "充电设置", AppIcons.BATTERY_CHARGING).takeIf { vehicle.allows(SharePermission.CHARGE) },
+    EntryItem(Pages.VEHICLE_SHARES, "用车授权", AppIcons.KEY).takeUnless { vehicle.borrowed },
+)
 
 /** 续航大数字 + 电量条 + 车辆图 */
 @Composable

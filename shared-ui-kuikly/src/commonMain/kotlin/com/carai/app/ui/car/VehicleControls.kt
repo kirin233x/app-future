@@ -72,6 +72,17 @@ internal val VehicleFeature.icon: IconData
         VehicleFeature.CAMP_MODE -> AppIcons.CAMP
     }
 
+/** 单独列出一条指令时用的图标 */
+internal val ControlCommand.icon: IconData
+    get() = VehicleFeature.of(this)?.icon ?: when (this) {
+        ControlCommand.UNLOCK -> AppIcons.UNLOCK
+        ControlCommand.LOCK -> AppIcons.LOCK
+        ControlCommand.AC_ON, ControlCommand.AC_OFF -> AppIcons.AC
+        ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE -> AppIcons.WINDOW
+        ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE -> AppIcons.TRUNK
+        else -> AppIcons.HORN
+    }
+
 /** 这款车支持的加热、除霜按钮 */
 internal fun comfortControls(vehicle: Vehicle): List<ControlSpec> =
     VehicleFeature.entries.filter { it.group == FeatureGroup.COMFORT && vehicle.supports(it) }.map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }) }

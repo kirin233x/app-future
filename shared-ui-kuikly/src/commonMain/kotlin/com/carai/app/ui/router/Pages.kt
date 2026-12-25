@@ -36,6 +36,8 @@ object Pages {
     const val CHARGE_SETTINGS = "charge_settings"
     const val CONTROL_RECORDS = "control_records"
     const val GARAGE = "garage"
+    const val SCENES = "scenes"
+    const val SCENE_EDIT = "scene_edit"        // id 修改已有的；template 推荐场景的名字；有改动时交回 true
     const val VEHICLE_SHARES = "vehicle_shares"          // 当前车授权给了谁
     const val VEHICLE_SHARE_EDIT = "vehicle_share_edit"  // vin；id 可选，不传为新增；有改动时交回 true
     const val BIND_VEHICLE = "bind_vehicle"    // vin 可选，预填车架号
@@ -128,6 +130,8 @@ object AppRoutes {
             RouteMeta(Pages.CONTROL_RECORDS, "控车记录", requires = setOf(LoginRequired, VehicleRequired)),
             // 「有人把车授权给你」的通知要能点开
             RouteMeta(Pages.GARAGE, "我的车辆", exported = true, requires = setOf(LoginRequired)),
+            RouteMeta(Pages.SCENES, "用车场景", exported = true, requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
+            RouteMeta(Pages.SCENE_EDIT, "修改场景", requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
             RouteMeta(Pages.VEHICLE_SHARES, "用车授权", requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.VEHICLE_SHARE_EDIT, "修改授权", requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.BIND_VEHICLE, "绑定车辆", requires = setOf(LoginRequired)),

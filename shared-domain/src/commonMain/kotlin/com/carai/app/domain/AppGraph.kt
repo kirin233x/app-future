@@ -75,6 +75,10 @@ import com.carai.app.domain.mall.ReviewRepository
 import com.carai.app.domain.mall.SubmitReviewUseCase
 import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.router.installAppRules
+import com.carai.app.domain.scene.RemoteSceneRepository
+import com.carai.app.domain.scene.SceneRepository
+import com.carai.app.domain.scene.SceneService
+import com.carai.app.domain.scene.SceneSkill
 import com.carai.app.domain.service.CreateBookingUseCase
 import com.carai.app.domain.service.RemoteServiceRepository
 import com.carai.app.domain.service.RescheduleBookingUseCase
@@ -255,6 +259,9 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val browsing by lazy { BrowsingHistory(core.kv(), core.clock, sessionManager) }
 
     // ---- Repository ----
+    val sceneRepository: SceneRepository by lazy { RemoteSceneRepository(apiClient) }
+    /** 当前车的用车场景 */
+    val scenes by lazy { SceneService(sceneRepository, vehicles) }
     val vehicleShareRepository: VehicleShareRepository by lazy { RemoteVehicleShareRepository(apiClient) }
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
     val userRepository: UserRepository by lazy { RemoteUserRepository(apiClient) }
@@ -294,7 +301,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         AssistantRegistry().also {
             val senders = SenderSkill(messages, notificationSettings)
             it.register(
-                VehicleSkill(vehicles), FeatureSkill(vehicles), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
+                VehicleSkill(vehicles), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
                 DrivingReportSkill(drivingReportRepository, vehicles),
                 MessageSkill(messages, notificationSettings, clock, core.notifications::isAllowed, senders), senders, AppSkill(core, remoteConfig, updates, it),
             )

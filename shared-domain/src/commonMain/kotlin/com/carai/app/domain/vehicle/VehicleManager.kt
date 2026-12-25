@@ -156,12 +156,19 @@ class VehicleManager(
     }
 
     private fun cacheKey(vin: String) = "${CACHE_PREFIX}status:$vin"
-    /** 直接打开二级页时车库可能还没加载：先加载，失败时返回真实原因 */
-    private suspend fun <T> withCurrent(permission: SharePermission, block: suspend (vin: String) -> AppResult<T>): AppResult<T> {
+
+    /**
+     * 当前车；没有绑车、或车主没有授权 [permission] 时失败。按车查数据的业务（场景、行程、升级…）都从这里取车架号。
+     * 直接打开二级页时车库可能还没加载：先加载，失败时返回真实原因。
+     */
+    suspend fun currentFor(permission: SharePermission): AppResult<Vehicle> {
         if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
         val vehicle = _garage.value.current ?: return noVehicle()
-        return vehicle.denied(permission) ?: block(vehicle.vin)
+        return vehicle.denied(permission) ?: AppResult.Success(vehicle)
     }
+
+    private suspend fun <T> withCurrent(permission: SharePermission, block: suspend (vin: String) -> AppResult<T>): AppResult<T> =
+        currentFor(permission).flatMap { block(it.vin) }
 
     private fun Vehicle.denied(permission: SharePermission): AppResult.Failure? =
         if (allows(permission)) null else AppResult.Failure(AppError.Validation("车主没有授权你使用「${permission.label}」"))
