@@ -46,7 +46,7 @@ androidApp/ iosApp/ ohosApp/   三端宿主：15 个原生 KR*Module + 宿主通
 | 崩溃捕获 | `CrashReporter` | UncaughtExceptionHandler | NSSetUncaughtExceptionHandler | errorManager |
 | 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 / 分页 / 缓存 / 事件 / 轮询 / 地图导航 / 远程配置 / 升级检查 / 性能 / 草稿 | 纯 Kotlin | ✓ | ✓ | ✓ |
 
-App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。debug 包在「我的 → 开发工具箱」里有 93 个组件的可搜索演示、每项能力的演示和调试面板（切环境、看日志 / 埋点 / 崩溃记录）。
+App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。「我的 → 开发工具箱」里有 93 个组件的可搜索演示、每项能力的演示和调试面板（切环境仅 debug 包，看日志 / 埋点 / 崩溃记录）。
 
 ## 快速开始
 

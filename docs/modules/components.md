@@ -1,6 +1,6 @@
 # 通用组件 `uikit.components`
 
-全部组件都能在 App 里看到实际效果：我的 → 开发工具箱（debug 包），可按中英文名搜索，每个组件页底部有可复制的示例代码。
+全部组件都能在 App 里看到实际效果：我的 → 开发工具箱（在最下面），可按中英文名搜索，每个组件页底部有可复制的示例代码。
 不装 App 也能看：`scripts/preview.sh 'component_demo?id=<id>'`，见 [page-preview.md](../guide/page-preview.md)。
 完整参数看源码 KDoc；写新组件先读 [component-guidelines.md](../guide/component-guidelines.md)。
 

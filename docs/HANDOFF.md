@@ -85,6 +85,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 英文版 | 只有登录、设置和组件内置文案有英文，业务页仍是中文；系统语言不是中文的手机会自动用英文，看到的是中英混排。上线前要么补齐翻译，要么先只留中文（[i18n](modules/i18n.md)） |
 | 匿名评价 | 由服务端隐藏真实用户，App 收到什么就显示什么（[business](modules/business.md)） |
 | 埋点 / 推送 SDK | 三端 `KRTrackerModule.adapter`、Android `KRPushModule.adapter`（[tracker](modules/tracker.md)、[notify](modules/notify.md)） |
+| 开发工具箱入口 | 目前 release 包也显示（方便看组件和调试面板），上架前在 `ui/me/MeTab.kt` 改回只在 `graph.config.debug` 时显示；切换环境、覆盖远程开关仍只有调试包能用 |
 | Android release 签名 | 目前用 debug 签名（`androidApp/build.gradle.kts`），上架前换掉；R8 未开启 |
 | 版本号 | 三端各自维护且目前不一致：Android `build.gradle.kts` 0.1.0、iOS `Info.plist` 1.0、鸿蒙 `app.json5` 1.0.0。启用版本升级提示前先统一 |
 

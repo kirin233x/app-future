@@ -123,7 +123,8 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
                     ListItem("意见反馈", icon = AppIcons.EDIT, onClick = { Router.push(Pages.FEEDBACK) })
                     ListItem("联系客服", "4000000000", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
                     ListItem("设置", icon = AppIcons.SETTINGS, onClick = { Router.push(Pages.SETTINGS) })
-                    if (graph.config.debug) ListItem("开发工具箱", "仅调试包可见", icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
+                    // 开发阶段 release 包也显示；上架前改回只在 graph.config.debug 时显示（见 docs/HANDOFF.md）
+                    ListItem("开发工具箱", "组件演示、调试面板", icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
                 }
             }
         }

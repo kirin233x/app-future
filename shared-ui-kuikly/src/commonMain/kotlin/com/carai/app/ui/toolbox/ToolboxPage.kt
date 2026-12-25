@@ -58,7 +58,7 @@ private val routes = listOf(
     Entry("原生页面 + 共享逻辑", "native/profile", AppIcons.CODE) { Router.push(Pages.NATIVE_PROFILE, mapOf("from" to "toolbox")) },
 )
 
-/** 开发工具箱：组件目录（可搜索）+ 底座能力 + 路由（仅 debug 包在「我的」里显示） */
+/** 开发工具箱：组件目录（可搜索）+ 底座能力 + 路由（入口在「我的」最下面，上架前要隐藏） */
 @Page(Pages.TOOLBOX)
 internal class ToolboxPage : AppPage() {
     @Composable
