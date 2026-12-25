@@ -88,7 +88,7 @@ const val WEB_NOT_ALLOWED = -1
 fun rememberWebViewState(): WebViewState = remember { WebViewState() }
 
 /**
- * 内嵌网页。默认只在当前网页里打开 https 地址；`carai://` 交给 [Router]，拨号、地图等外部链接交给 [onExternal]，
+ * 内嵌网页。默认只在当前网页里打开 https 地址；`carai://` 交给 [Router]，拨号、地图等外部链接和文件下载交给 [onExternal]，
  * `file://`、`javascript:`、`intent:` 等一律拦截。
  *
  * 网页给 App 发消息：`window.CarAI.postMessage(JSON.stringify({type: 'close'}))`，参数必须是字符串。
@@ -115,7 +115,7 @@ fun AppWebView(
     val currentRules by rememberUpdatedState(rules)
     val isHtml by rememberUpdatedState(html != null)
     fun open(target: String) {
-        when (currentRules.classify(target)) {
+        when (currentRules.classifyHandedBack(target)) {
             // 网页内容不可信，只能打开对外开放的页面
             WebAction.APP -> Router.openUrl(target, LinkSource.H5)
             WebAction.EXTERNAL -> external(target)

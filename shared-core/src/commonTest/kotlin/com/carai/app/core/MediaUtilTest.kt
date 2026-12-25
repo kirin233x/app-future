@@ -89,6 +89,19 @@ class MediaUtilTest {
         assertEquals(WebAction.EXTERNAL, limited.classify("https://evil.com?.example.com"))
     }
 
+    /** 允许的域名上的文件下载，以前被当成「已经打开了」直接丢掉，用户点了没反应 */
+    @Test
+    fun downloadsAreHandedToTheSystem() {
+        val rules = WebUrlRules(allowedHosts = listOf("example.com"))
+        assertEquals(WebAction.EXTERNAL, rules.classifyHandedBack("https://example.com/manual.pdf"))
+        assertEquals(WebAction.EXTERNAL, rules.classifyHandedBack("https://other.com/a.zip"))
+        assertEquals(WebAction.APP, rules.classifyHandedBack("carai://post_detail?id=1"))
+        listOf("blob:https://example.com/1", "file:///etc/hosts", "http://example.com/a.zip").forEach {
+            assertEquals(WebAction.BLOCKED, rules.classifyHandedBack(it), it)
+        }
+        assertEquals(WebAction.LOAD, rules.classifyHandedBack("about:blank"))
+    }
+
     private companion object {
         const val MASK = 2
         const val REFERENCE = """

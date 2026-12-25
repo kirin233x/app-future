@@ -11,6 +11,7 @@ import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -163,6 +164,9 @@ class KRAppWebView(context: Context) : FrameLayout(context), IKuiklyRenderViewEx
     private inner class Chrome : WebChromeClient() {
         override fun onProgressChanged(view: WebView, newProgress: Int) = emit("onProgress", mapOf("progress" to newProgress / 100.0))
         override fun onReceivedTitle(view: WebView, title: String?) = emitState()
+
+        override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean =
+            WebFileChooser.open(context, params, callback)
     }
 
     /** 注意：addJavascriptInterface 对 iframe 同样可见，来源以主页面地址为准 */

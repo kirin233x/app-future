@@ -31,6 +31,11 @@ data class WebUrlRules(val allowedHosts: List<String> = emptyList(), val allowHt
         }
     }
 
+    /**
+     * 原生 View 交回来的链接。能就地打开的也会交回来，那是一个下载：网页视图不保存文件，转给系统浏览器
+     */
+    fun classifyHandedBack(url: String): WebAction = classify(url).let { if (it == WebAction.LOAD && url.trim() != "about:blank") WebAction.EXTERNAL else it }
+
     fun hostAllowed(url: String): Boolean {
         if (allowedHosts.isEmpty()) return true
         val host = hostOf(url) ?: return false

@@ -65,7 +65,8 @@ window.addEventListener('carai', e => console.log(e.detail))     // 收 App 的�
 
 已知限制：
 - Android 与鸿蒙的 `CarAI` 对 iframe 也可见，来源按主页面地址判断。直接用 `onMessage` 时敏感操作不要只凭网页消息执行；`WebContainer` 用凭证区分了来源。
-- 不支持 `<input type=file>` 选文件、下载（转 `onExternal`）；iOS 不弹 `alert/confirm`。
+- 不在 App 里保存下载的文件：转 `onExternal`，`WebContainer` 会先问再交给系统浏览器。需要登录才能下载的文件，浏览器里没有登录态；`blob:` 生成的文件不支持。
+- `<input type=file>` 三端都能选文件；Android 上 `capture`（直接拍照）不生效，只能从已有文件里选。
 - 键盘弹起时网页不会自动上移（宿主窗口是 `adjustNothing`）。
 - 打开的是 http 或白名单外的地址时，`state.error.code == WEB_NOT_ALLOWED`。
 
@@ -80,7 +81,7 @@ window.addEventListener('carai', e => console.log(e.detail))     // 收 App 的�
 | | `onState` | `{url, title, canGoBack, canGoForward, loading}` |
 | | `onError` | `{code, message, url}`，仅主文档；-2 = 网页进程崩溃 |
 | | `onMessage` | `{data, url}`，url 为来源页面 |
-| | `onOpenUrl` | `{url}`，不能就地打开的链接，共享侧再分类 |
+| | `onOpenUrl` | `{url}`，不能就地打开的链接和文件下载，共享侧再分类（`WebUrlRules.classifyHandedBack`） |
 | 方法 | `reload` `stop` `goBack` `goForward` | 无参数 |
 | | `evaluate` | 参数为脚本，回调 `{result}`：字符串原样，其他类型 JSON 文本，无值为空串 |
 

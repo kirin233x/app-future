@@ -213,6 +213,8 @@ struct AppWebComponent {
         }
         return true;
       })
+      // 不支持下载，交给共享层决定（通常转系统浏览器）
+      .onDownloadStart((event) => this.renderView?.emit('onOpenUrl', { 'url': event.url }))
       .onProgressChange((event) => this.renderView?.emit('onProgress', { 'progress': event.newProgress / 100 }))
       .onTitleReceive((event) => this.renderView?.onTitle(event.title))
       .onPageBegin((event) => this.renderView?.update(true, event.url))

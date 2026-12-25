@@ -1,5 +1,6 @@
 #import "KRAppWebView.h"
 #import <WebKit/WebKit.h>
+#import "KRSystemModule.h"
 
 /// WKUserContentController 会强引用处理器，用弱代理避免网页视图泄漏
 @interface KRWebMessageProxy : NSObject <WKScriptMessageHandler>
@@ -10,6 +11,21 @@
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     [self.target userContentController:controller didReceiveScriptMessage:message];
 }
+@end
+
+/// WebKit 要求弹窗的回调必须调用且只调用一次，否则直接抛异常。弹窗被别的界面关掉时由 dealloc 补上默认回答
+@interface KRWebDialogReply : NSObject
+@property (nonatomic, copy, nullable) void (^block)(NSString *_Nullable answer);
+- (void)send:(nullable NSString *)answer;
+@end
+
+@implementation KRWebDialogReply
+- (void)send:(NSString *)answer {
+    void (^block)(NSString *) = self.block;
+    self.block = nil;
+    if (block) block(answer);
+}
+- (void)dealloc { if (_block) _block(nil); }
 @end
 
 @interface KRAppWebView () <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler>
@@ -199,6 +215,49 @@ static NSArray<NSString *> *KRWebObservedKeys(void) { return @[ @"estimatedProgr
 - (WKWebView *)webView:(WKWebView *)webView createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration forNavigationAction:(WKNavigationAction *)action windowFeatures:(WKWindowFeatures *)windowFeatures {
     if ([self canLoad:action.request.URL]) [webView loadRequest:action.request];
     return nil;
+}
+
+/// 压缩包、安装包等网页显示不了的文件，以及服务端要求下载的内容：交给共享层决定（通常转系统浏览器）
+- (void)webView:(WKWebView *)webView decidePolicyForNavigationResponse:(WKNavigationResponse *)response decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
+    NSString *disposition = [response.response isKindOfClass:[NSHTTPURLResponse class]]
+        ? [(NSHTTPURLResponse *)response.response valueForHTTPHeaderField:@"Content-Disposition"].lowercaseString : nil;
+    BOOL download = !response.canShowMIMEType || [disposition hasPrefix:@"attachment"];
+    if (!download || !response.isForMainFrame) {
+        decisionHandler(WKNavigationResponsePolicyAllow);
+        return;
+    }
+    decisionHandler(WKNavigationResponsePolicyCancel);
+    [self openURL:response.response.URL];
+}
+
+#pragma mark - 网页弹窗（不实现的话 alert 没反应，confirm 直接当成取消）
+
+- (void)webView:(WKWebView *)webView runJavaScriptAlertPanelWithMessage:(NSString *)message initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(void))completionHandler {
+    [self dialog:message frame:frame input:nil cancel:NO reply:^(NSString *answer) { completionHandler(); }];
+}
+
+- (void)webView:(WKWebView *)webView runJavaScriptConfirmPanelWithMessage:(NSString *)message initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(BOOL))completionHandler {
+    [self dialog:message frame:frame input:nil cancel:YES reply:^(NSString *answer) { completionHandler(answer != nil); }];
+}
+
+- (void)webView:(WKWebView *)webView runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt defaultText:(NSString *)defaultText initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(NSString *))completionHandler {
+    [self dialog:prompt frame:frame input:defaultText ?: @"" cancel:YES reply:^(NSString *answer) { completionHandler(answer); }];
+}
+
+/// 点「确定」回答输入的文字（没有输入框时为空串），取消或没弹出来时回答 nil
+- (void)dialog:(NSString *)message frame:(WKFrameInfo *)frame input:(NSString *)input cancel:(BOOL)cancel reply:(void (^)(NSString *))block {
+    KRWebDialogReply *reply = [KRWebDialogReply new];
+    reply.block = block;
+    UIViewController *top = [KRSystemModule topController];
+    // 页面已经离开，或者正在关闭 / 弹出别的界面时弹不出来
+    if (!self.window || !top || top.isBeingDismissed || top.presentedViewController) { [reply send:nil]; return; }
+    // 标题写明是哪个网站，防止网页冒充 App 的提示
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:frame.securityOrigin.host message:message preferredStyle:UIAlertControllerStyleAlert];
+    if (input) [alert addTextFieldWithConfigurationHandler:^(UITextField *field) { field.text = input; }];
+    if (cancel) [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:^(UIAlertAction *a) { [reply send:nil]; }]];
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[UIAlertAction actionWithTitle:@"确定" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { [reply send:weakAlert.textFields.firstObject.text ?: @""]; }]];
+    [top presentViewController:alert animated:YES completion:nil];
 }
 
 #pragma mark - WKScriptMessageHandler
