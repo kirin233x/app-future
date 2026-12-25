@@ -404,6 +404,13 @@ class IntentModelTest {
         say("空调调低两度"); assertEquals(22.0, target())
         say("把温度调高 3 度"); assertEquals(25.0, target())
         say("空调再调低一点。"); assertEquals(24.0, target())
+        assertTrue("调高还是调低" in say("太热了").text); assertEquals(24.0, target(), "没说是车里，只问不动")
+        say("车里太热了"); assertEquals(22.0, target())
+        say("车里有点冷"); assertEquals(24.0, target())
+        say("空调调到最高"); assertEquals(32.0, target())
+        say("把温度调到最低"); assertEquals(16.0, target())
+        say("空调调到 24 度")
+        assertTrue(understand.understand("今天太热了") !is LocalPlan.Run)
         say("调低十度"); assertEquals(16.0, target(), "不低于最低温度")
         assertTrue("最低" in say("再低一点").text)
         for (text in listOf("空调再低两度", "空调低两度", "把空调温度调低两度", "温度再低 2 度", "把温度再调低两度")) {

@@ -39,6 +39,9 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
             description = "远程打开空调或调节温度",
             examples = listOf("打开空调"),
             params = listOf(FunctionParam("temperature", "目标温度，$MIN_TEMP 到 $MAX_TEMP 之间的数字，单位摄氏度；用户没说就不传", problem = ::temperatureProblem)),
+            sayings = listOf("最低" to MIN_TEMP, "最高" to MAX_TEMP).flatMap { (w, t) ->
+                listOf("空调调到$w", "空调开到$w", "把空调调到$w", "空调温度调到$w", "温度调到$w", "把温度调到$w").map { it to mapOf("temperature" to "$t") }
+            }.toMap(),
             requires = OWNER, immediate = true,
         ) { call ->
             send(ControlCommand.AC_ON, call.arg("temperature")?.let(SpokenNumber::parse))
@@ -46,10 +49,12 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         AssistantFunction(
             name = "ac_adjust", title = "调节空调温度", risk = FunctionRisk.LOW,
             description = "空调开着时，在现在的目标温度上调高或调低几度。说了具体温度用 ac_on",
-            examples = listOf("调节空调温度", "调空调温度", "调温度"),
+            // 只说冷热时不知道人在不在车里，先问；「车里太热了」才直接调
+            examples = listOf("调节空调温度", "调空调温度", "调温度") + HOT + COLD,
             params = listOf(degrees("down", "调低几度"), degrees("up", "调高几度")),
             patterns = listOf("down" to "低", "up" to "高").flatMap { (p, w) -> ADJUST.map { "$it$w{$p}度" } },
-            sayings = listOf("down" to "低", "up" to "高").flatMap { (p, w) -> ADJUST.flatMap { listOf("$it${w}一点", "$it${w}点") }.map { it to mapOf(p to "1") } }.toMap(),
+            sayings = listOf("down" to "低", "up" to "高").flatMap { (p, w) -> ADJUST.flatMap { listOf("$it${w}一点", "$it${w}点") }.map { it to mapOf(p to "1") } }.toMap() +
+                IN_CAR.flatMap { car -> HOT.map { "$car$it" to mapOf("down" to "2") } + COLD.map { "$car$it" to mapOf("up" to "2") } },
             requires = OWNER, immediate = true,
         ) { call -> adjust((call.arg("up")?.let(SpokenNumber::parse) ?: 0.0) - (call.arg("down")?.let(SpokenNumber::parse) ?: 0.0)) },
         control("ac_off", ControlCommand.AC_OFF, "关闭空调", "远程关闭空调", FunctionRisk.LOW, "关闭空调"),
@@ -175,6 +180,9 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         const val MIN_TEMP = 16
         const val MAX_TEMP = 32
         const val MAX_ADJUST = 10.0
+        val HOT = listOf("太热了", "好热", "好热啊", "有点热", "很热", "热死了", "温度太高了")
+        val COLD = listOf("太冷了", "好冷", "好冷啊", "有点冷", "很冷", "冷死了", "温度太低了")
+        val IN_CAR = listOf("车里", "车内", "车里面", "车上")
         /** 「（把）（空调 / 温度）（再）（调）低两度」 */
         val ADJUST = listOf("", "空调", "温度", "空调温度", "把空调", "把温度", "把空调温度").flatMap { what -> listOf("", "再", "调", "再调").map { what + it } }
         const val LOW_BATTERY = 20
