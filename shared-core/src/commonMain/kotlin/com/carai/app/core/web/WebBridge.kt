@@ -77,7 +77,22 @@ class WebBridge(
         val name = m["method"].asString().orEmpty()
         if (tooFast()) return answer(origin, token, id, fail("too_many_calls", "调用太频繁"))
         val params = NativeParams(m["params"] as? JsonObject ?: JsonObject(emptyMap()))
-        scope.launch { answer(origin, token, id, run(name, params, origin, token)) }
+        scope.launch {
+            val result = run(name, params, origin, token)
+            record(name, params, origin, result["code"].asString())
+            answer(origin, token, id, result)
+        }
+    }
+
+    private fun record(name: String, params: NativeParams, origin: String, code: String?) {
+        val topic = params.strOrNull("topic").orEmpty().take(MAX_NAME).takeIf { name == SUBSCRIBE || name == UNSUBSCRIBE }
+        val needed = if (topic != null) api.topic(topic)?.scope else api.method(name)?.scope
+        val detail = when {
+            code != NOT_AVAILABLE -> ""
+            needed == null -> "没有登记这个名字"
+            else -> "没有权限，需要 $needed"
+        }
+        api.calls.add(WebCallRecord(clock.nowMillis(), origin, scene.id, name.take(MAX_NAME) + topic?.let { " $it" }.orEmpty(), code ?: "ok", detail))
     }
 
     private suspend fun run(name: String, params: NativeParams, origin: String, token: String): JsonObject {
@@ -88,7 +103,7 @@ class WebBridge(
             UNSUBSCRIBE -> { params.strOrNull("topic")?.let { topics[it]?.cancel(); topics = topics - it }; return ok(JsonNull) }
         }
         // 不区分「没有这个方法」和「没有权限」，不让陌生网站探测
-        val method = api.method(name)?.takeIf { it.scope in scopes } ?: return fail("not_available", "没有这个方法或没有权限：$name")
+        val method = api.method(name)?.takeIf { it.scope in scopes } ?: return fail(NOT_AVAILABLE, "没有这个方法或没有权限：$name")
         return try {
             when (val r = api.invoke(method, WebCall(name, params, origin, site, scene, page))) {
                 is AppResult.Failure -> fail(r.error.code, r.error.userMessage)
@@ -110,7 +125,7 @@ class WebBridge(
 
     private fun subscribe(params: NativeParams, scopes: Set<String>, origin: String, token: String): JsonObject {
         val name = params.strOrNull("topic").orEmpty()
-        val topic = api.topic(name)?.takeIf { it.scope in scopes } ?: return fail("not_available", "没有这个事件或没有权限：$name")
+        val topic = api.topic(name)?.takeIf { it.scope in scopes } ?: return fail(NOT_AVAILABLE, "没有这个事件或没有权限：$name")
         if (name !in topics) topics = topics + (name to scope.launch {
             topic.source().distinctUntilChanged().collect { evaluate(WebSdk.event(origin, token, name, json(it).toString())) }
         })
@@ -146,6 +161,8 @@ class WebBridge(
     private companion object {
         const val SUBSCRIBE = "events.subscribe"
         const val UNSUBSCRIBE = "events.unsubscribe"
+        const val NOT_AVAILABLE = "not_available"
+        const val MAX_NAME = 60
         const val MAX_MESSAGE = 512 * 1024
         const val MAX_CALLS_PER_SECOND = 50
     }

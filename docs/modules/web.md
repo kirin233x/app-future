@@ -66,6 +66,11 @@ window.carai ? start() : window.addEventListener('caraiready', start)   // App �
 
 **登录**：网页拿不到令牌。`account.ticket` 返回一次性票据，网页交给自己的服务端换登录态。后端 `POST /auth/web-ticket {origin}` 要保证：60 秒内有效、只能用一次、只能由申请时的域名兑换。未登录时先 `account.login`，再用 `session` 事件等结果。
 
+## 联调
+
+「我的 → 调试面板 → 网页联调」（仅调试包）：输入网址、选入口，直接看最终地址、命中哪条域名规则、能用哪些方法。
+「最近调用」列出方法名和结果。网页收到的 `not_available` 不说明原因，这里会写是「没有登记这个名字」还是「没有权限，需要 account」。只记在内存里，不记参数和返回值。
+
 ## 加一个方法
 
 ```kotlin

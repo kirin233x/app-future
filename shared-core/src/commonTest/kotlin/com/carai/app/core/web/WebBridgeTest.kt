@@ -79,6 +79,23 @@ class WebBridgeTest {
         assertEquals("toast:hi", called.last())
     }
 
+    /** 联调时要能看出是名字写错了还是没权限；网页自己看不到区别 */
+    @Test
+    fun callsAreRecordedWithoutParams() = runTest {
+        val b = bridge("scan")
+        b.onPage("https://good.com")
+        b.call("ui.toast", """{"text":"秘密"}""")
+        b.call("account.profile")
+        assertTrue("没有权限，" !in scripts.last())
+        b.call("no.such")
+        b.call("events.subscribe", """{"topic":"theme"}""")
+        val log = api.calls.records.value.reversed()
+        assertEquals(listOf("ui.toast" to "ok", "account.profile" to "not_available", "no.such" to "not_available", "events.subscribe theme" to "ok"), log.map { it.method to it.code })
+        assertEquals(listOf("", "没有权限，需要 account", "没有登记这个名字", ""), log.map { it.detail })
+        assertEquals("scan", log.first().scene)
+        assertTrue("秘密" !in log.toString())
+    }
+
     @Test
     fun sceneNarrowsPermissions() = runTest {
         val b = bridge("scan")

@@ -61,7 +61,7 @@ fun interface WebCallInterceptor {
  * 网页能力的登记表，进程级一份。方法由各模块注册，网页能不能用由 [WebPolicy] 和入口决定，
  * 所以打开网页时只需要给地址和入口名，不用传任何回调。
  */
-class WebApi(val policy: WebPolicy) {
+class WebApi(val policy: WebPolicy, val calls: WebCallLog = WebCallLog()) {
     private val methods = LinkedHashMap<String, WebMethod>()
     private val topics = LinkedHashMap<String, WebTopic>()
     private val scenes = LinkedHashMap<String, WebScene>()
@@ -70,6 +70,7 @@ class WebApi(val policy: WebPolicy) {
 
     val allMethods: List<WebMethod> get() = methods.values.toList()
     val allTopics: List<WebTopic> get() = topics.values.toList()
+    val allScenes: List<WebScene> get() = scenes.values.toList()
 
     fun register(vararg modules: WebModule) = modules.forEach { m ->
         m.methods.forEach { require(it.name !in methods) { "网页方法重名：${it.name}" }; methods[it.name] = it }
@@ -85,7 +86,7 @@ class WebApi(val policy: WebPolicy) {
      * 在全局方法之外，再加几个只有某一个网页能用的方法，不影响其他网页：
      * 网页作为组件嵌在页面里、方法要用到页面自己的状态时用它。独立打开的网页页面用 `page.close(result)` 把结果带回去就够了。
      */
-    fun extend(module: WebModule): WebApi = WebApi(policy).also { copy ->
+    fun extend(module: WebModule): WebApi = WebApi(policy, calls).also { copy ->
         copy.methods += methods
         copy.topics += topics
         copy.scenes += scenes
