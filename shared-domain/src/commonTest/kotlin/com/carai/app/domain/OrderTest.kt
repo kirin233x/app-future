@@ -1,5 +1,9 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.AppGraph
+import com.carai.app.domain.AppConfig
+import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.json.AppJson
 import com.carai.app.core.result.AppResult
@@ -159,5 +163,23 @@ class OrderTest {
         assertEquals(events.take(4).map { it.text }, shown, "新的在前")
         g.confirmReceipt(g.orderRepository.list(OrderStatus.SHIPPED, null, 1).getOrNull()!!.items.first())
         assertEquals("没有正在配送的订单", f.execute(FunctionCall(f.name)).text)
+    }
+
+    /** 只说第一单会让人以为只有这一单在路上 */
+    @Test
+    fun assistantMentionsOtherShippingOrders() = runTest {
+        fun order(id: String) = """{"id":"$id","productId":"p","title":"商品$id","imageUrl":"","unitCents":1,"totalCents":1,"status":"shipped"}"""
+        suspend fun ask(orders: List<String>, events: String): AssistantReply {
+            val engine = MockHttpEngine()
+                .on(HttpMethod.GET, "/shipping") { MockHttpEngine.json(200, """{"code":0,"data":{"company":"c","trackingNo":"SF123","events":$events}}""") }
+                .on(HttpMethod.GET, "/orders") { MockHttpEngine.json(200, """{"code":0,"data":{"items":${orders.map(::order)}}}""") }
+            val f = AppGraph(CoreGraph.forTest(httpEngine = engine), AppConfig(useMockApi = false)).assistant["order_shipping"]!!
+            return f.execute(FunctionCall(f.name))
+        }
+        val two = assertIs<AssistantReply.Card>(ask(listOf("1", "2"), """[{"text":"派送中","timeMillis":2},{"text":"已发货","timeMillis":1}]"""))
+        assertTrue("商品1" in two.text && "还有别的订单" in two.text, two.text)
+        assertFalse("SF123" in two.data.toString(), "运单号不能进卡片数据，云端看得到")
+        val one = assertIs<AssistantReply.Text>(ask(listOf("1"), "[]"))
+        assertTrue("还没有物流动态" in one.text && "还有别的" !in one.text, one.text)
     }
 }
