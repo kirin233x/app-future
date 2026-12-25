@@ -1,6 +1,7 @@
 package com.carai.app.domain.report
 
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.flatMap
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
@@ -10,6 +11,7 @@ import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
+import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.VehicleManager
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -39,10 +41,7 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
             MONTH.matches(said) -> ReportPeriod.MONTH
             else -> return AssistantReply.Text("只能查近 7 天和近 30 天的行车情况", listOf("这周开了多少公里", "这个月开了多少公里"))
         }
-        // 助手可能在爱车页加载之前就被打开
-        if (!vehicles.garage.value.loaded) (vehicles.refresh() as? AppResult.Failure)?.let { return AssistantReply.Failed(it.error.userMessage) }
-        val vin = vehicles.garage.value.current?.vin ?: return AssistantReply.Open("bind_vehicle", "还没有绑定车辆，先绑定一台吧")
-        return when (val r = reports.report(vin, period)) {
+        return when (val r = vehicles.currentFor(SharePermission.RECORDS).flatMap { reports.report(it.vin, period) }) {
             is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
             is AppResult.Success -> reply(r.value, period)
         }

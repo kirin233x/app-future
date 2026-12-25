@@ -32,6 +32,9 @@ object Pages {
     const val POINTS = "points"
     const val MEDALS = "medals"
     const val DRIVING_REPORT = "driving_report"
+    const val CHARGING_HISTORY = "charging_history"
+    const val TRIPS = "trips"
+    const val TRIP_DETAIL = "trip_detail"      // id；删除后交回 true
     const val VEHICLE_CONTROL = "vehicle_control"
     const val CHARGE_SETTINGS = "charge_settings"
     const val CONTROL_RECORDS = "control_records"
@@ -125,6 +128,9 @@ object AppRoutes {
             RouteMeta(Pages.COUPONS, "优惠券", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.MEDALS, "车主勋章", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.DRIVING_REPORT, "行车报告", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
+            RouteMeta(Pages.CHARGING_HISTORY, "充电统计", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
+            RouteMeta(Pages.TRIPS, "行程记录", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
+            RouteMeta(Pages.TRIP_DETAIL, "行程详情", requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.VEHICLE_CONTROL, "车辆控制", exported = true, requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
             RouteMeta(Pages.CHARGE_SETTINGS, "充电设置", requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
             RouteMeta(Pages.CONTROL_RECORDS, "控车记录", requires = setOf(LoginRequired, VehicleRequired)),

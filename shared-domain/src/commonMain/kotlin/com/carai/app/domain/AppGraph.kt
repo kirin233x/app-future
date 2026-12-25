@@ -47,6 +47,9 @@ import com.carai.app.domain.auth.LoginUseCase
 import com.carai.app.domain.auth.LogoutUseCase
 import com.carai.app.domain.auth.RemoteAuthRepository
 import com.carai.app.domain.auth.SendSmsCodeUseCase
+import com.carai.app.domain.charging.ChargingHistoryRepository
+import com.carai.app.domain.charging.ChargingHistorySkill
+import com.carai.app.domain.charging.RemoteChargingHistoryRepository
 import com.carai.app.domain.community.CommunityRepository
 import com.carai.app.domain.community.LikeHandler
 import com.carai.app.domain.community.RemoteCommunityRepository
@@ -119,6 +122,8 @@ import com.carai.app.domain.message.NotificationSettings
 import com.carai.app.domain.message.RemoteMessageRepository
 import com.carai.app.domain.message.SyncPrefsHandler
 import com.carai.app.domain.service.ServiceSkill
+import com.carai.app.domain.trip.RemoteTripRepository
+import com.carai.app.domain.trip.TripRepository
 import com.carai.app.domain.upload.RemoteUploadRepository
 import com.carai.app.domain.upload.UploadRepository
 import com.carai.app.domain.vehicle.ChargeSkill
@@ -278,6 +283,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val reviewRepository: ReviewRepository by lazy { RemoteReviewRepository(apiClient, isBlocked = { notificationSettings.prefs.value.isBlocked(it) }) }
     val addressRepository: AddressRepository by lazy { RemoteAddressRepository(apiClient) }
     val benefitRepository: BenefitRepository by lazy { RemoteBenefitRepository(apiClient) }
+    val tripRepository: TripRepository by lazy { RemoteTripRepository(apiClient) }
+    val chargingHistoryRepository: ChargingHistoryRepository by lazy { RemoteChargingHistoryRepository(apiClient) }
     val drivingReportRepository: DrivingReportRepository by lazy { RemoteDrivingReportRepository(apiClient) }
     val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(apiClient) }
 
@@ -302,7 +309,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
             val senders = SenderSkill(messages, notificationSettings)
             it.register(
                 VehicleSkill(vehicles), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
-                DrivingReportSkill(drivingReportRepository, vehicles),
+                DrivingReportSkill(drivingReportRepository, vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),
                 MessageSkill(messages, notificationSettings, clock, core.notifications::isAllowed, senders), senders, AppSkill(core, remoteConfig, updates, it),
             )
         }

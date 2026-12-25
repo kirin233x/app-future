@@ -5,10 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.flatMap
 import com.carai.app.domain.report.DrivingReport
 import com.carai.app.domain.report.ReportPeriod
+import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
@@ -59,12 +60,8 @@ internal class DrivingReportPage : AppPage() {
         }
     }
 
-    private suspend fun load(period: ReportPeriod): AppResult<DrivingReport> {
-        // 从通知直接打开时，车库可能还没加载
-        if (graph.vehicles.garage.value.current == null) (graph.vehicles.refresh() as? AppResult.Failure)?.let { return it }
-        val vin = graph.vehicles.garage.value.current?.vin ?: return AppResult.Failure(AppError.Validation("请先绑定车辆"))
-        return graph.drivingReportRepository.report(vin, period)
-    }
+    private suspend fun load(period: ReportPeriod): AppResult<DrivingReport> =
+        graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.drivingReportRepository.report(it.vin, period) }
 
     @Composable
     private fun Report(r: DrivingReport) {

@@ -127,6 +127,9 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
 private fun vehicleEntries(vehicle: Vehicle): List<EntryItem> = listOfNotNull(
     EntryItem(Pages.SCENES, "用车场景", AppIcons.LAYERS).takeIf { vehicle.allows(SharePermission.CONTROL) },
     EntryItem(Pages.CHARGE_SETTINGS, "充电设置", AppIcons.BATTERY_CHARGING).takeIf { vehicle.allows(SharePermission.CHARGE) },
+    EntryItem(Pages.CHARGING_HISTORY, "充电统计", AppIcons.CHARGE).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.TRIPS, "行程记录", AppIcons.ROUTE).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.DRIVING_REPORT, "行车报告", AppIcons.CHART).takeIf { vehicle.allows(SharePermission.RECORDS) },
     EntryItem(Pages.VEHICLE_SHARES, "用车授权", AppIcons.KEY).takeUnless { vehicle.borrowed },
 )
 

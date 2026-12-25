@@ -36,6 +36,8 @@ internal object AssistantSkills {
         PageTarget(Pages.COUPONS, "优惠券", "卡券", "代金券", "权益中心"),
         PageTarget(Pages.MEDALS, "车主勋章", "勋章"),
         PageTarget(Pages.DRIVING_REPORT, "行车报告", "驾驶报告", "驾驶评分", "电耗统计", filterable = true),
+        PageTarget(Pages.CHARGING_HISTORY, "充电统计", "充电记录", "充电账单", "电费账单"),
+        PageTarget(Pages.TRIPS, "行程记录", "我的行程", "行程", "行驶记录", "出行记录"),
         PageTarget(Pages.VEHICLE_CONTROL, "车辆控制", "控车", "远程控车", "车控"),
         PageTarget(Pages.CHARGE_SETTINGS, "充电设置", "预约充电", "充电上限"),
         PageTarget(Pages.CONTROL_RECORDS, "控车记录", "操作记录", "开锁记录", "解锁记录"),
