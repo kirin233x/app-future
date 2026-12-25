@@ -89,6 +89,8 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 ## 联调
 
 「我的 → 调试面板 → 助手联调」（仅调试包）：输入一句话，看由哪一步认出来（原话 / 否定 / 拆句 / 句式 / 小模型）、模型的把握、参数、风险和前置条件。只分析，不执行，也不联网。
+
+「卡片联调」：每个卡片组件的示例，改 DSL 或数据立刻看到效果，写错的地方会列出来。示例在 `domain/genui/CardSamples.kt`，新增组件必须加一张。
 代码里用 `graph.assistantUnderstanding.explain(text)`。
 
 ## 测试

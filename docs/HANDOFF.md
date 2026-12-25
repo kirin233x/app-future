@@ -60,7 +60,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 依赖下载失败 | Kuikly 只在腾讯镜像；公司网络要代理时写进 `~/.gradle/gradle.properties` 的 `systemProp.https.proxyHost / proxyPort` |
 | Android 能编译但运行时 `PatternSyntaxException` | 正则在 Android 上要转义 `}` 和 `]`，桌面单测发现不了 |
 | 页面显示「页面出错了」 | 页面上就有堆栈；日志过滤：Android `KRException`、iOS `[CarAI]`、鸿蒙 `CarAI` |
-| 助手听错或没听懂、网页调不通方法、消息没弹通知 | 「我的 → 调试面板」（调试包）里的助手联调 / 网页联调 / 通知联调，会直接说明原因 |
+| 助手听错或没听懂、卡片显示不对、网页调不通方法、消息没弹通知 | 「我的 → 调试面板」（调试包）里的助手联调 / 卡片联调 / 网页联调 / 通知联调，会直接说明原因 |
 | 鸿蒙编译提示 `ksp-2.0.21-1.0.27 is too old` | 正常提示，忽略 |
 
 ## 5. 工程现状

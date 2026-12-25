@@ -48,7 +48,8 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 1. `ComponentRegistry.default()` 登记名称、说明、属性。数值和数据源用 `REF_ONLY`，不让大模型自己写数字。
 2. `ui/genui/render/GenUiRenderer.kt` 的 `RenderNode` 加一个分支，用 uikit 现成的组件画，不要在这里重新画一个。
 3. `DslParserTest` 加用例：正常、缺数据、写错属性。参考 `chartOnlyShowsBoundData`。
-4. 提示词由登记表自动生成，不用改。
+4. `domain/genui/CardSamples.kt` 加一张示例（漏了单测会失败），在「调试面板 → 卡片联调」里看浅色和深色的效果。
+5. 提示词由登记表自动生成，不用改。
 
 ### 改已有页面
 先从头到尾读完这个文件，再改。只动需要的部分。文件接近 600 行时把一块界面拆成同目录的新文件。
