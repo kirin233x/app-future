@@ -6,6 +6,8 @@ import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.domain.AppConfig
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.assistant.understand.LocalPlan
+import com.carai.app.domain.community.Author
+import com.carai.app.domain.community.AuthorBlocked
 import com.carai.app.domain.message.MessageSender
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.User
@@ -14,6 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 class SenderSkillTest {
@@ -53,6 +57,21 @@ class SenderSkillTest {
         listOf("屏蔽他", "屏蔽功能在哪", "怎么屏蔽一个人", "不要屏蔽老王", "屏蔽所有消息").forEach {
             assertTrue((understand.understand(it) as? LocalPlan.Run)?.calls.orEmpty().none { c -> c.name == "sender_block" }, it)
         }
+    }
+
+    /** 社区列表靠这个事件立刻去掉 TA 的帖子。以前只有从帖子里屏蔽才发 */
+    @Test
+    fun blockingAnywhereTellsOpenLists() = runTest {
+        val g = AppGraph(CoreGraph.forTest(), AppConfig())
+        g.sessionManager.login(Session("t", user = User("u1", "测试", "13800138000")))
+        val blocked = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { g.core.events.events<AuthorBlocked>().collect { blocked += it.authorId } }
+        g.blockAuthor(Author("a1", "从帖子屏蔽"))
+        g.notificationSettings.block(MessageSender("a2", "从消息中心屏蔽"))
+        g.notificationSettings.block(MessageSender("a2", "重复屏蔽"))
+        assertEquals(listOf("a1", "a2"), blocked)
+        g.assistant["sender_block"]!!.execute(FunctionCall("sender_block", mapOf("name" to "老王爱露营")))
+        assertEquals(3, blocked.size)
     }
 
     /** 昵称里带「充电」：说的和昵称完全一致就是在说这个人，不能去关「用车提醒」 */

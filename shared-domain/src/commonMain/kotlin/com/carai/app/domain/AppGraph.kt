@@ -2,6 +2,7 @@ package com.carai.app.domain
 
 import com.carai.app.domain.mall.ToggleProductFavoriteUseCase
 import com.carai.app.domain.community.AuthorRepository
+import com.carai.app.domain.community.AuthorBlocked
 import com.carai.app.domain.community.BlockAuthorUseCase
 import com.carai.app.domain.community.DeleteCommentUseCase
 import com.carai.app.domain.community.DeletePostUseCase
@@ -273,7 +274,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     // ---- 消息与通知 ----
     /** 通知偏好：每类消息怎么收、免打扰、屏蔽的发送者 */
-    val notificationSettings by lazy { NotificationSettings(messageRepository, sessionManager, core.kv(KvIds.SETTINGS), core.offline, core.clock) }
+    val notificationSettings by lazy { NotificationSettings(messageRepository, sessionManager, core.kv(KvIds.SETTINGS), core.offline, core.clock) { core.events.post(AuthorBlocked(it)) } }
 
     /** 未读数与实时消息 */
     val messages by lazy { MessageCenter(messageRepository, notificationSettings, sessionManager, core.notifications, core.events, core.clock) }
@@ -328,7 +329,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
     val deletePost get() = DeletePostUseCase(communityRepository, core.events)
     val toggleFollow get() = ToggleFollowUseCase(authorRepository, core.events)
-    val blockAuthor get() = BlockAuthorUseCase(notificationSettings, core.events)
+    val blockAuthor get() = BlockAuthorUseCase(notificationSettings)
     val deleteComment get() = DeleteCommentUseCase(communityRepository, core.events)
     val addComment get() = AddCommentUseCase(communityRepository, core.events)
     val createPost get() = CreatePostUseCase(communityRepository, core.events)

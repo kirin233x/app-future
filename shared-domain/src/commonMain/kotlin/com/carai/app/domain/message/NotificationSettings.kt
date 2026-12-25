@@ -26,6 +26,8 @@ class NotificationSettings(
     private val kv: KeyValueStore,
     private val offline: OfflineQueue,
     private val clock: AppClock,
+    /** 新屏蔽了一个人（参数是 TA 的 id），不管是从帖子、消息中心还是助手屏蔽的 */
+    private val onBlocked: (senderId: String) -> Unit = {},
 ) {
     private var uid: String? = session.current?.user?.id
     private val _prefs = MutableStateFlow(load())
@@ -64,7 +66,11 @@ class NotificationSettings(
 
     fun setMode(types: Collection<MessageType>, mode: ReceiveMode) = update { it.withMode(types, mode) }
 
-    fun block(sender: MessageSender) = update { p -> if (p.isBlocked(sender.id)) p else p.copy(blockedSenders = p.blockedSenders + sender) }
+    fun block(sender: MessageSender) {
+        if (prefs.value.isBlocked(sender.id)) return
+        update { it.copy(blockedSenders = it.blockedSenders + sender) }
+        onBlocked(sender.id)
+    }
 
     fun unblock(senderId: String) = update { p -> p.copy(blockedSenders = p.blockedSenders.filterNot { it.id == senderId }) }
 

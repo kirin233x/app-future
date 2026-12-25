@@ -37,7 +37,7 @@ data class ReportRequest(val target: ReportTarget, val targetId: String, val rea
 /** 关注了或取消关注某位作者 */
 data class AuthorFollowChanged(val authorId: String, val followed: Boolean)
 
-/** 屏蔽了某位作者，各列表据此移除 TA 的内容 */
+/** 屏蔽了某位作者（从哪里屏蔽都会发），已经打开的列表据此移除 TA 的内容 */
 data class AuthorBlocked(val authorId: String)
 
 interface AuthorRepository {
@@ -67,9 +67,6 @@ class ToggleFollowUseCase(private val repo: AuthorRepository, private val events
 }
 
 /** 屏蔽作者。名单和「通知设置 › 屏蔽的人」是同一份，在那里解除；TA 的消息、帖子、评论都不再出现 */
-class BlockAuthorUseCase(private val settings: NotificationSettings, private val events: EventBus) {
-    operator fun invoke(author: Author) {
-        settings.block(MessageSender(author.id, author.name, author.avatar))
-        events.post(AuthorBlocked(author.id))
-    }
+class BlockAuthorUseCase(private val settings: NotificationSettings) {
+    operator fun invoke(author: Author) = settings.block(MessageSender(author.id, author.name, author.avatar))
 }
