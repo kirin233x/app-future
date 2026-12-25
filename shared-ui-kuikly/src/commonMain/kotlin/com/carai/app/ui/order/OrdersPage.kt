@@ -32,6 +32,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
+import com.tencent.kuikly.compose.foundation.pager.rememberPagerState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
@@ -39,14 +40,15 @@ import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 
-/** 我的订单：按状态分页签 */
+/** 我的订单：按状态分页签。参数 filter 指定初始页签，取值是 [OrderStatus.id] */
 @Page(Pages.ORDERS)
 internal class OrdersPage : AppPage() {
     @Composable
     override fun Content() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("我的订单", topInset)
-            TabPager(listOf("全部") + TABS.map { it.title }, Modifier.weight(1f)) { OrderList(TABS.getOrNull(it - 1)) }
+            val initial = remember { TABS.indexOfFirst { it.id == params.optString("filter") } + 1 }
+            TabPager(listOf("全部") + TABS.map { it.title }, Modifier.weight(1f), state = rememberPagerState(initial) { TABS.size + 1 }) { OrderList(TABS.getOrNull(it - 1)) }
         }
     }
 

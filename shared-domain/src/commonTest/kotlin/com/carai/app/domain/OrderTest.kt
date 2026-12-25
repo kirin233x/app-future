@@ -11,6 +11,7 @@ import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.FunctionCall
+import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.mall.CreateReviewRequest
 import com.carai.app.domain.order.Address
 import com.carai.app.domain.order.CreateOrderRequest
@@ -144,6 +145,25 @@ class OrderTest {
         val f = g.assistant.matchExample("我的订单到哪了？")!!
         val reply = f.execute(FunctionCall(f.name))
         assertTrue(o.title in reply.text && "待付款" in reply.text, reply.text)
+    }
+
+    /** 「待付款的订单」只答待付款的；「取消订单」不是在查订单 */
+    @Test
+    fun assistantListsOrdersByStatus() = runTest {
+        val g = graph()
+        suspend fun ask(text: String): String {
+            val call = assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand(text), text).calls.single()
+            assertEquals("order_latest", call.name, text)
+            return g.assistant[call.name]!!.execute(call).text
+        }
+        assertEquals("没有待付款的订单", ask("待付款的订单"))
+        val o = g.createOrder(request).getOrNull()!!
+        listOf("待付款的订单", "我有没有没付款的订单", "还有几个未支付的订单").forEach { assertEquals("待付款的订单有 1 个：「${o.title}」× ${o.count}", ask(it), it) }
+        assertTrue(ask("待收货的订单有哪些").startsWith("待收货的订单有 1 个"))
+        assertTrue(ask("我的订单到哪了").startsWith("最近一笔订单"))
+        listOf("取消订单", "取消我的订单", "打开待付款订单").forEach {
+            assertTrue((g.assistantUnderstanding.understand(it) as? LocalPlan.Run)?.calls.orEmpty().none { c -> c.name == "order_latest" }, it)
+        }
     }
 
     @Test
