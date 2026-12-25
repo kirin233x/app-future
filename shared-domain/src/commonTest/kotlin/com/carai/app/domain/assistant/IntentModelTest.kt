@@ -1,7 +1,9 @@
 package com.carai.app.domain.assistant
 
-import com.carai.app.domain.api.MockApi
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.permission.FakePermissionService
+import com.carai.app.core.permission.Permission
+import com.carai.app.core.permission.PermissionStatus
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.router.RouteRequirement
@@ -9,16 +11,15 @@ import com.carai.app.core.time.DateTimes
 import com.carai.app.core.time.FixedClock
 import com.carai.app.domain.AppConfig
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.understand.IntentWeights
 import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.assistant.understand.TinyIntentModel
+import com.carai.app.domain.message.MessageSender
 import com.carai.app.domain.message.QuietHours
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.toInstant
-import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +27,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.toInstant
 
 class IntentModelTest {
     private val model = TinyIntentModel(IntentWeights.bundled())
@@ -348,6 +352,35 @@ class IntentModelTest {
         s.send("打开空调")
         s.send("撤销")
         assertTrue("没有可以撤销" in last().text)
+    }
+
+    @Test
+    fun explainsWhyNotificationsAreSilent() = runTest {
+        val permissions = FakePermissionService(grantOnRequest = false)
+        val g = AppGraph(CoreGraph.forTest(permissionService = permissions, clock = FixedClock(LocalDateTime(2026, 3, 4, 22, 0).toInstant(DateTimes.timeZone()))), AppConfig())
+        val understand = LocalUnderstanding(g.assistant, model)
+        suspend fun say(text: String): AssistantReply {
+            val call = assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single()
+            return g.assistant[call.name]!!.execute(call)
+        }
+        assertTrue("系统通知没有开" in say("为什么收不到通知？").text)
+        permissions.statuses[Permission.NOTIFICATIONS] = PermissionStatus.GRANTED
+        assertEquals(false, "系统通知" in say("收不到通知").text)
+
+        say("关闭所有通知")
+        assertEquals(false, g.notificationSettings.prefs.value.enabled)
+        say("免打扰到明早七点")
+        say("屏蔽点赞和评论")
+        g.notificationSettings.block(MessageSender("u1", "路人"))
+        val text = say("通知怎么没声音").text
+        listOf("推送关着", "临时静音到明天 07:00", "不接收：赞和收藏、评论和 @", "屏蔽了 1 个人").forEach { assertTrue(it in text, "$it 不在：$text") }
+        say("打开推送")
+        assertEquals(true, g.notificationSettings.prefs.value.enabled)
+
+        val before = g.notificationSettings.prefs.value
+        assertTrue("不能关闭" in say("关闭安全告警").text)
+        assertTrue(understand.understand("屏蔽除了安全告警以外的消息") !is LocalPlan.Run)
+        assertEquals(before, g.notificationSettings.prefs.value)
     }
 
     @Test

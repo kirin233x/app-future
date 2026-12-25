@@ -18,12 +18,16 @@ import com.carai.app.domain.router.LoginRequired
 import kotlin.math.roundToInt
 import kotlinx.datetime.toLocalDateTime
 
-/** 助手的消息功能：未读、全部已读、免打扰（可说多久、到几点，或每天的时段）、屏蔽某类消息 */
-class MessageSkill(private val center: MessageCenter, private val settings: NotificationSettings, private val clock: AppClock) : AssistantSkill {
+/** 助手的消息功能：未读、全部已读、免打扰（可说多久、到几点，或每天的时段）、屏蔽某类消息、推送总开关、为什么收不到通知 */
+class MessageSkill(
+    private val center: MessageCenter, private val settings: NotificationSettings, private val clock: AppClock,
+    /** 手机系统有没有允许 App 发通知 */
+    private val systemAllowed: suspend () -> Boolean,
+) : AssistantSkill {
     override val id = "message"
     override val group = SkillGroup.MESSAGE
 
-    private val category = FunctionParam("category", "消息类型，如：活动消息、点赞消息、评论提醒、充电提醒", required = true, ask = "哪一类消息？", replies = listOf("活动消息", "点赞消息", "评论提醒"), isAnswer = { MessageType.match(it).isNotEmpty() })
+    private val category = FunctionParam("category", "消息类型，如：活动消息、点赞消息、评论提醒、充电提醒", required = true, ask = "哪一类消息？", replies = listOf("活动消息", "点赞消息", "评论提醒"), isAnswer = { said -> MessageType.match(said).isNotEmpty() && EXCEPT.none { it in said } })
 
     override val functions = listOf(
         AssistantFunction(
@@ -81,6 +85,8 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
         AssistantFunction(
             name = "notify_mute", title = "屏蔽一类消息", risk = FunctionRisk.LOW,
             description = "不再接收某一类消息", params = listOf(category),
+            sayings = listOf("关闭安全告警", "关闭告警").associateWith { mapOf("category" to "安全告警") },
+            patterns = listOf("屏蔽{category}", "不再接收{category}"),
             examples = listOf("屏蔽活动消息"), openers = listOf("屏蔽消息", "屏蔽通知", "屏蔽一类消息"),
         ) { setMode(it, ReceiveMode.BLOCK) },
         AssistantFunction(
@@ -88,6 +94,26 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
             description = "恢复接收某一类消息", params = listOf(category),
             examples = listOf("恢复活动消息"), openers = listOf("恢复消息", "恢复一类消息"),
         ) { setMode(it, ReceiveMode.NOTIFY) },
+        AssistantFunction(
+            name = "notify_status", title = "查看通知状态", risk = FunctionRisk.QUERY,
+            description = "查询推送、免打扰、屏蔽的现状，解释为什么收不到通知或没有声音",
+            examples = listOf(
+                "为什么收不到通知", "收不到通知", "收不到消息", "收不到推送", "通知怎么没声音", "消息怎么没声音", "怎么没有通知", "免打扰开着吗", "现在是免打扰吗",
+                "哪些消息被屏蔽了", "我屏蔽了什么", "我屏蔽了哪些消息", "通知状态",
+            ),
+        ) { status() },
+        AssistantFunction(
+            name = "push_off", title = "关闭推送", risk = FunctionRisk.LOW,
+            description = "关闭全部推送，消息仍进消息中心，安全告警仍会提醒。只关一类用 notify_mute，临时关用 dnd_on",
+            examples = listOf("关闭推送", "关闭所有通知", "关闭全部通知", "关闭所有消息", "关闭全部消息", "关闭通知", "只接收安全告警"),
+        ) { change({ update { it.copy(enabled = false) } }) { "推送已关闭，消息仍会进消息中心，车辆安全告警仍会提醒" } },
+        AssistantFunction(
+            name = "push_on", title = "打开推送", risk = FunctionRisk.LOW,
+            description = "打开推送总开关", examples = listOf("打开推送", "打开通知推送", "打开所有通知", "恢复推送"),
+        ) {
+            val allowed = systemAllowed()
+            change({ update { it.copy(enabled = true) } }) { "推送已打开" + if (allowed) "" else "，但手机的系统通知没有开，请到通知设置页打开" }
+        },
     )
 
     private fun waitFor(said: String): Int? = DateTimes.fromMillis(clock.nowMillis()).toLocalDateTime(DateTimes.timeZone()).let { SpokenTime.minutesUntil(said, it.hour * 60 + it.minute) }
@@ -107,6 +133,23 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
         val (start, end) = SpokenTime.range(from, to) ?: return AssistantReply.Failed("没听清时间，可以说「晚上十点到早上七点」")
         if (start == end) return AssistantReply.Failed("开始和结束不能是同一个时间")
         return change({ update { it.copy(quietHours = QuietHours(true, start, end)) } }) { "好的，每天 ${clockRangeText(start, end)} 不打扰你，车辆安全告警仍会提醒" }
+    }
+
+    private suspend fun status(): AssistantReply {
+        val p = settings.prefs.value
+        fun titles(mode: ReceiveMode) = MessageType.entries.filter { p.modeOf(it) == mode }.joinToString("、") { it.title }.ifEmpty { null }
+        val muted = settings.mutedUntilText()
+        val reasons = listOfNotNull(
+            "手机的系统通知没有开，收不到任何推送".takeUnless { systemAllowed() },
+            "推送关着，消息只进消息中心".takeUnless { p.enabled },
+            muted?.let { "临时静音到$it" },
+            "每天 ${clockRangeText(p.quietHours.startMinute, p.quietHours.endMinute)} 免打扰".takeIf { p.quietHours.enabled },
+            titles(ReceiveMode.BLOCK)?.let { "不接收：$it" },
+            titles(ReceiveMode.SILENT)?.let { "只进消息中心、不推送：$it" },
+            "屏蔽了 ${p.blockedSenders.size} 个人的消息".takeIf { p.blockedSenders.isNotEmpty() },
+        )
+        val fixes = listOfNotNull("打开推送".takeUnless { p.enabled }, "关闭免打扰".takeIf { muted != null || p.quietHours.enabled }, "打开通知设置")
+        return AssistantReply.Text(if (reasons.isEmpty()) "通知都开着，没有屏蔽任何消息" else "现在的通知状态：\n" + reasons.joinToString("\n"), fixes)
     }
 
     private suspend fun unread(): AssistantReply {
@@ -147,5 +190,7 @@ class MessageSkill(private val center: MessageCenter, private val settings: Noti
     private companion object {
         const val DEFAULT_HOURS = 8
         const val MAX_HOURS = 24
+        /** 「除了安全告警都屏蔽」说的是反过来的意思 */
+        val EXCEPT = listOf("除", "以外", "只")
     }
 }
