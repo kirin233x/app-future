@@ -15,9 +15,16 @@ import android.os.Bundle
  */
 object HostResults {
     private var nextId = 1
-    private val pending = HashMap<Int, (Int, Intent?) -> Unit>()
+    private val pending = HashMap<Int, (Int, Intent?, () -> Unit) -> Unit>()
 
-    fun launch(context: Context, intent: Intent, onResult: (resultCode: Int, data: Intent?) -> Unit) {
+    fun launch(context: Context, intent: Intent, onResult: (resultCode: Int, data: Intent?) -> Unit) =
+        launchForFiles(context, intent) { code, data, release -> release(); onResult(code, data) }
+
+    /**
+     * 结果里有要读的文件时用。读文件的授权绑在代理页上，代理页一关系统就收回，所以读完后才能调 release（任意线程，只有第一次有效）。
+     * 忘了调 release 会留下一个挡住点击的透明页面，务必放进 finally。
+     */
+    fun launchForFiles(context: Context, intent: Intent, onResult: (resultCode: Int, data: Intent?, release: () -> Unit) -> Unit) {
         HostRuntime.runOnMain {
             val id = nextId++
             pending[id] = onResult
@@ -29,12 +36,14 @@ object HostResults {
         }
     }
 
-    internal fun deliver(id: Int, resultCode: Int, data: Intent?) {
-        pending.remove(id)?.invoke(resultCode, data)
+    /** 没有人在等（进程被系统回收过）时直接 [release] */
+    internal fun deliver(id: Int, resultCode: Int, data: Intent?, release: () -> Unit) {
+        val waiting = pending.remove(id) ?: return release()
+        waiting(resultCode, data, release)
     }
 }
 
-/** 透明代理页：启动目标 Intent，收到结果后回调并立即关闭 */
+/** 透明代理页：启动目标 Intent，收到结果后回调，用完再关闭 */
 class ResultProxyActivity : Activity(), OffStackActivity {
     private var id = 0
     private var delivered = false
@@ -62,13 +71,17 @@ class ResultProxyActivity : Activity(), OffStackActivity {
     }
 
     override fun onDestroy() {
-        if (!delivered && isFinishing) HostResults.deliver(id, RESULT_CANCELED, null)
+        if (!delivered && isFinishing) HostResults.deliver(id, RESULT_CANCELED, null) {}
         super.onDestroy()
     }
 
     private fun finishWith(resultCode: Int, data: Intent?) {
         delivered = true
-        HostResults.deliver(id, resultCode, data)
+        HostResults.deliver(id, resultCode, data) { runOnUiThread(::close) }
+    }
+
+    private fun close() {
+        if (isFinishing) return
         finish()
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)

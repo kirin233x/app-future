@@ -55,6 +55,7 @@ python3 tools/check/rules.py
 | `DslParserTest` `ActionAndAgentTest` | GenUI 解析容错、车控风险分级 |
 | `PageStackTest` `KRDatabaseModuleTest` | Android 页面栈与进程恢复；SQL 类型与事务回滚 |
 | `WebFileChooserTest`（androidApp） | 网页选文件：类型过滤、取消后能再点、不收本 App 的私有文件 |
+| `HostResultsTest`（androidApp） | 选图时，图片读完之前代理页不关（关了读取授权会被收回） |
 
 ## 4. 怎么写新测试
 **业务 / 能力**：不碰全局的 `App` / `Kit`，全部用替身组装。

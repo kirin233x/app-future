@@ -58,12 +58,12 @@ class KRMediaModule : KuiklyRenderBaseModule() {
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, o.maxCount > 1)
             }
         }
-        HostResults.launch(ctx, intent) { code, data ->
-            if (code != Activity.RESULT_OK || data == null) return@launch reply(callback, code)
+        HostResults.launchForFiles(ctx, intent) { code, data, release ->
+            if (code != Activity.RESULT_OK || data == null) { release(); return@launchForFiles reply(callback, code) }
             val uris = mutableListOf<Uri>()
             data.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris += clip.getItemAt(i).uri }
             if (uris.isEmpty()) data.data?.let { uris += it }
-            process(ctx, uris.take(o.maxCount), o, callback)
+            process(ctx, uris.take(o.maxCount), o, callback, release)
         }
     }
 
