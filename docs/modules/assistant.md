@@ -39,7 +39,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 1. 在 `AppGraph.assistant` 登记，助手页右上角的「能做什么」会自动列出来（点一条等于说出它的第一条 `examples`）。需要认识页面的（打开页面、扫码）写在 `ui/assistant/AssistantSkills.kt`；只是「打开某个页面」，在那里的页面表加一行就行；页面里能办的事（「取消我的预约」「退出登录」）写进那一行的 `tasks`，助手会带用户过去，不替用户操作。
 2. 到这一步，原话和大模型就能用了。要让**本地模型**听懂各种说法，在 `intent-model/` 加语料重新训练（步骤见那里的 README）。
-3. 单测参考 `AssistantSessionTest`；`everyModelIntentHasAFunction` 会检查模型认识的意图都有对应功能。
+3. 单测参考 `AssistantSessionTest`；`registeredPhrasesReachTheirOwnFunction` 会检查登记的说法没有被别的功能抢走、没有丢参数（带参数的说法写进 `patterns` 或 `sayings`，不要写进 `examples`）；`everyModelIntentHasAFunction` 会检查模型认识的意图都有对应功能。
 
 **固定句式**：说法固定、只有参数会变的，写进 `patterns`，不用训练模型，离线也能用。`搜索{keyword}` 取任意内容，`充到{percent:number}就停` 只取数字。整句对上才算，按书写顺序匹配。它排在模型前面，所以只写不会有第二种意思的说法：`找{keyword}` 会把「找充电站」抢走，不要这样写。 参数里可能有「半」这类数字以外的说法时用 `{参数名}`，再由 `problem` 检查，例如「静音{hours}小时」能听懂「静音一个半小时」。
 

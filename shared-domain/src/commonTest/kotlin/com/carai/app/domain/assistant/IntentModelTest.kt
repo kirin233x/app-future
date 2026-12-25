@@ -409,6 +409,24 @@ class IntentModelTest {
         assertTrue(understand.understand("今天比昨天低两度") !is LocalPlan.Run)
     }
 
+    /** 新增功能时最容易犯的错：说法被别的功能抢走，或整句命中示例、把句子里的参数丢了 */
+    @Test
+    fun registeredPhrasesReachTheirOwnFunction() {
+        val problems = registry.functions.flatMap { f ->
+            (f.examples + f.openers + f.sayings.keys).mapNotNull { text ->
+                val plan = local.understand(text)
+                val call = (plan as? LocalPlan.Run)?.calls?.singleOrNull()
+                val said = registry.matchPattern(text)
+                when {
+                    call?.name != f.name -> "「$text」应该是 ${f.name}，实际是 $plan"
+                    text !in f.openers && said != null && said.args != call.args -> "「$text」的参数 ${said.args} 丢了，不要写进 examples"
+                    else -> null
+                }
+            }
+        }
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+    }
+
     @Test
     fun parsesSpokenNumbers() {
         mapOf("23" to 23.0, "22.5" to 22.5, "二十四" to 24.0, "十八" to 18.0, "二十" to 20.0, "十" to 10.0, "二十四度半" to 24.5, "二十二点五" to 22.5, "两" to 2.0)
