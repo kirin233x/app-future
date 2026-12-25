@@ -6,9 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
-import com.carai.app.core.result.map
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.time.DateTimes
@@ -140,13 +140,13 @@ internal class VehicleShareEditPage : AppPage() {
         val saved = rememberResource(id) {
             // 默认只给控车：位置和记录涉及隐私，由车主自己打开
             if (id.isEmpty()) AppResult.Success(VehicleShare("", permissions = listOf(SharePermission.CONTROL.id)))
-            else graph.vehicleShareRepository.shares(vin).map { l -> l.firstOrNull { it.id == id } }
+            else graph.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation("这条授权已经移除了")) }
         }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
             AppTopBar(if (id.isEmpty()) "授权给别人" else "修改授权", topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) {
-                saved.value?.let { s -> Form(vin, s) { dirty = it } } ?: EmptyView("这条授权已经移除了", icon = AppIcons.KEY)
+                saved.value?.let { s -> Form(vin, s) { dirty = it } }
             }
         }
     }

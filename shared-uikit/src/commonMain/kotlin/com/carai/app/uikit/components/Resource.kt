@@ -14,7 +14,7 @@ import com.carai.app.core.result.onSuccess
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-/** 一份「进页面就加载」的数据：值 + 加载中 + 错误。已有数据时刷新失败不清空 */
+/** 一份「进页面就加载」的数据：值 + 加载中 + 错误。已有数据时刷新失败不清空。值为 null 等于还没加载完，「没找到」要返回 Failure */
 @Stable
 class Resource<T> internal constructor() {
     var value by mutableStateOf<T?>(null)
