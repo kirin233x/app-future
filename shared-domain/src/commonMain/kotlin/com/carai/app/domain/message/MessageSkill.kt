@@ -16,6 +16,7 @@ import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.assistant.understand.SpokenTime
 import com.carai.app.domain.router.LoginRequired
 import kotlin.math.roundToInt
+import kotlinx.datetime.Instant
 import kotlinx.datetime.toLocalDateTime
 
 /** 助手的消息功能：未读、全部已读、免打扰（可说多久、到几点，或每天的时段）、屏蔽某类消息、推送总开关、为什么收不到通知 */
@@ -33,9 +34,16 @@ class MessageSkill(
     override val functions = listOf(
         AssistantFunction(
             name = "message_unread", title = "查看未读消息", risk = FunctionRisk.QUERY,
-            description = "查询未读消息数量",
+            description = "查询未读消息数量；说了哪一类就列出那一类的未读，如谁评论了我",
             examples = listOf("有没有新消息"), requires = setOf(LoginRequired),
-        ) { unread() },
+            params = listOf(
+                FunctionParam(
+                    "category", "只问某一类时填，如：评论、点赞、关注、订单、系统、车辆；没说就不填",
+                    isAnswer = { said -> MessageType.match(said).isNotEmpty() && KINDS.any { said.endsWith(it) } }, find = { it.takeIf { s -> MessageType.match(s).isNotEmpty() } },
+                ),
+            ),
+            patterns = listOf("有几条{category}", "有多少条{category}", "有没有{category}", "有没有新的{category}", "有新的{category}吗"),
+        ) { call -> call.arg("category")?.let(MessageType::match)?.ifEmpty { null }?.let { unreadOf(it) } ?: unread() },
         AssistantFunction(
             name = "messages_read_all", title = "全部标为已读", risk = FunctionRisk.LOW,
             description = "把所有消息标为已读",
@@ -93,6 +101,7 @@ class MessageSkill(
         AssistantFunction(
             name = "notify_unmute", title = "恢复一类消息", risk = FunctionRisk.LOW,
             description = "恢复接收某一类消息", params = listOf(category),
+            patterns = listOf("恢复接收{category}", "重新接收{category}"),
             examples = listOf("恢复活动消息"), openers = listOf("恢复消息", "恢复一类消息"),
         ) { setMode(it, ReceiveMode.NOTIFY) },
         AssistantFunction(
@@ -165,6 +174,24 @@ class MessageSkill(
         )
     }
 
+    /** 「谁评论了我」：只说这一类，列出最近几条的标题；正文不念，可能会交给云端大模型 */
+    private suspend fun unreadOf(types: List<MessageType>): AssistantReply {
+        val name = types.joinToString("、") { it.title }
+        val prefs = settings.prefs.value
+        if (types.all { prefs.modeOf(it) == ReceiveMode.BLOCK }) return AssistantReply.Text("你设置了不接收「$name」，所以看不到", listOf("恢复接收${types.first().keywords.first()}消息", "打开通知设置"))
+        val page = when (val r = center.page(types.map { it.category }.distinct().singleOrNull(), null, RECENT)) {
+            is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
+            is AppResult.Success -> r.value.items.filter { it.kind in types }
+        }
+        val fresh = page.filterNot { it.read }
+        val open = listOf("打开消息中心")
+        return when {
+            fresh.isNotEmpty() -> AssistantReply.Text("「$name」有 ${fresh.size} 条未读：" + fresh.take(LISTED).joinToString("；") { it.title } + if (fresh.size > LISTED) "，等等" else "", open)
+            page.isNotEmpty() -> AssistantReply.Text("「$name」没有未读的。最近一条（${DateTimes.relative(Instant.fromEpochMilliseconds(page.first().createdAtMillis), clock.now())}）：${page.first().title}", open)
+            else -> AssistantReply.Text("最近没有「$name」", open)
+        }
+    }
+
     private fun setMode(call: FunctionCall, mode: ReceiveMode): AssistantReply {
         val said = call.arg("category").orEmpty()
         val types = MessageType.match(said)
@@ -195,6 +222,11 @@ class MessageSkill(
         val DAYS = Regex("^(?:从|每个?)?(?:(工作日|(?:周|星期)一[到至](?:周|星期)?五)|(?:周末|周六日|周六(?:和|到|至)?周日|双休日))的?")
         val EVERY = Regex("^从?每")
         const val MAX_HOURS = 24
+        /** 问某一类消息时只看最近这么多条 */
+        const val RECENT = 50
+        const val LISTED = 3
+        /** 「有没有新的活动」问的是活动本身，「有没有新的活动消息」才是问消息 */
+        val KINDS = listOf("消息", "通知", "提醒", "告警", "评论", "回复", "点赞", "赞", "粉丝", "关注")
         /** 「除了安全告警都屏蔽」说的是反过来的意思 */
         val EXCEPT = listOf("除", "以外", "只")
     }
