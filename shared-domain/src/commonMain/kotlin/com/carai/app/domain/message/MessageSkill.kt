@@ -115,11 +115,11 @@ class MessageSkill(
         AssistantFunction(
             name = "push_off", title = "关闭推送", risk = FunctionRisk.LOW,
             description = "关闭全部推送，消息仍进消息中心，安全告警仍会提醒。只关一类用 notify_mute，临时关用 dnd_on",
-            examples = listOf("关闭推送", "关闭所有通知", "关闭全部通知", "关闭所有消息", "关闭全部消息", "关闭通知", "把所有通知都关了", "把通知都关了", "只接收安全告警"),
+            examples = listOf("关闭推送", "关闭所有通知", "关闭全部通知", "关闭所有消息", "关闭全部消息", "关闭通知", "关闭消息推送", "关闭消息通知", "把所有通知都关了", "把通知都关了", "只接收安全告警"),
         ) { change({ update { it.copy(enabled = false) } }) { "推送已关闭，消息仍会进消息中心，车辆安全告警仍会提醒" } },
         AssistantFunction(
             name = "push_on", title = "打开推送", risk = FunctionRisk.LOW,
-            description = "打开推送总开关", examples = listOf("打开推送", "打开通知推送", "打开所有通知", "恢复推送"),
+            description = "打开推送总开关", examples = listOf("打开推送", "打开通知推送", "打开消息推送", "打开消息通知", "打开所有通知", "恢复推送"),
         ) {
             val allowed = systemAllowed()
             change({ update { it.copy(enabled = true) } }) { "推送已打开" + if (allowed) "" else "，但手机的系统通知没有开，请到通知设置页打开" }
@@ -200,6 +200,11 @@ class MessageSkill(
         return when {
             types.isEmpty() -> AssistantReply.Open("notification_settings", "没找到「$said」对应的类型，在这里选一下吧")
             allowed.isEmpty() -> AssistantReply.Text("安全告警关系到人身安全，不能关闭")
+            // 「打开互动消息」：没有屏蔽过就不是要恢复，是想看
+            mode == ReceiveMode.NOTIFY && allowed.all { settings.prefs.value.modeOf(it) == ReceiveMode.NOTIFY } -> AssistantReply.Open(
+                "message_center", "「${allowed.joinToString("、") { it.title }}」本来就在接收，打开给你看看",
+                allowed.map { it.category }.distinct().singleOrNull()?.let { mapOf("category" to it.id) }.orEmpty(),
+            )
             else -> change({ setMode(allowed, mode) }) { "$verb：" + allowed.joinToString("、") { it.title } }
         }
     }

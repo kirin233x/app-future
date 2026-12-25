@@ -20,7 +20,9 @@ class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
             name = "open_page", title = "打开页面", risk = FunctionRisk.LOW,
             description = "打开 App 里的某个页面，可选：" + targets.joinToString("、") { it.names.first() },
             examples = listOf("打开设置"), openers = listOf("打开页面"),
-            sayings = targets.flatMap { it.tasks }.associateWith { mapOf("page" to it) },
+            // 页面名是确定的，不交给模型猜：「打开爱车」会被听成解锁车辆
+            sayings = targets.flatMap { it.names.toList() }.flatMap { n -> listOf("打开$n" to n, "进入$n" to n) }.associate { (said, n) -> said to mapOf("page" to n) } +
+                targets.flatMap { it.tasks }.associateWith { mapOf("page" to it) },
             params = listOf(
                 FunctionParam("page", "页面名称", required = true, ask = "想打开哪个页面？", isAnswer = { find(it) != null }),
                 FunctionParam("filter", "从卡片按钮带来的筛选条件；用户直接说打开页面时不填"),
@@ -36,6 +38,8 @@ class NavigationSkill(private val targets: List<PageTarget>) : AssistantSkill {
 
     /** 先完全一致，再看包含；包含时取最长的名字，避免「通知设置」命中「设置」 */
     private fun find(said: String): PageTarget? {
+        // 「首页」本身带「页」字，先按原话找
+        targets.firstOrNull { t -> t.names.any { it.equals(said.trim(), ignoreCase = true) } }?.let { return it }
         val key = said.lowercase().removeSuffix("页面").removeSuffix("界面").removeSuffix("页").trim()
         if (key.isEmpty()) return null
         targets.firstOrNull { t -> t.names.any { it.lowercase() == key } }?.let { return it }

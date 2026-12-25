@@ -31,6 +31,13 @@ class UnreadByTypeTest {
         ask("有几条系统消息").let { assertTrue("没有未读的" in it && "新设备登录提醒" in it, it) }
         ask("有没有新的互动消息").let { assertTrue("3 条未读" in it, it) }
 
+        listOf("打开消息推送" to "push_on", "关闭消息通知" to "push_off").forEach { (said, name) ->
+            assertEquals(name, assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand(said), said).calls.single().name)
+        }
+        // 没屏蔽过时说「打开互动消息」是想看
+        val open = assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand("打开互动消息")).calls.single()
+        assertEquals(mapOf("category" to "interaction"), assertIs<AssistantReply.Open>(g.assistant[open.name]!!.execute(open)).params)
+
         g.notificationSettings.setMode(listOf(MessageType.COMMENT), ReceiveMode.BLOCK)
         ask("有没有人评论我").let { assertTrue("不接收" in it, it) }
         // 附上的按钮说出来要真能恢复，每一类都要听得懂
