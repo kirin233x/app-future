@@ -90,6 +90,7 @@ import com.carai.app.domain.user.UserRepository
 import com.carai.app.domain.vehicle.RemoteVehicleRepository
 import com.carai.app.domain.vehicle.VehicleManager
 import com.carai.app.domain.assistant.AppSkill
+import com.carai.app.domain.assistant.AssistantHabits
 import com.carai.app.domain.assistant.AssistantRegistry
 import com.carai.app.domain.assistant.AssistantSession
 import com.carai.app.domain.assistant.CloudAgent
@@ -298,7 +299,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     fun assistantSession(): AssistantSession {
         val host = CoreAssistantHost(core)
         val cloud = CloudAgent(LlmClient(config.llm, llmClient), assistant) { f -> core.router.meets(f.requires) }
-        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value } }, host, core.clock)
+        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value } }, host, core.clock, AssistantHabits(core.kv(KvIds.RECENT)) { sessionManager.current?.user?.id })
     }
 
     // ---- 网页 ----

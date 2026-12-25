@@ -57,6 +57,7 @@ class AssistantSession(
     private val cloud: () -> CloudAgent?,
     private val host: AssistantHost,
     private val clock: AppClock,
+    private val habits: AssistantHabits? = null,
 ) {
     private val log = Logger("Assistant")
     private val _messages = MutableStateFlow<List<AssistantMessage>>(emptyList())
@@ -92,7 +93,13 @@ class AssistantSession(
     }
 
     private fun greet() {
-        add { AssistantMessage.Reply(it, "你好，想做什么直接告诉我，比如开空调、找充电站、发动态。", STARTERS.mapNotNull { n -> registry[n]?.examples?.first() }) }
+        add { AssistantMessage.Reply(it, "你好，想做什么直接告诉我，比如开空调、找充电站、发动态。", starters()) }
+    }
+
+    /** 开场的快捷按钮：这个人常用的在前，不够的用默认的补齐 */
+    private fun starters(): List<String> {
+        val own = habits?.frequent().orEmpty().filter { n -> n != AppSkill.HELP && registry[n]?.params?.none { it.required } == true }.take(MAX_OWN)
+        return (own + STARTERS).distinct().take(STARTERS.size).mapNotNull { registry[it]?.suggestion }
     }
 
     /** 处理用户的一句话。空白或上一句还没处理完时忽略 */
@@ -213,7 +220,8 @@ class AssistantSession(
         return reply !is AssistantReply.Failed
     }
 
-    private suspend fun run(f: AssistantFunction, call: FunctionCall): AssistantReply = guarded(f.name) { f.execute(call) }
+    private suspend fun run(f: AssistantFunction, call: FunctionCall): AssistantReply =
+        guarded(f.name) { f.execute(call) }.also { if (it !is AssistantReply.Failed) habits?.record(f.name) }
 
     private suspend fun guarded(name: String, action: suspend () -> AssistantReply): AssistantReply = try {
         action()
@@ -336,6 +344,7 @@ class AssistantSession(
         val UNDO = listOf("撤销", "撤回", "撤销刚才的", "撤销刚才的操作", "改回来", "改回去", "恢复原样")
         val GIVE_UP = setOf("算了", "不用了", "不要了", "取消", "没事了", "没事")
         const val MAX_DETAIL = 20
+        const val MAX_OWN = 4
         const val MAX_INPUT = 500
         const val MAX_MESSAGES = 200
         const val CONFIRM_TTL_MS = 2 * 60_000L

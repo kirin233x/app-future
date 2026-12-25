@@ -22,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import com.carai.app.core.storage.InMemoryKeyValueStore
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -67,15 +68,35 @@ class AssistantSessionTest {
         override suspend fun authenticate(reason: String): AppResult<Unit> { authCount++; return auth }
     }
 
-    private fun session(cloud: CloudAgent? = null): AssistantSession {
+    private fun session(cloud: CloudAgent? = null, habits: AssistantHabits? = null): AssistantSession {
         val model = object : IntentModel {
             override val intents = emptyList<String>()
             override fun understand(text: String) = intent
         }
-        return AssistantSession(registry, LocalUnderstanding(registry, model), { cloud }, host, clock)
+        return AssistantSession(registry, LocalUnderstanding(registry, model), { cloud }, host, clock, habits)
     }
 
     private val AssistantSession.last get() = messages.value.last()
+
+    /** 开场按钮把常用的放前面；只试过一两次、失败的、要补参数的不算；换账号不串 */
+    @Test
+    fun startersFollowHabits() = runTest {
+        var user = "a"
+        val habits = AssistantHabits(InMemoryKeyValueStore()) { user }
+        fun starters() = assertIs<AssistantMessage.Reply>(session(habits = habits).messages.value.single()).suggestions
+        val s = session(habits = habits)
+        repeat(3) { s.send("开灯") }
+        repeat(4) { s.send("调音量") }
+        repeat(2) { s.send("去设置") }
+        repeat(4) { s.send("崩溃") }
+        repeat(3) { s.send("换颜色"); s.send("红") }
+        assertEquals(listOf("调音量", "开灯"), starters())
+        user = "b"
+        assertEquals(emptyList(), starters())
+        user = "a"
+        repeat(50) { s.send("看信息") }
+        assertEquals(listOf("看信息"), starters(), "很久不用的退出去")
+    }
 
     @Test
     fun runsLowRiskDirectly() = runTest {
