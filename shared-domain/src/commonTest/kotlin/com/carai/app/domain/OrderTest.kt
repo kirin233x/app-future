@@ -5,6 +5,7 @@ import com.carai.app.core.json.AppJson
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.mall.CreateReviewRequest
 import com.carai.app.domain.order.Address
@@ -13,8 +14,12 @@ import com.carai.app.domain.order.Order
 import com.carai.app.domain.order.OrderStatus
 import com.carai.app.domain.order.Recipient
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -147,7 +152,11 @@ class OrderTest {
     fun assistantReportsShipping() = runTest {
         val g = graph()
         val f = g.assistant["order_shipping"]!!
-        assertTrue("派送" in f.execute(FunctionCall(f.name)).text)
+        val card = assertIs<AssistantReply.Card>(f.execute(FunctionCall(f.name)))
+        assertTrue("派送" in card.text, card.text)
+        val events = g.orderRepository.shipping(g.orderRepository.list(OrderStatus.SHIPPED, null, 1).getOrNull()!!.items.first().id).getOrNull()!!.events
+        val shown = card.data["events"]!!.jsonArray.map { it.jsonObject["text"]!!.jsonPrimitive.content }
+        assertEquals(events.take(4).map { it.text }, shown, "新的在前")
         g.confirmReceipt(g.orderRepository.list(OrderStatus.SHIPPED, null, 1).getOrNull()!!.items.first())
         assertEquals("没有正在配送的订单", f.execute(FunctionCall(f.name)).text)
     }
