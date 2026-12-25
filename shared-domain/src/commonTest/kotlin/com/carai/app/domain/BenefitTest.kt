@@ -13,6 +13,9 @@ import com.carai.app.domain.report.DrivingReport
 import com.carai.app.domain.report.ReportPeriod
 import com.carai.app.domain.user.CheckIn
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -112,8 +115,11 @@ class BenefitTest {
     @Test
     fun assistantAnswersCouponAndReport() = runTest {
         val g = graph()
-        val coupon = g.assistant["coupon_query"]!!.execute(FunctionCall("coupon_query"))
+        val coupon = assertIs<AssistantReply.Card>(g.assistant["coupon_query"]!!.execute(FunctionCall("coupon_query")))
         assertTrue("三天内到期" in coupon.text, coupon.text)
+        val coupons = coupon.data["items"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("warning", coupons.first()["level"]!!.jsonPrimitive.content, "快到期的在最前面")
+        Regex("item\\.(\\w+)").findAll(coupon.dsl).forEach { m -> assertTrue(coupons.all { m.groupValues[1] in it }, m.value) }
         val card = assertIs<AssistantReply.Card>(g.assistant["driving_report"]!!.execute(FunctionCall("driving_report")))
         assertEquals("driving_report", card.dataKey)
         // 卡片引用的字段都要有数据
