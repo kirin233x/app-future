@@ -9,6 +9,8 @@ sealed interface LocalPlan {
     data class Run(val calls: List<FunctionCall>, val confidence: Float) : LocalPlan
     /** 有点像但不确定：交给云端，或反问用户 */
     data class Unsure(val call: FunctionCall, val confidence: Float, val problem: String? = null) : LocalPlan
+    /** 「别打开空调」：明确说了不要做 */
+    data class Declined(val function: String) : LocalPlan
     data object NotFound : LocalPlan
 }
 
@@ -20,6 +22,7 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
 
     fun understand(text: String): LocalPlan {
         registry.matchExample(text)?.let { return LocalPlan.Run(listOf(FunctionCall(it.name)), 1f) }
+        declined(text)?.let { return it }
         split(text)?.let { return it }
         registry.matchPattern(text)?.let { call ->
             val problem = registry[call.name]?.problem(call)
@@ -35,6 +38,13 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
             u.confidence >= MAYBE -> LocalPlan.Unsure(call, u.confidence)
             else -> LocalPlan.NotFound
         }
+    }
+
+    /** 否定词加上功能原话才算；「别打扰我」「别屏蔽活动消息」是另一个功能的说法，照常往下认 */
+    private fun declined(text: String): LocalPlan? {
+        val said = registry.clean(text)
+        val rest = said.drop(NEGATION.matchAt(said, 0)?.value?.length ?: return null).removeSuffix("了")
+        return registry.matchExample(rest)?.takeIf { f -> f.params.none { it.required } }?.let { LocalPlan.Declined(it.name) }
     }
 
     private fun split(text: String): LocalPlan.Run? {
@@ -56,6 +66,7 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         const val MAYBE = 0.45f
         private const val MAX_ACTIONS = 3
         private const val CONTENT_SLOT = "content"
+        private val NEGATION = Regex("(?:先|千万|暂时)?(?:不要|不用|不想|不需要|别)(?:再|先)?")
         private val SEPARATOR = Regex("[，,；;。]|然后|并且|顺便|同时|再把|接着|还有")
     }
 }

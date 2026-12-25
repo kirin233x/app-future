@@ -250,6 +250,16 @@ class IntentModelTest {
     }
 
     @Test
+    fun negatedCommandsAreNotRun() {
+        mapOf("不要打开免打扰" to "dnd_on", "不要关闭免打扰" to "dnd_off", "先别打开空调" to "ac_on", "千万别解锁车辆" to "vehicle_unlock", "不用锁车了" to "vehicle_lock")
+            .forEach { (text, name) -> assertEquals(LocalPlan.Declined(name), local.understand(text), text) }
+        // 带否定词，但本身就是一个功能的说法
+        assertEquals("dnd_on", assertIs<LocalPlan.Run>(local.understand("别打扰我")).calls.single().name)
+        assertEquals("notify_unmute", assertIs<LocalPlan.Run>(local.understand("别屏蔽活动消息")).calls.single().name)
+        listOf("空调怎么打开", "不想开空调", "解锁要密码吗", "忘记锁车怎么办").forEach { assertTrue(local.understand(it) !is LocalPlan.Run, it) }
+    }
+
+    @Test
     fun parsesSpokenNumbers() {
         mapOf("23" to 23.0, "22.5" to 22.5, "二十四" to 24.0, "十八" to 18.0, "二十" to 20.0, "十" to 10.0, "二十四度半" to 24.5, "二十二点五" to 22.5, "两" to 2.0)
             .forEach { (text, v) -> assertEquals(v, SpokenNumber.parse(text), text) }

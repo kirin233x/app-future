@@ -93,13 +93,14 @@ class AssistantSession(
             add { AssistantMessage.User(it, input) }
             val question = asked.also { asked = null }
             val plan = local.understand(input)
-            if (question != null && answer(question, input, isCommand = plan is LocalPlan.Run)) return@exclusive
+            if (question != null && answer(question, input, isCommand = plan is LocalPlan.Run || plan is LocalPlan.Declined)) return@exclusive
             when (plan) {
                 is LocalPlan.Run -> {
                     log.i("local: ${plan.calls.joinToString { it.name }} confidence=${plan.confidence}")
                     for (c in plan.calls) if (!invoke(c, input, AnswerSource.LOCAL)) break
                 }
                 is LocalPlan.Unsure -> askCloud(input) { suggest(plan.call, plan.problem, input) }
+                is LocalPlan.Declined -> say("好的，先不${registry[plan.function]?.title}")
                 LocalPlan.NotFound -> askCloud(input) { unknown() }
             }
         }
