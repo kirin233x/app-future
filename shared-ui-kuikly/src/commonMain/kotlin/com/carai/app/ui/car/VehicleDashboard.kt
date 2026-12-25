@@ -73,7 +73,7 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = onRefresh, loading = { DashboardSkeleton() }) {}
         return
     }
-    val navigateTo = rememberMapLauncher(graph)
+    val navigateTo = rememberMapLauncher(graph, sendToCar = false)
     val list = rememberLazyListState()
     val entry = rememberRevealGroup()
     TabBarScrollEffect(list)

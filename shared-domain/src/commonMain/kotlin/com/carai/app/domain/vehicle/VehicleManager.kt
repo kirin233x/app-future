@@ -93,6 +93,9 @@ class VehicleManager(
         }
     }
 
+    /** 把目的地发到当前车的导航 */
+    suspend fun sendDestination(destination: Destination): AppResult<Unit> = withCurrent(SharePermission.CONTROL) { repo.sendDestination(it, destination) }
+
     /** 当前车的控车记录 */
     suspend fun commandRecords(cursor: String?, size: Int): AppResult<Page<CommandRecord>> = withCurrent(SharePermission.RECORDS) { repo.commandRecords(it, cursor, size) }
 

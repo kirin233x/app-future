@@ -15,6 +15,7 @@ import com.carai.app.domain.vehicle.CommandState
 import com.carai.app.domain.vehicle.CommandTicket
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.ControlRequest
+import com.carai.app.domain.vehicle.Destination
 import com.carai.app.domain.vehicle.TirePressure
 import com.carai.app.domain.vehicle.UpdateVehicleRequest
 import com.carai.app.domain.vehicle.Vehicle
@@ -74,6 +75,7 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock): MockCars {
     }
     route(HttpMethod.DELETE, "/vehicles/{vin}") { req -> req.authed { ok(garage.removeAll { it.vin == req.path("vin") }) } }
     route(HttpMethod.GET, "/vehicles/{vin}/status") { req -> req.authed { ok(statusOf(req.path("vin"))) } }
+    route(HttpMethod.POST, "/vehicles/{vin}/destinations") { req -> req.authed { if (req.body<Destination>().name.isBlank()) fail(40001, "缺少目的地名称") else ok(true) } }
     route(HttpMethod.GET, "/vehicles/{vin}/charge-settings") { req -> req.authed { ok(charge[req.path("vin")] ?: ChargeSettings()) } }
     route(HttpMethod.PUT, "/vehicles/{vin}/charge-settings") { req ->
         req.authed { ok(req.body<ChargeSettings>().also { charge[req.path("vin")] = it }) }

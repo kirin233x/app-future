@@ -17,6 +17,10 @@ data class BindVehicleRequest(val vin: String)
 @Serializable
 data class UpdateVehicleRequest(val name: String? = null, val plate: String? = null)
 
+/** 发到车机导航的目的地，坐标为 GCJ-02 */
+@Serializable
+data class Destination(val name: String, val latitude: Double, val longitude: Double)
+
 /** 车辆接口（无状态）。页面用 [VehicleManager]，不要直接调这里 */
 interface VehicleRepository {
     suspend fun vehicles(): AppResult<List<Vehicle>>
@@ -26,6 +30,8 @@ interface VehicleRepository {
     suspend fun status(vin: String): AppResult<VehicleStatus>
     suspend fun sendCommand(vin: String, request: ControlRequest): AppResult<CommandTicket>
     suspend fun commandResult(vin: String, id: String): AppResult<CommandTicket>
+    /** 车机收到后弹出提示，由车上的人决定要不要开始导航 */
+    suspend fun sendDestination(vin: String, destination: Destination): AppResult<Unit>
     suspend fun chargeSettings(vin: String): AppResult<ChargeSettings>
     suspend fun saveChargeSettings(vin: String, settings: ChargeSettings): AppResult<ChargeSettings>
     /** 控车记录，新的在前，包含其他手机和助手下发的 */
@@ -42,6 +48,8 @@ class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository 
         http.post<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands", jsonBody(request)).unwrap()
     override suspend fun commandResult(vin: String, id: String) =
         http.get<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands/$id").unwrap()
+    override suspend fun sendDestination(vin: String, destination: Destination) =
+        http.post<ApiEnvelope<Boolean>>("/vehicles/$vin/destinations", jsonBody(destination)).unwrap().map { }
     override suspend fun chargeSettings(vin: String) = http.get<ApiEnvelope<ChargeSettings>>("/vehicles/$vin/charge-settings").unwrap()
     override suspend fun saveChargeSettings(vin: String, settings: ChargeSettings) =
         http.put<ApiEnvelope<ChargeSettings>>("/vehicles/$vin/charge-settings", jsonBody(settings)).unwrap()

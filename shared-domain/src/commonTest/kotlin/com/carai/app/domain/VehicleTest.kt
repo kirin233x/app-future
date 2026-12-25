@@ -7,6 +7,7 @@ import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.vehicle.ControlCommand
+import com.carai.app.domain.vehicle.Destination
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.isOn
 import com.carai.app.domain.vehicle.supports
@@ -51,6 +52,14 @@ class VehicleTest {
         val error = assertIs<AppError.Validation>(g.vehicles.control(ControlCommand.SEAT_HEAT_ON).errorOrNull())
         assertTrue("座椅加热" in error.userMessage)
         assertTrue(g.vehicles.commandRecords(null, 20).getOrNull()!!.items.isEmpty(), "不支持的指令不能发出去")
+    }
+
+    @Test
+    fun destinationGoesToCurrentVehicle() = runTest {
+        val g = ownerGraph()
+        assertTrue(g.vehicles.sendDestination(Destination("科技园超充站", 22.54, 113.93)).getOrNull() != null)
+        val guest = AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true))
+        assertTrue(guest.vehicles.sendDestination(Destination("x", 0.0, 0.0)).errorOrNull() != null)
     }
 
     /** 按钮、助手、场景的确认都看这一处；助手里不能漏 */
