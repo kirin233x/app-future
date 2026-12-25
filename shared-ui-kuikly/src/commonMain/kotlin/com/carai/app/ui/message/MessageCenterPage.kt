@@ -133,7 +133,8 @@ internal class MessageCenterPage : AppPage() {
                 "消息中心", topInset,
                 actions = listOf(
                     TopBarAction("全部已读", AppIcons.CHECK) {
-                        if (unread.isEmpty()) overlay.toast("没有未读消息")
+                        // 「只进消息中心」的类型不计入 unread，但列表里仍有未读标记
+                        if (unread.isEmpty() && lists.none { l -> l.state.value.items.any { !it.read } }) overlay.toast("没有未读消息")
                         else scope.launch {
                             graph.messages.markAllRead().onSuccess { lists.forEach { l -> l.update { old -> old.map { it.copy(read = true) } } } }.onFailure { overlay.toast(it.userMessage) }
                         }
