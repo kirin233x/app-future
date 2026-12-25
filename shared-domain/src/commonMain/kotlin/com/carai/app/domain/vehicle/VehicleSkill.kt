@@ -43,6 +43,15 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         ) { call ->
             send(ControlCommand.AC_ON, call.arg("temperature")?.let(SpokenNumber::parse))
         },
+        AssistantFunction(
+            name = "ac_adjust", title = "调节空调温度", risk = FunctionRisk.LOW,
+            description = "空调开着时，在现在的目标温度上调高或调低几度。说了具体温度用 ac_on",
+            examples = listOf("调节空调温度", "调空调温度", "调温度"),
+            params = listOf(degrees("down", "调低几度"), degrees("up", "调高几度")),
+            patterns = listOf("down" to "低", "up" to "高").flatMap { (p, w) -> ADJUST.map { "$it$w{$p}度" } },
+            sayings = listOf("down" to "低", "up" to "高").flatMap { (p, w) -> ADJUST.flatMap { listOf("$it${w}一点", "$it${w}点") }.map { it to mapOf(p to "1") } }.toMap(),
+            requires = OWNER, immediate = true,
+        ) { call -> adjust((call.arg("up")?.let(SpokenNumber::parse) ?: 0.0) - (call.arg("down")?.let(SpokenNumber::parse) ?: 0.0)) },
         control("ac_off", ControlCommand.AC_OFF, "关闭空调", "远程关闭空调", FunctionRisk.LOW, "关闭空调"),
         control("window_open", ControlCommand.WINDOW_OPEN, "打开车窗", "远程打开车窗通风", FunctionRisk.HIGH, "打开车窗"),
         control("window_close", ControlCommand.WINDOW_CLOSE, "关闭车窗", "远程关闭车窗", FunctionRisk.LOW, "关闭车窗"),
@@ -61,9 +70,28 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
             is AppResult.Success -> AssistantReply.Text(
                 if (command == ControlCommand.AC_ON) "空调已打开，目标 ${Formats.temperature(r.value.acTargetCelsius)}，车内现在 ${Formats.temperature(r.value.cabinCelsius)}"
                 else "${command.label}成功",
-                if (command == ControlCommand.AC_ON) listOf("关闭空调") else emptyList(),
+                if (command == ControlCommand.AC_ON) listOf("调低一点", "调高一点", "关闭空调") else emptyList(),
             )
         }
+    }
+
+    private fun degrees(name: String, what: String) = FunctionParam(
+        name, "$what，数字；调高和调低只传一个", isAnswer = { SpokenNumber.parse(it) != null },
+        problem = { said -> if ((SpokenNumber.parse(said) ?: 0.0) in 0.5..MAX_ADJUST) null else "一次最多调 ${MAX_ADJUST.toInt()} 度" },
+    )
+
+    private suspend fun adjust(delta: Double): AssistantReply {
+        ready()?.let { return it }
+        // 先取最新车况：车里的人可能刚调过
+        val status = when (val r = vehicles.refreshStatus()) {
+            is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
+            is AppResult.Success -> r.value
+        }
+        if (!status.acOn) return AssistantReply.Text("空调没有开，要先打开吗？", listOf("打开空调"))
+        if (delta == 0.0) return AssistantReply.Text("空调现在是 ${Formats.temperature(status.acTargetCelsius)}，要调高还是调低？", listOf("调低一点", "调高一点"))
+        val target = (status.acTargetCelsius + delta).coerceIn(MIN_TEMP.toDouble(), MAX_TEMP.toDouble())
+        if (target == status.acTargetCelsius) return AssistantReply.Text("已经是能调到的${if (delta < 0) "最低" else "最高"}温度 ${Formats.temperature(target)}")
+        return send(ControlCommand.AC_ON, target)
     }
 
     /** 助手可能在爱车页加载之前就被打开，先确保车库已加载；返回非 null 表示不能继续 */
@@ -146,6 +174,9 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         const val DATA_KEY = "vehicle_status"
         const val MIN_TEMP = 16
         const val MAX_TEMP = 32
+        const val MAX_ADJUST = 10.0
+        /** 「（空调 / 温度）（再）（调）低两度」 */
+        val ADJUST = listOf("", "再", "调", "再调", "空调", "空调调", "空调再调", "把空调调", "温度调", "温度再调", "把温度调")
         const val LOW_BATTERY = 20
         const val MAX_ALERTS = 3
         val OWNER = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)

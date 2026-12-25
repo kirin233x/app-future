@@ -384,6 +384,32 @@ class IntentModelTest {
     }
 
     @Test
+    fun acIsAdjustedRelatively() = runTest {
+        val g = AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true))
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        g.vehicles.refresh()
+        val understand = LocalUnderstanding(g.assistant, model)
+        suspend fun say(text: String): AssistantReply {
+            val call = assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single()
+            return g.assistant[call.name]!!.execute(call)
+        }
+        fun target() = g.vehicles.status.value!!.acTargetCelsius
+        say("关闭空调")
+        assertTrue("没有开" in say("再低两度").text)
+        assertEquals(false, g.vehicles.status.value!!.acOn)
+
+        say("空调调到24度")
+        assertTrue("调高还是调低" in say("调节空调温度").text)
+        say("空调调低两度"); assertEquals(22.0, target())
+        say("把温度调高 3 度"); assertEquals(25.0, target())
+        say("空调再调低一点。"); assertEquals(24.0, target())
+        say("调低十度"); assertEquals(16.0, target(), "不低于最低温度")
+        assertTrue("最低" in say("再低一点").text)
+        assertTrue(understand.understand("调低二十度") !is LocalPlan.Run)
+        assertTrue(understand.understand("今天比昨天低两度") !is LocalPlan.Run)
+    }
+
+    @Test
     fun parsesSpokenNumbers() {
         mapOf("23" to 23.0, "22.5" to 22.5, "二十四" to 24.0, "十八" to 18.0, "二十" to 20.0, "十" to 10.0, "二十四度半" to 24.5, "二十二点五" to 22.5, "两" to 2.0)
             .forEach { (text, v) -> assertEquals(v, SpokenNumber.parse(text), text) }
