@@ -70,7 +70,11 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 ## 动态卡片
 
-沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。新增卡片组件：`ComponentRegistry` 登记 + `GenUiRenderer` 渲染。原来的演示页留在工具箱里（`Pages.GENUI`）。
+沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。新增卡片组件：`ComponentRegistry` 登记 + `GenUiRenderer` 渲染，大模型的提示词会自动带上。
+
+图表用 `Chart`，和 `List` 一样绑定数组：`{"type":"Chart","props":{"title":"每天里程","source":"$ref:driving_report.days","label":"$ref:item.label","value":"$ref:item.distance","unit":" km","variant":"bar"}}`，`variant` 可选 `bar` / `line`。例子见 `DrivingReportSkill`。
+
+原来的演示页留在工具箱里（`Pages.GENUI`）。
 
 ## 隐私
 

@@ -10,6 +10,7 @@ import com.carai.app.domain.genui.dsl.PropValue
 import com.carai.app.domain.genui.dsl.UiNode
 import com.carai.app.domain.genui.tools.MockVehicleBackend
 import com.carai.app.domain.genui.tools.VehicleScenario
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -28,6 +29,22 @@ class DslParserTest {
         val out = mutableListOf<String>()
         root?.walk { out += it.type }
         return out
+    }
+
+    // ---------- 图表 ----------
+
+    @Test
+    fun chartOnlyShowsBoundData() {
+        val data = DataContext().with("r", Json.parseToJsonElement("""{"days":[{"d":"周一","km":12.5},{"d":"周二"},{"d":"周三","km":0}]}"""))
+        fun chart(props: String) = parser.parse("""{"type":"Chart","props":{$props}}""").root
+        val c = assertNotNull(chart(""""source":"${'$'}ref:r.days","label":"${'$'}ref:item.d","value":"${'$'}ref:item.km","variant":"pie""""))
+        assertEquals("bar", c.enumProp("variant"), "不认识的样式用柱状图")
+        assertEquals(
+            listOf("周一" to 12.5, "周二" to null, "周三" to 0.0),
+            Binder.points(c.props["source"], c.props["label"], c.props["value"], data),
+        )
+        assertEquals(emptyList(), Binder.points(c.props["source"], c.props["label"], c.props["value"], DataContext()), "没有数据不崩溃")
+        assertNull(chart(""""source":"${'$'}ref:r.days","label":"${'$'}ref:item.d","value":35"""), "模型自己写的数值不画")
     }
 
     // ---------- 正常 DSL ----------

@@ -61,6 +61,7 @@ class DataContext(private val roots: Map<String, JsonElement> = emptyMap()) {
 object Binder {
     const val MISSING = "--"
     private const val TAG = "Binder"
+    private const val MAX_POINTS = 31
 
     fun text(value: PropValue?, ctx: DataContext): String? = when (value) {
         null -> null
@@ -90,6 +91,10 @@ object Binder {
         if (el !is JsonArray) GenUiLog.w(TAG, "列表数据源不是数组：${ref.path} -> $el")
         return el as? JsonArray
     }
+
+    /** 图表的点：数组每一项的（横轴文字, 数值）。没有数值的是 null，图上留空 */
+    fun points(source: PropValue?, label: PropValue?, value: PropValue?, ctx: DataContext): List<Pair<String, Double?>> =
+        array(source, ctx).orEmpty().take(MAX_POINTS).map { ctx.withItem(it).let { c -> text(label, c).orEmpty() to number(value, c) } }
 
     fun format(el: JsonElement): String = when (el) {
         is JsonPrimitive -> when {

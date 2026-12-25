@@ -166,6 +166,18 @@ class ComponentRegistry(defs: List<ComponentDef>) {
                     action = ActionPolicy.OPTIONAL,
                 ),
                 ComponentDef(
+                    name = "Chart",
+                    description = "图表，展示一组数据的变化或对比，如每天的里程。数据少于两项时用 List。",
+                    props = listOf(
+                        PropSpec("title", PropType.STRING, "图表标题"),
+                        PropSpec("source", PropType.STRING, "数组数据路径，如 \"\$ref:driving_report.days\"", required = true, binding = Binding.REF_ONLY),
+                        PropSpec("label", PropType.STRING, "每一项的横轴文字，如 \"\$ref:item.label\"", required = true, binding = Binding.REF_ONLY),
+                        PropSpec("value", PropType.NUMBER, "每一项的数值，如 \"\$ref:item.distance\"", required = true),
+                        PropSpec("unit", PropType.STRING, "数值的单位"),
+                        PropSpec("variant", PropType.ENUM, "bar=柱状，比大小；line=折线，看趋势", enumValues = listOf("bar", "line"), default = "bar"),
+                    ),
+                ),
+                ComponentDef(
                     name = "Button",
                     description = "按钮，必须绑定 action。",
                     props = listOf(

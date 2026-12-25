@@ -1,11 +1,15 @@
 package com.carai.app.ui.genui.render
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.carai.app.domain.genui.binding.Binder
 import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.ActionBinding
 import com.carai.app.domain.genui.dsl.UiNode
 import com.carai.app.domain.genui.registry.ComponentRegistry
+import com.carai.app.uikit.components.graphics.BarChart
+import com.carai.app.uikit.components.graphics.ChartSeries
+import com.carai.app.uikit.components.graphics.LineChart
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -61,6 +65,7 @@ fun RenderNode(node: UiNode, ctx: DataContext, env: RenderEnv, key: String) {
         "StatusBadge" -> GStatusBadge(enumOf(node, "level", ctx), text(node, "text", ctx).orEmpty())
         "List" -> GList(node, ctx, env, key)
         "ListItem" -> GListItem(node, ctx, env, divider = false)
+        "Chart" -> GChart(node, ctx)
         "Button" -> GButton(node, ctx, env)
         "VehicleControlPanel" -> env.controlPanel(node.enumProp("command"), key)
         else -> {} // 解析器已过滤，未注册组件不会走到这里
@@ -209,6 +214,21 @@ private fun GListItem(node: UiNode, ctx: DataContext, env: RenderEnv, divider: B
         }
     }
 }
+
+@Composable
+private fun GChart(node: UiNode, ctx: DataContext) {
+    val points = remember(node, ctx) { Binder.points(node.props["source"], node.props["label"], node.props["value"], ctx) }
+    val title = text(node, "title", ctx).orEmpty()
+    val labels = points.map { it.first }
+    val series = listOf(ChartSeries(title, points.map { it.second }))
+    val unit = text(node, "unit", ctx).orEmpty()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (title.isNotEmpty()) Text(title, color = Tokens.textSecondary, fontSize = Tokens.captionSize, fontWeight = FontWeight.Medium)
+        if (enumOf(node, "variant", ctx) == "line") LineChart(labels, series, height = CHART_HEIGHT, unit = unit) else BarChart(labels, series, height = CHART_HEIGHT, unit = unit)
+    }
+}
+
+private val CHART_HEIGHT = 160.dp
 
 @Composable
 private fun GButton(node: UiNode, ctx: DataContext, env: RenderEnv) {

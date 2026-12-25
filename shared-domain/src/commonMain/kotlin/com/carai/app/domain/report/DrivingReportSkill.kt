@@ -12,7 +12,9 @@ import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.VehicleManager
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlin.math.roundToInt
 
 /** 助手的行车报告：近 7 天的里程、电耗、评分，用卡片回答 */
@@ -50,6 +52,7 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
         put("duration", "${Formats.number(durationMinutes / 60.0, 1)} 小时")
         put("score", score.total.roundToInt())
         put("score_max", 100)
+        putJsonArray("days") { buckets.forEach { addJsonObject { put("label", it.label); put("distance", it.distanceKm) } } }
     }
 
     private companion object {
@@ -58,6 +61,7 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
         val CARD = """
             {"type":"Column","children":[
               {"type":"Gauge","props":{"label":"驾驶评分","value":"${'$'}ref:$DATA_KEY.score","max":"${'$'}ref:$DATA_KEY.score_max","unit":"分","variant":"ring","level":"normal"}},
+              {"type":"Chart","props":{"title":"每天里程","source":"${'$'}ref:$DATA_KEY.days","label":"${'$'}ref:item.label","value":"${'$'}ref:item.distance","unit":" km"}},
               {"type":"List","children":[
                 {"type":"ListItem","props":{"title":"里程","trailing":"${'$'}ref:$DATA_KEY.distance"}},
                 {"type":"ListItem","props":{"title":"电耗","trailing":"${'$'}ref:$DATA_KEY.consumption"}},
