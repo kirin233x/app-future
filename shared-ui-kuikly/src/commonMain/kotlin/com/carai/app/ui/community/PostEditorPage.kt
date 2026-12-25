@@ -9,6 +9,7 @@ import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.community.CreatePostUseCase
 import com.carai.app.domain.community.PostDraft
+import com.carai.app.domain.community.PostDraftSession
 import com.carai.app.domain.upload.UploadScene
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.pickPhotos
@@ -46,9 +47,9 @@ internal class PostEditorPage : AppPage() {
     override fun Content() {
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
-        val drafts = graph.core.drafts
         val given = remember { params.optString("content") }
-        val saved = remember { if (given.isEmpty()) drafts.load(PostDraft.KEY, PostDraft.serializer()) else null }
+        val drafts = remember { PostDraftSession(graph.core.drafts, given) }
+        val saved = drafts.saved
         var content by remember { mutableStateOf(saved?.content ?: given) }
         var topic by remember { mutableStateOf(params.optString("topic").ifEmpty { saved?.topic.orEmpty() }) }
         // 从话题页进来时，那个话题可能不在推荐里
@@ -57,20 +58,16 @@ internal class PostEditorPage : AppPage() {
         val photos = rememberUploaderState(CreatePostUseCase.MAX_IMAGES) { path, progress -> graph.uploadRepository.image(path, UploadScene.POST, progress) }
         remember(photos) { saved?.images?.let(photos::load) }
 
-        /** 带着内容进来写的是另一篇，之前没写完的草稿留着 */
-        fun dropDraft() { if (given.isEmpty()) drafts.remove(PostDraft.KEY) }
-
         fun leave() {
             scope.launch {
                 val draft = PostDraft(content, photos.urls, topic)
                 if (draft.isEmpty || draft == saved) {
-                    if (draft.isEmpty) dropDraft()
+                    if (draft.isEmpty) drafts.drop()
                     return@launch Router.back()
                 }
-                val replaces = given.isNotEmpty() && drafts.load(PostDraft.KEY, PostDraft.serializer()) != null
-                when (overlay.actionSheet(listOf(SheetAction(if (replaces) "保存草稿（替换上一篇）" else "保存草稿"), SheetAction("不保存", destructive = true)), "要保留写了一半的内容吗？")) {
-                    0 -> drafts.save(PostDraft.KEY, draft, PostDraft.serializer())
-                    1 -> dropDraft()
+                when (overlay.actionSheet(listOf(SheetAction(if (drafts.savingReplaces) "保存草稿（替换上一篇）" else "保存草稿"), SheetAction("不保存", destructive = true)), "要保留写了一半的内容吗？")) {
+                    0 -> drafts.save(draft)
+                    1 -> drafts.drop()
                     else -> return@launch
                 }
                 Router.back()
@@ -85,7 +82,7 @@ internal class PostEditorPage : AppPage() {
             scope.launch {
                 submitting = true
                 graph.createPost(PostDraft(content, photos.urls, topic)).onSuccess {
-                    dropDraft()
+                    drafts.drop()
                     overlay.toastSuccess("已发布")
                     // 从助手进来时，发布后看到帖子；从社区进来时回到列表顶部
                     if (given.isNotEmpty()) Router.replace(Pages.POST_DETAIL, mapOf("id" to it.id)) else Router.back()

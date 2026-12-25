@@ -7,6 +7,7 @@ import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.PostDraft
+import com.carai.app.domain.community.PostDraftSession
 import com.carai.app.domain.feedback.FeedbackDraft
 import com.carai.app.domain.feedback.FeedbackRequest
 import com.carai.app.domain.feedback.FeedbackStatus
@@ -281,6 +282,28 @@ class MessageTest {
         assertEquals(old.copy(content = "空调不制冷\n\n希望能定时"), old.plus("希望能定时"))
         assertEquals(old, old.plus("空调不制冷"), "同一句话不重复加")
         assertEquals(FeedbackDraft(FeedbackType.SUGGESTION, "希望能定时"), FeedbackDraft().plus("希望能定时"))
+    }
+
+    /** 从助手说「发条动态说……」进来写的是另一篇，之前写了一半的不能丢 */
+    @Test
+    fun writingAnotherPostKeepsTheOldDraft() {
+        val store = CoreGraph.forTest().drafts
+        val old = PostDraft("写了一半")
+        PostDraftSession(store, "").save(old)
+
+        val other = PostDraftSession(store, "今天天气真好")
+        assertEquals(null, other.saved)
+        assertTrue(other.savingReplaces)
+        other.drop()
+        val again = PostDraftSession(store, "")
+        assertEquals(old, again.saved)
+        assertEquals(false, again.savingReplaces)
+
+        other.save(PostDraft("今天天气真好"))
+        assertEquals("今天天气真好", PostDraftSession(store, "").saved?.content)
+        again.drop()
+        assertEquals(null, PostDraftSession(store, "").saved)
+        assertEquals(false, PostDraftSession(store, "新的").savingReplaces)
     }
 
     @Test

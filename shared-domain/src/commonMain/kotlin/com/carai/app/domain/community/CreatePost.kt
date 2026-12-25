@@ -1,5 +1,6 @@
 package com.carai.app.domain.community
 
+import com.carai.app.core.recent.DraftBox
 import com.carai.app.core.event.EventBus
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -15,6 +16,23 @@ data class PostDraft(val content: String = "", val images: List<String> = emptyL
     val isEmpty: Boolean get() = content.isBlank() && images.isEmpty()
 
     companion object { const val KEY = "post" }
+}
+
+/**
+ * 发帖页用的草稿。[given] 是带进来的内容（如助手里说的话）：有内容时写的是另一篇，
+ * 不载入也不删除之前没写完的草稿，只有用户选择保存时才替换它。
+ */
+class PostDraftSession(private val drafts: DraftBox, private val given: String) {
+    val saved: PostDraft? = if (given.isEmpty()) stored() else null
+    /** 保存会替换掉另一篇草稿，要告诉用户 */
+    val savingReplaces: Boolean get() = given.isNotEmpty() && stored() != null
+
+    fun save(draft: PostDraft) = drafts.save(PostDraft.KEY, draft, PostDraft.serializer())
+
+    /** 发布了、清空了或选了不保存 */
+    fun drop() { if (given.isEmpty()) drafts.remove(PostDraft.KEY) }
+
+    private fun stored() = drafts.load(PostDraft.KEY, PostDraft.serializer())
 }
 
 /** 发帖：至少有文字或图片 */
