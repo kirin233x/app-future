@@ -31,6 +31,7 @@ class AssistantSessionTest {
     private var allowed = true
     private var auth: AppResult<Unit> = AppResult.Success(Unit)
     private var authCount = 0
+    private var undone = 0
     private val clock = FixedClock(Instant.fromEpochMilliseconds(1_000_000))
     private var intent = Understanding(null, 1f)
 
@@ -47,6 +48,8 @@ class AssistantSessionTest {
                 fn("mute", FunctionRisk.LOW, "屏蔽", params = listOf(FunctionParam("category", "类型", required = true))) { AssistantReply.Text("好") },
                 fn("dim", FunctionRisk.LOW, "调亮度", params = listOf(FunctionParam("level", "亮度", problem = { v -> "亮度最高 10".takeIf { v.toInt() > 10 } }))) { AssistantReply.Text("好") },
                 fn("color", FunctionRisk.LOW, "换颜色", params = listOf(FunctionParam("name", "颜色", required = true, options = listOf("红", "蓝"), ask = "红还是蓝？"))) { AssistantReply.Text("好") },
+                fn("start", FunctionRisk.LOW, "启动", immediate = true) { AssistantReply.Text("启动了") },
+                fn("volume", FunctionRisk.LOW, "调音量") { AssistantReply.Text("音量调好了") { undone++; AssistantReply.Text("音量恢复了") } },
                 fn("go", FunctionRisk.LOW, "去设置") { AssistantReply.Open("settings", "打开") },
                 fn("boom", FunctionRisk.LOW, "崩溃") { error("x") },
             )
@@ -55,8 +58,8 @@ class AssistantSessionTest {
 
     private fun fn(
         name: String, risk: FunctionRisk, example: String, requires: Set<RouteRequirement> = emptySet(),
-        params: List<FunctionParam> = emptyList(), run: suspend () -> AssistantReply,
-    ) = AssistantFunction(name, name, name, risk, listOf(example), params, requires) { ran += it; run() }
+        params: List<FunctionParam> = emptyList(), immediate: Boolean = false, run: suspend () -> AssistantReply,
+    ) = AssistantFunction(name, name, name, risk, listOf(example), params, requires, immediate = immediate) { ran += it; run() }
 
     private val host = object : AssistantHost {
         override fun ensure(requires: Set<RouteRequirement>) = requires.isEmpty() || allowed
@@ -291,6 +294,33 @@ class AssistantSessionTest {
         s.send("芝麻开门")
         assertIs<AssistantMessage.Confirm>(s.last)
         assertTrue(ran.isEmpty(), "大模型不能直接执行高风险操作")
+    }
+
+    /** 大模型理解错了也不能把以后的事现在做 */
+    @Test
+    fun cloudCannotRunDelayedCommandsNow() = runTest {
+        val s = session(cloud(call("start")))
+        s.send("二十分钟后热一下车")
+        assertTrue(ran.isEmpty())
+        assertEquals(listOf("是的"), assertIs<AssistantMessage.Reply>(s.last).suggestions)
+        s.send("是的")
+        assertEquals("start", ran.single().name)
+    }
+
+    @Test
+    fun cloudChangesCanBeUndone() = runTest {
+        val s = session(cloud(call("volume")))
+        s.send("有点吵")
+        assertEquals(listOf("撤销"), assertIs<AssistantMessage.Reply>(s.last).suggestions)
+        s.send("撤销")
+        assertEquals(1, undone)
+        assertEquals("音量恢复了", assertIs<AssistantMessage.Reply>(s.last).text)
+    }
+
+    @Test
+    fun cloudIsToldWhatCannotBeScheduled() {
+        val tools = registry.toToolRegistry().toOpenAiTools().toString()
+        assertEquals(1, tools.split("不能定时").size - 1)
     }
 
     @Test
