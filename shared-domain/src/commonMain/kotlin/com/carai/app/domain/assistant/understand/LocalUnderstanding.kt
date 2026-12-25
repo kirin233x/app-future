@@ -39,7 +39,7 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         chain(registry.clean(text))?.takeIf { it.size in 2..MAX_ACTIONS && it.distinctBy { c -> c.name }.size == it.size }
             ?.let { return LocalExplanation(LocalPlan.Run(it, 1f), LocalSource.SPLIT) }
         val guess = model.understand(text)
-        val plan = judge(guess)
+        val plan = judge(guess, text)
         // 只听出其中一个动作就执行，用户会以为另一个（如锁车）也做了
         if (plan is LocalPlan.Run && saysMore(registry.clean(text), plan.calls.single().name)) {
             return LocalExplanation(LocalPlan.Unsure(plan.calls.single(), plan.confidence, "一次说了几件事，我没听全"), LocalSource.MODEL, guess)
@@ -47,8 +47,8 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         return LocalExplanation(plan, LocalSource.MODEL, guess)
     }
 
-    private fun judge(u: Understanding): LocalPlan {
-        val call = u.toCall() ?: return LocalPlan.NotFound
+    private fun judge(u: Understanding, said: String): LocalPlan {
+        val call = u.toCall(said) ?: return LocalPlan.NotFound
         // 「充到80就停」被认成空调 80 度：值不合理说明多半听错了，把握再高也不执行
         val problem = registry[call.name]?.problem(call)
         return when {
@@ -70,7 +70,7 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         val parts = text.split(SEPARATOR).map { it.trim() }.filter { it.length >= 2 }
         if (parts.size !in 2..MAX_ACTIONS) return null
         val each = parts.map { p -> registry.matchPattern(p)?.let { Understanding(it.name, 1f, it.args) } ?: model.understand(p) }
-        val calls = each.mapNotNull { it.toCall() }
+        val calls = each.mapIndexedNotNull { i, u -> u.toCall(parts[i]) }
         // 有一段拿不准就不拆：「我到车旁边了，开门」整句才是一个意思
         if (calls.size != parts.size || each.any { it.confidence < ACCEPT || CONTENT_SLOT in it.slots }) return null
         if (calls.distinctBy { it.name }.size < 2) return null
@@ -87,7 +87,7 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         if (rest.isEmpty()) return listOf(FunctionCall(f.name))
         chain(rest)?.let { return listOf(FunctionCall(f.name)) + it }
         val u = model.understand(said)
-        val call = u.toCall()?.takeIf { u.confidence >= ACCEPT && it.name == f.name && it.args.isNotEmpty() && f.problem(it) == null } ?: return null
+        val call = u.toCall(said)?.takeIf { u.confidence >= ACCEPT && it.name == f.name && it.args.isNotEmpty() && f.problem(it) == null } ?: return null
         // 参数后面还有别的话，说明没听全
         return listOf(call).takeIf { rest.replace(" ", "").let { r -> call.args.values.any { v -> r.startsWith(v.replace(" ", "")) && r.length <= v.length + MAX_UNIT } } }
     }
@@ -100,7 +100,12 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         return rests.any { rest -> rest.length >= 2 && model.understand(rest).let { it.intent == name && it.confidence >= ACCEPT } }
     }
 
-    private fun Understanding.toCall(): FunctionCall? = intent?.takeIf { registry[it] != null }?.let { FunctionCall(it, slots) }
+    /** [said] 是模型听的那句话，模型没取出来的参数再从里面找 */
+    private fun Understanding.toCall(said: String): FunctionCall? {
+        val f = registry[intent ?: return null] ?: return null
+        val found = f.params.filter { it.name !in slots }.mapNotNull { p -> p.find(said)?.let { p.name to it } }
+        return FunctionCall(f.name, slots + found)
+    }
 
     companion object {
         /** 取值依据见 intent-model/README.md 的阈值表：到这个把握才直接执行 */

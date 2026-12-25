@@ -6,6 +6,7 @@ import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.FunctionCall
+import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.benefit.Coupon
 import com.carai.app.domain.benefit.CouponStatus
 import com.carai.app.domain.benefit.Medal
@@ -124,6 +125,20 @@ class BenefitTest {
         assertEquals("driving_report", card.dataKey)
         // 卡片引用的字段都要有数据
         Regex("ref:driving_report\\.(\\w+)").findAll(card.dsl).forEach { assertTrue(it.groupValues[1] in card.data, it.value) }
+    }
+
+    /** 问的是「这个月」「上个月」，不能拿近 7 天的数来答 */
+    @Test
+    fun assistantReportsThePeriodAskedFor() = runTest {
+        val g = graph()
+        suspend fun ask(text: String): AssistantReply {
+            val call = assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand(text), text).calls.single()
+            assertEquals("driving_report", call.name, text)
+            return g.assistant[call.name]!!.execute(call)
+        }
+        listOf("这周开了多少公里", "最近电耗怎么样", "我的驾驶评分", "近七天跑了多远").forEach { assertTrue(ask(it).text.startsWith("近 7 天"), it) }
+        listOf("这个月开了多少公里", "我本月跑了多少公里", "近一个月用了多少电").forEach { assertTrue(ask(it).text.startsWith("近 30 天"), it) }
+        listOf("上个月开了多少公里", "昨天开了多少公里", "今年跑了多少公里").forEach { assertTrue(ask(it).text.startsWith("只能查"), it) }
     }
 
     @Test
