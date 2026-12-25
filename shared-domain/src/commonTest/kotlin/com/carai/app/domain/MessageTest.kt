@@ -57,6 +57,21 @@ class MessageTest {
         assertEquals(Delivery.DROP, p.decide(message(MessageType.LIKE), 0, 100))
     }
 
+    @Test
+    fun settingsCanBeUndoneUnlessChangedSince() = runTest {
+        val s = graph().notificationSettings
+        val before = s.prefs.value
+        val undo = s.undoable { setMode(listOf(MessageType.LIKE), ReceiveMode.BLOCK) }
+        assertEquals(ReceiveMode.BLOCK, s.prefs.value.modeOf(MessageType.LIKE))
+        assertTrue(undo())
+        assertEquals(before, s.prefs.value)
+
+        val late = s.undoable { block(MessageSender("u1", "a")) }
+        s.muteFor(60_000)
+        assertEquals(false, late(), "后来又改过，不能盖掉")
+        assertTrue(s.prefs.value.isBlocked("u1") && s.prefs.value.mutedUntil > 0)
+    }
+
     /** 几条规则同时成立时，给出的是最先起作用的那条 */
     @Test
     fun explainsWhyAMessageIsNotShown() {

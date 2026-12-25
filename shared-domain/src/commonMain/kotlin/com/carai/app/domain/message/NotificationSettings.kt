@@ -54,6 +54,14 @@ class NotificationSettings(
         if (uid != null) offline.enqueue(SyncPrefsHandler.TYPE, next, NotificationPrefs.serializer(), SyncPrefsHandler.MERGE_KEY)
     }
 
+    /** 改设置并返回「撤销」；撤销时如果设置又被改过就不动，返回 false */
+    fun undoable(edit: NotificationSettings.() -> Unit): () -> Boolean {
+        val old = _prefs.value
+        edit()
+        val new = _prefs.value
+        return { (_prefs.value == new).also { if (it) update { old } } }
+    }
+
     fun setMode(types: Collection<MessageType>, mode: ReceiveMode) = update { it.withMode(types, mode) }
 
     fun block(sender: MessageSender) = update { p -> if (p.isBlocked(sender.id)) p else p.copy(blockedSenders = p.blockedSenders + sender) }

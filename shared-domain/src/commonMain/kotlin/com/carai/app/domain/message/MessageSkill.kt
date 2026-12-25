@@ -120,12 +120,9 @@ class MessageSkill(
 
     /** 改通知设置，并记下怎么改回去 */
     private fun change(edit: NotificationSettings.() -> Unit, text: NotificationSettings.() -> String): AssistantReply {
-        val old = settings.prefs.value
-        settings.edit()
-        val new = settings.prefs.value
+        val undo = settings.undoable(edit)
         return AssistantReply.Text(settings.text(), listOf("打开通知设置")) {
-            if (settings.prefs.value != new) AssistantReply.changedSince
-            else { settings.update { old }; AssistantReply.Text("已恢复原来的通知设置", listOf("打开通知设置")) }
+            if (undo()) AssistantReply.Text("已恢复原来的通知设置", listOf("打开通知设置")) else AssistantReply.changedSince
         }
     }
 

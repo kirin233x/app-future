@@ -14,6 +14,7 @@ import com.carai.app.domain.message.AppMessage
 import com.carai.app.domain.message.MessageCategory
 import com.carai.app.domain.message.MessageReceived
 import com.carai.app.domain.message.MessageType
+import com.carai.app.domain.message.NotificationSettings
 import com.carai.app.domain.message.ReceiveMode
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.base.AppPage
@@ -96,21 +97,30 @@ internal class MessageCenterPage : AppPage() {
             if (m.link.isNotEmpty()) openLink(m.link)
         }
 
+        /** 改通知设置，不再接收的消息会马上从列表消失，所以要能撤销 */
+        fun adjust(edit: NotificationSettings.() -> Unit) {
+            val before = lists.map { it.state.value.items }
+            val undo = graph.notificationSettings.undoable(edit)
+            overlay.showSnackbar("已设置，可在通知设置里修改", "撤销", bottomOffset = bottomInset.dp) {
+                if (!undo()) return@showSnackbar overlay.toast("设置又改过了，请到通知设置里调整")
+                lists.forEachIndexed { i, l -> l.update { now -> (now + before[i]).distinctBy { it.id }.sortedByDescending { it.createdAtMillis } } }
+            }
+        }
+
         fun more(m: AppMessage) {
             val type = m.kind
             val sender = m.sender
             scope.launch {
                 val options = buildList {
                     if (!type.locked) {
-                        add(SheetAction("「${type.title}」只进消息中心", icon = AppIcons.BELL, description = "不推送，也没有红点") to { graph.notificationSettings.setMode(listOf(type), ReceiveMode.SILENT) })
-                        add(SheetAction("不再接收「${type.title}」", icon = AppIcons.MUTE) to { graph.notificationSettings.setMode(listOf(type), ReceiveMode.BLOCK) })
+                        add(SheetAction("「${type.title}」只进消息中心", icon = AppIcons.BELL, description = "不推送，也没有红点") to { adjust { setMode(listOf(type), ReceiveMode.SILENT) } })
+                        add(SheetAction("不再接收「${type.title}」", icon = AppIcons.MUTE) to { adjust { setMode(listOf(type), ReceiveMode.BLOCK) } })
                     }
-                    if (sender != null) add(SheetAction("屏蔽 ${sender.name}", icon = AppIcons.EYE_OFF, destructive = true) to { graph.notificationSettings.block(sender) })
+                    if (sender != null) add(SheetAction("屏蔽 ${sender.name}", icon = AppIcons.EYE_OFF, destructive = true) to { adjust { block(sender) } })
                     add(SheetAction("通知设置", icon = AppIcons.SETTINGS) to { Router.push(Pages.NOTIFICATION_SETTINGS); Unit })
                 }
                 val i = overlay.actionSheet(options.map { it.first }, type.title) ?: return@launch
                 options[i].second()
-                if (i < options.size - 1) overlay.toast("已设置，可在通知设置里恢复")
             }
         }
 
