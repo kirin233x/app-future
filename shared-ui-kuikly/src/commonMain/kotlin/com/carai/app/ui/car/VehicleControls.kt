@@ -19,8 +19,15 @@ import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.ControlCommand
+import com.carai.app.domain.vehicle.FeatureGroup
+import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.isOn
+import com.carai.app.domain.vehicle.supports
 import com.carai.app.uikit.components.ActionButton
+import com.carai.app.uikit.components.CellGroup
+import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.router.Router
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -34,7 +41,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 一个控车按钮的配置：开 / 关两条指令共用一个按钮。新增按钮只加配置，不改 UI。
- * @param confirmOn 执行 [on] 前二次确认（解锁、开窗、开后备箱等影响安全的操作），确认后再验证指纹或面容
+ * 要不要二次确认由 [ControlCommand.warning] 决定，这里不用写
  */
 internal class ControlSpec(
     val icon: IconData,
@@ -42,18 +49,46 @@ internal class ControlSpec(
     val on: ControlCommand,
     val off: ControlCommand = on,
     val isOn: (VehicleStatus) -> Boolean = { false },
-    val confirmOn: Boolean = false,
 )
 
-private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) "已上锁" else "已解锁" }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked }, confirmOn = true)
+private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) "已上锁" else "已解锁" }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked })
 private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) "空调 ${Formats.temperature(it.acTargetCelsius)}" else "空调" }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn })
-private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) "车窗已开" else "车窗" }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen }, confirmOn = true)
-private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) "后备箱已开" else "后备箱" }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen }, confirmOn = true)
+private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) "车窗已开" else "车窗" }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen })
+private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) "后备箱已开" else "后备箱" }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen })
 private val find = ControlSpec(AppIcons.HORN, { "寻车" }, ControlCommand.FIND)
 
 /** 爱车首页的快捷按钮 / 控车页的全部按钮 */
 internal val quickControls = listOf(lock, ac, window, trunk)
 internal val allControls = listOf(lock, ac, window, trunk, find)
+
+internal val VehicleFeature.icon: IconData
+    get() = when (this) {
+        VehicleFeature.SEAT_HEAT -> AppIcons.SEAT
+        VehicleFeature.WHEEL_HEAT -> AppIcons.STEERING
+        VehicleFeature.DEFROST -> AppIcons.HEAT
+        VehicleFeature.BATTERY_PREHEAT -> AppIcons.BATTERY_CHARGING
+        VehicleFeature.SENTRY -> AppIcons.SHIELD
+        VehicleFeature.PET_MODE -> AppIcons.PET
+        VehicleFeature.CAMP_MODE -> AppIcons.CAMP
+    }
+
+/** 这款车支持的加热、除霜按钮 */
+internal fun comfortControls(vehicle: Vehicle): List<ControlSpec> =
+    VehicleFeature.entries.filter { it.group == FeatureGroup.COMFORT && vehicle.supports(it) }.map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }) }
+
+/** 这款车支持的模式，每个一行开关 */
+@Composable
+internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus) {
+    val modes = VehicleFeature.entries.filter { it.group == FeatureGroup.MODE && vehicle.supports(it) }
+    if (modes.isEmpty()) return
+    val running by graph.vehicles.running.collectAsState()
+    val control = rememberVehicleControl(graph)
+    CellGroup("车辆模式") {
+        modes.forEach { f ->
+            SwitchItem(f.label, status.isOn(f), { on -> control(if (on) f.on else f.off, null) }, description = f.description, loading = f.on in running || f.off in running)
+        }
+    }
+}
 
 @Composable
 internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>) {
@@ -71,7 +106,7 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
                         ActionButton(
                             spec.icon, spec.label(status), Modifier.weight(1f), active = on,
                             loading = spec.on in running || spec.off in running,
-                        ) { control(if (on) spec.off else spec.on, null, spec.confirmOn && !on) }
+                        ) { control(if (on) spec.off else spec.on, null) }
                     }
                 }
             }
@@ -81,15 +116,16 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
 
 /** 控车统一入口：前置条件 → 二次确认 + 身份验证 → 下发并等待结果 → 提示 */
 @Composable
-internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, temperature: Double?, confirm: Boolean) -> Unit {
+internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, temperature: Double?) -> Unit {
     val overlay = LocalOverlay.current
     val scope = rememberSafeScope()
     return remember(graph, overlay, scope) {
-        { command, temperature, confirm ->
+        { command, temperature ->
             if (Router.ensure(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)) {
                 scope.launch {
-                    if (confirm && !overlay.confirm("确认${command.label}？", "请确认车辆周围环境安全")) return@launch
-                    if (confirm) {
+                    val warning = command.warning
+                    if (warning != null) {
+                        if (!overlay.confirm("确认${command.label}？", warning)) return@launch
                         val auth = graph.core.biometric.authenticateIfEnrolled("验证身份以${command.label}")
                         if (auth is AppResult.Failure) {
                             if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)

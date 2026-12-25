@@ -60,6 +60,7 @@ internal class VehicleControlPage : AppPage() {
             }
         }
         val status by graph.vehicles.status.collectAsState()
+        val garage by graph.vehicles.garage.collectAsState()
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("车辆控制", topInset) { AppIconButton(AppIcons.HISTORY, "控车记录") { Router.push(Pages.CONTROL_RECORDS) } }
             val s = status
@@ -77,6 +78,12 @@ internal class VehicleControlPage : AppPage() {
                         }
                     }
                     item(key = "climate") { ClimateCard(s) }
+                    val vehicle = garage.current
+                    if (vehicle != null) {
+                        val comfort = comfortControls(vehicle)
+                        if (comfort.isNotEmpty()) item(key = "comfort") { AppCard("加热与除霜") { VehicleControls(graph, s, comfort) } }
+                        item(key = "modes") { VehicleModes(graph, vehicle, s) }
+                    }
                     item(key = "tires") { TireInfo(s) }
                 }
             }
@@ -104,11 +111,11 @@ internal class VehicleControlPage : AppPage() {
                 AppIconButton(AppIcons.ADD, "升高温度", variant = ButtonVariant.Secondary, enabled = target < MAX_TEMP) { target = (target + TEMP_STEP).coerceAtMost(MAX_TEMP) }
             }
             Row(Modifier.fillMaxWidth().padding(top = AppDimens.space3), horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                if (s.acOn) AppButton("关闭", Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = ControlCommand.AC_OFF in running) { control(ControlCommand.AC_OFF, null, false) }
+                if (s.acOn) AppButton("关闭", Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = ControlCommand.AC_OFF in running) { control(ControlCommand.AC_OFF, null) }
                 AppButton(
                     if (s.acOn) "应用温度" else "打开空调", Modifier.weight(1f), icon = AppIcons.AC,
                     enabled = !s.acOn || target != s.acTargetCelsius, loading = ControlCommand.AC_ON in running,
-                ) { control(ControlCommand.AC_ON, target, false) }
+                ) { control(ControlCommand.AC_ON, target) }
             }
         }
     }

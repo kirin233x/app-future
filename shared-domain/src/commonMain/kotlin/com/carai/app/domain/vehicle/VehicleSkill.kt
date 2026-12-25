@@ -33,8 +33,8 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
             params = listOf(FunctionParam("about", "用户具体问的内容，多个用逗号隔开：${StatusTopic.entries.joinToString(" / ") { it.id }}；问整体情况就不填", find = StatusTopic::find)),
             requires = OWNER,
         ) { status(StatusTopic.parse(it.arg("about"))) },
-        control("vehicle_unlock", ControlCommand.UNLOCK, "解锁车辆", "远程解锁车门", FunctionRisk.HIGH, "解锁车辆", "解锁", "开锁", "开车门"),
-        control("vehicle_lock", ControlCommand.LOCK, "锁车", "远程锁上车门", FunctionRisk.LOW, "锁车", "锁车门", "锁上车", "把车锁了", "把车锁上"),
+        control("vehicle_unlock", ControlCommand.UNLOCK, "解锁车辆", "远程解锁车门", "解锁车辆", "解锁", "开锁", "开车门"),
+        control("vehicle_lock", ControlCommand.LOCK, "锁车", "远程锁上车门", "锁车", "锁车门", "锁上车", "把车锁了", "把车锁上"),
         AssistantFunction(
             name = "ac_on", title = "打开空调", risk = FunctionRisk.LOW,
             description = "远程打开空调或调节温度",
@@ -58,11 +58,11 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
                 IN_CAR.flatMap { car -> HOT.map { "$car$it" to mapOf("down" to "2") } + COLD.map { "$car$it" to mapOf("up" to "2") } },
             requires = OWNER, immediate = true,
         ) { call -> adjust((call.arg("up")?.let(SpokenNumber::parse) ?: 0.0) - (call.arg("down")?.let(SpokenNumber::parse) ?: 0.0)) },
-        control("ac_off", ControlCommand.AC_OFF, "关闭空调", "远程关闭空调", FunctionRisk.LOW, "关闭空调", "关空调", "关掉空调", "把空调关了", "把空调关掉"),
-        control("window_open", ControlCommand.WINDOW_OPEN, "打开车窗", "远程打开车窗通风", FunctionRisk.HIGH, "打开车窗", "开窗", "开车窗"),
-        control("window_close", ControlCommand.WINDOW_CLOSE, "关闭车窗", "远程关闭车窗", FunctionRisk.LOW, "关闭车窗", "关窗", "关车窗", "关上车窗", "把车窗关了", "把窗关了"),
-        control("trunk_open", ControlCommand.TRUNK_OPEN, "打开后备箱", "远程打开后备箱", FunctionRisk.HIGH, "打开后备箱", "开后备箱"),
-        control("trunk_close", ControlCommand.TRUNK_CLOSE, "关闭后备箱", "远程关闭后备箱", FunctionRisk.LOW, "关闭后备箱", "关后备箱", "关上后备箱"),
+        control("ac_off", ControlCommand.AC_OFF, "关闭空调", "远程关闭空调", "关闭空调", "关空调", "关掉空调", "把空调关了", "把空调关掉"),
+        control("window_open", ControlCommand.WINDOW_OPEN, "打开车窗", "远程打开车窗通风", "打开车窗", "开窗", "开车窗"),
+        control("window_close", ControlCommand.WINDOW_CLOSE, "关闭车窗", "远程关闭车窗", "关闭车窗", "关窗", "关车窗", "关上车窗", "把车窗关了", "把窗关了"),
+        control("trunk_open", ControlCommand.TRUNK_OPEN, "打开后备箱", "远程打开后备箱", "打开后备箱", "开后备箱"),
+        control("trunk_close", ControlCommand.TRUNK_CLOSE, "关闭后备箱", "远程关闭后备箱", "关闭后备箱", "关后备箱", "关上后备箱"),
         AssistantFunction(
             name = "find_car", title = "闪灯鸣笛寻车", risk = FunctionRisk.LOW, description = "让车辆闪灯鸣笛，帮用户找到车",
             examples = listOf("帮我找车"),
@@ -72,8 +72,9 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         ) { send(ControlCommand.FIND) },
     )
 
-    private fun control(name: String, command: ControlCommand, title: String, description: String, risk: FunctionRisk, example: String, vararg short: String) =
-        AssistantFunction(name, title, description, risk, listOf(example), requires = OWNER, immediate = true, chain = listOf(example) + short) { send(command) }
+    /** 要确认的指令按 [ControlCommand.warning] 自动算高风险 */
+    private fun control(name: String, command: ControlCommand, title: String, description: String, example: String, vararg short: String) =
+        AssistantFunction(name, title, description, if (command.warning != null) FunctionRisk.HIGH else FunctionRisk.LOW, listOf(example), requires = OWNER, immediate = true, chain = listOf(example) + short, warning = command.warning) { send(command) }
 
     private suspend fun send(command: ControlCommand, temperature: Double? = null): AssistantReply {
         ready()?.let { return it }

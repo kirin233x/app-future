@@ -118,6 +118,7 @@ import com.carai.app.domain.service.ServiceSkill
 import com.carai.app.domain.upload.RemoteUploadRepository
 import com.carai.app.domain.upload.UploadRepository
 import com.carai.app.domain.vehicle.ChargeSkill
+import com.carai.app.domain.vehicle.FeatureSkill
 import com.carai.app.domain.vehicle.VehicleSkill
 import com.carai.app.domain.web.AccountWebModule
 import com.carai.app.domain.web.AppWebModule
@@ -288,7 +289,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         AssistantRegistry().also {
             val senders = SenderSkill(messages, notificationSettings)
             it.register(
-                VehicleSkill(vehicles), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
+                VehicleSkill(vehicles), FeatureSkill(vehicles), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
                 DrivingReportSkill(drivingReportRepository, vehicles),
                 MessageSkill(messages, notificationSettings, clock, core.notifications::isAllowed, senders), senders, AppSkill(core, remoteConfig, updates, it),
             )

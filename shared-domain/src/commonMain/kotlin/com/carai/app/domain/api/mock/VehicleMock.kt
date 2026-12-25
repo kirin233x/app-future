@@ -18,12 +18,13 @@ import com.carai.app.domain.vehicle.ControlRequest
 import com.carai.app.domain.vehicle.TirePressure
 import com.carai.app.domain.vehicle.UpdateVehicleRequest
 import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 
 /** 车辆：内存中保存车库与车况，指令第 2 次查询时执行成功并改变车况 */
 internal fun MockHttpEngine.installVehicle(clock: AppClock) {
     val garage = mutableListOf(
-        Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345"),
+        Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345", features = VehicleFeature.entries.map { it.id }),
     )
     val status = HashMap<String, VehicleStatus>()
     val charge = HashMap<String, ChargeSettings>()
@@ -53,7 +54,7 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock) {
         req.authed {
             val vin = req.body<BindVehicleRequest>().vin
             if (garage.any { it.vin == vin }) fail(40901, "该车辆已绑定")
-            else ok(Vehicle(vin, "新车 ${vin.takeLast(4)}", "CarAI X1").also { garage += it })
+            else ok(Vehicle(vin, "新车 ${vin.takeLast(4)}", "CarAI X1", features = listOf(VehicleFeature.DEFROST.id, VehicleFeature.SENTRY.id)).also { garage += it })
         }
     }
     route(HttpMethod.PUT, "/vehicles/{vin}") { req ->
@@ -101,10 +102,21 @@ private fun VehicleStatus.apply(r: ControlRequest): VehicleStatus = when (r.comm
     ControlCommand.LOCK -> copy(locked = true)
     ControlCommand.UNLOCK -> copy(locked = false)
     ControlCommand.AC_ON -> copy(acOn = true, acTargetCelsius = r.temperature ?: acTargetCelsius)
-    ControlCommand.AC_OFF -> copy(acOn = false)
+    // 宠物、露营模式靠空调维持，关空调就一起退出
+    ControlCommand.AC_OFF -> copy(acOn = false, active = active - CLIMATE_MODES)
     ControlCommand.WINDOW_OPEN -> copy(windowsOpen = true)
     ControlCommand.WINDOW_CLOSE -> copy(windowsOpen = false)
     ControlCommand.TRUNK_OPEN -> copy(trunkOpen = true)
     ControlCommand.TRUNK_CLOSE -> copy(trunkOpen = false)
     ControlCommand.FIND -> this
+    else -> VehicleFeature.of(r.command)?.let { toggle(it, it.on == r.command) } ?: this
+}
+
+private val CLIMATE_MODES = setOf(VehicleFeature.PET_MODE.id, VehicleFeature.CAMP_MODE.id)
+
+private fun VehicleStatus.toggle(f: VehicleFeature, on: Boolean): VehicleStatus {
+    // 宠物、露营模式只能开一个，开着时空调保持运行
+    val climate = f.id in CLIMATE_MODES
+    val rest = if (climate) active - CLIMATE_MODES else active - f.id
+    return copy(active = if (on) rest + f.id else rest, acOn = if (climate) on else acOn)
 }

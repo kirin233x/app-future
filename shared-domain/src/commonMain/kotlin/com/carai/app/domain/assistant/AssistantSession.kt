@@ -31,7 +31,7 @@ sealed interface AssistantMessage {
     /** 高风险操作的确认卡片 */
     data class Confirm(
         override val id: Int, val title: String, val call: FunctionCall, val createdAt: Long,
-        val state: ConfirmState = ConfirmState.WAITING, val result: String = "",
+        val state: ConfirmState = ConfirmState.WAITING, val result: String = "", val warning: String = "",
     ) : AssistantMessage
 }
 
@@ -211,7 +211,7 @@ class AssistantSession(
         }
         if (f.risk == FunctionRisk.HIGH) {
             remember(null)
-            add { AssistantMessage.Confirm(it, f.title, call, clock.nowMillis()) }
+            add { AssistantMessage.Confirm(it, f.title, call, clock.nowMillis(), warning = f.warning.orEmpty()) }
             return true
         }
         val reply = thinking { run(f, call) }

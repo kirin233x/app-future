@@ -115,7 +115,7 @@ internal fun ConfirmBubble(m: AssistantMessage.Confirm, onConfirm: () -> Unit, o
             }
             when (m.state) {
                 ConfirmState.WAITING, ConfirmState.RUNNING -> {
-                    HintText("执行前请确认车辆周围安全，下一步会验证你的身份")
+                    HintText(listOf(m.warning, "下一步会验证你的身份").filter { it.isNotEmpty() }.joinToString("。"))
                     val running = m.state == ConfirmState.RUNNING
                     Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                         AppButton("取消", Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium, enabled = !running, onClick = onCancel)

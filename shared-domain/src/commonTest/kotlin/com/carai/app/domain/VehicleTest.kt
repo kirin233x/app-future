@@ -1,0 +1,71 @@
+package com.carai.app.domain
+
+import com.carai.app.core.CoreGraph
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.errorOrNull
+import com.carai.app.core.result.getOrNull
+import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.vehicle.ControlCommand
+import com.carai.app.domain.vehicle.VehicleFeature
+import com.carai.app.domain.vehicle.isOn
+import com.carai.app.domain.vehicle.supports
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** 登录好、车库已加载的业务容器 */
+internal suspend fun ownerGraph(): AppGraph = AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true)).apply {
+    login("13812345678", MockApi.MOCK_SMS_CODE)
+    vehicles.refresh()
+}
+
+/** 车型能力 */
+class VehicleTest {
+    @Test
+    fun featureTurnsOnAndOff() = runTest {
+        val g = ownerGraph()
+        VehicleFeature.entries.forEach { f ->
+            assertTrue(g.vehicles.control(f.on).getOrNull()!!.isOn(f), f.id)
+            assertFalse(g.vehicles.control(f.off).getOrNull()!!.isOn(f), f.id)
+        }
+        // 宠物和露营模式只能开一个，关掉空调就一起退出
+        g.vehicles.control(ControlCommand.PET_MODE_ON)
+        val camp = g.vehicles.control(ControlCommand.CAMP_MODE_ON).getOrNull()!!
+        assertEquals(listOf(VehicleFeature.CAMP_MODE.id), camp.active)
+        assertTrue(camp.acOn)
+        assertFalse(g.vehicles.control(ControlCommand.AC_OFF).getOrNull()!!.isOn(VehicleFeature.CAMP_MODE))
+    }
+
+    @Test
+    fun unsupportedFeatureIsNeverSent() = runTest {
+        val g = ownerGraph()
+        g.vehicles.bind("LCARA100000000009")
+        val car = g.vehicles.garage.value.current!!
+        assertFalse(car.supports(VehicleFeature.SEAT_HEAT))
+        assertTrue(car.supports(ControlCommand.UNLOCK))
+        val error = assertIs<AppError.Validation>(g.vehicles.control(ControlCommand.SEAT_HEAT_ON).errorOrNull())
+        assertTrue("座椅加热" in error.userMessage)
+        assertTrue(g.vehicles.commandRecords(null, 20).getOrNull()!!.items.isEmpty(), "不支持的指令不能发出去")
+    }
+
+    /** 按钮、助手、场景的确认都看这一处；助手里不能漏 */
+    @Test
+    fun riskyCommandsNeedConfirmationInAssistant() = runTest {
+        val g = ownerGraph()
+        val risky = ControlCommand.entries.filter { it.warning != null }
+        assertEquals(
+            setOf(ControlCommand.UNLOCK, ControlCommand.WINDOW_OPEN, ControlCommand.TRUNK_OPEN, ControlCommand.SENTRY_OFF, ControlCommand.PET_MODE_OFF, ControlCommand.CAMP_MODE_OFF), risky.toSet(),
+        )
+        risky.forEach { c ->
+            val f = assertNotNull(g.assistant.functions.firstOrNull { it.warning == c.warning && it.title.contains(c.label.takeLast(2)) }, c.name)
+            assertEquals(FunctionRisk.HIGH, f.risk, c.name)
+        }
+        assertEquals("seat_heat_on", g.assistant.matchExample("打开座椅加热")?.name)
+        assertEquals("pet_mode_off", g.assistant.matchExample("把宠物模式关了")?.name)
+    }
+}

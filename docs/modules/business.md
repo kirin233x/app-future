@@ -38,7 +38,9 @@
 | `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 切换账号时状态与缓存自动清空，旧请求的结果会被丢弃 |
 | `control(command, temperature?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一指令不可重复下发 |
 
-新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。
+新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份。
+
+**只有部分车型有的功能**（加热、除霜、哨兵、宠物 / 露营模式）登记在 `VehicleFeature`：车辆接口的 `features` 说支持哪些，车况的 `active` 说哪些开着。不支持的不显示，`control` 也会拒绝；助手按清单自动生成「打开 / 关闭」两个功能。
 
 ### 消息与通知设置
 | 接口 | 说明 |

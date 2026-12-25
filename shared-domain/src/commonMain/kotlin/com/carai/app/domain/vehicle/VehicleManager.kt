@@ -77,7 +77,9 @@ class VehicleManager(
      * 生物识别等二次确认在调用前由 UI 完成。
      */
     suspend fun control(command: ControlCommand, temperature: Double? = null): AppResult<VehicleStatus> {
-        val vin = _garage.value.current?.vin ?: return noVehicle()
+        val vehicle = _garage.value.current ?: return noVehicle()
+        val vin = vehicle.vin
+        if (!vehicle.supports(command)) return AppResult.Failure(AppError.Validation("这款车不支持${VehicleFeature.of(command)?.label.orEmpty()}"))
         if (command in _running.value) return AppResult.Failure(AppError.Validation("指令执行中，请稍候"))
         _running.value += command
         try {

@@ -68,7 +68,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 「别打开空调」这类否定词加功能原话（`examples`）的，统一回「好的，先不打开空调」，不用每个功能自己处理。
 
-**本地模型还没学过的功能**：`charge_limit`（充电上限）、`order_shipping`（查物流）、`check_in`（签到）、`search`（搜索）、`charge_schedule`（预约充电）、`quiet_hours`（每天定时免打扰）、`ac_adjust`（空调再低两度、车里太热了）、`notify_status`（为什么收不到通知）、`push_on` / `push_off`（推送总开关）、`sender_block` / `sender_unblock` / `sender_blocked`（按昵称屏蔽某个人、屏蔽名单）、`dnd_on` 的时长和「到几点」（「打开免打扰」本身学过）。没有云端时只认 `examples` 里的原话和 `patterns` 里的句式；换种说法可能答非所问，例如「电池别充太满」。攒到真实语料后加进 `intent-model/` 重训。
+**本地模型还没学过的功能**：加热、除霜和车辆模式（`FeatureSkill` 生成的 `seat_heat_on` 等）、`charge_limit`（充电上限）、`order_shipping`（查物流）、`check_in`（签到）、`search`（搜索）、`charge_schedule`（预约充电）、`quiet_hours`（每天定时免打扰）、`ac_adjust`（空调再低两度、车里太热了）、`notify_status`（为什么收不到通知）、`push_on` / `push_off`（推送总开关）、`sender_block` / `sender_unblock` / `sender_blocked`（按昵称屏蔽某个人、屏蔽名单）、`dnd_on` 的时长和「到几点」（「打开免打扰」本身学过）。没有云端时只认 `examples` 里的原话和 `patterns` 里的句式；换种说法可能答非所问，例如「电池别充太满」。攒到真实语料后加进 `intent-model/` 重训。
 
 ## 动态卡片
 
