@@ -12,11 +12,13 @@ import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.host.NativeEndpoints
 import com.carai.app.ui.assistant.AssistantSkills
 import com.carai.app.ui.router.AppRoutes
+import com.carai.app.ui.router.DesktopShortcuts
 import com.carai.app.uikit.bridge.RoutingChannel
 import com.carai.app.uikit.bridge.kuiklyPlatformServices
 import com.carai.app.uikit.page.Kit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -74,6 +76,7 @@ object AppRuntime {
         graph.onAppStart(AppRoutes.guardPages)
         startBackground(graph.core, scope)
         graph.startBackground(scope)
+        scope.launch { graph.core.system.setShortcuts(DesktopShortcuts.menu) }
         log.i("started by host: ${graph.core.device.platformName} env=${graph.env.current.value.id}")
     }
 

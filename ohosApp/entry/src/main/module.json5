@@ -50,6 +50,8 @@
         "startWindowIcon": "$media:start_icon",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
+        // 长按桌面图标的菜单，与共享层的 DesktopShortcuts 保持一致
+        "metadata": [{ "name": "ohos.ability.shortcuts", "resource": "$profile:shortcuts_config" }],
         "skills": [
           { "entities": ["entity.system.home"], "actions": ["action.system.home"] },
           // 外部链接：carai://page?k=v

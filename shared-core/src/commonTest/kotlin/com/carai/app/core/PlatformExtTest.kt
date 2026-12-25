@@ -1,5 +1,7 @@
 package com.carai.app.core
 
+import com.carai.app.core.notify.NotifyChannel
+import com.carai.app.core.platform.AppShortcut
 import com.carai.app.core.bridge.FakeNativeChannel
 import com.carai.app.core.bridge.NativeCodeScanner
 import com.carai.app.core.bridge.NativeMediaPicker
@@ -104,6 +106,25 @@ class PlatformExtTest {
         assertTrue(NativeMediaPicker(ch).saveToAlbum("/a.jpg"))
         NativeSystemService(ch).setBrightness(null)
         assertEquals(-1.0, parseNativeObject(ch.callsOf("KRSystemModule", "setBrightness").single().params)["value"].asString()?.toDouble())
+    }
+
+    @Test
+    fun shortcutAndProgressProtocol() = runTest {
+        val ch = FakeNativeChannel()
+            .onAsync("KRSystemModule.setShortcuts") { _, emit -> emit("""{"ok":true}""") }
+            .onAsync("KRSystemModule.pinShortcut") { _, emit -> emit("""{"ok":false,"code":"unsupported","message":"当前桌面不支持"}""") }
+        val system = NativeSystemService(ch)
+        val item = AppShortcut("s1", "回家", "carai://scenes?run=s1")
+        assertTrue(system.setShortcuts(listOf(item)).isSuccess)
+        assertEquals("""{"items":[{"id":"s1","title":"回家","link":"carai://scenes?run=s1"}]}""", ch.callsOf("KRSystemModule", "setShortcuts").single().params)
+        assertEquals("unsupported", (system.pinShortcut(item).errorOrNull() as AppError.Platform).code)
+
+        val push = NativeNotificationService(ch)
+        push.show(LocalNotification("c", "正在充电 62%", "", NotifyChannel.PROGRESS, progress = 162))
+        push.show(LocalNotification("d", "普通", ""))
+        val (progress, plain) = ch.callsOf("KRPushModule", "show").map { parseNativeObject(it.params)["progress"].asString() }
+        assertEquals("100", progress)
+        assertNull(plain)
     }
 
     @Test

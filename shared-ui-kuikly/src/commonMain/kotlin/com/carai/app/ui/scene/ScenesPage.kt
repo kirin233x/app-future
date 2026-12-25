@@ -1,6 +1,7 @@
 package com.carai.app.ui.scene
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,7 +48,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
 
-/** 用车场景：点一下执行一组操作；推荐场景可以加进来再改 */
+/** 用车场景：点一下执行一组操作；推荐场景可以加进来再改。参数 run：打开后询问是否执行这个场景（桌面快捷方式） */
 @Page(Pages.SCENES)
 internal class ScenesPage : AppPage() {
     @Composable
@@ -61,10 +62,13 @@ internal class ScenesPage : AppPage() {
             if (Router.pushForResult<Boolean>(Pages.SCENE_EDIT, params) == true) list.reload()
         }
 
-        fun run(scene: Scene) = scope.launch {
+        fun run(scene: Scene, ask: Boolean = false) = scope.launch {
             if (running != null) { overlay.toast("请等当前场景执行完"); return@launch }
+            if (scene.warnings.isNotEmpty() || ask) {
+                val detail = scene.warnings.ifEmpty { listOf(scene.actions.joinToString("、") { it.label }) }.joinToString("\n")
+                if (!overlay.confirm("执行「${scene.name}」？", detail, confirmText = "执行")) return@launch
+            }
             if (scene.warnings.isNotEmpty()) {
-                if (!overlay.confirm("执行「${scene.name}」？", scene.warnings.joinToString("\n"))) return@launch
                 val auth = graph.core.biometric.authenticateIfEnrolled("验证身份以执行「${scene.name}」")
                 if (auth is AppResult.Failure) {
                     if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
@@ -79,6 +83,16 @@ internal class ScenesPage : AppPage() {
                 if (r.failed.isEmpty()) overlay.toastSuccess("「${scene.name}」已执行")
                 else overlay.confirm("有 ${r.failed.size} 步没有成功", r.failed.joinToString("\n") { "${it.action.label}：${it.message.ifEmpty { "车辆没有执行" }}" }, confirmText = "知道了")
             }.onFailure { overlay.toast(it.userMessage) }
+        }
+
+        // 参数来自外部链接，不可信：必须由用户确认，而且只问一次
+        var asked by remember { mutableStateOf(false) }
+        LaunchedEffect(list.value) {
+            val mine = list.value ?: return@LaunchedEffect
+            val id = params.optString("run")
+            if (asked || id.isEmpty()) return@LaunchedEffect
+            asked = true
+            mine.firstOrNull { it.id == id }?.let { run(it, ask = true) } ?: overlay.toast("这个场景已经删除了")
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {

@@ -216,6 +216,35 @@ static UIViewController *TopController(void) {
     return nil;
 }
 
+/// 长按桌面图标的菜单；点击由 SceneDelegate 当作外部链接打开
+- (id)setShortcuts:(NSDictionary *)args {
+    NSArray *items = KRArgs(args)[@"items"];
+    KuiklyRenderCallback cb = KRCallback(args);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSMutableArray<UIApplicationShortcutItem *> *shortcuts = [NSMutableArray array];
+        for (NSDictionary *o in [items isKindOfClass:NSArray.class] ? items : @[]) {
+            [shortcuts addObject:[[UIApplicationShortcutItem alloc] initWithType:KRStr(o[@"id"])
+                                                                  localizedTitle:KRStr(o[@"title"])
+                                                               localizedSubtitle:nil
+                                                                            icon:nil
+                                                                        userInfo:@{@"link": KRStr(o[@"link"])}]];
+        }
+        [UIApplication sharedApplication].shortcutItems = shortcuts;
+        KRReply(cb, KROk(@{}));
+    });
+    return nil;
+}
+
+- (id)canPinShortcut:(NSDictionary *)args {
+    KRReply(KRCallback(args), KROk(@{@"can": @NO}));
+    return nil;
+}
+
+- (id)pinShortcut:(NSDictionary *)args {
+    KRReply(KRCallback(args), KRFail(@"unsupported", @"iOS 不支持把快捷方式放到桌面"));
+    return nil;
+}
+
 /// 异步多次：{event:"progress", network, dark, language, fontScale}，只带变化的字段
 - (id)observe:(NSDictionary *)args {
     KuiklyRenderCallback cb = KRCallback(args);

@@ -48,6 +48,7 @@ import com.carai.app.domain.auth.LogoutUseCase
 import com.carai.app.domain.auth.RemoteAuthRepository
 import com.carai.app.domain.auth.SendSmsCodeUseCase
 import com.carai.app.domain.charging.ChargingHistoryRepository
+import com.carai.app.domain.charging.ChargingNotice
 import com.carai.app.domain.charging.ChargingHistorySkill
 import com.carai.app.domain.charging.RemoteChargingHistoryRepository
 import com.carai.app.domain.community.CommunityRepository
@@ -422,6 +423,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
                 socket.start(this)
             }
         }
+        scope.launch { ChargingNotice(vehicles, notificationSettings, core.notifications, core.clock).run() }
         core.lifecycle.onReturn {
             if (agreements.isAccepted(Agreements.PRIVACY)) scope.launch { remoteConfig.refresh(minIntervalMs = 30 * 60_000L) }
         }

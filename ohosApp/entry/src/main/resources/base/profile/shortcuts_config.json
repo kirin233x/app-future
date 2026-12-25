@@ -1,0 +1,49 @@
+{
+  "shortcuts": [
+    {
+      "shortcutId": "control",
+      "label": "$string:shortcut_control",
+      "icon": "$media:start_icon",
+      "wants": [
+        {
+          "bundleName": "com.carai.app",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "link": "carai://vehicle_control"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "scenes",
+      "label": "$string:shortcut_scenes",
+      "icon": "$media:start_icon",
+      "wants": [
+        {
+          "bundleName": "com.carai.app",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "link": "carai://scenes"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "charging",
+      "label": "$string:shortcut_charging",
+      "icon": "$media:start_icon",
+      "wants": [
+        {
+          "bundleName": "com.carai.app",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "link": "carai://charging_stations"
+          }
+        }
+      ]
+    }
+  ]
+}

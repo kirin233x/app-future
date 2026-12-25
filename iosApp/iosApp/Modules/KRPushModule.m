@@ -13,6 +13,11 @@
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center
        willPresentNotification:(UNNotification *)notification
          withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
+    // 进度更新只进通知中心，不反复弹横幅
+    if ([notification.request.content.threadIdentifier isEqualToString:@"progress"]) {
+        completionHandler(UNNotificationPresentationOptionList);
+        return;
+    }
     completionHandler(UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionList | UNNotificationPresentationOptionSound);
 }
 
@@ -79,7 +84,10 @@ static KRNotificationDelegate *gDelegate;
     content.title = KRStr(a[@"title"]);
     content.body = KRStr(a[@"body"]);
     content.threadIdentifier = channel;
-    if (![channel isEqualToString:@"marketing"]) content.sound = [UNNotificationSound defaultSound];
+    // 充电进度：没有进度条，靠标题里的百分比；锁屏实时活动要单独的 Widget Extension，见 docs/modules/notify.md
+    BOOL progress = [channel isEqualToString:@"progress"];
+    if (progress) content.interruptionLevel = UNNotificationInterruptionLevelPassive;
+    if (!progress && ![channel isEqualToString:@"marketing"]) content.sound = [UNNotificationSound defaultSound];
     if (KRStr(a[@"link"]).length) content.userInfo = @{@"link": KRStr(a[@"link"])};
     UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:KRStr(a[@"id"]) content:content trigger:nil];
     [[UNUserNotificationCenter currentNotificationCenter] addNotificationRequest:request withCompletionHandler:nil];

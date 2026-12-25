@@ -120,6 +120,9 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 |---|---|---|
 | openUrl | `{url}` | `{ok:true, opened: bool}`：http(s) 用浏览器，其他 scheme 交给系统（地图、电话） |
 | canOpenUrl | `{url}` | `{ok:true, can: bool}`：是否装了能处理该 scheme 的 App（Android `<queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `querySchemes` 要登记） |
+| setShortcuts | `{items: [{id, title, link}]}` | `{ok:true}` 或 `{ok:false, code: unsupported\|failed, message}`：长按桌面图标的菜单，整组替换；鸿蒙返回 `unsupported` |
+| canPinShortcut | `{}` | `{ok:true, can: bool}`：iOS、鸿蒙恒为 false |
+| pinShortcut | `{id, title, link}` | `{ok:true}`（系统确认框已弹出）或 `{ok:false, code: unsupported, message}` |
 | networkType | `{}` | `{ok:true, type: wifi\|cellular\|ethernet\|none\|unknown}` |
 
 异步多次：
@@ -173,7 +176,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | 方法 | 参数 | 回调 |
 |---|---|---|
 | register（异步单次） | `{}` | `{ok:true, provider, token}` 或 `{ok:false, code: not_configured\|failed, message}` |
-| show | `{id, title, body, channel: vehicle\|service\|marketing, link?}` | 无 |
+| show | `{id, title, body, channel: vehicle\|service\|marketing\|progress, link?, progress?: 0..100}`；带 `progress` 时静默更新、不能划走，30 分钟没更新自动消失（iOS 只显示文字，不自动消失） | 无 |
 | cancel / cancelAll / setBadge | `{id}` / `{}` / `{count}` | 无 |
 
 通知点击由宿主直接交给页面栈的 `openLink(link, "push")`，不回到这个 Module。Kuikly 自带 `KRNotifyModule`，所以这里不叫那个名字。详见 [notify](notify.md)。

@@ -26,10 +26,24 @@
 
     // 冷启动带着链接进来：此时主页已在栈底
     if (options.URLContexts.count) [self scene:scene openURLContexts:options.URLContexts];
+    if (options.shortcutItem) [self openShortcut:options.shortcutItem];
     for (NSUserActivity *activity in options.userActivities) [self scene:scene continueUserActivity:activity];
 }
 
 #pragma mark - 外部链接
+
+/// 长按桌面图标的菜单（KRSystemModule 的 setShortcuts）
+- (void)windowScene:(UIWindowScene *)windowScene
+    performActionForShortcutItem:(UIApplicationShortcutItem *)shortcutItem
+               completionHandler:(void (^)(BOOL succeeded))completionHandler {
+    [self openShortcut:shortcutItem];
+    completionHandler(YES);
+}
+
+- (void)openShortcut:(UIApplicationShortcutItem *)item {
+    NSString *link = (NSString *)item.userInfo[@"link"];
+    if (link.length) [[KRPageStack shared] openLink:link source:@"link"];
+}
 
 /// carai://page?k=v
 - (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts {

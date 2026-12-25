@@ -3,6 +3,7 @@
     <string name="notify_vehicle">车辆提醒</string>
     <string name="notify_service">服务通知</string>
     <string name="notify_marketing">活动推荐</string>
+    <string name="notify_progress">充电进度</string>
     <string name="scan_hint">将二维码 / 条码放入框内</string>
     <string name="scan_close">关闭</string>
     <string name="scan_torch_on">打开手电</string>

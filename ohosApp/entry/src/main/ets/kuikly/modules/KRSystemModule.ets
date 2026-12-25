@@ -10,7 +10,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { NavCommand, PageStack } from '../PageStack';
 import { AppGlobal } from '../AppGlobal';
 import { SystemObserver, SystemState } from '../SystemObserver';
-import { ModuleSupport } from './ModuleSupport';
+import { fail, ModuleSupport } from './ModuleSupport';
 
 interface SystemArgs {
   darkContent?: boolean;
@@ -108,6 +108,18 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
         ModuleSupport.reply(callback, r);
         break;
       }
+      case 'setShortcuts':
+        // 鸿蒙的快捷方式只能写在 resources/base/profile/shortcuts_config.json
+        ModuleSupport.reply(callback, fail('unsupported', '鸿蒙的快捷方式在工程里配置'));
+        break;
+      case 'canPinShortcut': {
+        const r: CanOpenResult = { ok: true, can: false };
+        ModuleSupport.reply(callback, r);
+        break;
+      }
+      case 'pinShortcut':
+        ModuleSupport.reply(callback, fail('unsupported', '鸿蒙不支持把快捷方式放到桌面'));
+        break;
       case 'observe':
         SystemObserver.start((state: SystemState) => ModuleSupport.reply(callback, state));
         break;

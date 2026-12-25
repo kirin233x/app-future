@@ -15,11 +15,23 @@
 | `cancel(id)` / `cancelAll()` / `setBadge(count)` | Android 角标由桌面决定，默认不处理 |
 | `refreshToken()` / `token: StateFlow` | 没接推送 SDK 时失败，code = `not_configured` |
 
-分类 `NotifyChannel`：`VEHICLE`（有声横幅）、`SERVICE`、`MARKETING`（静默）。新增分类时三端宿主里的渠道名一起加；渠道建好后重要程度不能改，要改就换 id。
+分类 `NotifyChannel`：`VEHICLE`（有声横幅）、`SERVICE`、`MARKETING`（静默）、`PROGRESS`（正在进行的事，静默）。新增分类时三端宿主里的渠道名一起加；渠道建好后重要程度不能改，要改就换 id。
 
 ```kotlin
 core.notifications.show(LocalNotification("cmd-$id", "车辆已锁好", "点击查看车况", NotifyChannel.VEHICLE, "carai://home?tab=car"))
 ```
+
+## 进度通知
+`LocalNotification(..., channel = NotifyChannel.PROGRESS, progress = 62)`：正在进行的事，相同 id 覆盖更新，结束后自己 `cancel(id)`。例子：充电进度 `domain/charging/ChargingNotice.kt`，跟随通知设置里的「用车提醒」。
+
+| 端 | 表现 |
+|---|---|
+| Android | 带进度条、不能划走；30 分钟没更新自动消失 |
+| 鸿蒙 | 系统的 `downloadTemplate` 进度模板；30 分钟没更新自动消失 |
+| iOS | 静默的普通通知，百分比写在标题里；不会自动消失 |
+
+- 只有 App 进程还在时才会更新，所以内容里写更新时间。App 退出后也要准时更新，需要服务端推送。
+- iOS 锁屏实时活动、灵动岛要新建 Widget Extension（ActivityKit），鸿蒙实况窗要申请权益，Android 桌面组件要写原生布局，都还没做。
 
 ## 接入远程推送
 | 端 | 要做的事 |

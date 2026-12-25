@@ -15,11 +15,18 @@ import android.os.VibratorManager
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
+import com.carai.app.android.DeepLinkActivity
+import com.carai.app.android.R
 import com.carai.app.android.host.HostRuntime
 import com.carai.app.android.host.PageStack
 import com.carai.app.android.host.RouteActivity
 import com.carai.app.android.host.SystemObserver
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** 系统能力 Module（异步；openUrl / canOpenUrl / networkType 单次回调，observe 多次回调，其余只发不收）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 class KRSystemModule : KuiklyRenderBaseModule() {
@@ -75,6 +82,17 @@ class KRSystemModule : KuiklyRenderBaseModule() {
                 ModuleSupport.reply(callback, ModuleSupport.ok("opened" to opened))
             }
             "networkType" -> ModuleSupport.reply(callback, ModuleSupport.ok("type" to SystemObserver.currentNetwork(appContext)))
+            "setShortcuts" -> {
+                val items = a.optJSONArray("items") ?: JSONArray()
+                val done = runCatching { ShortcutManagerCompat.setDynamicShortcuts(appContext, List(items.length()) { shortcut(items.getJSONObject(it)) }) }.getOrDefault(false)
+                ModuleSupport.reply(callback, if (done) ModuleSupport.ok() else ModuleSupport.fail("failed", "设置快捷方式失败"))
+            }
+            "canPinShortcut" -> ModuleSupport.reply(callback, ModuleSupport.ok("can" to ShortcutManagerCompat.isRequestPinShortcutSupported(appContext)))
+            // 部分桌面会同步返回 true 却不弹窗（没有给「桌面快捷方式」权限），系统不提供查询办法
+            "pinShortcut" -> {
+                val asked = runCatching { ShortcutManagerCompat.requestPinShortcut(appContext, shortcut(a), null) }.getOrDefault(false)
+                ModuleSupport.reply(callback, if (asked) ModuleSupport.ok() else ModuleSupport.fail("unsupported", "当前桌面不支持"))
+            }
             // 多次回调 {event:"progress", network?, dark?, language?, fontScale?}
             "observe" -> SystemObserver.start { ModuleSupport.reply(callback, it) }
             "cancelObserve" -> SystemObserver.stop()
@@ -82,6 +100,13 @@ class KRSystemModule : KuiklyRenderBaseModule() {
         }
         return null
     }
+
+    /** 点击后和外部链接一样经 DeepLinkActivity 走路由校验 */
+    private fun shortcut(o: JSONObject) = ShortcutInfoCompat.Builder(appContext, o.getString("id"))
+        .setShortLabel(o.getString("title"))
+        .setIcon(IconCompat.createWithResource(appContext, R.mipmap.ic_launcher))
+        .setIntent(Intent(Intent.ACTION_VIEW, Uri.parse(o.getString("link")), appContext, DeepLinkActivity::class.java))
+        .build()
 
     private fun withActivity(block: (Activity) -> Unit) {
         // 先取页面再切线程：等切到主线程时前台可能已经是下一个页面

@@ -14,6 +14,7 @@ interface NotifyArgs {
   channel?: string;
   link?: string;
   count?: number;
+  progress?: number;
 }
 
 interface TokenResult {
@@ -31,6 +32,8 @@ export class KRPushModule extends KuiklyRenderBaseModule {
   static readonly MODULE_NAME = 'KRPushModule';
   /** 同一条通知靠 label 区分，数字 id 固定 */
   private static readonly ID = 1;
+  private static readonly PROGRESS_TEMPLATE = 'downloadTemplate';
+  private static readonly PROGRESS_TIMEOUT_MS = 30 * 60 * 1000;
 
   syncMode(): boolean {
     return false;
@@ -111,6 +114,18 @@ export class KRPushModule extends KuiklyRenderBaseModule {
         normal: { title: a.title ?? '', text: a.body ?? '' },
       },
     };
+    if (a.progress !== undefined) {
+      // 静默更新；App 被结束后没人再更新，过期自动消失
+      request.notificationSlotType = notificationManager.SlotType.CONTENT_INFORMATION;
+      request.isAlertOnce = true;
+      request.tapDismissed = false;
+      request.autoDeletedTime = Date.now() + KRPushModule.PROGRESS_TIMEOUT_MS;
+      if (await notificationManager.isSupportTemplate(KRPushModule.PROGRESS_TEMPLATE)) {
+        // 字段名是系统模板规定的
+        const data: Record<string, Object> = { 'title': a.title ?? '', 'fileName': a.body ?? '', 'progressValue': a.progress };
+        request.template = { name: KRPushModule.PROGRESS_TEMPLATE, data: data };
+      }
+    }
     await notificationManager.publish(request);
   }
 

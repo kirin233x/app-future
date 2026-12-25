@@ -21,12 +21,16 @@ enum class NotifyChannel(val id: String) {
     SERVICE("service"),
     /** 活动推荐：静默 */
     MARKETING("marketing"),
+    /** 正在进行的事：充电进度。静默 */
+    PROGRESS("progress"),
 }
 
 /**
  * 一条本地通知。
  * @param id 相同 id 覆盖旧的（同一条指令的「执行中」→「已完成」）
  * @param link 点击后打开的链接（`carai://...`），走路由的外部链接校验，来源记为 push
+ * @param progress 0～100，表示一件正在进行的事：静默更新、不能划走，要自己 cancel；30 分钟没更新会自动消失（iOS 除外）。
+ * iOS 没有进度条，显示成普通的静默通知，所以百分比也要写在文字里
  */
 data class LocalNotification(
     val id: String,
@@ -34,6 +38,7 @@ data class LocalNotification(
     val body: String,
     val channel: NotifyChannel = NotifyChannel.SERVICE,
     val link: String? = null,
+    val progress: Int? = null,
 )
 
 /** 推送通道与设备令牌。[provider]：apns / hms / 厂商通道名，服务端据此选择下发通道 */

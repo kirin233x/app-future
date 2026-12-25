@@ -5,6 +5,8 @@ import com.carai.app.core.location.LocationProvider
 import com.carai.app.core.log.LogSink
 import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.permission.PermissionService
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
 import com.carai.app.core.router.Navigator
 import com.carai.app.core.storage.FileSystem
 import com.carai.app.core.storage.KeyValueStoreFactory
@@ -73,6 +75,9 @@ enum class ScreenOrientation(val id: String) {
     PORTRAIT("portrait"),
 }
 
+/** 桌面快捷方式。[link] 是点击后打开的 `carai://` 链接，按外部链接处理：只能打开 `exported = true` 的页面，不能直接执行操作 */
+data class AppShortcut(val id: String, val title: String, val link: String)
+
 /** 零散的系统能力（原生 KRSystemModule） */
 interface SystemService {
     /** 状态栏文字颜色：true = 深色文字（浅色背景），false = 浅色文字（深色背景） */
@@ -93,6 +98,13 @@ interface SystemService {
     suspend fun canOpenUrl(url: String): Boolean
     /** 当前网络类型（控车前快速判断离线） */
     suspend fun networkType(): NetworkType
+    /** 长按桌面图标出现的菜单，整组替换，最多 4 个。鸿蒙只能写死在 shortcuts_config.json 里，返回 `unsupported` */
+    suspend fun setShortcuts(items: List<AppShortcut>): AppResult<Unit> = unsupported()
+    /** 能不能把快捷方式放到桌面上：只有部分 Android 桌面可以。不能时不要显示入口 */
+    suspend fun canPinShortcut(): Boolean = false
+    /** 请求放到桌面上，系统会弹窗让用户确认。成功只表示弹窗已出现，不表示用户同意了 */
+    suspend fun pinShortcut(item: AppShortcut): AppResult<Unit> = unsupported()
+
     // 下面四个作用于当前页面 / 窗口。页面里用 uikit 的 KeepScreenOn / SecureScreen / ScreenBrightness / LockOrientation，离开时自动还原
 
     /** 屏幕常亮（充电大屏、导航、视频） */
@@ -138,6 +150,8 @@ interface PlatformServices {
     val crashSink: com.carai.app.core.crash.CrashSink? get() = null
 }
 
+private fun unsupported() = AppResult.Failure(AppError.Platform("unsupported", "当前系统不支持"))
+
 /** 单测用：记录调用 */
 class FakeSystemService : SystemService {
     var statusBarDarkContent: Boolean? = null
@@ -150,6 +164,9 @@ class FakeSystemService : SystemService {
     /** canOpenUrl 返回 true 的 scheme 前缀（如 "amapuri://"） */
     var installedSchemes: Set<String> = setOf("http://", "https://")
     var network: NetworkType = NetworkType.WIFI
+    var shortcuts: List<AppShortcut> = emptyList()
+        private set
+    val pinnedShortcuts = mutableListOf<AppShortcut>()
     var isScreenKeptOn = false
         private set
     var isScreenSecure = false
@@ -158,6 +175,9 @@ class FakeSystemService : SystemService {
         private set
     var currentOrientation = ScreenOrientation.AUTO
         private set
+    override suspend fun setShortcuts(items: List<AppShortcut>): AppResult<Unit> { shortcuts = items; return AppResult.Success(Unit) }
+    override suspend fun canPinShortcut() = true
+    override suspend fun pinShortcut(item: AppShortcut): AppResult<Unit> { pinnedShortcuts += item; return AppResult.Success(Unit) }
     override fun setKeepScreenOn(on: Boolean) { isScreenKeptOn = on }
     override fun setSecureScreen(on: Boolean) { isScreenSecure = on }
     override fun setBrightness(value: Float?) { currentBrightness = value }

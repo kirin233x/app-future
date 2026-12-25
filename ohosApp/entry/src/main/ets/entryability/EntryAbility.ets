@@ -42,6 +42,12 @@ export default class EntryAbility extends UIAbility {
       // 通知点击：本地通知带 source，Push Kit 的点击消息带 _push_msgid
       const push = want.parameters?.['source'] === 'push' || want.parameters?.['_push_msgid'] !== undefined;
       PageStack.openLink(want.uri, push ? 'push' : 'link');
+      return;
+    }
+    // 长按桌面图标的菜单（shortcuts_config.json）
+    const shortcut = want.parameters?.['link'];
+    if (typeof shortcut === 'string' && shortcut.length > 0) {
+      PageStack.openLink(shortcut, 'link');
     }
   }
 

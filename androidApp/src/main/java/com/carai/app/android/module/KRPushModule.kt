@@ -55,9 +55,10 @@ class KRPushModule : KuiklyRenderBaseModule() {
         const val MODULE_NAME = "KRPushModule"
         /** 同一条通知靠字符串 tag 区分，数字 id 固定 */
         private const val ID = 1
+        private const val PROGRESS_TIMEOUT_MS = 30 * 60_000L
         @Volatile var adapter: PushAdapter? = null
 
-        /** 共享层 NotifyChannel 的三个分类；没有通知权限时系统直接忽略 */
+        /** 共享层 NotifyChannel 的分类；没有通知权限时系统直接忽略 */
         fun show(context: Context, a: JSONObject) {
             val manager = NotificationManagerCompat.from(context)
             if (!manager.areNotificationsEnabled()) return
@@ -81,12 +82,22 @@ class KRPushModule : KuiklyRenderBaseModule() {
                 .setPriority(if (channel == "vehicle") NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
                 .setContentIntent(PendingIntent.getActivity(context, id.hashCode(), intent, flags))
                 .setAutoCancel(true)
+                .apply { if (a.has("progress")) showProgress(a.optInt("progress")) }
                 .build()
             try {
                 manager.notify(id, ID, n)
             } catch (_: SecurityException) {
                 // 判断之后权限又被收回
             }
+        }
+
+        /** 正在进行的事：不能划走、更新时不响铃。App 被结束后没人再更新，过期自动消失 */
+        private fun NotificationCompat.Builder.showProgress(value: Int) {
+            setProgress(100, value, false)
+            setOngoing(true)
+            setAutoCancel(false)
+            setOnlyAlertOnce(true)
+            setTimeoutAfter(PROGRESS_TIMEOUT_MS)
         }
 
         private fun ensureChannels(context: Context) {
@@ -97,6 +108,7 @@ class KRPushModule : KuiklyRenderBaseModule() {
                     NotificationChannel("vehicle", context.getString(R.string.notify_vehicle), NotificationManager.IMPORTANCE_HIGH),
                     NotificationChannel("service", context.getString(R.string.notify_service), NotificationManager.IMPORTANCE_DEFAULT),
                     NotificationChannel("marketing", context.getString(R.string.notify_marketing), NotificationManager.IMPORTANCE_LOW),
+                    NotificationChannel("progress", context.getString(R.string.notify_progress), NotificationManager.IMPORTANCE_LOW),
                 ),
             )
         }

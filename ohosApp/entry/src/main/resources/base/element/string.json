@@ -3,6 +3,9 @@
     { "name": "module_desc", "value": "CarAI" },
     { "name": "EntryAbility_desc", "value": "CarAI" },
     { "name": "EntryAbility_label", "value": "CarAI" },
+    { "name": "shortcut_control", "value": "远程控车" },
+    { "name": "shortcut_scenes", "value": "用车场景" },
+    { "name": "shortcut_charging", "value": "附近充电站" },
     { "name": "perm_camera", "value": "用于扫码与拍照" },
     { "name": "perm_microphone", "value": "用于语音输入" },
     { "name": "perm_location", "value": "用于获取当前位置，查找附近的车辆与服务" }

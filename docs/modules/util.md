@@ -15,6 +15,14 @@ AppTextField(q, { q = it; debounce { suggestions = repo.search(it) } }, "搜索"
 Box(Modifier.throttleClick(1000) { sendCommand() })
 ```
 
+## 桌面快捷方式 `core.system`
+| API | 说明 |
+|---|---|
+| `setShortcuts(List<AppShortcut>)` | 长按 App 图标的菜单，启动时设置，内容在 `ui/router/DesktopShortcuts.kt`。鸿蒙只能写死在 `shortcuts_config.json`，两处一起改 |
+| `canPinShortcut()` / `pinShortcut(AppShortcut)` | 放到桌面上，由系统弹窗确认；只有部分 Android 桌面支持，不支持时不显示入口 |
+
+快捷方式按外部链接处理：只能打开 `exported = true` 的页面。要执行操作的（如用车场景）打开页面后必须先让用户确认，因为别的 App 也能打开同样的链接。
+
 ## 结果类型 `core.result`
 | API | 说明 |
 |---|---|

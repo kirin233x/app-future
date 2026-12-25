@@ -54,7 +54,7 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock): MockCars {
             vin = vin, batteryPercent = 72, rangeKm = 486.0, odometerKm = 12_890.0, cabinCelsius = 31.0,
             tires = listOf(TirePressure("左前", 251), TirePressure("右前", 249), TirePressure("左后", 248), TirePressure("右后", 212, normal = false)),
             latitude = 22.5405, longitude = 113.9345, address = "深圳市南山区科技园地下停车场 B2",
-        )
+        ).let { if (vin == garage.first().vin) it else it.copy(batteryPercent = 41, rangeKm = 228.0, charging = true, chargeMinutesLeft = 95) } // 其它车正在充电
     }.copy(updatedAtMillis = clock.nowMillis())
 
     route(HttpMethod.GET, "/vehicles") { req -> req.authed { ok(garage.toList()) } }

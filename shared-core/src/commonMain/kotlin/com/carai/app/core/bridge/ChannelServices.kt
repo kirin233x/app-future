@@ -17,6 +17,9 @@ import com.carai.app.core.notify.NotificationService
 import com.carai.app.core.notify.NotifyException
 import com.carai.app.core.notify.PushToken
 import com.carai.app.core.platform.ScreenOrientation
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.appCatching
 import com.carai.app.core.scan.CodeScanner
 import com.carai.app.core.scan.ScanException
 import com.carai.app.core.secure.SecureStore
@@ -25,6 +28,7 @@ import com.carai.app.core.media.MediaException
 import com.carai.app.core.media.MediaPicker
 import com.carai.app.core.media.PickOptions
 import com.carai.app.core.media.PickedImage
+import com.carai.app.core.platform.AppShortcut
 import com.carai.app.core.platform.HapticType
 import com.carai.app.core.platform.NetworkType
 import com.carai.app.core.platform.SystemState
@@ -342,6 +346,25 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
         }
     }
 
+    /** 异步单次：{items:[{id,title,link}]} → {ok:true} / {ok:false, code: unsupported|failed, message} */
+    override suspend fun setShortcuts(items: List<AppShortcut>): AppResult<Unit> = request("setShortcuts", "items" to items.map(::shortcutArgs))
+    /** 异步单次：{} → {ok:true, can:bool} */
+    override suspend fun canPinShortcut(): Boolean = ask("canPinShortcut")?.flag("can") ?: false
+    /** 异步单次：{id, title, link} → {ok:true}（已弹出系统确认框）/ {ok:false, code: unsupported|failed, message} */
+    override suspend fun pinShortcut(item: AppShortcut): AppResult<Unit> = request("pinShortcut", *shortcutArgs(item).toList().toTypedArray())
+
+    private fun shortcutArgs(item: AppShortcut) = mapOf("id" to item.id, "title" to item.title, "link" to item.link)
+
+    /** 和 [ask] 一样，但把失败原因交给调用方 */
+    private suspend fun request(method: String, vararg p: Pair<String, Any?>): AppResult<Unit> {
+        val r = appCatching { withTimeoutOrNull(5_000) { channel.await(M.SYSTEM, method, nativeArgs(*p)) } }
+        val reply = when (r) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value ?: return AppResult.Failure(AppError.Platform("timeout", "系统没有响应"))
+        }
+        return if (reply.ok) AppResult.Success(Unit) else AppResult.Failure(AppError.Platform(reply.code, reply.message.ifEmpty { "当前系统不支持" }))
+    }
+
     private suspend fun ask(method: String, vararg p: Pair<String, Any?>): NativeResult? =
         runCatching { withTimeoutOrNull(5_000) { channel.await(M.SYSTEM, method, nativeArgs(*p)) } }.getOrNull()?.takeIf { it.ok }
 
@@ -462,7 +485,7 @@ class NativeNotificationService(private val channel: NativeChannel) : Notificati
     }
 
     override fun show(notification: LocalNotification) = with(notification) {
-        post("show", "id" to id, "title" to title, "body" to body, "channel" to channel.id, "link" to link)
+        post("show", "id" to id, "title" to title, "body" to body, "channel" to channel.id, "link" to link, "progress" to progress?.coerceIn(0, 100))
     }
     override fun cancel(id: String) = post("cancel", "id" to id)
     override fun cancelAll() = post("cancelAll")

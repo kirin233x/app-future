@@ -3,9 +3,12 @@ package com.carai.app.ui.scene
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.result.map
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.time.DateTimes
@@ -22,6 +25,7 @@ import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.minuteText
 import com.carai.app.ui.common.minuteToTime
 import com.carai.app.ui.common.rememberLeaveGuard
+import com.carai.app.ui.router.DesktopShortcuts
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
@@ -32,7 +36,6 @@ import com.carai.app.uikit.components.BottomActionBar
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.Chip
-import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SheetAction
@@ -72,16 +75,16 @@ internal class SceneEditPage : AppPage() {
         val id = params.optString("id")
         val template = params.optString("template")
         val saved = rememberResource(id) {
-            graph.scenes.mine().map { mine ->
-                if (id.isNotEmpty()) mine.firstOrNull { it.id == id }
-                else graph.vehicles.garage.value.current?.let { car -> SceneTemplates.forVehicle(car, mine).firstOrNull { it.name == template } } ?: Scene()
+            graph.scenes.mine().flatMap { mine ->
+                if (id.isNotEmpty()) mine.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation("这个场景已经删除了"))
+                else AppResult.Success(graph.vehicles.garage.value.current?.let { car -> SceneTemplates.forVehicle(car, mine).firstOrNull { it.name == template } } ?: Scene())
             }
         }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
             AppTopBar(if (id.isEmpty()) "新建场景" else "修改场景", topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) {
-                saved.value?.let { s -> Form(s) { dirty = it } } ?: EmptyView("这个场景已经删除了", icon = AppIcons.LAYERS)
+                saved.value?.let { s -> Form(s) { dirty = it } }
             }
         }
     }
@@ -91,6 +94,7 @@ internal class SceneEditPage : AppPage() {
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         val isNew = initial.id.isEmpty()
+        val canPin by produceState(false) { value = !isNew && graph.core.system.canPinShortcut() }
         var draft by remember { mutableStateOf(initial) }
         var picking by remember { mutableStateOf(false) }
         fun set(s: Scene) { draft = s; onDirty(s != initial) }
@@ -124,6 +128,11 @@ internal class SceneEditPage : AppPage() {
                     }
                 }
                 item(key = "schedule") { ScheduleGroup(draft.schedule, { set(draft.copy(schedule = it)) }) { picking = true } }
+                if (canPin) item(key = "pin") {
+                    CellGroup(footer = "从桌面打开后，确认一下就会执行。") {
+                        ListItem("添加到桌面", icon = AppIcons.ADD, onClick = { scope.launch { graph.core.system.pinShortcut(DesktopShortcuts.scene(initial)).onFailure { overlay.toast(it.userMessage) } } })
+                    }
+                }
                 if (!isNew) item(key = "delete") { AppButton("删除场景", Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }
             }
             BottomActionBar(bottomInset) { AppButton("保存", Modifier.fillMaxWidth(), enabled = isNew || draft != initial) { save() } }
