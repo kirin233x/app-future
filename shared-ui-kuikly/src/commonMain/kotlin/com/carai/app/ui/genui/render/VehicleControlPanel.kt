@@ -8,6 +8,7 @@ import com.carai.app.domain.genui.action.ControlPhase
 import com.carai.app.domain.genui.action.ControlState
 import com.carai.app.domain.genui.tools.Risk
 import com.carai.app.domain.genui.tools.ToolRegistry
+import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -52,7 +53,7 @@ fun VehicleControlPanel(controller: ChatController, command: String?, panelKey: 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("车控", color = Tokens.textPrimary, fontSize = Tokens.titleSize, fontWeight = FontWeight.Bold)
             Box(Modifier.width(6.dp))
-            Text("我的爱车 · 远程控制", color = Tokens.textSecondary, fontSize = 12.sp)
+            Text("我的爱车 · 远程控制", color = Tokens.textSecondary, fontSize = 12.sp * AppFonts.scale)
         }
 
         state?.let { StatusArea(controller, panel, it) }
@@ -70,11 +71,11 @@ fun VehicleControlPanel(controller: ChatController, command: String?, panelKey: 
                             .padding(vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(cmd.label, color = if (busy && !selected) Tokens.textSecondary else Tokens.textPrimary, fontSize = 14.sp)
+                        Text(cmd.label, color = if (busy && !selected) Tokens.textSecondary else Tokens.textPrimary, fontSize = 14.sp * AppFonts.scale)
                         Text(
                             if (cmd.risk == Risk.HIGH) "需确认" else "直接执行",
                             color = if (cmd.risk == Risk.HIGH) Tokens.warning else Tokens.textSecondary,
-                            fontSize = 11.sp,
+                            fontSize = 11.sp * AppFonts.scale,
                         )
                     }
                 }
@@ -106,7 +107,7 @@ private fun ConfirmCard(state: ControlState, onConfirm: () -> Unit, onCancel: ()
             .border(1.dp, Tokens.warning, RoundedCornerShape(10.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("确认执行「${state.command.label}」？", color = Tokens.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("确认执行「${state.command.label}」？", color = Tokens.textPrimary, fontSize = 16.sp * AppFonts.scale, fontWeight = FontWeight.Bold)
         Text("这是高风险操作，执行前请确认车辆周围安全。", color = Tokens.textBody, fontSize = Tokens.captionSize)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DemoButton("取消", primary = false, modifier = Modifier.weight(1f), onClick = onCancel)
@@ -126,7 +127,7 @@ private fun ProgressSteps(state: ControlState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Tokens.brand, strokeWidth = 2.dp)
             Box(Modifier.width(8.dp))
-            Text("${state.command.label}：${state.message}…", color = Tokens.textPrimary, fontSize = 14.sp)
+            Text("${state.command.label}：${state.message}…", color = Tokens.textPrimary, fontSize = 14.sp * AppFonts.scale)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             steps.forEachIndexed { i, (_, label) ->
@@ -135,7 +136,7 @@ private fun ProgressSteps(state: ControlState) {
                     i == current -> Tokens.brand
                     else -> Tokens.textSecondary
                 }
-                Text((if (i < current) "✓ " else "") + label, color = color, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text((if (i < current) "✓ " else "") + label, color = color, fontSize = 12.sp * AppFonts.scale, modifier = Modifier.weight(1f))
             }
         }
     }

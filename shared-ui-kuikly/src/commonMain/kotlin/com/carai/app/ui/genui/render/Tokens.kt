@@ -41,7 +41,7 @@ object Tokens {
     val titleSize: TextUnit @Composable get() = AppFonts.title
     val bodySize: TextUnit @Composable get() = AppFonts.body
     val captionSize: TextUnit @Composable get() = AppFonts.caption
-    val metricSize = 24.sp
+    val metricSize: TextUnit @Composable get() = 24.sp * AppFonts.scale
 
     @Composable
     fun levelColor(level: String?) = when (level) {

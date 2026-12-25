@@ -10,6 +10,7 @@ import com.carai.app.domain.genui.registry.ComponentRegistry
 import com.carai.app.uikit.components.graphics.BarChart
 import com.carai.app.uikit.components.graphics.ChartSeries
 import com.carai.app.uikit.components.graphics.LineChart
+import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
+import com.tencent.kuikly.compose.foundation.layout.heightIn
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
@@ -111,7 +113,7 @@ fun GStatusBadge(level: String?, value: String) {
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(Tokens.levelColor(level)))
         Box(Modifier.width(8.dp))
-        Text(value, color = Tokens.levelColor(level), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(value, color = Tokens.levelColor(level), fontSize = 14.sp * AppFonts.scale, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -141,8 +143,8 @@ private fun GGauge(node: UiNode, ctx: DataContext) {
                     trackColor = Tokens.divider,
                 )
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(valueText, color = Tokens.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text(unit, color = Tokens.textSecondary, fontSize = 11.sp, modifier = Modifier.padding(bottom = 2.dp))
+                    Text(valueText, color = Tokens.textPrimary, fontSize = 20.sp * AppFonts.scale, fontWeight = FontWeight.Bold)
+                    Text(unit, color = Tokens.textSecondary, fontSize = 11.sp * AppFonts.scale, modifier = Modifier.padding(bottom = 2.dp))
                 }
             }
         } else {
@@ -152,7 +154,7 @@ private fun GGauge(node: UiNode, ctx: DataContext) {
                 Text(unit, color = Tokens.textSecondary, fontSize = Tokens.captionSize, modifier = Modifier.padding(bottom = 3.dp))
                 max?.let {
                     Box(Modifier.weight(1f))
-                    Text("/ ${Binder.formatNumber(it)} $unit", color = Tokens.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(bottom = 3.dp))
+                    Text("/ ${Binder.formatNumber(it)} $unit", color = Tokens.textSecondary, fontSize = 12.sp * AppFonts.scale, modifier = Modifier.padding(bottom = 3.dp))
                 }
             }
             if (progress != null) {
@@ -204,13 +206,13 @@ private fun GListItem(node: UiNode, ctx: DataContext, env: RenderEnv, divider: B
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, color = Tokens.textPrimary, fontSize = Tokens.bodySize)
-                text(node, "subtitle", ctx)?.let { Text(it, color = Tokens.textSecondary, fontSize = 12.sp) }
+                text(node, "subtitle", ctx)?.let { Text(it, color = Tokens.textSecondary, fontSize = 12.sp * AppFonts.scale) }
             }
             text(node, "trailing", ctx)?.let {
                 val level = enumOf(node, "level", ctx)
-                Text(it, color = if (level == "normal") Tokens.textBody else Tokens.levelColor(level), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(it, color = if (level == "normal") Tokens.textBody else Tokens.levelColor(level), fontSize = 14.sp * AppFonts.scale, fontWeight = FontWeight.Medium)
             }
-            if (action != null) Text("  ›", color = Tokens.textSecondary, fontSize = 16.sp)
+            if (action != null) Text("  ›", color = Tokens.textSecondary, fontSize = 16.sp * AppFonts.scale)
         }
     }
 }
@@ -259,10 +261,10 @@ fun DemoButton(
         else -> Tokens.brand
     }
     Box(
-        modifier.height(42.dp).clip(RoundedCornerShape(10.dp)).background(bg)
+        modifier.heightIn(min = 42.dp).clip(RoundedCornerShape(10.dp)).background(bg)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = fg, fontSize = 15.sp * AppFonts.scale, fontWeight = FontWeight.Medium)
     }
 }
