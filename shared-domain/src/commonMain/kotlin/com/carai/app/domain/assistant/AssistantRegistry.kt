@@ -39,10 +39,12 @@ class AssistantRegistry {
             ?: functions.firstOrNull { f -> f.openers.any { simplify(it) == key } }
     }
 
-    /** 用户原话符合某个功能的句式（忽略首尾的标点和语气词）；参数里的标点和空格保留 */
+    /** 用户原话和 sayings 一致，或符合某个功能的句式（忽略首尾的标点和语气词）；参数里的标点和空格保留 */
     fun matchPattern(text: String): FunctionCall? {
         val said = clean(text)
-        return functions.firstNotNullOfOrNull { it.matchPattern(said) }
+        val key = simplify(text)
+        return functions.firstNotNullOfOrNull { f -> f.sayings.entries.firstOrNull { simplify(it.key) == key }?.let { FunctionCall(f.name, it.value) } }
+            ?: functions.firstNotNullOfOrNull { it.matchPattern(said) }
     }
 
     /** 去掉首尾的标点和语气词 */

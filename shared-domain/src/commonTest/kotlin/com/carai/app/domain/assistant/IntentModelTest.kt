@@ -287,6 +287,21 @@ class IntentModelTest {
         listOf("空调怎么打开", "不想开空调", "解锁要密码吗", "忘记锁车怎么办").forEach { assertTrue(local.understand(it) !is LocalPlan.Run, it) }
     }
 
+    /** 页面里能办的事：带用户过去，不替用户操作 */
+    @Test
+    fun tasksOpenTheirPage() = runTest {
+        val skill = NavigationSkill(listOf(PageTarget("bookings", "我的预约", tasks = listOf("取消我的预约")), PageTarget("settings", "设置", params = mapOf("a" to "1"), tasks = listOf("退出登录"))))
+        val r = AssistantRegistry().apply { register(skill) }
+        val understand = LocalUnderstanding(r, model)
+        mapOf("帮我取消我的预约。" to "bookings", "退出登录" to "settings").forEach { (text, page) ->
+            val call = assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single()
+            val reply = assertIs<AssistantReply.Open>(r[call.name]!!.execute(call), text)
+            assertEquals(page, reply.page)
+            assertTrue("自己操作" in reply.text, "不能让人以为已经办好了：${reply.text}")
+        }
+        assertTrue(understand.understand("不要退出登录") !is LocalPlan.Run)
+    }
+
     @Test
     fun parsesSpokenNumbers() {
         mapOf("23" to 23.0, "22.5" to 22.5, "二十四" to 24.0, "十八" to 18.0, "二十" to 20.0, "十" to 10.0, "二十四度半" to 24.5, "二十二点五" to 22.5, "两" to 2.0)

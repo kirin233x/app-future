@@ -37,7 +37,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 }
 ```
 
-1. 在 `AppGraph.assistant` 登记，助手页右上角的「能做什么」会自动列出来（点一条等于说出它的第一条 `examples`）。需要认识页面的（打开页面、扫码）写在 `ui/assistant/AssistantSkills.kt`；只是「打开某个页面」，在那里的页面表加一行就行。
+1. 在 `AppGraph.assistant` 登记，助手页右上角的「能做什么」会自动列出来（点一条等于说出它的第一条 `examples`）。需要认识页面的（打开页面、扫码）写在 `ui/assistant/AssistantSkills.kt`；只是「打开某个页面」，在那里的页面表加一行就行；页面里能办的事（「取消我的预约」「退出登录」）写进那一行的 `tasks`，助手会带用户过去，不替用户操作。
 2. 到这一步，原话和大模型就能用了。要让**本地模型**听懂各种说法，在 `intent-model/` 加语料重新训练（步骤见那里的 README）。
 3. 单测参考 `AssistantSessionTest`；`everyModelIntentHasAFunction` 会检查模型认识的意图都有对应功能。
 

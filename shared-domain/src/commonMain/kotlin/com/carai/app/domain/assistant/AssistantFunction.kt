@@ -44,6 +44,7 @@ data class FunctionCall(val name: String, val args: Map<String, String> = emptyM
  * @param patterns 带参数的固定句式，如 `搜索{keyword}`、`充到{percent:number}就停`。整句对上就直接命中，不经过模型；写在前面的优先。
  *   `{参数名}` 取任意内容，`{参数名:number}` 只取数字（含「八十」「百分之八十」）。只写不会有第二种意思的说法
  * @param openers 只说了一半的话，如「搜索」「屏蔽消息」：完全一致时直接反问缺的必填参数；第一条会展示在「能做什么」里
+ * @param sayings 带着固定参数的原话 → 参数，如「取消我的预约」→ 打开我的预约页。完全一致时直接调用
  * @param immediate 只能马上执行。用户说的是以后（「十分钟后打开空调」）时先问要不要现在做，不会直接执行。控车类功能要写
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
@@ -57,6 +58,7 @@ class AssistantFunction(
     val requires: Set<RouteRequirement> = emptySet(),
     val patterns: List<String> = emptyList(),
     val openers: List<String> = emptyList(),
+    val sayings: Map<String, Map<String, String>> = emptyMap(),
     val immediate: Boolean = false,
     private val action: suspend (FunctionCall) -> AssistantReply,
 ) {
