@@ -50,6 +50,12 @@ data class Feedback(
 /** 没写完的内容，存草稿箱 */
 @Serializable
 data class FeedbackDraft(val type: FeedbackType? = null, val content: String = "", val contact: String = "") {
+    /** 带着内容（如助手里说的话）进来时，接在没写完的后面，不覆盖 */
+    fun plus(given: String): FeedbackDraft {
+        val text = if (content.isBlank() || given in content) content.ifBlank { given } else "$content\n\n$given"
+        return copy(type = type ?: FeedbackType.guess(text), content = text)
+    }
+
     companion object { const val KEY = "feedback" }
 }
 

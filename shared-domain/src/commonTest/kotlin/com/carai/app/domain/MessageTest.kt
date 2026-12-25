@@ -7,6 +7,7 @@ import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.PostDraft
+import com.carai.app.domain.feedback.FeedbackDraft
 import com.carai.app.domain.feedback.FeedbackRequest
 import com.carai.app.domain.feedback.FeedbackStatus
 import com.carai.app.domain.feedback.FeedbackType
@@ -272,6 +273,14 @@ class MessageTest {
         assertEquals(sent.id to FeedbackStatus.SUBMITTED, first.id to first.status)
         assertEquals(FeedbackType.SUGGESTION, FeedbackType.guess("建议增加车辆共享"))
         assertEquals(FeedbackType.VEHICLE, FeedbackType.guess("空调不制冷"))
+    }
+
+    @Test
+    fun givenFeedbackDoesNotOverwriteTheDraft() {
+        val old = FeedbackDraft(FeedbackType.VEHICLE, "空调不制冷", "13800000000")
+        assertEquals(old.copy(content = "空调不制冷\n\n希望能定时"), old.plus("希望能定时"))
+        assertEquals(old, old.plus("空调不制冷"), "同一句话不重复加")
+        assertEquals(FeedbackDraft(FeedbackType.SUGGESTION, "希望能定时"), FeedbackDraft().plus("希望能定时"))
     }
 
     @Test

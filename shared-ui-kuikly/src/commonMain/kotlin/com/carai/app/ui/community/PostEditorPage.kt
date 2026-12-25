@@ -57,16 +57,20 @@ internal class PostEditorPage : AppPage() {
         val photos = rememberUploaderState(CreatePostUseCase.MAX_IMAGES) { path, progress -> graph.uploadRepository.image(path, UploadScene.POST, progress) }
         remember(photos) { saved?.images?.let(photos::load) }
 
+        /** 带着内容进来写的是另一篇，之前没写完的草稿留着 */
+        fun dropDraft() { if (given.isEmpty()) drafts.remove(PostDraft.KEY) }
+
         fun leave() {
             scope.launch {
                 val draft = PostDraft(content, photos.urls, topic)
                 if (draft.isEmpty || draft == saved) {
-                    if (draft.isEmpty) drafts.remove(PostDraft.KEY)
+                    if (draft.isEmpty) dropDraft()
                     return@launch Router.back()
                 }
-                when (overlay.actionSheet(listOf(SheetAction("保存草稿"), SheetAction("不保存", destructive = true)), "要保留写了一半的内容吗？")) {
+                val replaces = given.isNotEmpty() && drafts.load(PostDraft.KEY, PostDraft.serializer()) != null
+                when (overlay.actionSheet(listOf(SheetAction(if (replaces) "保存草稿（替换上一篇）" else "保存草稿"), SheetAction("不保存", destructive = true)), "要保留写了一半的内容吗？")) {
                     0 -> drafts.save(PostDraft.KEY, draft, PostDraft.serializer())
-                    1 -> drafts.remove(PostDraft.KEY)
+                    1 -> dropDraft()
                     else -> return@launch
                 }
                 Router.back()
@@ -81,7 +85,7 @@ internal class PostEditorPage : AppPage() {
             scope.launch {
                 submitting = true
                 graph.createPost(PostDraft(content, photos.urls, topic)).onSuccess {
-                    drafts.remove(PostDraft.KEY)
+                    dropDraft()
                     overlay.toastSuccess("已发布")
                     // 从助手进来时，发布后看到帖子；从社区进来时回到列表顶部
                     if (given.isNotEmpty()) Router.replace(Pages.POST_DETAIL, mapOf("id" to it.id)) else Router.back()

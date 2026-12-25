@@ -57,7 +57,8 @@ internal class FeedbackPage : AppPage() {
         val drafts = graph.core.drafts
         val draft = remember {
             val given = params.optString("content")
-            if (given.isNotEmpty()) FeedbackDraft(FeedbackType.guess(given), given) else drafts.load(FeedbackDraft.KEY, FeedbackDraft.serializer()) ?: FeedbackDraft()
+            val saved = drafts.load(FeedbackDraft.KEY, FeedbackDraft.serializer()) ?: FeedbackDraft()
+            if (given.isEmpty()) saved else saved.plus(given)
         }
         var type by remember { mutableStateOf(draft.type) }
         var content by remember { mutableStateOf(draft.content) }
