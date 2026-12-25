@@ -30,8 +30,9 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
             name = "vehicle_status", title = "查看车况", risk = FunctionRisk.QUERY,
             description = "查询当前车辆的电量、续航、里程、胎压、车门车窗、空调、充电状态和异常告警",
             examples = listOf("我的车现在怎么样", "看看车况"),
+            params = listOf(FunctionParam("about", "用户具体问的内容，多个用逗号隔开：${StatusTopic.entries.joinToString(" / ") { it.id }}；问整体情况就不填", find = StatusTopic::find)),
             requires = OWNER,
-        ) { status() },
+        ) { status(StatusTopic.parse(it.arg("about"))) },
         control("vehicle_unlock", ControlCommand.UNLOCK, "解锁车辆", "远程解锁车门", FunctionRisk.HIGH, "解锁车辆", "解锁", "开锁", "开车门"),
         control("vehicle_lock", ControlCommand.LOCK, "锁车", "远程锁上车门", FunctionRisk.LOW, "锁车", "锁车门", "锁上车", "把车锁了", "把车锁上"),
         AssistantFunction(
@@ -105,15 +106,20 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         return if (vehicles.garage.value.current == null) AssistantReply.Open("bind_vehicle", "还没有绑定车辆，先绑定一台吧") else null
     }
 
-    private suspend fun status(): AssistantReply {
+    private suspend fun status(about: List<StatusTopic>): AssistantReply {
         ready()?.let { return it }
         return when (val r = vehicles.refreshStatus()) {
             is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
-            is AppResult.Success -> AssistantReply.Card(summary(r.value), DATA_KEY, r.value.toData(), cardOf(r.value))
+            is AppResult.Success -> AssistantReply.Card(summary(r.value, about), DATA_KEY, r.value.toData(), cardOf(r.value))
         }
     }
 
-    private fun summary(s: VehicleStatus): String = s.alerts().firstOrNull()?.let { "有一项需要留意：$it" } ?: "车况正常，电量 ${s.batteryPercent}%"
+    /** 问了具体的就先答那一样，再提醒别的异常 */
+    private fun summary(s: VehicleStatus, about: List<StatusTopic>): String {
+        if (about.isEmpty()) return s.alerts().firstOrNull()?.let { "有一项需要留意：${it.second}" } ?: "车况正常，电量 ${s.batteryPercent}%"
+        val other = s.alerts().firstOrNull { it.first !in about }?.let { "。另外要留意：${it.second}" }.orEmpty()
+        return about.joinToString("；") { it.answer(s) } + other
+    }
 
     /** 不含车架号、位置：这份数据可能会交给云端大模型 */
     private fun VehicleStatus.toData(): JsonObject = buildJsonObject {
@@ -129,15 +135,15 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         putJsonArray("tires") {
             tires.forEach { t -> addJsonObject { put("position", t.position); put("kpa", t.kpa); put("level", if (t.normal) "normal" else "warning") } }
         }
-        putJsonArray("alerts") { alerts().forEach { add(it) } }
+        putJsonArray("alerts") { alerts().forEach { add(it.second) } }
     }
 
-    private fun VehicleStatus.alerts(): List<String> = buildList {
-        tires.filterNot { it.normal }.forEach { add("${it.position}轮胎压异常，${it.kpa} kPa") }
-        if (batteryPercent < LOW_BATTERY) add("电量偏低，建议尽快充电")
-        if (!locked) add("车门没有上锁")
-        if (windowsOpen) add("车窗没有关")
-        if (trunkOpen) add("后备箱没有关")
+    private fun VehicleStatus.alerts(): List<Pair<StatusTopic, String>> = buildList {
+        tires.filterNot { it.normal }.forEach { add(StatusTopic.TIRES to "${it.position}轮胎压异常，${it.kpa} kPa") }
+        if (batteryPercent < LOW_BATTERY) add(StatusTopic.BATTERY to "电量偏低，建议尽快充电")
+        if (!locked) add(StatusTopic.DOORS to "车门没有上锁")
+        if (windowsOpen) add(StatusTopic.WINDOWS to "车窗没有关")
+        if (trunkOpen) add(StatusTopic.TRUNK to "后备箱没有关")
     }
 
     /** 有异常时把异常放最前面，并给出对应的处理按钮 */
