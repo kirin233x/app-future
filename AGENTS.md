@@ -11,11 +11,12 @@ CarAI：Kuikly（Kotlin Multiplatform）跨端 App，一份 Kotlin 代码跑在 
 2. 新业务、新页面用 `python3 tools/new/new.py` 生成骨架，不要手写。
 3. 改一点，跑一次 `python3 tools/check/rules.py`（约 1 秒）。
 4. 完成后跑 `scripts/verify.sh`；改了界面再用 `scripts/preview.sh` 截图。命令失败就修到通过，不能说「应该没问题」。
-5. 按手册第 6 节的格式汇报，没验证的要写明。
+5. 做完一个业务功能、动过底座或模块边界后，按 [架构检查](.claude/skills/architecture-check/SKILL.md) 查一遍，结论写进汇报。
+6. 按手册第 6 节的格式汇报，没验证的要写明。
 
 **最容易犯的错：**
 - 凭印象写 API。这里是 `com.tencent.kuikly.compose.*`，不是官方 Compose，很多 API 没有或参数不同。先在仓库里搜现有用法。
-- 自己写一个已经有的组件或工具。先查 [92 个组件](docs/modules/components.md)。
+- 自己写一个已经有的组件或工具。先查 [93 个组件](docs/modules/components.md)。
 - 为了让检查通过去改检查脚本、删测试、加例外。检查报错说明代码有问题，改代码。
 - 顺手重构无关代码。只改任务需要的。
 - 同一个错误反复试。改两次还不行就停下来告诉用户。

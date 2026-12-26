@@ -61,6 +61,7 @@ PATTERNS = [
     ((UI,), r'\brememberCoroutineScope\b', '用 rememberSafeScope，未捕获异常不会让页面停住', ()),
     ((UI,), r'\bvehicleRepository\b', '车辆数据只从 graph.vehicles 取', ()),
     ((UI,), r'\bapiClient\b|\bHttpClient\(|\bRemote\w+Repository\(', '页面不直接发请求，用 graph.xxxRepository', ('ui/demo/',)),
+    ((UI,), r'\bclass \w+ViewModel\b', 'ViewModel 放在 domain 对应的模块里（docs/guide/viewmodel.md）', ()),
     ((UI,), r'\bcore\.kv\(', '页面不直接读写存储，放进 domain 的 Repository / Store', ('ui/demo/',)),
     ((UI,), r'Router\.(push|replace|pushForResult)\("', '页面名用 Pages 里的常量', ('ui/demo/',)),
     ((UI,), r'\bColor\.(White|Black|Red|Green|Blue|Yellow|Gray)\b', '颜色用 AppColors，否则深色和主题包会失效',
@@ -171,6 +172,28 @@ def check_pages():
                 fail(f, f'@Page({m[1]}) 要用 Pages 里的常量')
 
 
+# 工程模块只能依赖下层。新的业务模块（CLAUDE.md 第 8 节）按 shared-ui-kuikly 的规则，不能依赖另一个业务模块
+PROJECT_DEPS = {
+    'shared-core': set(),
+    'shared-domain': {'shared-core'},
+    'shared-uikit': {'shared-core'},
+    'shared-umbrella': None,  # 负责打包，可以依赖全部
+    'androidApp': {'shared-umbrella'},
+}
+
+
+def check_project_deps():
+    for f in FILES:
+        m = re.match(r'^([\w-]+)/build(\.ohos)?\.gradle\.kts$', f)
+        allowed = PROJECT_DEPS.get(m[1], {'shared-core', 'shared-domain', 'shared-uikit'}) if m else None
+        if allowed is None:
+            continue
+        for i, line in lines(f):
+            for dep in re.findall(r'project\("?:?([\w-]+)', line):
+                if dep not in allowed:
+                    fail(f'{f}:{i}', f'{m[1]} 不能依赖 {dep}，依赖方向见 CLAUDE.md 第 1 节')
+
+
 def check_versions():
     def version(f, pattern):
         m = re.search(pattern, read(f))
@@ -245,7 +268,8 @@ def check_tests():
     tests = ''.join(read(f) for f in FILES if f.startswith(DOMAIN + 'commonTest'))
     for f in FILES:
         if f.startswith(DOMAIN + 'commonMain'):
-            for name in re.findall(r'\binterface (\w+Repository)\b', read(f)):
+            for name in re.findall(r'\b(?:interface (\w+Repository)|class (\w+ViewModel))\b', read(f)):
+                name = name[0] or name[1]
                 if name not in INDIRECTLY_TESTED and name[0].lower() + name[1:] not in tests:
                     fail(f, f'{name} 没有单测')
     # 和上一次提交比，测试数量不能变少
@@ -269,7 +293,7 @@ def sensitive_changes():
 
 
 for check in (check_patterns, check_regex_escape, check_keyboard, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs,
-              check_skeleton, check_components, check_tests, check_modules):
+              check_skeleton, check_components, check_tests, check_modules, check_project_deps):
     check()
 sensitive = sensitive_changes()
 if sensitive:

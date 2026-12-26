@@ -15,7 +15,7 @@ python3 tools/new/new.py feature trip_record 行程记录
 4. 跑 `./gradlew :shared-domain:jvmTest`，**通过后再写界面**。
 5. 两个页面里按设计稿改 `TODO(骨架)` 处。
 6. 在入口页面加 `Router.push(Pages.TRIP_RECORD_LIST)`。
-7. 截图，再跑 `scripts/verify.sh`。
+7. 截图，再跑 `scripts/verify.sh`，最后做[架构检查](../../.claude/skills/architecture-check/SKILL.md)。
 
 ### 新页面（数据用现成的）
 ```bash
@@ -28,6 +28,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | 详情 + 底部按钮 | `ui/mall/ProductDetailPage.kt` |
 | 表单 + 选择器 + 提交 | `ui/service/BookingPage.kt` |
 | 表单有没保存的内容时，返回前先确认 | `rememberLeaveGuard`（`ui/common/LeaveGuard.kt`），用法见 `ui/order/AddressesPage.kt` |
+| 操作多、状态多（3 个以上提交，或 6 个以上状态） | `ui/community/PostDetailPage.kt` + `domain/community/PostDetailViewModel.kt`，规则见 [viewmodel.md](viewmodel.md) |
 | 带校验的表单 + 登录回跳 | `ui/pages/LoginPage.kt` |
 | 设置项列表 | `ui/me/SettingsPage.kt` |
 | 定位 + 不分页的列表 | `ui/service/ChargingStationsPage.kt` |
@@ -146,6 +147,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 做了什么：一两句话
 改了哪些文件：每个文件一行，说明为什么改
 验证：逐条列出跑过的命令和结果
+架构检查：结论（做业务功能、动底座时写，步骤见 .claude/skills/architecture-check/SKILL.md）
 没验证：例如 iOS 编译、鸿蒙打包、真机
 需要你决定 / 发现的其它问题：没有就写「无」
 ```

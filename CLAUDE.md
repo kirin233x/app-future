@@ -94,6 +94,8 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 
 提交前跑 `scripts/verify.sh`：铁律检查 + 单测 + `:androidApp:assembleDebug` + 鸿蒙 `compileKotlinOhosArm64`（在 Linux / macOS 上都能跑；只想快速检查结构用 `python3 tools/check/rules.py`，约 1 秒）。iOS 只能在 macOS 上编译，用 `./gradlew -Pkuikly.ios=true ...` 可在非 Mac 上检查 iOS 依赖解析。
 
+做完一个业务功能、动过底座或模块边界后，提交前主动用 skill `architecture-check` 检查一遍（不支持 skill 的工具直接读 [SKILL.md](.claude/skills/architecture-check/SKILL.md) 照做），结论写进汇报。
+
 改了 UI 用 `scripts/preview.sh '页面名?参数'` 在 JVM 上截图自查（浅色 / `THEME=dark` 都看），见 [docs/guide/page-preview.md](docs/guide/page-preview.md)。
 
 ## 4. 能力 API 速查（`Kit.core` = `CoreGraph`，页面里是 `core` / `graph.core`）
@@ -189,6 +191,7 @@ internal class OrderPage : AppPage() {
 - 键盘由底座统一处理（整页让开 + 滚到正在输入的输入框），页面里不写任何键盘代码；直接用 `BasicTextField` 时要挂 `Modifier.reportKeyboard()` ✓。
 - 提示用 `LocalOverlay.current`（`toast` / `withLoading` / `confirm`），不要每个页面自己写弹窗。
 - 单个对象用 `rememberResource { repo.xxx() }` + `StateView`，列表用 `Paginator` + `PagingList`。
+- 状态和操作多的页面用 ViewModel（写在 domain，页面里 `rememberViewModel(id) { graph.xxxViewModel(id, it) }`），什么时候用、怎么写见 [viewmodel.md](docs/guide/viewmodel.md)。
 - 折叠屏 / 大屏：按 `LocalWindowInfo` 排版，单列内容用 `readablePadding()`，列表 + 详情用 `SplitLayout`；新页面要用 `SIZE=890x626` 预览一次，见 [adaptive-layout](docs/guide/adaptive-layout.md)。
 - 动效：先看 [motion.md](docs/guide/motion.md) 的场景表，现成组件在 `uikit.motion`（入场 / 切换 / 翻牌 / 长按确认 / 光圈 / 飞入 / 液面）；两态切换用 `rememberNativeMotion`，不做尺寸动画，规则见 [component-guidelines](docs/guide/component-guidelines.md) 的「性能」。
 - 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
@@ -250,6 +253,7 @@ Module 必须能在没有 Kuikly 页面时工作（宿主通道）：Android 用
 
 | 场景 | skill |
 |---|---|
+| 业务做完、提交前的架构检查（本工程自己写的） | `architecture-check` |
 | 写 Compose 页面 / 组件 | `kuikly-compose-ui-framework`、`kuikly-compose-interop-dsl` |
 | 传统 Kuikly DSL（attr/event） | `kuikly-ui-framework`、`kuikly-reactive-observer`（本工程页面不用，已在 `.claude/settings.json` 关闭） |
 | 协程、线程切换 | `kuikly-coroutines-threading` |
