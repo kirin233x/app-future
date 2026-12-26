@@ -1,6 +1,5 @@
 package com.carai.app.domain.api.mock
 
-import com.carai.app.core.i18n.text
 import com.carai.app.domain.api.authed
 import com.carai.app.domain.api.body
 import com.carai.app.domain.mall.ProductFavoriteRequest
@@ -17,10 +16,10 @@ import com.carai.app.domain.mall.Product
 /** 商城：首页配置 + 商品；返回商品供订单使用 */
 internal fun MockHttpEngine.installMall(reviews: MockReviews): List<Product> {
     fun categories() = listOf(
-        MallCategory("interior", text("车内用品", "Interior").value, "seat"), MallCategory("charge", text("充电装备", "Charging").value, "charge"),
-        MallCategory("camp", text("露营", "Camping").value, "heat"), MallCategory("care", text("养护", "Care").value, "wrench"),
-        MallCategory("digital", text("数码", "Digital").value, "camera"), MallCategory("life", text("生活", "Lifestyle").value, "heart"),
-        MallCategory("tire", text("轮胎", "Tires").value, "tire"), MallCategory("points", text("积分兑换", "Rewards").value, "star"),
+        MallCategory("interior", mockText("车内用品", "Interior"), "seat"), MallCategory("charge", mockText("充电装备", "Charging"), "charge"),
+        MallCategory("camp", mockText("露营", "Camping"), "heat"), MallCategory("care", mockText("养护", "Care"), "wrench"),
+        MallCategory("digital", mockText("数码", "Digital"), "camera"), MallCategory("life", mockText("生活", "Lifestyle"), "heart"),
+        MallCategory("tire", mockText("轮胎", "Tires"), "tire"), MallCategory("points", mockText("积分兑换", "Rewards"), "star"),
     )
     val names = listOf("磁吸车载手机支架", "便携交流充电枪 7kW", "车载冰箱 20L", "防晒遮阳帘套装", "四季通用脚垫", "户外电源 1000W", "车载香薰", "无线充电垫")
     val products = List(48) { i ->
@@ -41,11 +40,11 @@ internal fun MockHttpEngine.installMall(reviews: MockReviews): List<Product> {
     route(HttpMethod.GET, "/mall/home") {
         ok(MallHome(
             banners = listOf(
-                MallBanner("https://picsum.photos/seed/banner1/960/400", text("充电装备专场", "Charging gear sale").value, "carai://product_detail?id=p1"),
-                MallBanner("https://picsum.photos/seed/banner2/960/400", text("预约试驾有礼", "Gifts for test drives").value, "carai://booking?type=test_drive"),
-                MallBanner("https://picsum.photos/seed/banner3/960/400", text("附近充电站", "Chargers nearby").value, "carai://charging_stations"),
+                MallBanner("https://picsum.photos/seed/banner1/960/400", mockText("充电装备专场", "Charging gear sale"), "carai://product_detail?id=p1"),
+                MallBanner("https://picsum.photos/seed/banner2/960/400", mockText("预约试驾有礼", "Gifts for test drives"), "carai://booking?type=test_drive"),
+                MallBanner("https://picsum.photos/seed/banner3/960/400", mockText("附近充电站", "Chargers nearby"), "carai://charging_stations"),
             ),
-            categories = categories(), notice = text("下单满 199 元包邮，积分可抵现", "Free shipping over ¥199. Pay with points.").value,
+            categories = categories(), notice = mockText("下单满 199 元包邮，积分可抵现", "Free shipping over ¥199. Pay with points."),
         ))
     }
     // 必须在同名后缀的路由之前登记，见 MockHttpEngine.route

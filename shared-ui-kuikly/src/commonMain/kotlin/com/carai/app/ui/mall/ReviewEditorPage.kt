@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.mall.CreateReviewRequest
@@ -12,7 +13,6 @@ import com.carai.app.domain.mall.SubmitReviewUseCase
 import com.carai.app.domain.order.Order
 import com.carai.app.domain.upload.UploadScene
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.pickPhotos
 import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.order.OrderItemRow
@@ -64,45 +64,45 @@ internal class ReviewEditorPage : AppPage() {
 
         fun submit(o: Order) {
             when {
-                photos.isUploading -> return overlay.toast(CommonTexts.imagesUploading)
-                photos.hasFailed -> return overlay.toast(CommonTexts.imagesFailed)
+                photos.isUploading -> return overlay.toast(i18n("common_images_uploading"))
+                photos.hasFailed -> return overlay.toast(i18n("common_images_failed"))
             }
             scope.launch {
                 submitting = true
                 graph.mall.submitReview(o, CreateReviewRequest(rating, content, photos.urls, anonymous))
-                    .onSuccess { overlay.toast(MallTexts.reviewPosted); Router.back() }.onFailure { overlay.toast(it.userMessage) }
+                    .onSuccess { overlay.toast(i18n("mall_review_posted")); Router.back() }.onFailure { overlay.toast(it.userMessage) }
                 submitting = false
             }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CommonTexts.reviewProducts, topInset, onBack = rememberLeaveGuard(rating > 0 || content.isNotBlank() || photos.items.isNotEmpty()))
+            AppTopBar(i18n("common_review_products"), topInset, onBack = rememberLeaveGuard(rating > 0 || content.isNotBlank() || photos.items.isNotEmpty()))
             Box(Modifier.weight(1f)) {
                 StateView(order.loadState, onRetry = order::reload) {
                     val o = order.value ?: return@StateView
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                         item(key = "goods") { AppCard { OrderItemRow(o.imageUrl, o.title, o.spec, o.count, o.unitCents) } }
                         item(key = "rating") {
-                            AppCard(MallTexts.rating, subtitle = RATING_TEXTS.getOrNull(rating - 1) ?: MallTexts.ratingHint) { RatingBar(rating.toFloat(), size = 32.dp) { rating = it.toInt() } }
+                            AppCard(i18n("mall_rating"), subtitle = RATING_TEXTS.getOrNull(rating - 1) ?: i18n("mall_rating_hint")) { RatingBar(rating.toFloat(), size = 32.dp) { rating = it.toInt() } }
                         }
                         item(key = "content") {
-                            AppCard(MallTexts.review) {
+                            AppCard(i18n("mall_review")) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    AppTextArea(content, { content = it }, MallTexts.reviewHint, maxLength = SubmitReviewUseCase.MAX_LENGTH, minHeight = 120.dp)
+                                    AppTextArea(content, { content = it }, i18n("mall_review_hint"), maxLength = SubmitReviewUseCase.MAX_LENGTH, minHeight = 120.dp)
                                     Uploader(photos, onPreview = { overlay.previewImages(photos.items.map { p -> p.preview }, it) }) { scope.launch { photos.add(pickPhotos(graph, overlay, photos.remaining)) } }
                                 }
                             }
                         }
-                        item(key = "anonymous") { CellGroup { SwitchItem(MallTexts.postAnonymously, anonymous, { anonymous = it }, description = MallTexts.anonymousHint) } }
+                        item(key = "anonymous") { CellGroup { SwitchItem(i18n("mall_post_anonymously"), anonymous, { anonymous = it }, description = i18n("mall_anonymous_hint")) } }
                     }
                 }
             }
             BottomActionBar(bottomInset) {
                 val o = order.value
-                AppButton(if (o?.reviewed == true) MallTexts.reviewed else CommonTexts.post, Modifier.fillMaxWidth(), loading = submitting, enabled = rating > 0 && o?.reviewable == true) { o?.let(::submit) }
+                AppButton(if (o?.reviewed == true) i18n("mall_reviewed") else i18n("common_post"), Modifier.fillMaxWidth(), loading = submitting, enabled = rating > 0 && o?.reviewable == true) { o?.let(::submit) }
             }
         }
     }
 
-    private companion object { val RATING_TEXTS = listOf(MallTexts.terrible, MallTexts.poor, MallTexts.fair, MallTexts.good, MallTexts.excellent) }
+    private companion object { val RATING_TEXTS = listOf(i18n("mall_terrible"), i18n("mall_poor"), i18n("mall_fair"), i18n("mall_good"), i18n("mall_excellent")) }
 }

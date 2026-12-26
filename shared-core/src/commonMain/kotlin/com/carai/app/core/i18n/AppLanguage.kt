@@ -3,7 +3,11 @@ package com.carai.app.core.i18n
 import kotlin.concurrent.Volatile
 
 /**
- * App 支持的语言。加语言的步骤见 [LocalText]。
+ * App 支持的语言。文案在 `shared-core/i18n/` 里，每种语言一个 JSON 文件，文件名就是 [tag]。
+ *
+ * 加一种语言（以日语为例）：
+ * 1. 这里加 `JA("ja", "日本語")`；系统语言是日语时要自动选中，再在 [match] 里加一行
+ * 2. 新建 `shared-core/i18n/ja.json`，内容照 `en.json` 翻译。没翻译的条目可以不写，会显示英文
  *
  * @param tag BCP-47 标签，网络请求的 Accept-Language 与服务端文案按它区分
  * @param nativeName 用该语言自己的写法显示，语言选择列表里不翻译
@@ -45,15 +49,8 @@ object AppLocale {
 
 /**
  * 每种语言一整套实现，给日期 / 数字格式（[LocaleFormats]）这类各语言逻辑不同的内容用；登录页文案也还是这种写法。
- * 一般文案用 [text]。
+ * 一般文案用 [i18n]。没有单独实现的语言用英文。
  */
 class StringTable<T>(private val zhHans: T, private val en: T) {
-    fun of(language: AppLanguage): T = when (language) {
-        AppLanguage.ZH_HANS -> zhHans
-        AppLanguage.EN -> en
-    }
+    fun of(language: AppLanguage): T = if (language == AppLanguage.ZH_HANS) zhHans else en
 }
-
-/** 英文复数：`plural(n, "1 item", "$n items")`。中文没有复数形式，直接拼数字 */
-fun plural(n: Int, one: String, other: String): String = if (n == 1) one else other
-fun plural(n: Long, one: String, other: String): String = if (n == 1L) one else other

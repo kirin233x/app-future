@@ -1,16 +1,16 @@
 package com.carai.app.ui.community
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.ui.contract.ModuleViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.domain.community.MyPostList
 import com.carai.app.domain.community.Post
 import com.carai.app.domain.community.PostChanged
 import com.carai.app.domain.community.PostPublished
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.contract.ModuleViews
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppTopBar
@@ -37,7 +37,7 @@ internal class MyPostsPage : AppPage() {
         val type = MyPostList.of(params.optString("type"))
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(type.title, topInset)
-            if (type == MyPostList.FAVORITES) TabPager(listOf(CommunityTexts.posts, CommonTexts.products), Modifier.weight(1f)) { if (it == 0) PostList(type) else ModuleViews.favoriteProducts(graph, bottomInset) }
+            if (type == MyPostList.FAVORITES) TabPager(listOf(i18n("community_posts"), i18n("common_products")), Modifier.weight(1f)) { if (it == 0) PostList(type) else ModuleViews.favoriteProducts(graph, bottomInset) }
             else PostList(type, Modifier.weight(1f))
         }
     }
@@ -60,10 +60,10 @@ internal class MyPostsPage : AppPage() {
         PostRemovedEffect(graph, list)
         PagingList(
             list, modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp,
-            emptyText = if (type == MyPostList.FAVORITES) CommunityTexts.nothingSaved else CommunityTexts.noPosts,
+            emptyText = if (type == MyPostList.FAVORITES) i18n("community_nothing_saved") else i18n("community_no_posts"),
             emptyAction = {
-                if (type == MyPostList.FAVORITES) AppButton(CommunityTexts.explorePosts, Modifier.width(180.dp)) { Router.toMain("community") }
-                else AppButton(CommunityTexts.createPost, Modifier.width(180.dp), icon = AppIcons.EDIT) { Router.push(Pages.POST_EDITOR) }
+                if (type == MyPostList.FAVORITES) AppButton(i18n("community_explore_posts"), Modifier.width(180.dp)) { Router.toMain("community") }
+                else AppButton(i18n("community_create_post"), Modifier.width(180.dp), icon = AppIcons.EDIT) { Router.push(Pages.POST_EDITOR) }
             },
         ) { post -> PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }) { like(post) } }
     }

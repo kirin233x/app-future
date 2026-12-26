@@ -7,10 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.AssistantSession
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppBottomSheet
 import com.carai.app.uikit.components.AppIconButton
@@ -60,10 +60,10 @@ internal class AssistantPage : AppPage() {
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(
-                CommonTexts.assistant, topInset,
+                i18n("common_assistant"), topInset,
                 actions = listOf(
-                    TopBarAction(AssistantTexts.whatItCanDo, AppIcons.QUESTION) { showAbilities = true },
-                    TopBarAction(AssistantTexts.clearChat, AppIcons.DELETE) { session.clear() },
+                    TopBarAction(i18n("assistant_what_it_can_do"), AppIcons.QUESTION) { showAbilities = true },
+                    TopBarAction(i18n("assistant_clear_chat"), AppIcons.DELETE) { session.clear() },
                 ),
             )
             LazyColumn(
@@ -76,7 +76,7 @@ internal class AssistantPage : AppPage() {
             }
             InputBar(busy, remember { params.optString("q").take(MAX_INPUT) }, say)
         }
-        AppBottomSheet(showAbilities, { showAbilities = false }, title = AssistantTexts.abilitiesTitle, bottomInset = bottomInset) {
+        AppBottomSheet(showAbilities, { showAbilities = false }, title = i18n("assistant_abilities_title"), bottomInset = bottomInset) {
             AbilityList(remember { graph.assistant.grouped }) { showAbilities = false; say(it) }
         }
     }
@@ -105,8 +105,8 @@ internal class AssistantPage : AppPage() {
             Modifier.fillMaxWidth().background(AppColors.cardBg).padding(bottom = bottomInset.dp).padding(readablePadding(top = AppDimens.space2, bottom = AppDimens.space2)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
-            AppTextField(text, { text = it }, AssistantTexts.inputHint, Modifier.weight(1f), maxLength = MAX_INPUT, imeAction = ImeAction.Send, onImeAction = { send() })
-            AppIconButton(AppIcons.NAVIGATE, AssistantTexts.send, tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
+            AppTextField(text, { text = it }, i18n("assistant_input_hint"), Modifier.weight(1f), maxLength = MAX_INPUT, imeAction = ImeAction.Send, onImeAction = { send() })
+            AppIconButton(AppIcons.NAVIGATE, i18n("assistant_send"), tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
         }
     }
 

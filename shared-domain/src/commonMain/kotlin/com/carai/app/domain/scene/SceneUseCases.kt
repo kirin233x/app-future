@@ -1,11 +1,11 @@
 package com.carai.app.domain.scene
 
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
 import com.carai.app.core.util.PollStep
 import com.carai.app.core.util.poll
-import com.carai.app.domain.common.CommonTexts
 import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.VehicleManager
 
@@ -28,7 +28,7 @@ class SceneService(private val repo: SceneRepository, private val vehicles: Vehi
         vehicles.currentFor(SharePermission.CONTROL).flatMap { car ->
             repo.run(car.vin, scene.id).flatMap { started ->
                 onProgress(started)
-                poll(intervalMs = 1_000, timeoutMs = 30_000L * scene.actions.size.coerceAtLeast(1), timeoutMessage = CommonTexts.vehicleTimeout) {
+                poll(intervalMs = 1_000, timeoutMs = 30_000L * scene.actions.size.coerceAtLeast(1), timeoutMessage = i18n("common_vehicle_timeout")) {
                     when (val r = repo.runResult(car.vin, started.id)) {
                         is AppResult.Failure -> PollStep.Fail(r.error)
                         is AppResult.Success -> { onProgress(r.value); if (r.value.finished) PollStep.Done(r.value) else PollStep.Continue }

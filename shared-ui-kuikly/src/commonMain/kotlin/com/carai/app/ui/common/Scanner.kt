@@ -1,6 +1,7 @@
 package com.carai.app.ui.common
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.router.LinkSource
@@ -36,7 +37,7 @@ internal suspend fun scanCode(graph: AppGraph, overlay: OverlayController): Scan
         when {
             e is AppError.Cancelled -> Unit
             e is AppError.PermissionDenied && e.permanent ->
-                if (overlay.confirm(CommonTexts.cameraPermission, CommonTexts.cameraPermissionHint, confirmText = CommonTexts.openSettings)) graph.core.system.openAppSettings()
+                if (overlay.confirm(i18n("common_camera_permission"), i18n("common_camera_permission_hint"), confirmText = i18n("common_open_settings"))) graph.core.system.openAppSettings()
             else -> overlay.toast(e.userMessage)
         }
         null
@@ -46,12 +47,12 @@ internal suspend fun scanCode(graph: AppGraph, overlay: OverlayController): Scan
 private suspend fun handle(graph: AppGraph, overlay: OverlayController, content: ScanContent) {
     when (content) {
         is ScanContent.Vin -> Router.push(Pages.BIND_VEHICLE, mapOf("vin" to content.raw))
-        is ScanContent.Text -> if (overlay.confirm(CommonTexts.scanResult, content.raw, confirmText = CommonTexts.copy)) graph.core.system.copyToClipboard(content.raw)
+        is ScanContent.Text -> if (overlay.confirm(i18n("common_scan_result"), content.raw, confirmText = i18n("common_copy"))) graph.core.system.copyToClipboard(content.raw)
         is ScanContent.Link -> when {
             Router.openUrl(content.raw, LinkSource.SCAN) -> Unit
             // 陌生二维码是钓鱼的常见入口：按扫码入口的规则打开，不认识的网站先问用户，且拿不到登录态
             content.raw.startsWith("http", ignoreCase = true) && Router.openWeb(content.raw, scene = WebScenes.SCAN.id) -> Unit
-            else -> overlay.toast(CommonTexts.unsupportedCode)
+            else -> overlay.toast(i18n("common_unsupported_code"))
         }
     }
 }

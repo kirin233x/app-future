@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.feedback.FeedbackDraft
@@ -14,7 +15,6 @@ import com.carai.app.domain.feedback.FeedbackType
 import com.carai.app.domain.feedback.SubmitFeedbackUseCase
 import com.carai.app.domain.upload.UploadScene
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.pickPhotos
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -68,41 +68,41 @@ internal class FeedbackPage : AppPage() {
 
         fun submit() {
             when {
-                photos.isUploading -> return overlay.toast(CommonTexts.imagesUploading)
-                photos.hasFailed -> return overlay.toast(CommonTexts.imagesFailed)
+                photos.isUploading -> return overlay.toast(i18n("common_images_uploading"))
+                photos.hasFailed -> return overlay.toast(i18n("common_images_failed"))
             }
             scope.launch {
                 vm.submit(photos.urls, withDevice).onSuccess {
-                    if (overlay.confirm(FeedbackTexts.received, FeedbackTexts.submittedHint, confirmText = FeedbackTexts.viewProgress, cancelText = FeedbackTexts.ok)) Router.replace(Pages.FEEDBACK_HISTORY) else Router.back()
+                    if (overlay.confirm(i18n("feedback_received"), i18n("feedback_submitted_hint"), confirmText = i18n("feedback_view_progress"), cancelText = i18n("feedback_ok"))) Router.replace(Pages.FEEDBACK_HISTORY) else Router.back()
                 }.onFailure { overlay.toast(it.userMessage) }
             }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CommonTexts.feedback, topInset, actions = listOf(TopBarAction(FeedbackTexts.myFeedback, AppIcons.HISTORY) { Router.push(Pages.FEEDBACK_HISTORY) }))
+            AppTopBar(i18n("common_feedback"), topInset, actions = listOf(TopBarAction(i18n("feedback_my_feedback"), AppIcons.HISTORY) { Router.push(Pages.FEEDBACK_HISTORY) }))
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "type") {
-                    AppCard(FeedbackTexts.type) {
+                    AppCard(i18n("feedback_type")) {
                         ChipGroup(FeedbackType.entries.map { it.title }, setOfNotNull(draft.type?.ordinal), { s -> edit(draft.copy(type = s.firstOrNull()?.let { FeedbackType.entries[it] })) })
                     }
                 }
                 item(key = "content") {
-                    AppCard(FeedbackTexts.description) {
+                    AppCard(i18n("feedback_description")) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AppTextArea(draft.content, { edit(draft.copy(content = it)) }, FeedbackTexts.descriptionHint, maxLength = SubmitFeedbackUseCase.MAX_LENGTH, minHeight = 120.dp)
+                            AppTextArea(draft.content, { edit(draft.copy(content = it)) }, i18n("feedback_description_hint"), maxLength = SubmitFeedbackUseCase.MAX_LENGTH, minHeight = 120.dp)
                             Uploader(photos, onPreview = { overlay.previewImages(photos.items.map { p -> p.preview }, it) }) { scope.launch { photos.add(pickPhotos(graph, overlay, photos.remaining)) } }
                         }
                     }
                 }
                 item(key = "contact") {
-                    AppCard(FeedbackTexts.contact) { AppTextField(draft.contact, { edit(draft.copy(contact = it)) }, FeedbackTexts.contactHint, maxLength = 40) }
+                    AppCard(i18n("feedback_contact")) { AppTextField(draft.contact, { edit(draft.copy(contact = it)) }, i18n("feedback_contact_hint"), maxLength = 40) }
                 }
                 item(key = "diagnostics") {
-                    CellGroup { SwitchItem(FeedbackTexts.includeDeviceInfo, withDevice, { withDevice = it }, description = FeedbackTexts.deviceInfoHint) }
+                    CellGroup { SwitchItem(i18n("feedback_include_device_info"), withDevice, { withDevice = it }, description = i18n("feedback_device_info_hint")) }
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton(FeedbackTexts.submit, Modifier.fillMaxWidth(), loading = submitting, enabled = draft.content.isNotBlank()) { submit() }
+                AppButton(i18n("feedback_submit"), Modifier.fillMaxWidth(), loading = submitting, enabled = draft.content.isNotBlank()) { submit() }
             }
         }
     }

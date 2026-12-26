@@ -1,7 +1,5 @@
 package com.carai.app.uikit.theme
 
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
 import com.carai.app.core.theme.ThemeManager
 import com.tencent.kuikly.compose.ui.graphics.Color
 
@@ -13,7 +11,7 @@ import com.tencent.kuikly.compose.ui.graphics.Color
  */
 class AppSkin(
     val id: String,
-    val name: LocalText,
+    val nameId: String,
     private val brandLight: Color,
     private val brandDark: Color,
     private val softLight: Color,
@@ -29,19 +27,19 @@ class AppSkin(
 
 object AppSkins {
     private val Default = AppSkin(
-        ThemeManager.DEFAULT_SKIN, text(zh = "默认蓝", en = "Classic Blue"),
+        ThemeManager.DEFAULT_SKIN, nameId = "skin_default",
         LightPalette.brand, DarkPalette.brand, LightPalette.brandSoft, DarkPalette.brandSoft,
     )
     private val Night = AppSkin(
-        "night", text(zh = "极夜蓝", en = "Polar Night"),
+        "night", nameId = "skin_night",
         Color(0xFF243B8F), Color(0xFF6E88F0), Color(0xFFE8ECF8), Color(0xFF1C2546),
     ) { if (it.isDark) it.copy(pageBg = Color(0xFF0A0E1C), cardBg = Color(0xFF141A2E), subtleBg = Color(0xFF1D2540), divider = Color(0xFF263050)) else it }
     private val Lava = AppSkin(
-        "lava", text(zh = "熔岩橙", en = "Lava Orange"),
+        "lava", nameId = "skin_lava",
         Color(0xFFC8470C), Color(0xFFE8692F), Color(0xFFFDEEE6), Color(0xFF3D2217),
     )
     private val Teal = AppSkin(
-        "teal", text(zh = "松石绿", en = "Turquoise"),
+        "teal", nameId = "skin_teal",
         Color(0xFF0B7A70), Color(0xFF1C9E92), Color(0xFFE3F4F2), Color(0xFF14332F),
     )
 

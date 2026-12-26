@@ -1,7 +1,7 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -31,13 +31,13 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 异常 / 空页面的类型：决定默认图标与文案 */
 enum class ExceptionType(internal val icon: IconData, private val titleOf: () -> String, private val descriptionOf: () -> String) {
-    EMPTY(AppIcons.EMPTY, { UiStrings.empty }, { "" }),
-    NO_RESULT(AppIcons.SEARCH, { UiStrings.noResult }, { UiStrings.noResultHint }),
-    ERROR(AppIcons.ALERT, { UiStrings.loadFailed }, { UiStrings.errorHint }),
-    NO_NETWORK(AppIcons.NO_NETWORK, { UiStrings.noNetwork }, { UiStrings.noNetworkHint }),
-    NO_PERMISSION(AppIcons.LOCK, { UiStrings.noPermission }, { UiStrings.noPermissionHint }),
-    NO_LOCATION(AppIcons.LOCATION, { UiStrings.noLocation }, { UiStrings.noLocationHint }),
-    MAINTENANCE(AppIcons.WRENCH, { UiStrings.maintenance }, { UiStrings.maintenanceHint }),
+    EMPTY(AppIcons.EMPTY, { i18n("ui_empty") }, { "" }),
+    NO_RESULT(AppIcons.SEARCH, { i18n("ui_no_result") }, { i18n("ui_no_result_hint") }),
+    ERROR(AppIcons.ALERT, { i18n("ui_load_failed") }, { i18n("ui_error_hint") }),
+    NO_NETWORK(AppIcons.NO_NETWORK, { i18n("ui_no_network") }, { i18n("ui_no_network_hint") }),
+    NO_PERMISSION(AppIcons.LOCK, { i18n("ui_no_permission") }, { i18n("ui_no_permission_hint") }),
+    NO_LOCATION(AppIcons.LOCATION, { i18n("ui_no_location") }, { i18n("ui_no_location_hint") }),
+    MAINTENANCE(AppIcons.WRENCH, { i18n("ui_maintenance") }, { i18n("ui_maintenance_hint") }),
     ;
 
     internal val title: String get() = titleOf()

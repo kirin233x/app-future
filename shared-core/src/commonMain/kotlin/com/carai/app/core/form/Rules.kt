@@ -1,6 +1,6 @@
 package com.carai.app.core.form
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.Validators
 
 /** 一条校验规则：通过返回 null，不通过返回给用户看的文案 */
@@ -32,37 +32,37 @@ fun <T> Iterable<Rule<T>>.firstError(value: T): String? = firstNotNullOfOrNull {
  * ```
  */
 object Rules {
-    fun required(message: String = CoreTexts.required): Rule<Any?> = RequiredRule(message)
+    fun required(message: String = i18n("core_required")): Rule<Any?> = RequiredRule(message)
 
     /** 必须勾选（同意协议） */
-    fun checked(message: String = CoreTexts.mustCheck): Rule<Boolean> = Rule { if (it) null else message }
+    fun checked(message: String = i18n("core_must_check")): Rule<Boolean> = Rule { if (it) null else message }
 
     fun length(min: Int = 0, max: Int = Int.MAX_VALUE, message: String? = null): Rule<String> = text {
         val n = it.trim().length
         when {
             n in min..max -> null
             message != null -> message
-            max == Int.MAX_VALUE -> CoreTexts.minLength(min)
-            min == max -> CoreTexts.exactLength(min)
-            min <= 0 -> CoreTexts.maxLength(max)
-            else -> CoreTexts.lengthRange(min, max)
+            max == Int.MAX_VALUE -> i18n("core_min_length", min)
+            min == max -> i18n("core_exact_length", min)
+            min <= 0 -> i18n("core_max_length", max)
+            else -> i18n("core_length_range", min, max)
         }
     }
 
-    fun regex(regex: Regex, message: String = CoreTexts.invalidFormat): Rule<String> = format(message) { regex.matches(it) }
-    fun mobile(message: String = CoreTexts.invalidPhone): Rule<String> = format(message) { Validators.isMobile(it) }
-    fun email(message: String = CoreTexts.invalidEmail): Rule<String> = format(message) { Validators.isEmail(it) }
-    fun plate(message: String = CoreTexts.invalidPlate): Rule<String> = format(message) { Validators.isPlate(it) }
-    fun vin(message: String = CoreTexts.invalidVin, strict: Boolean = false): Rule<String> = format(message) { Validators.isVin(it, strict) }
-    fun idCard(message: String = CoreTexts.invalidIdCard): Rule<String> = format(message) { Validators.isIdCard(it) }
+    fun regex(regex: Regex, message: String = i18n("core_invalid_format")): Rule<String> = format(message) { regex.matches(it) }
+    fun mobile(message: String = i18n("core_invalid_phone")): Rule<String> = format(message) { Validators.isMobile(it) }
+    fun email(message: String = i18n("core_invalid_email")): Rule<String> = format(message) { Validators.isEmail(it) }
+    fun plate(message: String = i18n("core_invalid_plate")): Rule<String> = format(message) { Validators.isPlate(it) }
+    fun vin(message: String = i18n("core_invalid_vin"), strict: Boolean = false): Rule<String> = format(message) { Validators.isVin(it, strict) }
+    fun idCard(message: String = i18n("core_invalid_id_card")): Rule<String> = format(message) { Validators.isIdCard(it) }
 
     /** 文本形式的数字，且在 [min]..[max] 内 */
     fun number(min: Double? = null, max: Double? = null, message: String? = null): Rule<String> = text {
         val n = it.trim().toDoubleOrNull()
         when {
-            n == null -> message ?: CoreTexts.notANumber
-            min != null && n < min -> message ?: CoreTexts.minValue(plain(min))
-            max != null && n > max -> message ?: CoreTexts.maxValue(plain(max))
+            n == null -> message ?: i18n("core_not_a_number")
+            min != null && n < min -> message ?: i18n("core_min_value", plain(min))
+            max != null && n > max -> message ?: i18n("core_max_value", plain(max))
             else -> null
         }
     }
@@ -72,13 +72,13 @@ object Rules {
         when {
             it.isEmpty() || it.size in min..max -> null
             message != null -> message
-            it.size < min -> CoreTexts.minChoices(min)
-            else -> CoreTexts.maxChoices(max)
+            it.size < min -> i18n("core_min_choices", min)
+            else -> i18n("core_max_choices", max)
         }
     }
 
     /** 与另一项一致（确认密码）。[other] 每次校验时读取，所以拿到的总是最新值 */
-    fun <T> sameAs(message: String = CoreTexts.entriesDiffer, other: () -> T): Rule<T> = Rule { if (isEmptyValue(it) || it == other()) null else message }
+    fun <T> sameAs(message: String = i18n("core_entries_differ"), other: () -> T): Rule<T> = Rule { if (isEmptyValue(it) || it == other()) null else message }
 
     /** 自定义：[valid] 返回 true 为通过。空值也会进来 */
     fun <T> custom(message: String, valid: (T) -> Boolean): Rule<T> = Rule { if (valid(it)) null else message }

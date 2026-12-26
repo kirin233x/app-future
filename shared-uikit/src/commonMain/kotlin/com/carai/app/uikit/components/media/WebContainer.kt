@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.WebUrlRules
 import com.carai.app.core.web.WebApi
 import com.carai.app.core.web.WebBridge
@@ -17,7 +18,6 @@ import com.carai.app.core.web.WebSite
 import com.carai.app.uikit.components.ErrorView
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.OverlayController
-import com.carai.app.uikit.i18n.UiStrings
 import com.carai.app.uikit.i18n.current
 import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
@@ -56,8 +56,7 @@ class WebContainerState internal constructor(val web: WebViewState) {
     suspend fun confirmLeave(overlay: OverlayController): Boolean {
         val hint = leaveHint
         if (hint.isEmpty() || blocked != null || web.error != null) return true
-        val s = UiStrings
-        return overlay.confirm(s.leavePage, hint, s.leave, s.stay, destructive = true).also { if (it) leaveHint = "" }
+        return overlay.confirm(i18n("ui_leave_page"), hint, i18n("ui_leave"), i18n("ui_stay"), destructive = true).also { if (it) leaveHint = "" }
     }
 
     val title: String get() = customTitle.ifEmpty { web.title }
@@ -129,7 +128,7 @@ fun WebContainer(
             is WebOpenDecision.Rewrite -> {
                 val site = api.policy.siteOf(d.url)
                 val host = WebUrlRules.hostOf(d.url).orEmpty()
-                if (webScene.confirmExternal && site.hosts.isEmpty() && !overlay.confirm(UiStrings.openWebsite, UiStrings.openWebsiteHint(host), UiStrings.open)) {
+                if (webScene.confirmExternal && site.hosts.isEmpty() && !overlay.confirm(i18n("ui_open_website"), i18n("ui_open_website_hint", host), i18n("ui_open"))) {
                     close(null)
                     return@LaunchedEffect
                 }
@@ -149,7 +148,7 @@ fun WebContainer(
         // 换了网站，前一个网站设置的标题作废
         if (before != bridge.site) state.customTitle = ""
         // 从允许的网站一路点到了被禁止的网站
-        if (bridge.site.blocked) { state.web.stop(); state.blocked = UiStrings.unsupportedLink }
+        if (bridge.site.blocked) { state.web.stop(); state.blocked = i18n("ui_unsupported_link") }
     }
 
     Box(modifier) {
@@ -164,15 +163,14 @@ fun WebContainer(
                     // 离开 App 前先问一句，防止网页自动拉起别的应用
                     scope.launch {
                         if (!active()) return@launch
-                        val s = UiStrings
-                        if (overlay.confirm(s.leaveApp, s.leaveAppHint(link.take(80)), s.open) && !Kit.core.system.openUrl(link)) overlay.toast(s.cannotOpenLink)
+                        if (overlay.confirm(i18n("ui_leave_app"), i18n("ui_leave_app_hint", link.take(80)), i18n("ui_open")) && !Kit.core.system.openUrl(link)) overlay.toast(i18n("ui_cannot_open_link"))
                     }
                 },
             )
         }
         when {
             blocked != null -> Failure(blocked, null)
-            error != null -> if (error.code == WEB_NOT_ALLOWED) Failure(error.message, null) else Failure(UiStrings.webLoadFailed, state.web::reload)
+            error != null -> if (error.code == WEB_NOT_ALLOWED) Failure(error.message, null) else Failure(i18n("ui_web_load_failed"), state.web::reload)
             start != null -> WebProgress(state.web)
         }
     }

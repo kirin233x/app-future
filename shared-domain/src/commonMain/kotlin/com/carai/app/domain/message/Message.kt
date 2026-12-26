@@ -1,18 +1,17 @@
 package com.carai.app.domain.message
 
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.notify.NotifyChannel
 import kotlinx.serialization.Serializable
 
 /** 消息大类：消息中心的 Tab、通知设置的分组 */
-enum class MessageCategory(val id: String, private val text: LocalText) {
-    VEHICLE("vehicle", text(zh = "车辆", en = "Vehicle")),
-    INTERACTION("interaction", text(zh = "互动", en = "Social")),
-    SERVICE("service", text(zh = "服务", en = "Service")),
-    ACTIVITY("activity", text(zh = "系统与活动", en = "System & offers"));
+enum class MessageCategory(val id: String, private val textId: String) {
+    VEHICLE("vehicle", textId = "message_category_vehicle"),
+    INTERACTION("interaction", textId = "message_category_interaction"),
+    SERVICE("service", textId = "message_category_service"),
+    ACTIVITY("activity", textId = "message_category_activity");
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 
 
     val types: List<MessageType> get() = MessageType.entries.filter { it.category == this }
@@ -26,21 +25,21 @@ enum class MessageCategory(val id: String, private val text: LocalText) {
  * @param locked 涉及人身和财产安全，不允许关闭，免打扰时段也照常提醒
  */
 enum class MessageType(
-    val id: String, internal val text: LocalText, val category: MessageCategory, private val hintText: LocalText,
+    val id: String, internal val textId: String, val category: MessageCategory, private val hintTextId: String,
     val keywords: List<String>, val locked: Boolean = false,
 ) {
-    VEHICLE_ALERT("vehicle_alert", text(zh = "安全告警", en = "Security alerts"), MessageCategory.VEHICLE, text(zh = "碰撞、异常移动、胎压过低", en = "Collision, unusual movement, low tire pressure"), listOf("告警", "安全", "报警"), locked = true),
-    VEHICLE_REMINDER("vehicle_reminder", text(zh = "用车提醒", en = "Vehicle reminders"), MessageCategory.VEHICLE, text(zh = "充电完成、车门未锁、控车结果", en = "Charging finished, doors unlocked, control results"), listOf("充电", "车辆", "用车")),
-    LIKE("like", text(zh = "赞和收藏", en = "Likes and saves"), MessageCategory.INTERACTION, text(zh = "有人赞或收藏了你的内容", en = "Someone liked or saved your content"), listOf("点赞", "赞", "收藏")),
-    COMMENT("comment", text(zh = "评论和 @", en = "Comments and mentions"), MessageCategory.INTERACTION, text(zh = "有人评论、回复或 @ 你", en = "Someone commented, replied or mentioned you"), listOf("评论", "回复", "@")),
-    FOLLOW("follow", text(zh = "新增关注", en = "New followers"), MessageCategory.INTERACTION, text(zh = "有人关注了你", en = "Someone followed you"), listOf("关注", "粉丝")),
-    BOOKING("booking", text(zh = "预约与维保", en = "Bookings and maintenance"), MessageCategory.SERVICE, text(zh = "预约进度、保养到期", en = "Booking progress, maintenance due"), listOf("预约", "保养", "维保", "服务")),
-    ORDER("order", text(zh = "订单与反馈", en = "Orders and feedback"), MessageCategory.SERVICE, text(zh = "订单状态、意见反馈的回复", en = "Order status, replies to feedback"), listOf("订单", "反馈")),
-    SYSTEM("system", text(zh = "系统通知", en = "System"), MessageCategory.ACTIVITY, text(zh = "账号安全、版本升级", en = "Account security, updates"), listOf("系统")),
-    MARKETING("marketing", text(zh = "活动推荐", en = "Offers"), MessageCategory.ACTIVITY, text(zh = "优惠、活动、新品", en = "Deals, events, new products"), listOf("活动", "营销", "广告", "优惠", "促销", "推广"));
+    VEHICLE_ALERT("vehicle_alert", textId = "message_type_vehicle_alert", MessageCategory.VEHICLE, hintTextId = "message_type_vehicle_alert_hint", listOf("告警", "安全", "报警"), locked = true),
+    VEHICLE_REMINDER("vehicle_reminder", textId = "message_type_vehicle_reminder", MessageCategory.VEHICLE, hintTextId = "message_type_vehicle_reminder_hint", listOf("充电", "车辆", "用车")),
+    LIKE("like", textId = "message_type_like", MessageCategory.INTERACTION, hintTextId = "message_type_like_hint", listOf("点赞", "赞", "收藏")),
+    COMMENT("comment", textId = "message_type_comment", MessageCategory.INTERACTION, hintTextId = "message_type_comment_hint", listOf("评论", "回复", "@")),
+    FOLLOW("follow", textId = "message_type_follow", MessageCategory.INTERACTION, hintTextId = "message_type_follow_hint", listOf("关注", "粉丝")),
+    BOOKING("booking", textId = "message_type_booking", MessageCategory.SERVICE, hintTextId = "message_type_booking_hint", listOf("预约", "保养", "维保", "服务")),
+    ORDER("order", textId = "message_type_order", MessageCategory.SERVICE, hintTextId = "message_type_order_hint", listOf("订单", "反馈")),
+    SYSTEM("system", textId = "message_type_system", MessageCategory.ACTIVITY, hintTextId = "message_type_system_hint", listOf("系统")),
+    MARKETING("marketing", textId = "message_type_marketing", MessageCategory.ACTIVITY, hintTextId = "message_type_marketing_hint", listOf("活动", "营销", "广告", "优惠", "促销", "推广"));
 
-    val title: String get() = text.value
-    val hint: String get() = hintText.value
+    val title: String get() = i18n(textId)
+    val hint: String get() = i18n(hintTextId)
 
 
     val channel: NotifyChannel

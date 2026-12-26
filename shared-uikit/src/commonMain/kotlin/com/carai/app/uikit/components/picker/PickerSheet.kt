@@ -1,6 +1,5 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -8,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.region.BuiltinRegions
 import com.carai.app.core.region.Region
 import com.carai.app.core.region.RegionDataSource
@@ -49,9 +49,9 @@ fun PickerSheet(
     AppBottomSheet(visible, onDismiss) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                HeaderButton(UiStrings.cancel, AppColors.textSecondary, FontWeight.Normal, true, onDismiss)
+                HeaderButton(i18n("ui_cancel"), AppColors.textSecondary, FontWeight.Normal, true, onDismiss)
                 Text(title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = textStyle(AppFonts.subtitle, AppColors.textPrimary, FontWeight.Bold, TextAlign.Center))
-                HeaderButton(UiStrings.ok, AppColors.brand, FontWeight.Medium, confirmEnabled, onConfirm)
+                HeaderButton(i18n("ui_ok"), AppColors.brand, FontWeight.Medium, confirmEnabled, onConfirm)
             }
             content()
             Box(Modifier.height(AppDimens.space3))
@@ -88,7 +88,7 @@ fun TextPickerSheet(
     options: List<String>,
     selectedIndex: Int,
     onDismiss: () -> Unit,
-    title: String = UiStrings.choose,
+    title: String = i18n("ui_choose"),
     onConfirm: (Int) -> Unit,
 ) {
     MultiTextPickerSheet(visible, listOf(options), listOf(selectedIndex), onDismiss, title) { onConfirm(it.first()) }
@@ -101,7 +101,7 @@ fun MultiTextPickerSheet(
     columns: List<List<String>>,
     selected: List<Int>,
     onDismiss: () -> Unit,
-    title: String = UiStrings.choose,
+    title: String = i18n("ui_choose"),
     onConfirm: (List<Int>) -> Unit,
 ) {
     var picked by remember(rememberOpenCount(visible)) { mutableStateOf(columns.indices.map { (selected.getOrNull(it) ?: 0).coerceAtLeast(0) }) }
@@ -128,7 +128,7 @@ fun CascadePickerSheet(
     visible: Boolean,
     options: List<PickerNode>,
     onDismiss: () -> Unit,
-    title: String = UiStrings.choose,
+    title: String = i18n("ui_choose"),
     initial: List<String> = emptyList(),
     levels: Int = 2,
     onConfirm: (List<PickerNode>) -> Unit,
@@ -171,7 +171,7 @@ private fun columnsOf(options: List<PickerNode>, path: List<Int>, levels: Int): 
 fun CityPickerSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
-    title: String = UiStrings.pickCity,
+    title: String = i18n("ui_pick_city"),
     initial: List<String> = emptyList(),
     levels: Int = 2,
     source: RegionDataSource = BuiltinRegions,

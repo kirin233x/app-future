@@ -1,11 +1,11 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
@@ -142,11 +142,11 @@ fun ExpandableText(
                 Row(Modifier.height(with(LocalDensity.current) { lineHeight.toDp() }), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(32.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(background.copy(alpha = 0f), background))))
                     Box(Modifier.fillMaxHeight().background(background).throttleClick { expanded = true }.padding(start = AppDimens.space1), contentAlignment = Alignment.Center) {
-                        Text(UiStrings.expand, color = AppColors.brand, fontSize = size)
+                        Text(i18n("ui_expand"), color = AppColors.brand, fontSize = size)
                     }
                 }
             }
         }
-        if (overflow && expanded) Text(UiStrings.collapse, Modifier.throttleClick { expanded = false }.padding(top = AppDimens.space1, end = AppDimens.space4, bottom = AppDimens.space1), color = AppColors.brand, fontSize = size)
+        if (overflow && expanded) Text(i18n("ui_collapse"), Modifier.throttleClick { expanded = false }.padding(top = AppDimens.space1, end = AppDimens.space4, bottom = AppDimens.space1), color = AppColors.brand, fontSize = size)
     }
 }

@@ -1,12 +1,12 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
@@ -52,7 +52,7 @@ fun SearchBar(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = UiStrings.search,
+    placeholder: String = i18n("ui_search"),
     onClick: (() -> Unit)? = null,
     onSearch: ((String) -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
@@ -91,7 +91,7 @@ fun SearchBar(
             exit = shrinkHorizontally(tween(AppMotion.NORMAL, easing = AppMotion.standard)) + fadeOut(tween(AppMotion.FAST)),
         ) {
             Text(
-                UiStrings.cancel,
+                i18n("ui_cancel"),
                 Modifier.plainClick { focusManager.clearFocus(); onCancel() }.padding(start = AppDimens.space3, top = AppDimens.space2, bottom = AppDimens.space2),
                 maxLines = 1,
                 style = textStyle(AppFonts.body, AppColors.brand),

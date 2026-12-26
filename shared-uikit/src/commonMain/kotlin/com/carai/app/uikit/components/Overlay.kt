@@ -1,12 +1,5 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.core.result.AppError
-import com.carai.app.core.result.AppResult
-import com.carai.app.uikit.page.Kit
-import com.carai.app.uikit.util.rememberSafeScope
-import com.carai.app.uikit.util.saveImageToAlbum
-import kotlinx.coroutines.launch
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -17,8 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.carai.app.uikit.components.overlay.KeyboardState
+import com.carai.app.core.i18n.i18n
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
 import com.carai.app.uikit.components.overlay.KeyboardAvoidingPage
+import com.carai.app.uikit.components.overlay.KeyboardState
 import com.carai.app.uikit.components.overlay.LocalKeyboardState
 import com.carai.app.uikit.components.overlay.LocalOverlayStack
 import com.carai.app.uikit.components.overlay.OverlayRequest
@@ -27,6 +23,9 @@ import com.carai.app.uikit.components.overlay.OverlayStack
 import com.carai.app.uikit.components.overlay.OverlayStackContent
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
+import com.carai.app.uikit.page.Kit
+import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.util.saveImageToAlbum
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.ui.Modifier
@@ -34,8 +33,9 @@ import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.platform.LocalConfiguration
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * 页面级浮层控制器。BasePage 已自动提供，组件里这样取：
@@ -86,7 +86,7 @@ class OverlayController {
     val isLoading: Boolean get() = manualLoading != null || scopedLoadings.isNotEmpty()
 
     /** 遮罩 Loading，期间拦截操作。能用 [withLoading] 就用它，不会漏关 */
-    fun showLoading(text: String = UiStrings.loading) {
+    fun showLoading(text: String = i18n("ui_loading")) {
         loadingResult = null
         manualLoading = text
     }
@@ -102,7 +102,7 @@ class OverlayController {
     internal fun clearLoadingResult() { loadingResult = null }
 
     /** 包裹一段耗时操作，自动显示 / 隐藏 Loading；可以并发，全部结束才消失 */
-    suspend fun <T> withLoading(text: String = UiStrings.loading, block: suspend () -> T): T {
+    suspend fun <T> withLoading(text: String = i18n("ui_loading"), block: suspend () -> T): T {
         val token = ScopedLoading(text)
         loadingResult = null
         scopedLoadings.add(token)
@@ -121,8 +121,8 @@ class OverlayController {
     suspend fun confirm(
         title: String,
         message: String = "",
-        confirmText: String = UiStrings.ok,
-        cancelText: String? = UiStrings.cancel,
+        confirmText: String = i18n("ui_ok"),
+        cancelText: String? = i18n("ui_cancel"),
         destructive: Boolean = false,
     ): Boolean {
         val spec = ConfirmSpec(title, message, confirmText, cancelText, destructive)
@@ -133,7 +133,7 @@ class OverlayController {
     suspend fun prompt(spec: PromptSpec): String? =
         requests.await(null) { r, visible, onHidden -> PromptRequestDialog(spec, visible, r::answer, onHidden) }
 
-    suspend fun prompt(title: String, initial: String = "", placeholder: String = UiStrings.enter): String? =
+    suspend fun prompt(title: String, initial: String = "", placeholder: String = i18n("ui_enter")): String? =
         prompt(PromptSpec(title, initial = initial, placeholder = placeholder))
 
     /** 底部操作菜单，挂起直到选择；返回选中的下标，取消返回 null */
@@ -217,10 +217,9 @@ private fun rememberImageMenu(urls: List<String>): (Int) -> Unit {
     val scope = rememberSafeScope("image_preview")
     return { index ->
         scope.launch {
-            val ui = UiStrings
-            if (overlay.actionSheet(listOf(SheetAction(ui.saveToAlbum))) == null) return@launch
+            if (overlay.actionSheet(listOf(SheetAction(i18n("ui_save_to_album")))) == null) return@launch
             when (val r = overlay.withLoading { Kit.core.saveImageToAlbum(urls[index]) }) {
-                is AppResult.Success -> overlay.toastSuccess(ui.savedToAlbum)
+                is AppResult.Success -> overlay.toastSuccess(i18n("ui_saved_to_album"))
                 is AppResult.Failure -> if (r.error !is AppError.Cancelled) overlay.toast(r.error.userMessage)
             }
         }

@@ -1,7 +1,5 @@
 package com.carai.app.uikit.components.media
 
-import com.carai.app.uikit.i18n.UiStrings
-import com.carai.app.core.router.LinkSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -13,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
+import com.carai.app.core.router.LinkSource
 import com.carai.app.core.util.WebAction
 import com.carai.app.core.util.WebUrlRules
 import com.carai.app.core.web.jsString
@@ -125,7 +125,7 @@ fun AppWebView(
     // 入口地址本身就不能就地打开时（如直接传了 http 或白名单外的地址），给出明确的错误，不留白屏
     val allowed = html != null || rules.classify(url) == WebAction.LOAD
     LaunchedEffect(url, allowed) {
-        if (!allowed) { state.loading = false; state.error = WebError(WEB_NOT_ALLOWED, UiStrings.unsupportedLink, url) }
+        if (!allowed) { state.loading = false; state.error = WebError(WEB_NOT_ALLOWED, i18n("ui_unsupported_link"), url) }
     }
     DisposableEffect(state) { onDispose { state.view = null } }
     if (!allowed) { Box(modifier); return }

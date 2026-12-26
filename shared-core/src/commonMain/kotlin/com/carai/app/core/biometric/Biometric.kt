@@ -1,6 +1,6 @@
 package com.carai.app.core.biometric
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 
@@ -54,10 +54,10 @@ class BiometricAuth(private val service: BiometricService) {
         return when (outcome.code) {
             "ok" -> AppResult.Success(Unit)
             "cancelled" -> AppResult.Failure(AppError.Cancelled())
-            "failed" -> AppResult.Failure(AppError.Platform("biometric_failed", CoreTexts.notVerified))
-            "locked" -> AppResult.Failure(AppError.Platform("biometric_locked", CoreTexts.tooManyAttempts))
-            "not_available" -> AppResult.Failure(AppError.Platform("biometric_unavailable", CoreTexts.biometricNotSetUp))
-            else -> AppResult.Failure(AppError.Platform("biometric_error", outcome.message.ifBlank { CoreTexts.verificationFailed }))
+            "failed" -> AppResult.Failure(AppError.Platform("biometric_failed", i18n("core_not_verified")))
+            "locked" -> AppResult.Failure(AppError.Platform("biometric_locked", i18n("core_too_many_attempts")))
+            "not_available" -> AppResult.Failure(AppError.Platform("biometric_unavailable", i18n("core_biometric_not_set_up")))
+            else -> AppResult.Failure(AppError.Platform("biometric_error", outcome.message.ifBlank { i18n("core_verification_failed") }))
         }
     }
 }

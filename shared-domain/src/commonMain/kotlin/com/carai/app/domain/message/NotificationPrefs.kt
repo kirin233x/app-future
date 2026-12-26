@@ -1,31 +1,30 @@
 package com.carai.app.domain.message
 
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
+import com.carai.app.core.i18n.i18n
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** 一类消息怎么收 */
 @Serializable
-enum class ReceiveMode(private val text: LocalText) {
+enum class ReceiveMode(private val textId: String) {
     /** 推送提醒，消息中心有红点 */
-    @SerialName("notify") NOTIFY(text(zh = "推送提醒", en = "Notify")),
+    @SerialName("notify") NOTIFY(textId = "receive_mode_notify"),
     /** 只进消息中心，不推送、没有红点 */
-    @SerialName("silent") SILENT(text(zh = "只进消息中心", en = "Deliver quietly")),
+    @SerialName("silent") SILENT(textId = "receive_mode_silent"),
     /** 完全不收 */
-    @SerialName("block") BLOCK(text(zh = "不接收", en = "Don't receive"));
+    @SerialName("block") BLOCK(textId = "receive_mode_block");
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 }
 
 /** 免打扰时段在哪些天生效；不考虑法定节假日 */
 @Serializable
-enum class QuietDays(internal val text: LocalText, private val days: IntRange) {
-    @SerialName("every_day") EVERY_DAY(text(zh = "每天", en = "Every day"), 1..7),
-    @SerialName("workdays") WORKDAYS(text(zh = "周一到周五", en = "Mon to Fri"), 1..5),
-    @SerialName("weekend") WEEKEND(text(zh = "周六和周日", en = "Sat and Sun"), 6..7);
+enum class QuietDays(internal val textId: String, private val days: IntRange) {
+    @SerialName("every_day") EVERY_DAY(textId = "quiet_days_every_day", 1..7),
+    @SerialName("workdays") WORKDAYS(textId = "quiet_days_workdays", 1..5),
+    @SerialName("weekend") WEEKEND(textId = "quiet_days_weekend", 6..7);
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 
 
     /** [dayOfWeek] 周一 = 1，周日 = 7 */
@@ -94,17 +93,17 @@ data class NotificationPrefs(
 }
 
 /** 一条消息为什么这样处理 */
-enum class DeliveryReason(val delivery: Delivery, private val reasonText: LocalText) {
-    LOCKED(Delivery.ALERT, text(zh = "安全类消息，始终提醒", en = "Security message, always notifies")),
-    SENDER_BLOCKED(Delivery.DROP, text(zh = "屏蔽了这个发送者", en = "Sender is blocked")),
-    TYPE_BLOCKED(Delivery.DROP, text(zh = "这类消息设为不接收", en = "This type is turned off")),
-    PUSH_OFF(Delivery.QUIET, text(zh = "推送总开关关着", en = "Push is off")),
-    TYPE_SILENT(Delivery.QUIET, text(zh = "这类消息设为只进消息中心", en = "This type is delivered quietly")),
-    MUTED(Delivery.QUIET, text(zh = "正在临时静音", en = "Muted for now")),
-    QUIET_HOURS(Delivery.QUIET, text(zh = "在免打扰时段内", en = "Do not disturb is active")),
-    ALLOWED(Delivery.ALERT, text(zh = "设置允许提醒", en = "Allowed by settings"));
+enum class DeliveryReason(val delivery: Delivery, private val reasonTextId: String) {
+    LOCKED(Delivery.ALERT, reasonTextId = "delivery_reason_locked_reason"),
+    SENDER_BLOCKED(Delivery.DROP, reasonTextId = "delivery_reason_sender_blocked_reason"),
+    TYPE_BLOCKED(Delivery.DROP, reasonTextId = "delivery_reason_type_blocked_reason"),
+    PUSH_OFF(Delivery.QUIET, reasonTextId = "delivery_reason_push_off_reason"),
+    TYPE_SILENT(Delivery.QUIET, reasonTextId = "delivery_reason_type_silent_reason"),
+    MUTED(Delivery.QUIET, reasonTextId = "delivery_reason_muted_reason"),
+    QUIET_HOURS(Delivery.QUIET, reasonTextId = "delivery_reason_quiet_hours_reason"),
+    ALLOWED(Delivery.ALERT, reasonTextId = "delivery_reason_allowed_reason");
 
-    val text: String get() = reasonText.value
+    val text: String get() = i18n(reasonTextId)
 }
 
 enum class Delivery {

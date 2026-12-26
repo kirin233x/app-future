@@ -1,6 +1,5 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +12,7 @@ import com.carai.app.core.form.Cell
 import com.carai.app.core.form.CellFactory
 import com.carai.app.core.form.FormField
 import com.carai.app.core.form.FormModel
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
@@ -201,7 +201,7 @@ fun FormTextItem(
 fun FormPickerItem(
     label: String,
     value: String,
-    placeholder: String = UiStrings.choose,
+    placeholder: String = i18n("ui_choose"),
     field: FormField<*>? = null,
     modifier: Modifier = Modifier,
     helper: String? = null,

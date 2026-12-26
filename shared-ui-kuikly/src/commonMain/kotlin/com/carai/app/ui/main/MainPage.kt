@@ -1,21 +1,18 @@
 package com.carai.app.ui.main
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.ui.common.MainInsets
-import com.carai.app.ui.common.UpdatePrompt
-import com.carai.app.uikit.window.LocalWindowInfo
-import com.carai.app.uikit.icons.AppIcons
-import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.ui.agreement.PrivacyGate
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.car.CarTab
+import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.UpdatePrompt
 import com.carai.app.ui.community.CommunityTab
 import com.carai.app.ui.mall.MallTab
 import com.carai.app.ui.me.MeTab
@@ -25,6 +22,9 @@ import com.carai.app.uikit.components.TabBarDefaults
 import com.carai.app.uikit.components.TabBarStyle
 import com.carai.app.uikit.components.TabItem
 import com.carai.app.uikit.components.TabScaffold
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.icons.IconData
+import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.core.annotations.Page
 
 /** 主页的一个 Tab。业务拆成 Kuikly 子模块后，各模块提供自己的 MainTab，这里只负责拼装 */
@@ -39,11 +39,11 @@ internal class MainTab(
 
 /** 五个 Tab：增删、排序只改这里 */
 private val mainTabs = listOf(
-    MainTab("community", { MainTexts.community }, AppIcons.TAB_COMMUNITY) { g, i -> CommunityTab(g, i) },
-    MainTab("mall", { MainTexts.shop }, AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
-    MainTab("car", { MainTexts.car }, AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
-    MainTab("service", { CommonTexts.service }, AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
-    MainTab("me", { MainTexts.me }, AppIcons.TAB_ME, badge = { g -> if (g.sessionManager.state.collectAsState().value == null) "" else null }) { g, i -> MeTab(g, i) },
+    MainTab("community", { i18n("main_community") }, AppIcons.TAB_COMMUNITY) { g, i -> CommunityTab(g, i) },
+    MainTab("mall", { i18n("main_shop") }, AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
+    MainTab("car", { i18n("main_car") }, AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
+    MainTab("service", { i18n("common_service") }, AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
+    MainTab("me", { i18n("main_me") }, AppIcons.TAB_ME, badge = { g -> if (g.sessionManager.state.collectAsState().value == null) "" else null }) { g, i -> MeTab(g, i) },
 )
 
 /** App 主页，默认「爱车」。切 Tab 用 `Router.toMain("service")` 或 `carai://home?tab=service` */

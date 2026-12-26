@@ -1,41 +1,28 @@
 package com.carai.app.ui.community
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.uikit.motion.BurstIcon
-import com.carai.app.uikit.components.LocalTabActive
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import com.carai.app.core.window.WindowInfo
-import com.carai.app.uikit.components.EmptyView
-import com.carai.app.uikit.components.SplitLayout
-import com.carai.app.uikit.window.LocalWindowInfo
-import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
-import com.tencent.kuikly.compose.foundation.layout.width
-import com.carai.app.uikit.util.pressable
-import com.carai.app.uikit.components.TagSize
-import com.carai.app.uikit.components.AppIconButton
-import com.carai.app.uikit.icons.AppIcon
-import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Formats
+import com.carai.app.core.window.WindowInfo
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.community.AuthorFollowChanged
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.Post
-import com.carai.app.domain.community.PostPublished
-import com.carai.app.domain.contract.AuthorBlocked
-import com.carai.app.domain.community.AuthorFollowChanged
 import com.carai.app.domain.community.PostChanged
 import com.carai.app.domain.community.PostDeleted
+import com.carai.app.domain.community.PostPublished
+import com.carai.app.domain.contract.AuthorBlocked
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.ui.common.BodyText
@@ -44,22 +31,33 @@ import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.Avatar
+import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.LocalTabActive
 import com.carai.app.uikit.components.OfflineBanner
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.components.SearchBar
+import com.carai.app.uikit.components.SplitLayout
 import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.TabPager
 import com.carai.app.uikit.components.Tag
+import com.carai.app.uikit.components.TagSize
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.motion.BurstIcon
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.pressable
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -67,9 +65,11 @@ import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.aspectRatio
+import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
@@ -119,15 +119,15 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     SplitLayout(false, Modifier.fillMaxSize(), ratio = 0.46f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
         Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                SearchBar("", {}, Modifier.weight(1f), placeholder = CommonTexts.searchPostsAndTopics, onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "community")) })
-                AppIconButton(AppIcons.ADD, CommunityTexts.newPost) { Router.push(Pages.POST_EDITOR) }
+                SearchBar("", {}, Modifier.weight(1f), placeholder = i18n("common_search_posts_and_topics"), onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "community")) })
+                AppIconButton(AppIcons.ADD, i18n("community_new_post")) { Router.push(Pages.POST_EDITOR) }
             }
             OfflineBanner(graph.community.communityRepository.feedStaleSince.collectAsState().value)
             TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
                 val feed = feeds[index]
                 val channel = FeedChannel.entries[index]
                 if (channel == FeedChannel.FOLLOWING && session == null) {
-                    LoginPrompt(CommunityTexts.followingLoginHint)
+                    LoginPrompt(i18n("community_following_login_hint"))
                     return@TabPager
                 }
                 LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
@@ -147,7 +147,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         if (!split) return@SplitLayout
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxHeight().width(0.5.dp).background(AppColors.divider))
-            if (id == null) Box(Modifier.fillMaxSize().background(AppColors.pageBg), contentAlignment = Alignment.Center) { EmptyView(CommunityTexts.pickPost, icon = AppIcons.TAB_COMMUNITY) }
+            if (id == null) Box(Modifier.fillMaxSize().background(AppColors.pageBg), contentAlignment = Alignment.Center) { EmptyView(i18n("community_pick_post"), icon = AppIcons.TAB_COMMUNITY) }
             // 右栏按自己的宽度排版
             else CompositionLocalProvider(LocalWindowInfo provides LocalWindowInfo.current.let { it.inset(left = it.widthDp * 0.46f) }) {
                 PostDetail(graph, id, insets.top, insets.bottom - 16f, showBack = false, onClose = { openId = null })
@@ -235,6 +235,6 @@ private fun LikeButton(post: Post, onLike: () -> Unit) {
     val color = if (post.liked) AppColors.danger else AppColors.textSecondary
     Row(Modifier.throttleClick(onClick = onLike), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         BurstIcon(post.liked)
-        Text(Formats.count(post.likes, zero = CommunityTexts.like), style = TextStyle(fontSize = AppFonts.caption, color = color))
+        Text(Formats.count(post.likes, zero = i18n("community_like")), style = TextStyle(fontSize = AppFonts.caption, color = color))
     }
 }

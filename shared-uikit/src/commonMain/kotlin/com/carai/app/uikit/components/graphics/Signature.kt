@@ -1,6 +1,5 @@
 package com.carai.app.uikit.components.graphics
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -8,6 +7,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -89,7 +89,7 @@ fun SignaturePad(
     height: Dp = 180.dp,
     strokeWidth: Dp = 3.dp,
     color: Color = AppColors.textPrimary,
-    placeholder: String = UiStrings.signHere,
+    placeholder: String = i18n("ui_sign_here"),
 ) {
     Box(
         modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.subtleBg)

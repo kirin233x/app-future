@@ -3,16 +3,17 @@ package com.carai.app.ui.feedback
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.feedback.Feedback
 import com.carai.app.domain.feedback.FeedbackStatus
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
-import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.HintText
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
@@ -45,8 +46,8 @@ internal class FeedbackHistoryPage : AppPage() {
         val list = remember { Paginator<Feedback>(scope, keyOf = { it.id }) { cursor, size -> graph.user.feedbackRepository.history(cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(FeedbackTexts.myFeedback, topInset)
-            PagingList(list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = FeedbackTexts.noFeedback) { f ->
+            AppTopBar(i18n("feedback_my_feedback"), topInset)
+            PagingList(list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = i18n("feedback_no_feedback")) { f ->
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -59,7 +60,7 @@ internal class FeedbackHistoryPage : AppPage() {
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.subtleBg).padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            HintText(FeedbackTexts.officialReply)
+                            HintText(i18n("feedback_official_reply"))
                             BodyText(f.reply)
                         }
                     }

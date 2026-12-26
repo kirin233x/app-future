@@ -1,6 +1,6 @@
 package com.carai.app.core.location
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionManager
 import com.carai.app.core.result.AppError
@@ -81,15 +81,15 @@ class LocationService(
         } catch (e: LocationException) {
             AppResult.Failure(AppError.Platform("location_${e.code}", locationMessage(e.code)))
         } catch (e: Throwable) {
-            AppResult.Failure(AppError.Platform("location_unknown", e.message ?: CoreTexts.locationFailed))
+            AppResult.Failure(AppError.Platform("location_unknown", e.message ?: i18n("core_location_failed")))
         }
     }
 
     private fun locationMessage(code: String) = when (code) {
-        "timeout" -> CoreTexts.locationTimeout
-        "disabled" -> CoreTexts.locationOff
-        "unavailable" -> CoreTexts.locationUnavailable
-        else -> CoreTexts.locationFailed
+        "timeout" -> i18n("core_location_timeout")
+        "disabled" -> i18n("core_location_off")
+        "unavailable" -> i18n("core_location_unavailable")
+        else -> i18n("core_location_failed")
     }
 }
 

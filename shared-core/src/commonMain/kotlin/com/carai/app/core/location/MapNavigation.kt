@@ -1,6 +1,6 @@
 package com.carai.app.core.location
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.net.Url
 import com.carai.app.core.platform.PlatformType
 
@@ -24,17 +24,17 @@ object MapNavigation {
         val list = mutableListOf<MapApp>()
         // 高德
         list += if (platform == PlatformType.IOS) {
-            MapApp("amap", CoreTexts.amap, "iosamap://path?sourceApplication=$SOURCE&dlat=$lat&dlon=$lng&dname=$n&dev=0&t=0")
+            MapApp("amap", i18n("core_amap"), "iosamap://path?sourceApplication=$SOURCE&dlat=$lat&dlon=$lng&dname=$n&dev=0&t=0")
         } else {
-            MapApp("amap", CoreTexts.amap, "amapuri://route/plan/?sourceApplication=$SOURCE&dlat=$lat&dlon=$lng&dname=$n&dev=0&t=0")
+            MapApp("amap", i18n("core_amap"), "amapuri://route/plan/?sourceApplication=$SOURCE&dlat=$lat&dlon=$lng&dname=$n&dev=0&t=0")
         }
         // 百度（声明 coord_type=gcj02，无需转 BD09）
-        list += MapApp("baidu", CoreTexts.baiduMaps, "baidumap://map/direction?destination=latlng:$lat,$lng%7Cname:$n&coord_type=gcj02&mode=driving&src=$SOURCE")
+        list += MapApp("baidu", i18n("core_baidu_maps"), "baidumap://map/direction?destination=latlng:$lat,$lng%7Cname:$n&coord_type=gcj02&mode=driving&src=$SOURCE")
         // 腾讯
-        list += MapApp("tencent", CoreTexts.tencentMaps, "qqmap://map/routeplan?type=drive&tocoord=$lat,$lng&to=$n&referer=$SOURCE")
+        list += MapApp("tencent", i18n("core_tencent_maps"), "qqmap://map/routeplan?type=drive&tocoord=$lat,$lng&to=$n&referer=$SOURCE")
         when (platform) {
-            PlatformType.IOS -> list += MapApp("apple", CoreTexts.appleMaps, "http://maps.apple.com/?daddr=$lat,$lng&dirflg=d")
-            PlatformType.OHOS, PlatformType.ANDROID -> list += MapApp("petal", CoreTexts.petalMaps, "petalmaps://navigation?daddr=$lat,$lng&type=drive")
+            PlatformType.IOS -> list += MapApp("apple", i18n("core_apple_maps"), "http://maps.apple.com/?daddr=$lat,$lng&dirflg=d")
+            PlatformType.OHOS, PlatformType.ANDROID -> list += MapApp("petal", i18n("core_petal_maps"), "petalmaps://navigation?daddr=$lat,$lng&type=drive")
             PlatformType.UNKNOWN -> Unit
         }
         return list

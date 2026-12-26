@@ -1,6 +1,5 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -8,6 +7,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
@@ -139,8 +139,8 @@ private fun MultiPanel(menu: FilterMenu, selected: Set<Int>, onCommit: (Set<Int>
     Column(Modifier.fillMaxWidth().padding(AppDimens.space4), verticalArrangement = Arrangement.spacedBy(AppDimens.space5)) {
         ChipGroup(menu.options, draft, { draft = it }, multiSelect = true)
         Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-            AppButton(UiStrings.reset, Modifier.weight(1f), ButtonVariant.Secondary, ButtonSize.Medium) { draft = emptySet() }
-            AppButton(if (draft.isEmpty()) UiStrings.ok else "${UiStrings.ok}（${draft.size}）", Modifier.weight(1f), size = ButtonSize.Medium) { onCommit(draft) }
+            AppButton(i18n("ui_reset"), Modifier.weight(1f), ButtonVariant.Secondary, ButtonSize.Medium) { draft = emptySet() }
+            AppButton(if (draft.isEmpty()) i18n("ui_ok") else "${i18n("ui_ok")}（${draft.size}）", Modifier.weight(1f), size = ButtonSize.Medium) { onCommit(draft) }
         }
     }
 }

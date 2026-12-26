@@ -1,7 +1,7 @@
 package com.carai.app.domain.vehicle
 
-import com.carai.app.core.util.Validators
 import com.carai.app.core.cache.CacheStore
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -10,8 +10,8 @@ import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.util.PollStep
+import com.carai.app.core.util.Validators
 import com.carai.app.core.util.poll
-import com.carai.app.domain.common.CommonTexts
 import com.carai.app.domain.session.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,8 +81,8 @@ class VehicleManager(
         val vehicle = _garage.value.current ?: return noVehicle()
         val vin = vehicle.vin
         vehicle.denied(SharePermission.CONTROL)?.let { return it }
-        if (!vehicle.supports(command)) return AppResult.Failure(AppError.Validation(VehicleTexts.featureUnsupported(VehicleFeature.of(command)?.label.orEmpty())))
-        if (command in _running.value) return AppResult.Failure(AppError.Validation(VehicleTexts.commandRunning))
+        if (!vehicle.supports(command)) return AppResult.Failure(AppError.Validation(i18n("vehicle_feature_unsupported", VehicleFeature.of(command)?.label.orEmpty())))
+        if (command in _running.value) return AppResult.Failure(AppError.Validation(i18n("vehicle_command_running")))
         _running.value += command
         try {
             return repo.sendCommand(vin, ControlRequest(command, temperature))
@@ -109,7 +109,7 @@ class VehicleManager(
 
     suspend fun bind(vin: String): AppResult<Vehicle> {
         val code = vin.trim().uppercase()
-        if (!VIN_REGEX.matches(code)) return AppResult.Failure(AppError.Validation(VehicleTexts.invalidVin))
+        if (!VIN_REGEX.matches(code)) return AppResult.Failure(AppError.Validation(i18n("vehicle_invalid_vin")))
         return repo.bind(code).onSuccess { v ->
             setVehicles(_garage.value.vehicles.filterNot { it.vin == v.vin } + v)
             select(v.vin)
@@ -131,13 +131,13 @@ class VehicleManager(
         repo.unbind(vin).onSuccess { setVehicles(_garage.value.vehicles.filterNot { it.vin == vin }) }
 
     private suspend fun awaitResult(vin: String, ticket: CommandTicket): AppResult<CommandTicket> =
-        poll(intervalMs = 1_000, timeoutMs = 30_000, timeoutMessage = CommonTexts.vehicleTimeout) {
+        poll(intervalMs = 1_000, timeoutMs = 30_000, timeoutMessage = i18n("common_vehicle_timeout")) {
             when (val r = repo.commandResult(vin, ticket.id)) {
                 is AppResult.Failure -> PollStep.Fail(r.error)
                 is AppResult.Success -> when (r.value.state) {
                     CommandState.PENDING -> PollStep.Continue
                     CommandState.SUCCESS -> PollStep.Done(r.value)
-                    CommandState.FAILED -> PollStep.Fail(AppError.Platform("command_failed", r.value.message.ifBlank { VehicleTexts.commandFailed }))
+                    CommandState.FAILED -> PollStep.Fail(AppError.Platform("command_failed", r.value.message.ifBlank { i18n("vehicle_command_failed") }))
                 }
             }
         }
@@ -169,7 +169,7 @@ class VehicleManager(
 
     /** 只有车主能做的事：升级系统、授权给别人 */
     suspend fun currentOwned(): AppResult<Vehicle> =
-        current { if (it.borrowed) AppResult.Failure(AppError.Validation(VehicleTexts.ownerOnly)) else null }
+        current { if (it.borrowed) AppResult.Failure(AppError.Validation(i18n("vehicle_owner_only"))) else null }
 
     private suspend fun current(check: (Vehicle) -> AppResult.Failure?): AppResult<Vehicle> {
         if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
@@ -181,22 +181,22 @@ class VehicleManager(
         currentFor(permission).flatMap { block(it.vin) }
 
     private fun Vehicle.denied(permission: SharePermission): AppResult.Failure? =
-        if (allows(permission)) null else AppResult.Failure(AppError.Validation(VehicleTexts.notPermitted(permission.label)))
+        if (allows(permission)) null else AppResult.Failure(AppError.Validation(i18n("vehicle_not_permitted", permission.label)))
 
-    private fun noVehicle() = AppResult.Failure(AppError.Validation(CommonTexts.noVehicle))
+    private fun noVehicle() = AppResult.Failure(AppError.Validation(i18n("common_no_vehicle")))
 
     companion object {
         const val MAX_NAME = 12
 
         /** 不合格时的提示，合格时为 null */
         fun nameError(text: String): String? = when {
-            text.isBlank() -> VehicleTexts.nameEmpty
-            text.trim().length > MAX_NAME -> VehicleTexts.nameTooLong(MAX_NAME)
+            text.isBlank() -> i18n("vehicle_name_empty")
+            text.trim().length > MAX_NAME -> i18n("vehicle_name_too_long", MAX_NAME)
             else -> null
         }
 
         /** 可以为空：新车还没上牌 */
-        fun plateError(text: String): String? = if (text.isBlank() || Validators.isPlate(text)) null else VehicleTexts.invalidPlate
+        fun plateError(text: String): String? = if (text.isBlank() || Validators.isPlate(text)) null else i18n("vehicle_invalid_plate")
 
         private const val CACHE_PREFIX = "vehicle:"
         private const val KEY_CURRENT = "current_vin"

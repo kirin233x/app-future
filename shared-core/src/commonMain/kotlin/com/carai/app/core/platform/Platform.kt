@@ -1,7 +1,7 @@
 package com.carai.app.core.platform
 
 import com.carai.app.core.crypto.CipherService
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.location.LocationProvider
 import com.carai.app.core.log.LogSink
 import com.carai.app.core.net.HttpEngine
@@ -151,7 +151,7 @@ interface PlatformServices {
     val crashSink: com.carai.app.core.crash.CrashSink? get() = null
 }
 
-private fun unsupported() = AppResult.Failure(AppError.Platform("unsupported", CoreTexts.unsupported))
+private fun unsupported() = AppResult.Failure(AppError.Platform("unsupported", i18n("core_unsupported")))
 
 /** 单测用：记录调用 */
 class FakeSystemService : SystemService {

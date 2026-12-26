@@ -1,5 +1,6 @@
 package com.carai.app.domain.web
 
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.web.WebApi
 import com.carai.app.core.web.WebOpenDecision
 import com.carai.app.core.web.WebPolicy
@@ -44,7 +45,7 @@ fun createWebApi(sites: () -> List<WebSite>, vararg modules: com.carai.app.core.
         addOpenInterceptor { url, _, _ ->
             when {
                 url.startsWith("http://", ignoreCase = true) -> WebOpenDecision.Rewrite("https://" + url.substring(7))
-                !url.startsWith("https://", ignoreCase = true) -> WebOpenDecision.Block(WebTexts.unsupportedLink)
+                !url.startsWith("https://", ignoreCase = true) -> WebOpenDecision.Block(i18n("web_unsupported_link"))
                 else -> WebOpenDecision.Proceed
             }
         }

@@ -3,6 +3,7 @@ package com.carai.app.ui.car
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.vehicle.CommandRecord
@@ -38,10 +39,10 @@ internal class ControlRecordsPage : AppPage() {
         val list = remember { Paginator<CommandRecord>(scope, keyOf = { it.id }) { cursor, size -> graph.vehicles.commandRecords(cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.controlHistory, topInset)
+            AppTopBar(i18n("car_control_history"), topInset)
             PagingList(
                 list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
-                verticalSpacing = 12.dp, emptyText = CarTexts.noControlHistory,
+                verticalSpacing = 12.dp, emptyText = i18n("car_no_control_history"),
             ) { RecordRow(it) }
         }
     }
@@ -51,14 +52,14 @@ internal class ControlRecordsPage : AppPage() {
         AppCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
-                    BodyText(r.command?.label ?: CarTexts.otherAction, maxLines = 1)
+                    BodyText(r.command?.label ?: i18n("car_other_action"), maxLines = 1)
                     HintText(listOf(DateTimes.formatMillis(r.createdAtMillis), r.operator).filter { it.isNotEmpty() }.joinToString(" · "), maxLines = 1)
                     if (r.state == CommandState.FAILED && r.message.isNotEmpty()) HintText(r.message)
                 }
                 when (r.state) {
-                    CommandState.SUCCESS -> Tag(CarTexts.succeeded, color = AppColors.success)
-                    CommandState.FAILED -> Tag(CarTexts.failed, color = AppColors.danger)
-                    CommandState.PENDING -> Tag(CarTexts.inProgress)
+                    CommandState.SUCCESS -> Tag(i18n("car_succeeded"), color = AppColors.success)
+                    CommandState.FAILED -> Tag(i18n("car_failed"), color = AppColors.danger)
+                    CommandState.PENDING -> Tag(i18n("car_in_progress"))
                 }
             }
         }

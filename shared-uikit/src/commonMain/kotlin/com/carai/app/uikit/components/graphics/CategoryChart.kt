@@ -1,12 +1,12 @@
 package com.carai.app.uikit.components.graphics
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.ChartScale
 import com.carai.app.core.util.format
 import com.carai.app.uikit.theme.AppColors
@@ -131,7 +131,7 @@ internal fun CategoryChart(
                     selected?.let { i ->
                         ChartTooltip(labels[i], series.mapIndexed { k, s ->
                             val v = s.values.getOrNull(i)
-                            Triple(colors[k], if (series.size > 1) s.name else "", if (v == null) UiStrings.noValue else formatValue(v) + unit)
+                            Triple(colors[k], if (series.size > 1) s.name else "", if (v == null) i18n("ui_no_value") else formatValue(v) + unit)
                         })
                     }
                 },

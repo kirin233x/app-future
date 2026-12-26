@@ -1,6 +1,7 @@
 package com.carai.app.ui.pages
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -28,11 +29,11 @@ internal class NotFoundPage : AppPage() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("", topInset)
             Box(Modifier.weight(1f).fillMaxWidth().padding(start = 32.dp, end = 32.dp, bottom = 96.dp), contentAlignment = Alignment.Center) {
-                val detail = listOf(params.optString("reason"), params.optString("page")).filter { it.isNotEmpty() }.joinToString(PageTexts.colon)
+                val detail = listOf(params.optString("reason"), params.optString("page")).filter { it.isNotEmpty() }.joinToString(i18n("page_colon"))
                 EmptyView(
-                    PageTexts.pageUnavailable + if (graph.config.debug && detail.isNotEmpty()) PageTexts.debugDetail(detail) else "",
+                    i18n("page_page_unavailable") + if (graph.config.debug && detail.isNotEmpty()) i18n("page_debug_detail", detail) else "",
                 ) {
-                    AppButton(PageTexts.backToHome, Modifier.width(160.dp)) { Router.toMain() }
+                    AppButton(i18n("page_back_to_home"), Modifier.width(160.dp)) { Router.toMain() }
                 }
             }
         }

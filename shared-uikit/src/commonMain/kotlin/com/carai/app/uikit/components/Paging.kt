@@ -1,8 +1,5 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.window.LocalWindowInfo
-import com.carai.app.core.util.GridMath
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -10,15 +7,18 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.AppendStatus
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.paging.PagingState
+import com.carai.app.core.util.GridMath
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.Canvas
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -82,7 +82,7 @@ fun <T> PagingList(
     key: ((T) -> Any)? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     verticalSpacing: Dp = 0.dp,
-    emptyText: String = UiStrings.empty,
+    emptyText: String = i18n("ui_empty"),
     emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 3,
     header: (LazyListScope.() -> Unit)? = null,
@@ -132,7 +132,7 @@ fun <T> PagingStaggeredGrid(
     key: ((T) -> Any)? = null,
     contentPadding: PaddingValues = PaddingValues(8.dp),
     spacing: Dp = 8.dp,
-    emptyText: String = UiStrings.empty,
+    emptyText: String = i18n("ui_empty"),
     emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 4,
     header: (@Composable () -> Unit)? = null,
@@ -185,7 +185,7 @@ fun RefreshIndicator(progress: Float, refreshing: Boolean, modifier: Modifier = 
             val stroke = 2.dp.toPx()
             drawArc(color.copy(alpha = 0.3f + 0.7f * progress), -90f, 320f * progress, false, Offset(stroke / 2, stroke / 2), Size(size.width - stroke, size.height - stroke), style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        Text(if (refreshing) UiStrings.refreshing else if (progress >= 1f) UiStrings.releaseToRefresh else UiStrings.pullToRefresh, color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
+        Text(if (refreshing) i18n("ui_refreshing") else if (progress >= 1f) i18n("ui_release_to_refresh") else i18n("ui_pull_to_refresh"), color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
     }
 }
 
@@ -194,11 +194,11 @@ fun RefreshIndicator(progress: Float, refreshing: Boolean, modifier: Modifier = 
 fun LoadMoreFooter(state: PagingState<*>, onRetry: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(AppDimens.touchTarget + AppDimens.space1), contentAlignment = Alignment.Center) {
         when (state.append) {
-            AppendStatus.LOADING -> FooterRow { LoadingSpinner(size = 16.dp, color = AppColors.textSecondary, strokeWidth = 2.dp); FooterText(UiStrings.loading) }
+            AppendStatus.LOADING -> FooterRow { LoadingSpinner(size = 16.dp, color = AppColors.textSecondary, strokeWidth = 2.dp); FooterText(i18n("ui_loading")) }
             AppendStatus.ERROR -> Box(Modifier.throttleClick(onClick = onRetry).fillMaxHeight().padding(horizontal = AppDimens.space4), contentAlignment = Alignment.Center) {
-                FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText(UiStrings.loadFailedTapToRetry, AppColors.brand) }
+                FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText(i18n("ui_load_failed_tap_to_retry"), AppColors.brand) }
             }
-            AppendStatus.END -> AppDivider(Modifier.width(180.dp), text = UiStrings.noMore)
+            AppendStatus.END -> AppDivider(Modifier.width(180.dp), text = i18n("ui_no_more"))
             AppendStatus.IDLE -> Unit
         }
     }

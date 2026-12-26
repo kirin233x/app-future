@@ -1,10 +1,11 @@
 package com.carai.app.domain.service
 
+import com.carai.app.core.i18n.i18nZh
 import com.carai.app.core.location.LocationOptions
 import com.carai.app.core.location.LocationService
+import com.carai.app.core.platform.SystemService
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
-import com.carai.app.core.platform.SystemService
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
@@ -66,7 +67,7 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
     private suspend fun latestBooking(): AssistantReply = when (val r = repo.bookings(null, 1)) {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
         is AppResult.Success -> r.value.items.firstOrNull()
-            ?.let { AssistantReply.Text("最近一次${it.type.text.zh}：${it.date}，${it.storeName}，${it.status}", listOf("打开我的预约")) }
+            ?.let { AssistantReply.Text("最近一次${i18nZh(it.type.textId)}：${it.date}，${it.storeName}，${it.status}", listOf("打开我的预约")) }
             ?: AssistantReply.Text("你还没有预约", listOf("预约保养", "预约试驾"))
     }
 

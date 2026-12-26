@@ -1,5 +1,6 @@
 package com.carai.app.domain.report
 
+import com.carai.app.core.i18n.i18nZh
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
 import com.carai.app.core.util.Formats
@@ -13,12 +14,12 @@ import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.VehicleManager
+import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import kotlin.math.roundToInt
 
 /** 助手的行车报告：近 7 天或近 30 天的里程、电耗、评分，用卡片回答 */
 class DrivingReportSkill(private val reports: DrivingReportRepository, private val vehicles: VehicleManager) : AssistantSkill {
@@ -48,13 +49,13 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
     }
 
     private fun reply(r: DrivingReport, period: ReportPeriod): AssistantReply {
-        val consumption = r.consumption ?: return AssistantReply.Text("${period.text.zh}没有行驶记录")
-        val text = "${period.text.zh}开了 ${Formats.number(r.distanceKm, 1)} 公里，百公里 ${Formats.number(consumption, 1)} 度电"
+        val consumption = r.consumption ?: return AssistantReply.Text("${i18nZh(period.textId)}没有行驶记录")
+        val text = "${i18nZh(period.textId)}开了 ${Formats.number(r.distanceKm, 1)} 公里，百公里 ${Formats.number(consumption, 1)} 度电"
         return AssistantReply.Card(text, DATA_KEY, r.toData(consumption, period), card(period))
     }
 
     private fun DrivingReport.toData(consumption: Double, period: ReportPeriod): JsonObject = buildJsonObject {
-        put("period", period.text.zh)
+        put("period", i18nZh(period.textId))
         put("chart_title", if (period == ReportPeriod.WEEK) "每天里程" else "里程变化")
         put("distance", "${Formats.number(distanceKm, 1)} 公里")
         put("consumption", "${Formats.number(consumption, 1)} 度 / 百公里")

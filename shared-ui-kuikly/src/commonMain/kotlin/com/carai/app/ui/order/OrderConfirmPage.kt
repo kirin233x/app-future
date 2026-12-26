@@ -5,20 +5,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
+import com.carai.app.core.util.Formats
+import com.carai.app.core.util.Ids
+import com.carai.app.domain.order.CreateOrderRequest
+import com.carai.app.domain.order.CreateOrderUseCase
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.BottomActionBar
+import com.carai.app.uikit.components.CellGroup
+import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PriceText
+import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -34,14 +42,6 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
-import com.carai.app.core.util.Formats
-import com.carai.app.core.util.Ids
-import com.carai.app.uikit.components.SheetAction
-import com.carai.app.domain.order.CreateOrderRequest
-import com.carai.app.domain.order.CreateOrderUseCase
-import com.carai.app.uikit.components.CellGroup
-import com.carai.app.uikit.components.ListItem
-import com.carai.app.uikit.icons.AppIcons
 
 /** 确认订单。参数：id（商品）、spec、count。显示的金额是估算，以服务端返回的订单为准 */
 @Page(Pages.ORDER_CONFIRM)
@@ -67,7 +67,7 @@ internal class OrderConfirmPage : AppPage() {
         var submitting by remember { mutableStateOf(false) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(OrderTexts.confirmOrder, topInset)
+            AppTopBar(i18n("order_confirm_order"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(product.loadState, onRetry = product::reload) {
                     val p = product.value ?: return@StateView
@@ -75,7 +75,7 @@ internal class OrderConfirmPage : AppPage() {
                         item {
                             CellGroup {
                                 ListItem(
-                                    address?.recipient?.run { "$name  $phone" } ?: if (addresses.error != null) OrderTexts.addressLoadFailed else OrderTexts.addDeliveryAddress,
+                                    address?.recipient?.run { "$name  $phone" } ?: if (addresses.error != null) i18n("order_address_load_failed") else i18n("order_add_delivery_address"),
                                     subtitle = address?.recipient?.address, icon = AppIcons.LOCATION,
                                     onClick = {
                                         if (addresses.error != null) addresses.reload() else scope.launch {
@@ -92,20 +92,20 @@ internal class OrderConfirmPage : AppPage() {
                         item {
                             CellGroup {
                                 ListItem(
-                                    CommonTexts.coupons,
+                                    i18n("common_coupons"),
                                     when {
-                                        coupons.error != null -> OrderTexts.loadFailedTapToRetry
+                                        coupons.error != null -> i18n("order_load_failed_tap_to_retry")
                                         coupon != null -> "-${Formats.price(coupon.discountCents)}"
-                                        coupons.value == null -> OrderTexts.loading
-                                        coupons.value.isNullOrEmpty() -> OrderTexts.noneAvailable
-                                        else -> OrderTexts.notUsed
+                                        coupons.value == null -> i18n("order_loading")
+                                        coupons.value.isNullOrEmpty() -> i18n("order_none_available")
+                                        else -> i18n("order_not_used")
                                     },
                                     icon = AppIcons.COUPON,
                                     onClick = {
                                         val l = coupons.value.orEmpty()
                                         if (coupons.error != null) coupons.reload() else if (l.isNotEmpty()) scope.launch {
-                                            val actions = l.map { SheetAction("${it.coupon.title}  -${Formats.price(it.discountCents)}", selected = it == coupon) } + SheetAction(OrderTexts.noCoupon, selected = coupon == null)
-                                            val i = overlay.actionSheet(actions, OrderTexts.chooseCoupon)
+                                            val actions = l.map { SheetAction("${it.coupon.title}  -${Formats.price(it.discountCents)}", selected = it == coupon) } + SheetAction(i18n("order_no_coupon"), selected = coupon == null)
+                                            val i = overlay.actionSheet(actions, i18n("order_choose_coupon"))
                                             if (i != null) couponId = l.getOrNull(i)?.coupon?.id.orEmpty()
                                         }
                                     },
@@ -117,11 +117,11 @@ internal class OrderConfirmPage : AppPage() {
             }
             BottomActionBar(bottomInset) {
                 val p = product.value
-                BodyText(OrderTexts.total)
+                BodyText(i18n("order_total"))
                 PriceText((p?.priceCents ?: 0) * count - (coupon?.discountCents ?: 0), Modifier.weight(1f), points = p?.points?.let { it * count })
                 // 券还没查完时不能提交，否则会按原价下单
                 val couponsReady = coupons.value != null || coupons.error != null
-                AppButton(OrderTexts.placeOrder, enabled = p != null && address != null && couponsReady, loading = submitting) {
+                AppButton(i18n("order_place_order"), enabled = p != null && address != null && couponsReady, loading = submitting) {
                     val to = address?.recipient ?: return@AppButton
                     scope.launch {
                         submitting = true

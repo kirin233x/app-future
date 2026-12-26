@@ -1,25 +1,24 @@
 package com.carai.app.ui.me
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.uikit.components.AppSwitch
-import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.update.UpdateState
-import com.carai.app.domain.config.Flags
-import com.carai.app.ui.common.showUpdate
 import com.carai.app.core.i18n.AppLanguage
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.theme.FontSizeMode
 import com.carai.app.core.theme.ThemeMode
+import com.carai.app.core.update.UpdateState
 import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.config.Flags
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.showUpdate
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppSwitch
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.CellGroup
@@ -27,7 +26,6 @@ import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SegmentedControl
 import com.carai.app.uikit.components.SheetAction
-import com.carai.app.uikit.i18n.UiStrings
 import com.carai.app.uikit.i18n.current
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -37,6 +35,7 @@ import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppSkins
 import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -75,7 +74,6 @@ internal class SettingsPage : AppPage() {
         // 从系统设置返回后重新读取
         val foreground by graph.core.lifecycle.foreground.collectAsState()
         LaunchedEffect(foreground) { if (foreground) notify = graph.core.notifications.isAllowed() }
-        val ui = UiStrings
 
         /** 单选菜单，返回选中下标 */
         fun choose(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
@@ -85,46 +83,46 @@ internal class SettingsPage : AppPage() {
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(MeTexts.settings, topInset)
+            AppTopBar(i18n("me_settings"), topInset)
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 item(key = "appearance") {
-                    CellGroup(MeTexts.appearance) {
+                    CellGroup(i18n("me_appearance")) {
                         SegmentedControl(ThemeMode.entries.map { it.title() }, ThemeMode.entries.indexOf(mode), Modifier.fillMaxWidth().padding(vertical = 12.dp)) { theme.setMode(ThemeMode.entries[it]) }
-                        ListItem(MeTexts.accentColor, icon = AppIcons.PALETTE, showArrow = false, trailing = { SkinDots() })
-                        ListItem(MeTexts.textSize, fontSize.title(), icon = AppIcons.TEXT, onClick = {
-                            choose(MeTexts.textSize, FontSizeMode.entries.map { it.title() }, FontSizeMode.entries.indexOf(fontSize)) { theme.setFontSize(FontSizeMode.entries[it]) }
+                        ListItem(i18n("me_accent_color"), icon = AppIcons.PALETTE, showArrow = false, trailing = { SkinDots() })
+                        ListItem(i18n("me_text_size"), fontSize.title(), icon = AppIcons.TEXT, onClick = {
+                            choose(i18n("me_text_size"), FontSizeMode.entries.map { it.title() }, FontSizeMode.entries.indexOf(fontSize)) { theme.setFontSize(FontSizeMode.entries[it]) }
                         })
-                        ListItem(MeTexts.reduceMotion, icon = AppIcons.SLIDERS, subtitle = MeTexts.reduceMotionHint, showArrow = false, trailing = { AppSwitch(reduceMotion, theme::setReduceMotion) })
+                        ListItem(i18n("me_reduce_motion"), icon = AppIcons.SLIDERS, subtitle = i18n("me_reduce_motion_hint"), showArrow = false, trailing = { AppSwitch(reduceMotion, theme::setReduceMotion) })
                     }
                 }
                 item(key = "general") {
-                    CellGroup(MeTexts.general) {
-                        ListItem(MeTexts.language, language?.nativeName ?: MeTexts.followSystem, icon = AppIcons.TRANSLATE, onClick = {
+                    CellGroup(i18n("me_general")) {
+                        ListItem(i18n("me_language"), language?.nativeName ?: i18n("me_follow_system"), icon = AppIcons.TRANSLATE, onClick = {
                             val options = listOf<AppLanguage?>(null) + AppLanguage.entries
-                            choose(MeTexts.language, options.map { it?.nativeName ?: MeTexts.followSystem }, options.indexOf(language)) { graph.core.i18n.select(options[it]) }
+                            choose(i18n("me_language"), options.map { it?.nativeName ?: i18n("me_follow_system") }, options.indexOf(language)) { graph.core.i18n.select(options[it]) }
                         })
-                        ListItem(MeTexts.notifications, if (notify) CommonTexts.on else CommonTexts.off, icon = AppIcons.BELL, onClick = { Router.push(Pages.NOTIFICATION_SETTINGS) })
+                        ListItem(i18n("me_notifications"), if (notify) i18n("common_on") else i18n("common_off"), icon = AppIcons.BELL, onClick = { Router.push(Pages.NOTIFICATION_SETTINGS) })
                         // 没有配置大模型时，助手只用本机模型，这个开关没有意义
-                        if (graph.config.llm.isValid) ListItem(MeTexts.cloudAssistant, icon = AppIcons.SPARKLE, subtitle = MeTexts.cloudAssistantHint, showArrow = false, trailing = { AppSwitch(cloudAssistant, graph.settings::setCloudAssistant) })
-                        ListItem(MeTexts.systemPermissions, icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
-                        ListItem(MeTexts.clearCache, icon = AppIcons.DELETE, onClick = { graph.core.cache.clear(); overlay.toastSuccess(MeTexts.cacheCleared) })
-                        ListItem(MeTexts.version, if (update == UpdateState.UpToDate) graph.core.device.appVersion.ifEmpty { "-" } else MeTexts.newVersion(updateInfo.latest), icon = AppIcons.INFO, onClick = {
-                            if (update == UpdateState.UpToDate) overlay.toast(MeTexts.upToDate) else scope.launch { showUpdate(graph, overlay, update) }
+                        if (graph.config.llm.isValid) ListItem(i18n("me_cloud_assistant"), icon = AppIcons.SPARKLE, subtitle = i18n("me_cloud_assistant_hint"), showArrow = false, trailing = { AppSwitch(cloudAssistant, graph.settings::setCloudAssistant) })
+                        ListItem(i18n("me_system_permissions"), icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
+                        ListItem(i18n("me_clear_cache"), icon = AppIcons.DELETE, onClick = { graph.core.cache.clear(); overlay.toastSuccess(i18n("me_cache_cleared")) })
+                        ListItem(i18n("me_version"), if (update == UpdateState.UpToDate) graph.core.device.appVersion.ifEmpty { "-" } else i18n("me_new_version", updateInfo.latest), icon = AppIcons.INFO, onClick = {
+                            if (update == UpdateState.UpToDate) overlay.toast(i18n("me_up_to_date")) else scope.launch { showUpdate(graph, overlay, update) }
                         })
                     }
                 }
                 item(key = "privacy") {
-                    CellGroup(MeTexts.termsPrivacy) {
+                    CellGroup(i18n("me_terms_privacy")) {
                         Agreements.all.forEach { a ->
                             ListItem(a.title, icon = AppIcons.FILE, onClick = { Router.push(Pages.AGREEMENT, mapOf("id" to a.id, "view" to 1)) })
                         }
-                        ListItem(MeTexts.withdrawPrivacyConsent, icon = AppIcons.SHIELD, onClick = {
+                        ListItem(i18n("me_withdraw_privacy_consent"), icon = AppIcons.SHIELD, onClick = {
                             scope.launch {
-                                if (overlay.confirm(MeTexts.confirmWithdraw, MeTexts.revokePrivacyHint, confirmText = MeTexts.withdraw, cancelText = ui.cancel, destructive = true)) {
+                                if (overlay.confirm(i18n("me_confirm_withdraw"), i18n("me_revoke_privacy_hint"), confirmText = i18n("me_withdraw"), cancelText = i18n("ui_cancel"), destructive = true)) {
                                     graph.agreements.revoke(Agreements.PRIVACY)
                                     Router.toMain()
                                 }
@@ -133,9 +131,9 @@ internal class SettingsPage : AppPage() {
                     }
                 }
                 if (session != null) item(key = "sign_out") {
-                    AppButton(MeTexts.signOut, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
+                    AppButton(i18n("me_sign_out"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
                         scope.launch {
-                            if (overlay.confirm(MeTexts.confirmSignOut, destructive = true, confirmText = MeTexts.signOut, cancelText = ui.cancel)) {
+                            if (overlay.confirm(i18n("me_confirm_sign_out"), destructive = true, confirmText = i18n("me_sign_out"), cancelText = i18n("ui_cancel"))) {
                                 graph.logout()
                                 Router.back()
                             }

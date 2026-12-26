@@ -1,6 +1,6 @@
 package com.carai.app.core.result
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -17,7 +17,7 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
     data class Business(val code: Int, override val message: String) : AppError(message)
 
     /** 未登录 / 登录失效 */
-    data class Unauthorized(override val message: String = CoreTexts.sessionExpired) : AppError(message)
+    data class Unauthorized(override val message: String = i18n("core_session_expired")) : AppError(message)
 
     /** 响应解析失败 */
     data class Parse(override val message: String, override val cause: Throwable? = null) : AppError(message, cause)
@@ -33,23 +33,23 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
     data class Platform(val code: String, override val message: String) : AppError(message)
 
     /** 操作被取消（如用户关闭选择器）。注意：协程取消仍然抛 CancellationException，不会变成它 */
-    data class Cancelled(override val message: String = CoreTexts.cancelled) : AppError(message)
+    data class Cancelled(override val message: String = i18n("core_cancelled")) : AppError(message)
 
     data class Unknown(override val message: String, override val cause: Throwable? = null) : AppError(message, cause)
 
     /** 给用户看的文案 */
     open val userMessage: String
         get() = when (this) {
-            is Network -> CoreTexts.networkError
-            is Http -> if (status >= 500) CoreTexts.serverError(status) else CoreTexts.requestFailed(status)
+            is Network -> i18n("core_network_error")
+            is Http -> if (status >= 500) i18n("core_server_error", status) else i18n("core_request_failed", status)
             is Business -> message
             is Unauthorized -> message
-            is Parse -> CoreTexts.dataError
+            is Parse -> i18n("core_data_error")
             is Validation -> message
-            is PermissionDenied -> if (permanent) CoreTexts.permissionClosed else CoreTexts.permissionRequired
+            is PermissionDenied -> if (permanent) i18n("core_permission_closed") else i18n("core_permission_required")
             is Platform -> message
             is Cancelled -> message
-            is Unknown -> CoreTexts.unknownError
+            is Unknown -> i18n("core_unknown_error")
         }
 }
 

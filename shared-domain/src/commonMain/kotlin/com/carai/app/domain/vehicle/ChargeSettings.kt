@@ -1,5 +1,6 @@
 package com.carai.app.domain.vehicle
 
+import com.carai.app.core.i18n.i18n
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,8 +17,8 @@ data class ChargeSettings(
 ) {
     /** 不合格时的提示，合格时为 null */
     fun error(): String? = when {
-        limitPercent !in MIN_LIMIT..MAX_LIMIT -> VehicleTexts.chargeLimitRange(MIN_LIMIT, MAX_LIMIT)
-        scheduled && startMinute == endMinute -> VehicleTexts.sameStartAndEnd
+        limitPercent !in MIN_LIMIT..MAX_LIMIT -> i18n("vehicle_charge_limit_range", MIN_LIMIT, MAX_LIMIT)
+        scheduled && startMinute == endMinute -> i18n("vehicle_same_start_and_end")
         else -> null
     }
 

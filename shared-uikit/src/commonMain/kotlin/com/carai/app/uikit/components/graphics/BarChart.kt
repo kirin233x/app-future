@@ -1,8 +1,8 @@
 package com.carai.app.uikit.components.graphics
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.ChartScale
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Color
@@ -30,7 +30,7 @@ fun BarChart(
     height: Dp = 200.dp,
     stacked: Boolean = false,
     unit: String = "",
-    emptyText: String = UiStrings.noData,
+    emptyText: String = i18n("ui_no_data"),
 ) {
     val scale = remember(series, labels.size, stacked) {
         ChartScale.of(

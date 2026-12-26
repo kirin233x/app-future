@@ -7,13 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
+import com.carai.app.core.mask.Masker
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.onFailure
-import com.carai.app.core.mask.Masker
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.GarageState
 import com.carai.app.domain.vehicle.Vehicle
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
@@ -86,11 +86,11 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
         Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.brandSoft, AppColors.pageBg))))
         Column(Modifier.fillMaxSize().padding(top = insets.top.dp)) {
             when {
-                session == null -> LoginPrompt(CarTexts.loginHint)
+                session == null -> LoginPrompt(i18n("car_login_hint"))
                 !garage.loaded -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = { attempt++ }, loading = { DashboardSkeleton() }) {}
-                current == null -> EmptyView(CarTexts.noVehicle, icon = AppIcons.CAR) {
-                    AppButton(CarTexts.addVehicle, Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
-                    AppButton(CarTexts.sharedWithMe, variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
+                current == null -> EmptyView(i18n("car_no_vehicle"), icon = AppIcons.CAR) {
+                    AppButton(i18n("car_add_vehicle"), Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
+                    AppButton(i18n("car_shared_with_me"), variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
                 }
                 else -> {
                     VehicleHeader(graph, garage, current)
@@ -111,7 +111,7 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
             Modifier.weight(1f).throttleClick {
                 scope.launch {
                     val cars = garage.vehicles.map { SheetAction(it.name, icon = AppIcons.CAR, description = it.model, selected = it.vin == current.vin) }
-                    val i = overlay.actionSheet(cars + SheetAction(CarTexts.addNewVehicle, icon = AppIcons.ADD), CarTexts.switchVehicle) ?: return@launch
+                    val i = overlay.actionSheet(cars + SheetAction(i18n("car_add_new_vehicle"), icon = AppIcons.ADD), i18n("car_switch_vehicle")) ?: return@launch
                     garage.vehicles.getOrNull(i)?.let { graph.vehicles.select(it.vin) } ?: Router.push(Pages.BIND_VEHICLE)
                 }
             },
@@ -126,10 +126,10 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary),
             )
         }
-        AppIconButton(AppIcons.SPARKLE, CommonTexts.assistant) { Router.push(Pages.ASSISTANT) }
-        AppIconButton(AppIcons.MORE, CommonTexts.more) {
+        AppIconButton(AppIcons.SPARKLE, i18n("common_assistant")) { Router.push(Pages.ASSISTANT) }
+        AppIconButton(AppIcons.MORE, i18n("common_more")) {
             scope.launch {
-                when (overlay.actionSheet(listOf(SheetAction(CarTexts.manageVehicles, icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) CarTexts.returnVehicle else CarTexts.removeVehicle, icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
+                when (overlay.actionSheet(listOf(SheetAction(i18n("car_manage_vehicles"), icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) i18n("car_return_vehicle") else i18n("car_remove_vehicle"), icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
                     0 -> Router.push(Pages.GARAGE)
                     1 -> unbindVehicle(overlay, current, graph.vehicles::unbind)
                 }

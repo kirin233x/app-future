@@ -1,8 +1,8 @@
 package com.carai.app.domain.service
 
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
-import com.carai.app.domain.common.CommonTexts
 import com.carai.app.domain.contract.CarApi
 import com.carai.app.domain.contract.CarBrief
 import com.carai.app.domain.contract.CarGarage
@@ -59,7 +59,7 @@ class BookingViewModel(
 
     suspend fun submit(remark: String): AppResult<Booking> {
         val s = _state.value
-        if (s.submitting) return AppResult.Failure(AppError.Validation(CommonTexts.submitting))
+        if (s.submitting) return AppResult.Failure(AppError.Validation(i18n("common_submitting")))
         _state.update { it.copy(submitting = true) }
         try {
             return createBooking(type, s.store, s.date, s.vehicle?.vin, remark)

@@ -1,8 +1,8 @@
 package com.carai.app.uikit.components.graphics
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.ChartScale
 import com.carai.app.uikit.theme.AppColors
 import com.tencent.kuikly.compose.ui.Modifier
@@ -37,7 +37,7 @@ fun LineChart(
     area: Boolean = false,
     includeZero: Boolean = true,
     unit: String = "",
-    emptyText: String = UiStrings.noData,
+    emptyText: String = i18n("ui_no_data"),
 ) {
     val scale = remember(series, area, includeZero) { ChartScale.of(series.flatMap { it.values }.filterNotNull(), includeZero = includeZero || area) }
     val colors = series.colors()

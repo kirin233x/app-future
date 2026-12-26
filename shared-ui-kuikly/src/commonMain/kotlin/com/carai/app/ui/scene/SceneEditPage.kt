@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -21,7 +22,6 @@ import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.car.icon
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.minuteText
 import com.carai.app.ui.common.minuteToTime
@@ -76,13 +76,13 @@ internal class SceneEditPage : AppPage() {
         val template = params.optString("template")
         val saved = rememberResource(id) {
             graph.car.scenes.mine().flatMap { mine ->
-                if (id.isNotEmpty()) mine.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(SceneTexts.sceneDeleted))
+                if (id.isNotEmpty()) mine.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(i18n("scene_scene_deleted")))
                 else AppResult.Success(graph.vehicles.garage.value.current?.let { car -> SceneTemplates.forVehicle(car, mine).firstOrNull { it.name == template } } ?: Scene())
             }
         }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(if (id.isEmpty()) SceneTexts.newScene else SceneTexts.editScene, topInset, onBack = rememberLeaveGuard(dirty))
+            AppTopBar(if (id.isEmpty()) i18n("scene_new_scene") else i18n("scene_edit_scene"), topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) {
                 saved.value?.let { s -> Form(s) { dirty = it } }
             }
@@ -104,41 +104,41 @@ internal class SceneEditPage : AppPage() {
             val used = draft.actions.mapNotNull { it.command }
             // 开和关只能留一个，已经选了的不再出现
             val options = ControlCommand.entries.filter { c -> car.supports(c) && c !in used && Scene.opposite(c) !in used }
-            val i = overlay.actionSheet(options.map { SheetAction(it.label, icon = it.icon) }, SceneTexts.addAction) ?: return@launch
+            val i = overlay.actionSheet(options.map { SheetAction(it.label, icon = it.icon) }, i18n("scene_add_action")) ?: return@launch
             val command = options[i]
             set(draft.copy(actions = draft.actions + SceneAction(command, if (command == ControlCommand.AC_ON) DEFAULT_TEMPERATURE else null)))
         }
 
         fun save() = scope.launch {
-            overlay.withLoading { graph.car.scenes.save(draft) }.onSuccess { overlay.toast(CommonTexts.saved); Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { graph.car.scenes.save(draft) }.onSuccess { overlay.toast(i18n("common_saved")); Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
 
         fun delete() = scope.launch {
-            if (!overlay.confirm(SceneTexts.confirmDelete(initial.name), if (initial.schedule?.enabled == true) SceneTexts.deleteSceneHint else "", confirmText = CommonTexts.delete, destructive = true)) return@launch
+            if (!overlay.confirm(i18n("scene_confirm_delete", initial.name), if (initial.schedule?.enabled == true) i18n("scene_delete_scene_hint") else "", confirmText = i18n("common_delete"), destructive = true)) return@launch
             overlay.withLoading { graph.car.scenes.delete(initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
 
         Column(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
-                item(key = "name") { AppCard(CommonTexts.name) { AppTextField(draft.name, { set(draft.copy(name = it)) }, SceneTexts.sceneNameHint, maxLength = Scene.MAX_NAME) } }
+                item(key = "name") { AppCard(i18n("common_name")) { AppTextField(draft.name, { set(draft.copy(name = it)) }, i18n("scene_scene_name_hint"), maxLength = Scene.MAX_NAME) } }
                 item(key = "actions") {
-                    CellGroup(SceneTexts.runsInOrder) {
+                    CellGroup(i18n("scene_runs_in_order")) {
                         draft.actions.forEachIndexed { i, a -> ActionRow(a, { new -> set(draft.copy(actions = draft.actions.toMutableList().also { it[i] = new })) }) { set(draft.copy(actions = draft.actions - a)) } }
-                        if (draft.actions.size < Scene.MAX_ACTIONS) ListItem(SceneTexts.addAction, icon = AppIcons.ADD, onClick = { addAction() })
+                        if (draft.actions.size < Scene.MAX_ACTIONS) ListItem(i18n("scene_add_action"), icon = AppIcons.ADD, onClick = { addAction() })
                     }
                 }
                 item(key = "schedule") { ScheduleGroup(draft.schedule, { set(draft.copy(schedule = it)) }) { picking = true } }
                 if (canPin) item(key = "pin") {
-                    CellGroup(footer = SceneTexts.shortcutHint) {
-                        ListItem(SceneTexts.addToHomeScreen, icon = AppIcons.ADD, onClick = { scope.launch { graph.core.system.pinShortcut(DesktopShortcuts.scene(initial.id, initial.name)).onFailure { overlay.toast(it.userMessage) } } })
+                    CellGroup(footer = i18n("scene_shortcut_hint")) {
+                        ListItem(i18n("scene_add_to_home_screen"), icon = AppIcons.ADD, onClick = { scope.launch { graph.core.system.pinShortcut(DesktopShortcuts.scene(initial.id, initial.name)).onFailure { overlay.toast(it.userMessage) } } })
                     }
                 }
-                if (!isNew) item(key = "delete") { AppButton(SceneTexts.deleteScene, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }
+                if (!isNew) item(key = "delete") { AppButton(i18n("scene_delete_scene"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }
             }
-            BottomActionBar(bottomInset) { AppButton(CommonTexts.save, Modifier.fillMaxWidth(), enabled = isNew || draft != initial) { save() } }
+            BottomActionBar(bottomInset) { AppButton(i18n("common_save"), Modifier.fillMaxWidth(), enabled = isNew || draft != initial) { save() } }
         }
         val schedule = draft.schedule ?: SceneSchedule()
-        TimePickerSheet(picking, minuteToTime(schedule.minute), onDismiss = { picking = false }, title = SceneTexts.runAt, minuteStep = 5) { t ->
+        TimePickerSheet(picking, minuteToTime(schedule.minute), onDismiss = { picking = false }, title = i18n("scene_run_at"), minuteStep = 5) { t ->
             picking = false
             set(draft.copy(schedule = schedule.copy(minute = t.hour * 60 + t.minute)))
         }
@@ -150,7 +150,7 @@ internal class SceneEditPage : AppPage() {
         ListItem(a.command?.label ?: a.label, icon = a.command?.icon ?: AppIcons.MORE, showArrow = false, trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (a.command == ControlCommand.AC_ON && temperature != null) Stepper(temperature, { onChange(a.copy(temperature = it)) }, min = 16.0, max = 32.0, format = { Formats.temperature(it) })
-                AppIconButton(AppIcons.DELETE, SceneTexts.deleteAction(a.label), onClick = onDelete)
+                AppIconButton(AppIcons.DELETE, i18n("scene_delete_action", a.label), onClick = onDelete)
             }
         })
     }
@@ -158,12 +158,12 @@ internal class SceneEditPage : AppPage() {
     @Composable
     private fun ScheduleGroup(s: SceneSchedule?, onChange: (SceneSchedule?) -> Unit, onPickTime: () -> Unit) {
         val next = s?.next(graph.clock.now().toLocalDateTime(TimeZone.currentSystemDefault()))
-        CellGroup(SceneTexts.schedule, footer = if (next != null) SceneTexts.nextRun(DateTimes.format(next, "MM-dd HH:mm")) else null) {
-            SwitchItem(SceneTexts.runAutomatically, s?.enabled == true, { on -> onChange(if (on) (s ?: SceneSchedule()).copy(enabled = true) else null) }, description = SceneTexts.autoRunHint)
+        CellGroup(i18n("scene_schedule"), footer = if (next != null) i18n("scene_next_run", DateTimes.format(next, "MM-dd HH:mm")) else null) {
+            SwitchItem(i18n("scene_run_automatically"), s?.enabled == true, { on -> onChange(if (on) (s ?: SceneSchedule()).copy(enabled = true) else null) }, description = i18n("scene_auto_run_hint"))
             if (s?.enabled == true) {
-                ListItem(SceneTexts.time, minuteText(s.minute), onClick = onPickTime)
+                ListItem(i18n("scene_time"), minuteText(s.minute), onClick = onPickTime)
                 Column(Modifier.fillMaxWidth().padding(vertical = AppDimens.space3), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-                    HintText(if (s.days.isEmpty()) SceneTexts.chooseDays else s.daysText)
+                    HintText(if (s.days.isEmpty()) i18n("scene_choose_days") else s.daysText)
                     // 七天正好一行，不用会换行的 ChipGroup
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                         SceneSchedule.DAY_NAMES.forEachIndexed { i, name ->

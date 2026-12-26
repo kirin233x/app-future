@@ -1,12 +1,12 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
@@ -144,7 +144,7 @@ fun StepNavigator(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
     canNext: Boolean = true,
-    finishText: String = UiStrings.done,
+    finishText: String = i18n("ui_done"),
     content: @Composable (step: Int) -> Unit,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
@@ -162,8 +162,8 @@ fun StepNavigator(
         }
         Box(Modifier.fillMaxWidth().graphicsLayer { alpha = enter.value; translationX = direction * (1f - enter.value) * 40.dp.toPx() }) { content(current) }
         Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-            if (current > 0) AppButton(UiStrings.previous, Modifier.weight(1f), variant = ButtonVariant.Secondary) { onStep(current - 1) }
-            AppButton(if (current >= items.lastIndex) finishText else UiStrings.next, Modifier.weight(1f), enabled = canNext) { if (current >= items.lastIndex) onFinish() else onStep(current + 1) }
+            if (current > 0) AppButton(i18n("ui_previous"), Modifier.weight(1f), variant = ButtonVariant.Secondary) { onStep(current - 1) }
+            AppButton(if (current >= items.lastIndex) finishText else i18n("ui_next"), Modifier.weight(1f), enabled = canNext) { if (current >= items.lastIndex) onFinish() else onStep(current + 1) }
         }
     }
 }

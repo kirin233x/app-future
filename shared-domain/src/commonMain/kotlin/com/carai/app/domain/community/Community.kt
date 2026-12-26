@@ -1,11 +1,8 @@
 package com.carai.app.domain.community
 
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
-import com.carai.app.domain.common.CommonTexts
-import com.carai.app.domain.contract.Author
 import com.carai.app.core.cache.CacheStore
 import com.carai.app.core.event.EventBus
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -21,6 +18,7 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.common.PageDto
+import com.carai.app.domain.contract.Author
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,17 +45,17 @@ data class Post(
 data class Comment(val id: String, val author: Author, val content: String, val createdAtMillis: Long = 0, val mine: Boolean = false, val replyTo: Author? = null)
 
 /** 社区频道（顶部 Tab）；[id] 为接口参数 */
-enum class FeedChannel(val id: String, private val text: LocalText) {
-    RECOMMEND("recommend", text(zh = "推荐", en = "For you")), FOLLOWING("following", text(zh = "关注", en = "Following")), NEWS("news", text(zh = "资讯", en = "News"));
+enum class FeedChannel(val id: String, private val textId: String) {
+    RECOMMEND("recommend", textId = "feed_channel_recommend"), FOLLOWING("following", textId = "feed_channel_following"), NEWS("news", textId = "feed_channel_news");
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 }
 
 /** 「我的」里的帖子列表；[id] 为页面参数，[path] 为接口路径 */
-enum class MyPostList(val id: String, val path: String, private val text: LocalText) {
-    PUBLISHED("published", "/user/posts", text(zh = "我的发布", en = "My posts")), FAVORITES("favorites", "/user/favorites", text(zh = "我的收藏", en = "Favorites"));
+enum class MyPostList(val id: String, val path: String, private val textId: String) {
+    PUBLISHED("published", "/user/posts", textId = "my_post_list_published"), FAVORITES("favorites", "/user/favorites", textId = "my_post_list_favorites");
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 
 
     companion object { fun of(id: String) = entries.firstOrNull { it.id == id } ?: PUBLISHED }
@@ -177,7 +175,7 @@ class ToggleFavoriteUseCase(private val repo: CommunityRepository, private val e
 /** 删除自己的帖子 */
 class DeletePostUseCase(private val repo: CommunityRepository, private val events: EventBus) {
     suspend operator fun invoke(post: Post): AppResult<Unit> =
-        if (!post.mine) AppResult.Failure(AppError.Validation(CommunityTexts.notMyPost))
+        if (!post.mine) AppResult.Failure(AppError.Validation(i18n("community_not_my_post")))
         else repo.delete(post.id).onSuccess { events.post(PostDeleted(post.id)) }
 }
 
@@ -203,8 +201,8 @@ class ToggleLikeUseCase(private val repo: CommunityRepository, private val event
 class AddCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
     suspend operator fun invoke(post: Post, content: String, replyTo: Comment? = null): AppResult<Comment> {
         val text = content.trim()
-        if (text.isEmpty()) return AppResult.Failure(AppError.Validation(CommunityTexts.emptyComment))
-        if (text.length > MAX_LENGTH) return AppResult.Failure(AppError.Validation(CommonTexts.maxLength(MAX_LENGTH)))
+        if (text.isEmpty()) return AppResult.Failure(AppError.Validation(i18n("community_empty_comment")))
+        if (text.length > MAX_LENGTH) return AppResult.Failure(AppError.Validation(i18n("common_max_length", MAX_LENGTH)))
         return repo.addComment(post.id, text, replyTo?.id).onSuccess { events.post(PostChanged(post.copy(comments = post.comments + 1))) }
     }
 
@@ -214,7 +212,7 @@ class AddCommentUseCase(private val repo: CommunityRepository, private val event
 /** 删除自己的评论 */
 class DeleteCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
     suspend operator fun invoke(post: Post, comment: Comment): AppResult<Unit> =
-        if (!comment.mine) AppResult.Failure(AppError.Validation(CommunityTexts.notMyComment))
+        if (!comment.mine) AppResult.Failure(AppError.Validation(i18n("community_not_my_comment")))
         else repo.deleteComment(post.id, comment.id).onSuccess { events.post(PostChanged(post.copy(comments = (post.comments - 1).coerceAtLeast(0)))) }
 }
 

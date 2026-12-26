@@ -1,6 +1,7 @@
 package com.carai.app.domain.web
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.mask.Masker
 import com.carai.app.core.media.MediaSource
 import com.carai.app.core.media.PickOptions
@@ -60,7 +61,7 @@ class BasicWebModule(private val core: CoreGraph) : WebModule {
             url.startsWith("https://", ignoreCase = true) -> core.router.webPage?.let { core.router.push(it, mapOf("url" to url, "scene" to scene)) } ?: false
             else -> core.router.openUrl(url, LinkSource.H5)
         }
-        return if (opened) true else throw WebCallException("invalid_url", WebTexts.cannotOpenLink)
+        return if (opened) true else throw WebCallException("invalid_url", i18n("web_cannot_open_link"))
     }
 
     private companion object {
@@ -88,7 +89,7 @@ class AccountWebModule(private val core: CoreGraph, private val session: Session
         WebMethod("account.profile", WebScopes.ACCOUNT, "用户昵称、头像、脱敏手机号；未登录返回 null") { profile() },
         WebMethod("account.login", WebScopes.ACCOUNT, "未登录时打开登录页；返回是否已登录。登录结果用 session 事件监听") { requireLogin() },
         WebMethod("account.ticket", WebScopes.ACCOUNT, "登录票据：{ticket, expiresInSeconds}，网页交给自己的服务端换登录态") { c ->
-            if (!session.isLoggedIn) AppResult.Failure(AppError.Unauthorized(WebTexts.loginRequired))
+            if (!session.isLoggedIn) AppResult.Failure(AppError.Unauthorized(i18n("web_login_required")))
             else tickets.create(c.origin).map { mapOf("ticket" to it.ticket, "expiresInSeconds" to it.expiresInSeconds) }
         },
     )
@@ -105,7 +106,7 @@ class AccountWebModule(private val core: CoreGraph, private val session: Session
 class MediaWebModule(private val core: CoreGraph, private val session: SessionManager, private val uploads: UploadRepository) : WebModule {
     override val methods = listOf(
         WebMethod("media.uploadImages", WebScopes.ACCOUNT, "选图并上传：{count, source}，count 最多 9，source 为 album / camera；返回图片地址数组。用户取消时失败，code = cancelled") { c ->
-            if (!session.isLoggedIn) AppResult.Failure(AppError.Unauthorized(WebTexts.loginRequired))
+            if (!session.isLoggedIn) AppResult.Failure(AppError.Unauthorized(i18n("web_login_required")))
             else {
                 val source = MediaSource.entries.firstOrNull { it.id == c.params.strOrNull("source") } ?: MediaSource.ALBUM
                 core.media.pickImages(PickOptions(source, maxCount = c.params.int("count", 1))).flatMap { upload(it) }
@@ -129,7 +130,7 @@ class MediaWebModule(private val core: CoreGraph, private val session: SessionMa
 class AppWebModule(private val core: CoreGraph) : WebModule {
     override val methods = listOf(
         WebMethod("app.openPage", WebScopes.APP, "打开 App 页面：{page, params}，照常校验登录、绑车等条件") { c ->
-            if (!core.router.push(c.params.str("page"), c.params.map("params"))) throw WebCallException("not_opened", WebTexts.pageNotOpened)
+            if (!core.router.push(c.params.str("page"), c.params.map("params"))) throw WebCallException("not_opened", i18n("web_page_not_opened"))
             true
         },
         WebMethod("app.track", WebScopes.APP, "埋点：{name, params}") { c -> core.tracker.track(c.params.str("name"), c.params.map("params") + ("origin" to c.origin)) },

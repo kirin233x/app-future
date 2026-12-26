@@ -1,19 +1,17 @@
 package com.carai.app.domain.service
 
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
-import com.carai.app.core.paging.Page
-import com.carai.app.core.result.map
-import com.carai.app.domain.common.CommonTexts
-import com.carai.app.domain.common.PageDto
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
+import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.map
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
+import com.carai.app.domain.common.PageDto
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -48,11 +46,11 @@ data class ChargingStation(
 data class Store(val id: String, val name: String, val address: String, val phone: String = "")
 
 @Serializable
-enum class BookingType(val id: String, internal val text: LocalText) {
-    @SerialName("maintenance") MAINTENANCE("maintenance", text(zh = "维保预约", en = "Maintenance")),
-    @SerialName("test_drive") TEST_DRIVE("test_drive", text(zh = "预约试驾", en = "Test drive"));
+enum class BookingType(val id: String, internal val textId: String) {
+    @SerialName("maintenance") MAINTENANCE("maintenance", textId = "booking_type_maintenance"),
+    @SerialName("test_drive") TEST_DRIVE("test_drive", textId = "booking_type_test_drive");
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 
 
     companion object {
@@ -99,7 +97,7 @@ class RemoteServiceRepository(private val http: HttpClient) : ServiceRepository 
 internal data class BookingDate(val date: String)
 
 private fun tooEarly(date: LocalDate, clock: AppClock) = date <= DateTimes.today(clock = clock)
-private val TOO_EARLY get() = ServiceTexts.tooEarly
+private val TOO_EARLY get() = i18n("service_too_early")
 
 /** 预约改期：最早明天；日期没变就不发请求 */
 class RescheduleBookingUseCase(private val repo: ServiceRepository, private val clock: AppClock) {
@@ -114,10 +112,10 @@ class RescheduleBookingUseCase(private val repo: ServiceRepository, private val 
 class CreateBookingUseCase(private val repo: ServiceRepository, private val clock: AppClock) {
     suspend operator fun invoke(type: BookingType, store: Store?, date: LocalDate?, vin: String?, remark: String = ""): AppResult<Booking> {
         val error = when {
-            store == null -> ServiceTexts.chooseStore
-            date == null -> ServiceTexts.chooseDate
+            store == null -> i18n("service_choose_store")
+            date == null -> i18n("service_choose_date")
             tooEarly(date, clock) -> TOO_EARLY
-            type == BookingType.MAINTENANCE && vin == null -> CommonTexts.noVehicle
+            type == BookingType.MAINTENANCE && vin == null -> i18n("common_no_vehicle")
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))

@@ -1,7 +1,6 @@
 package com.carai.app.domain.vehicle
 
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
+import com.carai.app.core.i18n.i18n
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -53,36 +52,34 @@ data class VehicleStatus(
  * @param warning 不为 null 表示会影响人身或财产：按钮、助手、用车场景执行前都要给用户看这句话并验证身份
  */
 @Serializable
-enum class ControlCommand(internal val text: LocalText, private val warningText: LocalText? = null) {
-    @SerialName("lock") LOCK(text(zh = "上锁", en = "Lock")),
-    @SerialName("unlock") UNLOCK(text(zh = "解锁", en = "Unlock"), safeAround),
-    @SerialName("ac_on") AC_ON(text(zh = "打开空调", en = "Turn on climate")),
-    @SerialName("ac_off") AC_OFF(text(zh = "关闭空调", en = "Turn off climate")),
-    @SerialName("window_open") WINDOW_OPEN(text(zh = "打开车窗", en = "Open windows"), safeAround),
-    @SerialName("window_close") WINDOW_CLOSE(text(zh = "关闭车窗", en = "Close windows")),
-    @SerialName("trunk_open") TRUNK_OPEN(text(zh = "打开后备箱", en = "Open trunk"), safeAround),
-    @SerialName("trunk_close") TRUNK_CLOSE(text(zh = "关闭后备箱", en = "Close trunk")),
-    @SerialName("find") FIND(text(zh = "寻车", en = "Find vehicle")),
-    @SerialName("seat_heat_on") SEAT_HEAT_ON(text(zh = "打开座椅加热", en = "Turn on seat heating")),
-    @SerialName("seat_heat_off") SEAT_HEAT_OFF(text(zh = "关闭座椅加热", en = "Turn off seat heating")),
-    @SerialName("wheel_heat_on") WHEEL_HEAT_ON(text(zh = "打开方向盘加热", en = "Turn on wheel heating")),
-    @SerialName("wheel_heat_off") WHEEL_HEAT_OFF(text(zh = "关闭方向盘加热", en = "Turn off wheel heating")),
-    @SerialName("defrost_on") DEFROST_ON(text(zh = "打开除霜", en = "Turn on defrost")),
-    @SerialName("defrost_off") DEFROST_OFF(text(zh = "关闭除霜", en = "Turn off defrost")),
-    @SerialName("battery_preheat_on") BATTERY_PREHEAT_ON(text(zh = "打开电池预热", en = "Turn on battery preheat")),
-    @SerialName("battery_preheat_off") BATTERY_PREHEAT_OFF(text(zh = "关闭电池预热", en = "Turn off battery preheat")),
-    @SerialName("sentry_on") SENTRY_ON(text(zh = "打开哨兵模式", en = "Turn on Sentry Mode")),
-    @SerialName("sentry_off") SENTRY_OFF(text(zh = "关闭哨兵模式", en = "Turn off Sentry Mode"), text(zh = "关闭后，有人靠近或碰撞车辆时不再录像和提醒", en = "It will no longer record or alert you when someone approaches or hits the vehicle")),
-    @SerialName("pet_mode_on") PET_MODE_ON(text(zh = "打开宠物模式", en = "Turn on Pet Mode")),
-    @SerialName("pet_mode_off") PET_MODE_OFF(text(zh = "关闭宠物模式", en = "Turn off Pet Mode"), text(zh = "关闭后空调会停止，请确认车里没有宠物", en = "Climate will stop. Make sure no pets are inside.")),
-    @SerialName("camp_mode_on") CAMP_MODE_ON(text(zh = "打开露营模式", en = "Turn on Camp Mode")),
-    @SerialName("camp_mode_off") CAMP_MODE_OFF(text(zh = "关闭露营模式", en = "Turn off Camp Mode"), text(zh = "关闭后空调和车内供电会停止，请确认车里没有人休息", en = "Climate and cabin power will stop. Make sure no one is resting inside."));
+enum class ControlCommand(internal val textId: String, private val warningTextId: String? = null) {
+    @SerialName("lock") LOCK(textId = "control_command_lock"),
+    @SerialName("unlock") UNLOCK(textId = "control_command_unlock", warningTextId = "control_command_safe_around"),
+    @SerialName("ac_on") AC_ON(textId = "control_command_ac_on"),
+    @SerialName("ac_off") AC_OFF(textId = "control_command_ac_off"),
+    @SerialName("window_open") WINDOW_OPEN(textId = "control_command_window_open", warningTextId = "control_command_safe_around"),
+    @SerialName("window_close") WINDOW_CLOSE(textId = "control_command_window_close"),
+    @SerialName("trunk_open") TRUNK_OPEN(textId = "control_command_trunk_open", warningTextId = "control_command_safe_around"),
+    @SerialName("trunk_close") TRUNK_CLOSE(textId = "control_command_trunk_close"),
+    @SerialName("find") FIND(textId = "control_command_find"),
+    @SerialName("seat_heat_on") SEAT_HEAT_ON(textId = "control_command_seat_heat_on"),
+    @SerialName("seat_heat_off") SEAT_HEAT_OFF(textId = "control_command_seat_heat_off"),
+    @SerialName("wheel_heat_on") WHEEL_HEAT_ON(textId = "control_command_wheel_heat_on"),
+    @SerialName("wheel_heat_off") WHEEL_HEAT_OFF(textId = "control_command_wheel_heat_off"),
+    @SerialName("defrost_on") DEFROST_ON(textId = "control_command_defrost_on"),
+    @SerialName("defrost_off") DEFROST_OFF(textId = "control_command_defrost_off"),
+    @SerialName("battery_preheat_on") BATTERY_PREHEAT_ON(textId = "control_command_battery_preheat_on"),
+    @SerialName("battery_preheat_off") BATTERY_PREHEAT_OFF(textId = "control_command_battery_preheat_off"),
+    @SerialName("sentry_on") SENTRY_ON(textId = "control_command_sentry_on"),
+    @SerialName("sentry_off") SENTRY_OFF(textId = "control_command_sentry_off", warningTextId = "control_command_sentry_off_warning"),
+    @SerialName("pet_mode_on") PET_MODE_ON(textId = "control_command_pet_mode_on"),
+    @SerialName("pet_mode_off") PET_MODE_OFF(textId = "control_command_pet_mode_off", warningTextId = "control_command_pet_mode_off_warning"),
+    @SerialName("camp_mode_on") CAMP_MODE_ON(textId = "control_command_camp_mode_on"),
+    @SerialName("camp_mode_off") CAMP_MODE_OFF(textId = "control_command_camp_mode_off", warningTextId = "control_command_camp_mode_off_warning");
 
-    val label: String get() = text.value
-    val warning: String? get() = warningText?.value
+    val label: String get() = i18n(textId)
+    val warning: String? get() = warningTextId?.let { i18n(it) }
 }
-
-private val safeAround = text(zh = "请确认车辆周围环境安全", en = "Make sure the area around the vehicle is clear")
 
 @Serializable
 data class ControlRequest(val command: ControlCommand, val temperature: Double? = null)

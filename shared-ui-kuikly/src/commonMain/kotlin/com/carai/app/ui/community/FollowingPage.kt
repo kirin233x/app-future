@@ -3,13 +3,13 @@ package com.carai.app.ui.community
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.community.AuthorFollowChanged
 import com.carai.app.domain.community.AuthorProfile
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
@@ -43,17 +43,17 @@ internal class FollowingPage : AppPage() {
             graph.core.events.events<AuthorFollowChanged>().collect { e -> list.updateItem({ it.author.id == e.authorId }) { it.copy(followed = e.followed) } }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CommonTexts.following, topInset)
+            AppTopBar(i18n("common_following"), topInset)
             PagingList(
                 list, Modifier.weight(1f), key = { it.author.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
-                verticalSpacing = 12.dp, emptyText = CommunityTexts.notFollowing,
+                verticalSpacing = 12.dp, emptyText = i18n("community_not_following"),
             ) { p ->
                 AppCard(onClick = { Router.push(Pages.AUTHOR, mapOf("id" to p.author.id)) }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                         Avatar(p.author.avatar, p.author.name)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                             BodyText(p.author.name)
-                            HintText(CommunityTexts.followStats(Formats.count(p.posts), Formats.count(p.followers)), maxLines = 1)
+                            HintText(i18n("community_follow_stats", Formats.count(p.posts), Formats.count(p.followers)), maxLines = 1)
                         }
                         FollowButton(graph, p)
                     }

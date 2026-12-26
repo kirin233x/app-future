@@ -1,61 +1,61 @@
 package com.carai.app.ui.community
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.ui.common.rememberModeration
-import com.carai.app.uikit.theme.AppDimens
-import com.tencent.kuikly.compose.ui.Alignment
-import com.tencent.kuikly.compose.foundation.shape.CircleShape
-import com.tencent.kuikly.compose.ui.draw.clip
-import com.tencent.kuikly.compose.foundation.layout.padding
-import com.tencent.kuikly.compose.foundation.layout.height
-import com.carai.app.uikit.icons.AppIcon
-import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import com.carai.app.uikit.util.rememberSafeScope
-import com.carai.app.uikit.util.rememberViewModel
+import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.community.AddCommentUseCase
 import com.carai.app.domain.community.Comment
+import com.carai.app.domain.contract.ReportTarget
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
-import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.common.rememberModeration
 import com.carai.app.ui.router.AppRoutes
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.Avatar
 import com.carai.app.uikit.components.BottomActionBar
+import com.carai.app.uikit.components.ButtonSize
+import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PromptSpec
-import com.carai.app.domain.community.AddCommentUseCase
-import com.carai.app.domain.contract.ReportTarget
-import com.carai.app.uikit.components.ButtonSize
-import androidx.compose.runtime.getValue
 import com.carai.app.uikit.components.StateView
-import com.carai.app.uikit.components.LoadState
+import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.util.rememberViewModel
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.height
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.shape.CircleShape
+import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
@@ -78,36 +78,36 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
 
     fun write(replyTo: Comment? = null) {
         if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
-            val title = replyTo?.let { CommunityTexts.replyTo(it.author.name) } ?: CommunityTexts.writeComment
-            val text = overlay.prompt(PromptSpec(title, initial = vm.draft(replyTo), placeholder = CommunityTexts.commentHint, maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = CommonTexts.post)) ?: return@launch
+            val title = replyTo?.let { i18n("community_reply_to", it.author.name) } ?: i18n("community_write_comment")
+            val text = overlay.prompt(PromptSpec(title, initial = vm.draft(replyTo), placeholder = i18n("community_comment_hint"), maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = i18n("common_post"))) ?: return@launch
             overlay.withLoading { vm.comment(text, replyTo) }.onFailure { overlay.toast(it.userMessage) }
         }
     }
 
     fun delete(c: Comment) = scope.launch {
-        if (!overlay.confirm(CommunityTexts.confirmDeleteComment, confirmText = CommonTexts.delete, destructive = true)) return@launch
-        overlay.withLoading { vm.delete(c) }.onSuccess { overlay.toast(CommunityTexts.deleted) }.onFailure { overlay.toast(it.userMessage) }
+        if (!overlay.confirm(i18n("community_confirm_delete_comment"), confirmText = i18n("common_delete"), destructive = true)) return@launch
+        overlay.withLoading { vm.delete(c) }.onSuccess { overlay.toast(i18n("community_deleted")) }.onFailure { overlay.toast(it.userMessage) }
     }
 
     val moderation = rememberModeration(graph)
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        AppTopBar(CommunityTexts.post, topInset, showBack = showBack) {
+        AppTopBar(i18n("community_post"), topInset, showBack = showBack) {
             val p = state.post ?: return@AppTopBar
             Row {
-                if (p.mine) AppIconButton(AppIcons.DELETE, CommonTexts.delete) {
+                if (p.mine) AppIconButton(AppIcons.DELETE, i18n("common_delete")) {
                     scope.launch {
-                        if (!overlay.confirm(CommunityTexts.confirmDeletePost, CommunityTexts.cannotUndo, confirmText = CommonTexts.delete)) return@launch
-                        overlay.withLoading { vm.delete() }.onSuccess { overlay.toast(CommunityTexts.deleted) }.onFailure { overlay.toast(it.userMessage) }
+                        if (!overlay.confirm(i18n("community_confirm_delete_post"), i18n("community_cannot_undo"), confirmText = i18n("common_delete"))) return@launch
+                        overlay.withLoading { vm.delete() }.onSuccess { overlay.toast(i18n("community_deleted")) }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
-                AppIconButton(AppIcons.STAR, if (p.favorited) CommonTexts.unsave else CommonTexts.favorite, tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
+                AppIconButton(AppIcons.STAR, if (p.favorited) i18n("common_unsave") else i18n("common_favorite"), tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
                     if (Router.ensure(LoginRequired)) scope.launch {
-                        vm.favorite().onSuccess { overlay.toast(if (it.favorited) CommonTexts.savedToFavorites else CommonTexts.removedFromFavorites) }.onFailure { overlay.toast(it.userMessage) }
+                        vm.favorite().onSuccess { overlay.toast(if (it.favorited) i18n("common_saved_to_favorites") else i18n("common_removed_from_favorites")) }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
-                AppIconButton(AppIcons.SHARE, CommonTexts.share) { graph.core.system.share(p.content, AppRoutes.shareUrl("/post/${p.id}"), CommunityTexts.shareTitle) }
-                if (!p.mine) AppIconButton(AppIcons.MORE, CommonTexts.more) { moderation(ReportTarget.POST, id, p.author) }
+                AppIconButton(AppIcons.SHARE, i18n("common_share")) { graph.core.system.share(p.content, AppRoutes.shareUrl("/post/${p.id}"), i18n("community_share_title")) }
+                if (!p.mine) AppIconButton(AppIcons.MORE, i18n("common_more")) { moderation(ReportTarget.POST, id, p.author) }
             }
         }
         Box(Modifier.weight(1f)) {
@@ -118,7 +118,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                     key = { it.id },
                     contentPadding = readablePadding(top = 12.dp, bottom = 12.dp),
                     verticalSpacing = 12.dp,
-                    emptyText = CommunityTexts.noComments,
+                    emptyText = i18n("community_no_comments"),
                     header = {
                         item(key = "post") {
                             AppCard {
@@ -129,7 +129,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                                 })
                             }
                         }
-                        item(key = "comments_title") { TitleText(CommunityTexts.commentCount(Formats.count(p.comments))) }
+                        item(key = "comments_title") { TitleText(i18n("community_comment_count", Formats.count(p.comments))) }
                     },
                 ) { c -> CommentRow(c, graph, onReply = { write(c) }, onDelete = { delete(c) }) { moderation(ReportTarget.COMMENT, c.id, c.author) } }
             }
@@ -144,12 +144,12 @@ private fun CommentRow(comment: Comment, graph: AppGraph, onReply: () -> Unit, o
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Avatar(comment.author.avatar, comment.author.name, size = 30.dp)
         Column(Modifier.weight(1f).throttleClick(onClick = onReply), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HintText(comment.author.name + comment.replyTo?.let { CommunityTexts.repliedTo(it.name) }.orEmpty())
+            HintText(comment.author.name + comment.replyTo?.let { i18n("community_replied_to", it.name) }.orEmpty())
             BodyText(comment.content)
-            HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()) + CommunityTexts.replySuffix)
+            HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()) + i18n("community_reply_suffix"))
         }
-        if (comment.mine) AppIconButton(AppIcons.DELETE, CommonTexts.delete, size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onDelete)
-        else AppIconButton(AppIcons.MORE, CommonTexts.more, size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
+        if (comment.mine) AppIconButton(AppIcons.DELETE, i18n("common_delete"), size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onDelete)
+        else AppIconButton(AppIcons.MORE, i18n("common_more"), size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
     }
 }
 
@@ -161,6 +161,6 @@ private fun CommentEntry(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
     ) {
         AppIcon(AppIcons.EDIT, size = AppDimens.iconS, tint = AppColors.textSecondary)
-        HintText(CommunityTexts.saySomething)
+        HintText(i18n("community_say_something"))
     }
 }

@@ -66,7 +66,7 @@ internal class VehicleListPage : AppPage() {
                 .onSuccess { list = it }.onFailure { overlay.toast(it.userMessage) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.myVehicles, topInset)   // 文案定义在 CarTexts.kt
+            AppTopBar(i18n("common_my_vehicles"), topInset)   // 文案在 shared-core/i18n/*.json
             list.forEach { v -> ListItem(v.name, Masker.plate(v.plate)) { graph.core.tracker.click("vehicle_item"); Router.push(Pages.VEHICLE_DETAIL, mapOf("vin" to v.vin)) } }
         }
     }

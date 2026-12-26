@@ -1,7 +1,6 @@
 package com.carai.app.domain.feedback
 
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -10,20 +9,19 @@ import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
-import com.carai.app.domain.common.CommonTexts
 import com.carai.app.domain.common.PageDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class FeedbackType(private val text: LocalText, internal val keywords: List<String>) {
-    @SerialName("vehicle") VEHICLE(text(zh = "车辆问题", en = "Vehicle"), listOf("车", "空调", "充电", "胎压", "续航", "钥匙", "座椅", "方向盘", "蓝牙", "导航")),
-    @SerialName("app") APP(text(zh = "App 问题", en = "App"), listOf("闪退", "app", "加载", "登录", "页面", "字体", "卡")),
-    @SerialName("service") SERVICE(text(zh = "服务投诉", en = "Service complaint"), listOf("客服", "门店", "师傅", "服务", "态度", "保养", "价格")),
-    @SerialName("suggestion") SUGGESTION(text(zh = "功能建议", en = "Suggestion"), listOf("建议", "希望", "增加", "能不能", "想要", "支持")),
-    @SerialName("other") OTHER(text(zh = "其他", en = "Other"), emptyList());
+enum class FeedbackType(private val textId: String, internal val keywords: List<String>) {
+    @SerialName("vehicle") VEHICLE(textId = "feedback_type_vehicle", listOf("车", "空调", "充电", "胎压", "续航", "钥匙", "座椅", "方向盘", "蓝牙", "导航")),
+    @SerialName("app") APP(textId = "feedback_type_app", listOf("闪退", "app", "加载", "登录", "页面", "字体", "卡")),
+    @SerialName("service") SERVICE(textId = "feedback_type_service", listOf("客服", "门店", "师傅", "服务", "态度", "保养", "价格")),
+    @SerialName("suggestion") SUGGESTION(textId = "feedback_type_suggestion", listOf("建议", "希望", "增加", "能不能", "想要", "支持")),
+    @SerialName("other") OTHER(textId = "feedback_type_other", emptyList());
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 
 
     companion object {
@@ -34,12 +32,12 @@ enum class FeedbackType(private val text: LocalText, internal val keywords: List
 }
 
 @Serializable
-enum class FeedbackStatus(private val text: LocalText) {
-    @SerialName("submitted") SUBMITTED(text(zh = "已提交", en = "Submitted")),
-    @SerialName("processing") PROCESSING(text(zh = "处理中", en = "Processing")),
-    @SerialName("replied") REPLIED(text(zh = "已回复", en = "Replied"));
+enum class FeedbackStatus(private val textId: String) {
+    @SerialName("submitted") SUBMITTED(textId = "feedback_status_submitted"),
+    @SerialName("processing") PROCESSING(textId = "feedback_status_processing"),
+    @SerialName("replied") REPLIED(textId = "feedback_status_replied");
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 }
 
 /** @param diagnostics 设备与版本信息，用户同意附带时才有 */
@@ -83,9 +81,9 @@ class SubmitFeedbackUseCase(private val repo: FeedbackRepository) {
     suspend operator fun invoke(request: FeedbackRequest): AppResult<Feedback> {
         val content = request.content.trim()
         val error = when {
-            content.length < MIN_LENGTH -> FeedbackTexts.contentTooShort
-            content.length > MAX_LENGTH -> CommonTexts.maxLength(MAX_LENGTH)
-            request.images.size > MAX_IMAGES -> CommonTexts.maxImages(MAX_IMAGES)
+            content.length < MIN_LENGTH -> i18n("feedback_content_too_short")
+            content.length > MAX_LENGTH -> i18n("common_max_length", MAX_LENGTH)
+            request.images.size > MAX_IMAGES -> i18n("common_max_images", MAX_IMAGES)
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))

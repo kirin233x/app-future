@@ -1,33 +1,21 @@
 package com.carai.app.ui.mall
 
-import androidx.compose.runtime.collectAsState
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.uikit.components.NoticeBar
-import com.carai.app.domain.mall.ProductFit
-import com.carai.app.domain.mall.fitFor
-import com.carai.app.domain.mall.record
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
-import com.carai.app.uikit.window.LocalWindowInfo
-import com.carai.app.uikit.components.SplitLayout
-import com.carai.app.core.window.WindowInfo
-import com.carai.app.core.util.Formats
-import kotlin.math.roundToInt
-import com.carai.app.core.result.onFailure
-import com.carai.app.core.result.onSuccess
-import com.carai.app.domain.router.LoginRequired
-import com.carai.app.uikit.components.AppIconButton
-import com.carai.app.uikit.icons.AppIcons
-import com.carai.app.uikit.util.rememberSafeScope
-import kotlinx.coroutines.launch
-import com.carai.app.uikit.window.readablePadding
-import com.carai.app.uikit.theme.AppDimens
-import com.carai.app.uikit.components.Tag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
+import com.carai.app.core.result.onFailure
+import com.carai.app.core.result.onSuccess
+import com.carai.app.core.util.Formats
+import com.carai.app.core.window.WindowInfo
+import com.carai.app.domain.mall.ProductFit
+import com.carai.app.domain.mall.fitFor
+import com.carai.app.domain.mall.record
+import com.carai.app.domain.router.LoginRequired
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -36,6 +24,7 @@ import com.carai.app.ui.router.AppRoutes
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.Banner
 import com.carai.app.uikit.components.BannerItem
@@ -44,16 +33,25 @@ import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.ChipGroup
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.PriceText
+import com.carai.app.uikit.components.SplitLayout
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Stepper
+import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -62,6 +60,8 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** 商品详情。参数：id */
 @Page(Pages.PRODUCT_DETAIL)
@@ -81,15 +81,15 @@ internal class ProductDetailPage : AppPage() {
         var imageIndex by remember { mutableStateOf(0) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(MallTexts.productDetails, topInset) {
+            AppTopBar(i18n("mall_product_details"), topInset) {
                 val p = product.value ?: return@AppTopBar
                 Row {
-                    AppIconButton(AppIcons.STAR, if (p.favorited) CommonTexts.unsave else CommonTexts.favorite, tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
+                    AppIconButton(AppIcons.STAR, if (p.favorited) i18n("common_unsave") else i18n("common_favorite"), tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
                         if (Router.ensure(LoginRequired)) scope.launch {
-                            graph.mall.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) CommonTexts.savedToFavorites else CommonTexts.removedFromFavorites) }.onFailure { overlay.toast(it.userMessage) }
+                            graph.mall.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) i18n("common_saved_to_favorites") else i18n("common_removed_from_favorites")) }.onFailure { overlay.toast(it.userMessage) }
                         }
                     }
-                    AppIconButton(AppIcons.SHARE, CommonTexts.share) { graph.core.system.share(p.title, AppRoutes.shareUrl("/product/${p.id}"), MallTexts.shareTitle) }
+                    AppIconButton(AppIcons.SHARE, i18n("common_share")) { graph.core.system.share(p.title, AppRoutes.shareUrl("/product/${p.id}"), i18n("mall_share_title")) }
                 }
             }
             Box(Modifier.weight(1f)) {
@@ -116,32 +116,32 @@ internal class ProductDetailPage : AppPage() {
                                 if (p.tags.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) { p.tags.forEach { Tag(it) } }
                                 HintText(p.description)
                                 when (val fit = p.fitFor(garage.current)) {
-                                    is ProductFit.Fits -> NoticeBar(MallTexts.fitsVehicle(fit.car.name), color = AppColors.success, icon = AppIcons.CAR, scroll = false)
-                                    is ProductFit.NotFits -> NoticeBar(MallTexts.notFitVehicle(fit.car.name, p.fitModels.joinToString(CommonTexts.listSeparator)), icon = AppIcons.CAR, scroll = false)
+                                    is ProductFit.Fits -> NoticeBar(i18n("mall_fits_vehicle", fit.car.name), color = AppColors.success, icon = AppIcons.CAR, scroll = false)
+                                    is ProductFit.NotFits -> NoticeBar(i18n("mall_not_fit_vehicle", fit.car.name, p.fitModels.joinToString(i18n("common_list_separator"))), icon = AppIcons.CAR, scroll = false)
                                     null -> Unit
                                 }
                             }
                         }
                         item {
-                            AppCard(MallTexts.options, subtitle = MallTexts.selectedSpec(spec.mapNotNull { p.specs.getOrNull(it) }.joinToString().ifEmpty { MallTexts.defaultSpec }, count.toInt())) {
+                            AppCard(i18n("mall_options"), subtitle = i18n("mall_selected_spec", spec.mapNotNull { p.specs.getOrNull(it) }.joinToString().ifEmpty { i18n("mall_default_spec") }, count.toInt())) {
                                 ChipGroup(p.specs, spec, { spec = it })
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    BodyText(MallTexts.quantity, Modifier.weight(1f))
+                                    BodyText(i18n("mall_quantity"), Modifier.weight(1f))
                                     Stepper(count, { count = it }, min = 1.0, max = 99.0)
                                 }
                             }
                         }
                         item {
                             CellGroup {
-                                if (p.reviewCount == 0) ListItem(MallTexts.reviews, MallTexts.noReviews, showArrow = false)
-                                else ListItem(MallTexts.reviewCount(Formats.count(p.reviewCount)), MallTexts.ratingScore((p.rating * 10).roundToInt() / 10f), onClick = { Router.push(Pages.REVIEWS, mapOf("id" to id)) })
+                                if (p.reviewCount == 0) ListItem(i18n("mall_reviews"), i18n("mall_no_reviews"), showArrow = false)
+                                else ListItem(i18n("mall_review_count", Formats.count(p.reviewCount)), i18n("mall_rating_score", (p.rating * 10).roundToInt() / 10f), onClick = { Router.push(Pages.REVIEWS, mapOf("id" to id)) })
                             }
                         }
                     } })
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton(MallTexts.buyNow, Modifier.fillMaxWidth(), enabled = product.value != null) {
+                AppButton(i18n("mall_buy_now"), Modifier.fillMaxWidth(), enabled = product.value != null) {
                     val specs = spec.mapNotNull { product.value?.specs?.getOrNull(it) }.joinToString()
                     Router.push(Pages.ORDER_CONFIRM, mapOf("id" to id, "spec" to specs, "count" to count.toInt()))
                 }

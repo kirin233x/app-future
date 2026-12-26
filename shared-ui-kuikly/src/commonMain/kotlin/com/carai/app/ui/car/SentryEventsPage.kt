@@ -3,6 +3,7 @@ package com.carai.app.ui.car
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.onFailure
@@ -12,7 +13,6 @@ import com.carai.app.domain.sentry.SentryEvent
 import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -57,10 +57,10 @@ internal class SentryEventsPage : AppPage() {
         val list = remember { Paginator<SentryEvent>(scope, keyOf = { it.id }) { cursor, size -> graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.sentryRepository.events(it.vin, cursor, size) } } }
         LaunchedEffect(Unit) { list.refresh() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.sentryEvents, topInset)
+            AppTopBar(i18n("car_sentry_events"), topInset)
             PagingList(
                 list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
-                verticalSpacing = 12.dp, emptyText = CarTexts.noEvents,
+                verticalSpacing = 12.dp, emptyText = i18n("car_no_events"),
             ) { e ->
                 AppCard(onClick = {
                     scope.launch {
@@ -79,7 +79,7 @@ internal class SentryEventsPage : AppPage() {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                     BodyText(e.kind.title, maxLines = 1)
-                    if (!e.read) Tag(CarTexts.newBadge, color = if (e.kind.urgent) AppColors.danger else AppColors.brand)
+                    if (!e.read) Tag(i18n("car_new_badge"), color = if (e.kind.urgent) AppColors.danger else AppColors.brand)
                 }
                 HintText(DateTimes.formatMillis(e.atMillis), maxLines = 1)
                 if (e.address.isNotEmpty()) HintText(e.address, maxLines = 1)
@@ -98,12 +98,12 @@ internal class SentryEventPage : AppPage() {
         val overlay = LocalOverlay.current
         val event = rememberResource(id) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.sentryRepository.event(it.vin, id) } }
         fun delete() = scope.launch {
-            if (!overlay.confirm(CarTexts.confirmDeleteEvent, CarTexts.deleteEventHint, confirmText = CommonTexts.delete, destructive = true)) return@launch
+            if (!overlay.confirm(i18n("car_confirm_delete_event"), i18n("car_delete_event_hint"), confirmText = i18n("common_delete"), destructive = true)) return@launch
             overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.sentryRepository.delete(it.vin, id) } }
                 .onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.eventDetails, topInset)
+            AppTopBar(i18n("car_event_details"), topInset)
             StateView(event.loadState, onRetry = event::reload) {
                 val e = event.value ?: return@StateView
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -111,14 +111,14 @@ internal class SentryEventPage : AppPage() {
                         AppCard(e.kind.title, subtitle = listOf(DateTimes.formatMillis(e.atMillis), e.address).filter { it.isNotEmpty() }.joinToString("\n")) {
                             Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                                 ImageGrid(e.images, Modifier.fillMaxWidth()) { overlay.previewImages(e.images, it) }
-                                if (e.videoUrl.isEmpty()) HintText(CarTexts.noVideo)
-                                else AppButton(CarTexts.playVideo, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary, icon = AppIcons.PLAY) {
+                                if (e.videoUrl.isEmpty()) HintText(i18n("car_no_video"))
+                                else AppButton(i18n("car_play_video"), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary, icon = AppIcons.PLAY) {
                                     Router.push(Pages.VIDEO, mapOf("url" to e.videoUrl, "title" to e.kind.title, "cover" to e.images.firstOrNull().orEmpty()))
                                 }
                             }
                         }
                     }
-                    item(key = "delete") { AppButton(CarTexts.deleteEvent, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }
+                    item(key = "delete") { AppButton(i18n("car_delete_event"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }
                 }
             }
         }

@@ -1,21 +1,22 @@
 package com.carai.app.ui.assistant
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.asString
 import com.carai.app.domain.assistant.AnswerSource
 import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.ConfirmState
 import com.carai.app.domain.assistant.FunctionCall
+import com.carai.app.ui.common.HintText
 import com.carai.app.ui.genui.render.RenderEnv
 import com.carai.app.ui.genui.render.RenderNode
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.Chip
-import com.carai.app.ui.common.HintText
 import com.carai.app.uikit.components.LoadingDots
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -115,11 +116,11 @@ internal fun ConfirmBubble(m: AssistantMessage.Confirm, onConfirm: () -> Unit, o
             }
             when (m.state) {
                 ConfirmState.WAITING, ConfirmState.RUNNING -> {
-                    HintText(listOf(m.warning, AssistantTexts.willVerify).filter { it.isNotEmpty() }.joinToString(AssistantTexts.sentenceEnd))
+                    HintText(listOf(m.warning, i18n("assistant_will_verify")).filter { it.isNotEmpty() }.joinToString(i18n("assistant_sentence_end")))
                     val running = m.state == ConfirmState.RUNNING
                     Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                        AppButton(AssistantTexts.cancel, Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium, enabled = !running, onClick = onCancel)
-                        AppButton(AssistantTexts.confirm, Modifier.weight(1f), size = ButtonSize.Medium, loading = running, onClick = onConfirm)
+                        AppButton(i18n("assistant_cancel"), Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium, enabled = !running, onClick = onCancel)
+                        AppButton(i18n("assistant_confirm"), Modifier.weight(1f), size = ButtonSize.Medium, loading = running, onClick = onConfirm)
                     }
                 }
                 else -> HintText(m.result)
@@ -142,6 +143,6 @@ private fun ReplyText(text: String, color: Color = AppColors.textPrimary) =
 
 @Composable
 private fun SourceLabel(source: AnswerSource) = Text(
-    if (source == AnswerSource.LOCAL) AssistantTexts.onDevice else AssistantTexts.aiGenerated,
+    if (source == AnswerSource.LOCAL) i18n("assistant_on_device") else i18n("assistant_ai_generated"),
     style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textHint),
 )

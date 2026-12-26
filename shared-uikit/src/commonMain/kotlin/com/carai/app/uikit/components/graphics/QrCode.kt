@@ -1,8 +1,8 @@
 package com.carai.app.uikit.components.graphics
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.qrcode.Code128
 import com.carai.app.core.qrcode.QrEcc
 import com.carai.app.core.qrcode.QrEncoder
@@ -61,7 +61,7 @@ fun QrCode(
     val matrix = remember(content, level) { QrEncoder.encode(content, level) }
     Box(modifier.size(size).clip(RoundedCornerShape(AppDimens.radiusSmall)).background(Color.White), contentAlignment = Alignment.Center) {
         if (matrix == null) {
-            Text(UiStrings.qrTooLong, style = TextStyle(fontSize = AppFonts.tiny, color = CODE_DARK))
+            Text(i18n("ui_qr_too_long"), style = TextStyle(fontSize = AppFonts.tiny, color = CODE_DARK))
             return@Box
         }
         val runs = remember(matrix) { matrix.runs() }
@@ -102,7 +102,7 @@ fun BarCode(content: String, modifier: Modifier = Modifier, height: Dp = 64.dp, 
         verticalArrangement = Arrangement.spacedBy(AppDimens.space2),
     ) {
         if (widths == null) {
-            Text(UiStrings.barcodeUnsupported, style = TextStyle(fontSize = AppFonts.tiny, color = CODE_DARK))
+            Text(i18n("ui_barcode_unsupported"), style = TextStyle(fontSize = AppFonts.tiny, color = CODE_DARK))
             return@Column
         }
         Canvas(Modifier.fillMaxWidth().height(height)) {

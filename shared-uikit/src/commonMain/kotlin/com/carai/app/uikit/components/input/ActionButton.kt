@@ -1,12 +1,12 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
@@ -80,7 +80,7 @@ fun ActionButton(
 fun CountdownButton(
     modifier: Modifier = Modifier,
     seconds: Int = 60,
-    text: String = UiStrings.getCode,
+    text: String = i18n("ui_get_code"),
     enabled: Boolean = true,
     onClick: suspend () -> Boolean,
 ) {
@@ -104,7 +104,7 @@ fun CountdownButton(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            when { sending -> UiStrings.sending; remaining > 0 -> UiStrings.resendIn(remaining); else -> text },
+            when { sending -> i18n("ui_sending"); remaining > 0 -> i18n("ui_resend_in", remaining); else -> text },
             maxLines = 1,
             style = textStyle(AppFonts.caption, if (active) AppColors.brand else AppColors.textSecondary, FontWeight.Medium),
         )

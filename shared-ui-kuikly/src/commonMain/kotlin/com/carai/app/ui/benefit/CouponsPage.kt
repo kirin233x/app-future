@@ -3,6 +3,7 @@ package com.carai.app.ui.benefit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Formats
@@ -11,7 +12,6 @@ import com.carai.app.domain.benefit.CouponStatus
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -45,7 +45,7 @@ internal class CouponsPage : AppPage() {
     @Composable
     override fun Content() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CommonTexts.coupons, topInset)
+            AppTopBar(i18n("common_coupons"), topInset)
             TabPager(TABS.map { it.title }, Modifier.weight(1f)) { CouponList(TABS[it]) }
         }
     }
@@ -55,7 +55,7 @@ internal class CouponsPage : AppPage() {
         val scope = rememberSafeScope()
         val list = remember { Paginator<Coupon>(scope, keyOf = { it.id }) { cursor, size -> graph.mall.benefitRepository.coupons(status, cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
-        PagingList(list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = BenefitTexts.noCoupons) { CouponRow(it) }
+        PagingList(list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = i18n("benefit_no_coupons")) { CouponRow(it) }
     }
 
     @Composable
@@ -67,14 +67,14 @@ internal class CouponsPage : AppPage() {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                 Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Formats.price(c.amountCents), color = if (usable) AppColors.danger else AppColors.textSecondary, fontSize = AppFonts.title * 1.2f, fontWeight = FontWeight.Bold)
-                    HintText(if (c.minSpendCents > 0) BenefitTexts.minSpend(Formats.price(c.minSpendCents, symbol = "")) else BenefitTexts.noMinimum, maxLines = 1)
+                    HintText(if (c.minSpendCents > 0) i18n("benefit_min_spend", Formats.price(c.minSpendCents, symbol = "")) else i18n("benefit_no_minimum"), maxLines = 1)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                     BodyText(c.title, maxLines = 1)
                     if (c.scope.isNotEmpty()) HintText(c.scope, maxLines = 1)
-                    HintText((if (soon) BenefitTexts.expiringSoon else BenefitTexts.validUntil) + DateTimes.format(DateTimes.fromMillis(c.expiresAtMillis)).take(DATE_LENGTH), maxLines = 2)
+                    HintText((if (soon) i18n("benefit_expiring_soon") else i18n("benefit_valid_until")) + DateTimes.format(DateTimes.fromMillis(c.expiresAtMillis)).take(DATE_LENGTH), maxLines = 2)
                 }
-                if (usable && c.link.isNotEmpty()) AppButton(BenefitTexts.use, size = ButtonSize.Small) { open(c.link) }
+                if (usable && c.link.isNotEmpty()) AppButton(i18n("benefit_use"), size = ButtonSize.Small) { open(c.link) }
             }
         }
     }

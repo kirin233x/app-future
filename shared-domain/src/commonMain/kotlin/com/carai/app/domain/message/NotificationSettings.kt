@@ -1,5 +1,6 @@
 package com.carai.app.domain.message
 
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.offline.OfflineHandler
 import com.carai.app.core.offline.OfflineQueue
 import com.carai.app.core.offline.OfflineTask
@@ -92,7 +93,7 @@ class NotificationSettings(
         val until = prefs.value.mutedUntil
         if (until <= clock.nowMillis()) return null
         val today = DateTimes.isSameDay(DateTimes.fromMillis(clock.nowMillis()), DateTimes.fromMillis(until))
-        return (if (today) MessageTexts.todayPrefix else MessageTexts.tomorrowPrefix) + DateTimes.formatMillis(until, "HH:mm")
+        return (if (today) i18n("message_today_prefix") else i18n("message_tomorrow_prefix")) + DateTimes.formatMillis(until, "HH:mm")
     }
 
     private fun save(p: NotificationPrefs) {

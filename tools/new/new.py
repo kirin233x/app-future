@@ -9,6 +9,7 @@
 名称用英文小写加下划线，单数。生成的代码里有「TODO(骨架)」标记，按注释改完后删掉标记，否则提交检查不通过。
 """
 import argparse
+import json
 import os
 import re
 import sys
@@ -132,20 +133,12 @@ class @Class@Test {
 }
 '''
 
-TEXTS_FILE = '''package com.carai.app.ui.@pkg@
-
-import com.carai.app.core.i18n.text
-
-/** @title@的文案。英文是按名称生成的，读一遍改通顺 */
-internal object @Texts@ {@texts@
-}
-'''
-
 LIST_PAGE = '''package com.carai.app.ui.@pkg@
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
@@ -175,7 +168,7 @@ internal class @Class@ListPage : AppPage() {
         LaunchedEffect(Unit) { paginator.refresh() }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(@Texts@.@var@, topInset)
+            AppTopBar(i18n("@textId@"), topInset)
             PagingList(
                 paginator,
                 Modifier.weight(1f),
@@ -197,6 +190,7 @@ internal class @Class@ListPage : AppPage() {
 DETAIL_PAGE = '''package com.carai.app.ui.@pkg@
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.TitleText
@@ -225,7 +219,7 @@ internal class @Class@DetailPage : AppPage() {
         val detail = rememberResource(id) { graph.@var@.@var@Repository.detail(id) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(@Texts@.@var@Details, topInset)
+            AppTopBar(i18n("@textId@_details"), topInset)
             // 加载中 / 失败重试由 StateView 处理
             StateView(detail.loadState, onRetry = detail::reload) {
                 val item = detail.value ?: return@StateView
@@ -251,6 +245,7 @@ internal class @Class@DetailPage : AppPage() {
 BLANK_PAGE = '''package com.carai.app.ui.@pkg@
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.router.Pages
@@ -273,14 +268,14 @@ internal class @Class@Page : AppPage() {
     @Composable
     override fun Content() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(@Texts@.@var@, topInset)
+            AppTopBar(i18n("@textId@"), topInset)
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // TODO(骨架)：页面内容。表单参考 service/BookingPage.kt，详情参考 mall/ProductDetailPage.kt
-                item { AppCard { BodyText(@Texts@.@var@) } }
+                item { AppCard { BodyText(i18n("@textId@")) } }
             }
         }
     }
@@ -318,6 +313,20 @@ class Plan:
         if src.count(anchor) != 1:
             stop(f'{path} 里找不到插入位置「{anchor.strip()}」，请手动登记')
         self.changed[path] = src.replace(anchor, self.fill(text) + anchor)
+
+    def add_texts(self, lang, pkg, items):
+        """文案加在本模块那一段的末尾，没有就加在文件末尾"""
+        path = f'shared-core/i18n/{lang}.json'
+        rows = read(path).rstrip('\n').split('\n')
+        same = [i for i, row in enumerate(rows) if row.startswith(f'  "{pkg}_')]
+        at = same[-1] if same else len(rows) - 2
+        last = not rows[at].endswith(',')
+        new = [f'  "{self.values["textId"]}{suffix}": {json.dumps(text, ensure_ascii=False)},' for suffix, text in items]
+        rows[at] = rows[at].rstrip(',') + ','
+        if last:
+            new[-1] = new[-1][:-1]
+        rows[at + 1:at + 1] = new if same else [''] + new
+        self.changed[path] = '\n'.join(rows) + '\n'
 
     def write(self):
         for path, text in {**self.created, **self.changed}.items():
@@ -365,19 +374,10 @@ def main():
         'mock_import': 'import com.carai.app.domain.api.MockApi\n' if a.login else '',
         'signin': '.apply { login("13812345678", MockApi.MOCK_SMS_CODE) }' if a.login else '',
     })
-    # 这个目录已经有文案对象就加在里面，没有才新建
-    folder = os.path.join(ROOT, UI, plan.values['pkg'])
-    found = [(f, m[1]) for f in (sorted(os.listdir(folder)) if os.path.isdir(folder) else []) if f.endswith('Texts.kt')
-             for m in [re.search(r'^internal object (\w+Texts) \{', read(UI + plan.values['pkg'] + '/' + f), re.M)] if m]
-    line = '\n    val @var@ by text(zh = "@title@", en = "@English@")'
-    if a.kind != 'page':
-        line += '\n    val @var@Details by text(zh = "@title@详情", en = "@English@ details")'
-    plan.values['Texts'] = found[0][1] if found else cls + 'Texts'
-    if found:
-        plan.insert(UI + plan.values['pkg'] + '/' + found[0][0], '\n}\n', line)
-    else:
-        plan.values['texts'] = plan.fill(line)
-        plan.create(UI + '@pkg@/@Class@Texts.kt', TEXTS_FILE)
+    pkg = plan.values['pkg']
+    plan.values['textId'] = a.name if a.kind != 'page' or a.name.startswith(pkg + '_') else f'{pkg}_{a.name}'
+    for lang, title, details in (('zh-Hans', a.title, a.title + '详情'), ('en', plan.values['English'], plan.values['English'] + ' details')):
+        plan.add_texts(lang, pkg, [('', title)] + ([('_details', details)] if a.kind != 'page' else []))
     if a.kind == 'page':
         plan.create(UI + '@pkg@/@Class@Page.kt', BLANK_PAGE)
         add_page(plan, '', a.title)

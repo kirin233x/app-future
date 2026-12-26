@@ -1,12 +1,12 @@
 package com.carai.app.domain.feedback
 
 import com.carai.app.core.env.EnvironmentManager
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.platform.DeviceInfo
 import com.carai.app.core.recent.DraftBox
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onSuccess
-import com.carai.app.domain.common.CommonTexts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,7 +52,7 @@ class FeedbackViewModel(
 
     /** [images] 为上传后的地址；[withDevice]：用户同意附带设备信息。没选类型时按内容猜一个 */
     suspend fun submit(images: List<String>, withDevice: Boolean): AppResult<Feedback> {
-        if (_submitting.value) return AppResult.Failure(AppError.Validation(CommonTexts.submitting))
+        if (_submitting.value) return AppResult.Failure(AppError.Validation(i18n("common_submitting")))
         _submitting.value = true
         try {
             val d = draft

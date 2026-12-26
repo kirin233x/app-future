@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -50,6 +51,7 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -59,7 +61,6 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlin.math.roundToInt
 
 /** 系统升级：看新版本内容，下载，马上安装或预约安装。只有车主能用 */
 @Page(Pages.SOFTWARE_UPDATE)
@@ -89,34 +90,34 @@ internal class SoftwareUpdatePage : AppPage() {
         }
 
         fun install(u: SoftwareUpdate, atMillis: Long) = scope.launch {
-            val title = if (atMillis == 0L) CarTexts.confirmInstallNow(u.version) else CarTexts.confirmInstallAt(timeText(atMillis))
-            if (!overlay.confirm(title, CarTexts.installWarning(u.installMinutes), confirmText = CarTexts.install)) return@launch
-            val auth = graph.core.biometric.authenticateIfEnrolled(CarTexts.verifyToInstall)
+            val title = if (atMillis == 0L) i18n("car_confirm_install_now", u.version) else i18n("car_confirm_install_at", timeText(atMillis))
+            if (!overlay.confirm(title, i18n("car_install_warning", u.installMinutes), confirmText = i18n("car_install"))) return@launch
+            val auth = graph.core.biometric.authenticateIfEnrolled(i18n("car_verify_to_install"))
             if (auth is AppResult.Failure) {
                 if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
                 return@launch
             }
-            change(if (atMillis == 0L) null else CarTexts.scheduled) { repo.install(it, u.version, atMillis) }
+            change(if (atMillis == 0L) null else i18n("car_scheduled")) { repo.install(it, u.version, atMillis) }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.softwareUpdate, topInset)
+            AppTopBar(i18n("car_software_update"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(soft.loadState, onRetry = soft::reload) {
                     val s = soft.value ?: return@StateView
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                         item(key = "current") {
-                            AppCard(CarTexts.currentVersion(s.version), subtitle = if (s.installedAtMillis > 0) CarTexts.installedOn(DateTimes.formatMillis(s.installedAtMillis, "yyyy-MM-dd")) else null) {
+                            AppCard(i18n("car_current_version", s.version), subtitle = if (s.installedAtMillis > 0) i18n("car_installed_on", DateTimes.formatMillis(s.installedAtMillis, "yyyy-MM-dd")) else null) {
                                 if (s.update == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                                     AppIcon(AppIcons.SUCCESS, size = AppDimens.iconM, tint = AppColors.success)
-                                    BodyText(CarTexts.upToDate)
+                                    BodyText(i18n("car_up_to_date"))
                                 }
                             }
                         }
                         s.update?.let { u -> item(key = "update") { UpdateCard(u) } }
                         item(key = "auto") {
-                            CellGroup(footer = CarTexts.updateConditions) {
-                                SwitchItem(CarTexts.autoUpdate, s.autoInstall, { on -> change { repo.setAutoInstall(it, on) } }, description = CarTexts.autoUpdateHint)
+                            CellGroup(footer = i18n("car_update_conditions")) {
+                                SwitchItem(i18n("car_auto_update"), s.autoInstall, { on -> change { repo.setAutoInstall(it, on) } }, description = i18n("car_auto_update_hint"))
                             }
                         }
                     }
@@ -125,7 +126,7 @@ internal class SoftwareUpdatePage : AppPage() {
             if (update != null && !update.state.busy) BottomActionBar(bottomInset) {
                 Actions(
                     update, onDownload = { change { repo.download(it, update.version) } }, onInstall = { install(update, 0) },
-                    onSchedule = { picking = true }, onCancel = { change(CarTexts.scheduleCancelled) { repo.cancelSchedule(it) } },
+                    onSchedule = { picking = true }, onCancel = { change(i18n("car_schedule_cancelled")) { repo.cancelSchedule(it) } },
                 )
             }
         }
@@ -133,7 +134,7 @@ internal class SoftwareUpdatePage : AppPage() {
         if (update != null) {
             val now = DateTimes.fromMillis(graph.clock.nowMillis()).toLocalDateTime(TimeZone.currentSystemDefault())
             val night: LocalDateTime = now.date.plus(1, DateTimeUnit.DAY).atTime(NIGHT_HOUR, 0)
-            DateTimePickerSheet(picking, night, min = now, max = now.date.plus(DAYS_AHEAD, DateTimeUnit.DAY).atTime(23, 59), onDismiss = { picking = false }, title = CarTexts.whenToInstall, minuteStep = 10) { t ->
+            DateTimePickerSheet(picking, night, min = now, max = now.date.plus(DAYS_AHEAD, DateTimeUnit.DAY).atTime(23, 59), onDismiss = { picking = false }, title = i18n("car_when_to_install"), minuteStep = 10) { t ->
                 picking = false
                 install(update, t.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())
             }
@@ -142,16 +143,16 @@ internal class SoftwareUpdatePage : AppPage() {
 
     @Composable
     private fun UpdateCard(u: SoftwareUpdate) {
-        AppCard(CarTexts.newVersion(u.version), subtitle = CarTexts.updateSize(Formats.number(u.sizeMb / 1024.0, 1), u.installMinutes)) {
+        AppCard(i18n("car_new_version", u.version), subtitle = i18n("car_update_size", Formats.number(u.sizeMb / 1024.0, 1), u.installMinutes)) {
             Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                 when (u.state) {
                     UpdateState.DOWNLOADING, UpdateState.INSTALLING -> {
                         val percent = (u.progress * 100).roundToInt().coerceIn(0, 100)
-                        BodyText(if (u.state == UpdateState.DOWNLOADING) CarTexts.downloading else CarTexts.installing)
+                        BodyText(if (u.state == UpdateState.DOWNLOADING) i18n("car_downloading") else i18n("car_installing"))
                         ProgressBar(percent / 100f, label = "$percent%")
                     }
-                    UpdateState.SCHEDULED -> BodyText(CarTexts.willInstallAt(timeText(u.scheduledAtMillis)))
-                    UpdateState.FAILED -> BodyText(CarTexts.lastUpdateFailed(u.message.ifEmpty { CarTexts.tryLater }))
+                    UpdateState.SCHEDULED -> BodyText(i18n("car_will_install_at", timeText(u.scheduledAtMillis)))
+                    UpdateState.FAILED -> BodyText(i18n("car_last_update_failed", u.message.ifEmpty { i18n("car_try_later") }))
                     else -> Unit
                 }
                 u.notes.forEach { HintText("· $it") }
@@ -163,11 +164,11 @@ internal class SoftwareUpdatePage : AppPage() {
     private fun Actions(u: SoftwareUpdate, onDownload: () -> Unit, onInstall: () -> Unit, onSchedule: () -> Unit, onCancel: () -> Unit) {
         when (u.state) {
             UpdateState.READY -> Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                AppButton(CarTexts.schedule, Modifier.weight(1f), variant = ButtonVariant.Secondary, onClick = onSchedule)
-                AppButton(CarTexts.installNow, Modifier.weight(1f), onClick = onInstall)
+                AppButton(i18n("car_schedule"), Modifier.weight(1f), variant = ButtonVariant.Secondary, onClick = onSchedule)
+                AppButton(i18n("car_install_now"), Modifier.weight(1f), onClick = onInstall)
             }
-            UpdateState.SCHEDULED -> AppButton(CarTexts.cancelSchedule, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary, onClick = onCancel)
-            else -> AppButton(if (u.state == UpdateState.FAILED) CarTexts.downloadAgain else CarTexts.download, Modifier.fillMaxWidth(), onClick = onDownload)
+            UpdateState.SCHEDULED -> AppButton(i18n("car_cancel_schedule"), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary, onClick = onCancel)
+            else -> AppButton(if (u.state == UpdateState.FAILED) i18n("car_download_again") else i18n("car_download"), Modifier.fillMaxWidth(), onClick = onDownload)
         }
     }
 

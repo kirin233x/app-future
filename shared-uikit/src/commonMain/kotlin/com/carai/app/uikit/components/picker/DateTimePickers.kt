@@ -1,15 +1,17 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.core.i18n.AppLocale
-import com.carai.app.core.i18n.LocaleFormats
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.AppLocale
+import com.carai.app.core.i18n.LocaleFormats
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.time.YearMonth
 import com.carai.app.core.time.daysInMonth
+import com.carai.app.uikit.i18n.AppFormats
+import com.carai.app.uikit.i18n.LocalAppLanguage
 import com.tencent.kuikly.compose.foundation.layout.RowScope
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.ui.Modifier
@@ -33,7 +35,7 @@ fun DatePickerSheet(
     visible: Boolean,
     initial: LocalDate,
     onDismiss: () -> Unit,
-    title: String = UiStrings.pickDate,
+    title: String = i18n("ui_pick_date"),
     min: LocalDate = LocalDate(1950, 1, 1),
     max: LocalDate = LocalDate(2050, 12, 31),
     onConfirm: (LocalDate) -> Unit,
@@ -44,15 +46,14 @@ fun DatePickerSheet(
 
 @Composable
 private fun RowScope.DateWheels(date: LocalDate, onChange: (LocalDate) -> Unit, min: LocalDate, max: LocalDate) {
-    val s = UiStrings
     val years = min.year..max.year
     val months = (if (date.year == min.year) min.monthNumber else 1)..(if (date.year == max.year) max.monthNumber else 12)
     val days = (if (YearMonth.of(date) == YearMonth.of(min)) min.dayOfMonth else 1)..(if (YearMonth.of(date) == YearMonth.of(max)) max.dayOfMonth else YearMonth.of(date).days)
     // 换年月后日期可能不存在（1 月 31 日 → 2 月），先收到当月最后一天，再收到可选范围
     fun pick(y: Int, m: Int, d: Int) = onChange(LocalDate(y, m, d.coerceAtMost(daysInMonth(y, m))).coerceIn(min, max))
-    WheelPicker(remember(years, s) { years.map(s::year) }, date.year - years.first, { pick(years.first + it, date.monthNumber, date.dayOfMonth) }, Modifier.weight(1.2f), highlight = false)
-    WheelPicker(months.map { s.month(it) }, date.monthNumber - months.first, { pick(date.year, months.first + it, date.dayOfMonth) }, Modifier.weight(1f), highlight = false)
-    WheelPicker(days.map { s.day(it) }, date.dayOfMonth - days.first, { pick(date.year, date.monthNumber, days.first + it) }, Modifier.weight(1f), highlight = false)
+    WheelPicker(remember(years, LocalAppLanguage.current) { years.map { i18n("ui_year", it) } }, date.year - years.first, { pick(years.first + it, date.monthNumber, date.dayOfMonth) }, Modifier.weight(1.2f), highlight = false)
+    WheelPicker(months.map { AppFormats.month(it) }, date.monthNumber - months.first, { pick(date.year, months.first + it, date.dayOfMonth) }, Modifier.weight(1f), highlight = false)
+    WheelPicker(days.map { i18n("ui_day", it) }, date.dayOfMonth - days.first, { pick(date.year, date.monthNumber, days.first + it) }, Modifier.weight(1f), highlight = false)
 }
 
 /**
@@ -66,7 +67,7 @@ fun TimePickerSheet(
     visible: Boolean,
     initial: LocalTime,
     onDismiss: () -> Unit,
-    title: String = UiStrings.pickTime,
+    title: String = i18n("ui_pick_time"),
     minuteStep: Int = 1,
     min: LocalTime = LocalTime(0, 0),
     max: LocalTime = LocalTime(23, 59),
@@ -78,11 +79,10 @@ fun TimePickerSheet(
 
 @Composable
 private fun RowScope.TimeWheels(time: LocalTime, onChange: (LocalTime) -> Unit, step: Int, min: LocalTime, max: LocalTime) {
-    val s = UiStrings
     val hours = (min.hour..max.hour).filter { minutesOf(it, step, min, max).isNotEmpty() }
     val minutes = minutesOf(time.hour, step, min, max)
-    WheelPicker(hours.map { s.hour(two(it)) }, hours.indexOf(time.hour), { i -> onChange(LocalTime(hours[i], time.minute).snap(step, min, max)) }, Modifier.weight(1f), loop = hours.size == 24, highlight = false)
-    WheelPicker(minutes.map { s.minute(two(it)) }, minutes.indexOf(time.minute), { i -> minutes.getOrNull(i)?.let { onChange(LocalTime(time.hour, it)) } }, Modifier.weight(1f), loop = minutes.size * step >= 60, highlight = false)
+    WheelPicker(hours.map { i18n("ui_hour", two(it)) }, hours.indexOf(time.hour), { i -> onChange(LocalTime(hours[i], time.minute).snap(step, min, max)) }, Modifier.weight(1f), loop = hours.size == 24, highlight = false)
+    WheelPicker(minutes.map { i18n("ui_minute", two(it)) }, minutes.indexOf(time.minute), { i -> minutes.getOrNull(i)?.let { onChange(LocalTime(time.hour, it)) } }, Modifier.weight(1f), loop = minutes.size * step >= 60, highlight = false)
 }
 
 private fun two(n: Int) = n.toString().padStart(2, '0')
@@ -108,7 +108,7 @@ fun DateTimePickerSheet(
     min: LocalDateTime,
     max: LocalDateTime,
     onDismiss: () -> Unit,
-    title: String = UiStrings.pickTime,
+    title: String = i18n("ui_pick_time"),
     minuteStep: Int = 1,
     onConfirm: (LocalDateTime) -> Unit,
 ) {
@@ -118,7 +118,7 @@ fun DateTimePickerSheet(
     val dates = remember(min.date, max.date) { List((min.date.daysUntil(max.date) + 1).coerceAtLeast(1)) { min.date.plus(it, DateTimeUnit.DAY) } }
     PickerSheet(visible, title, onDismiss, { onConfirm(value) }) {
         WheelRow {
-            WheelPicker(UiStrings.let { s -> remember(dates, s) { dates.map(s::monthDay) } }, dates.indexOf(value.date), { value = of(dates[it], value.time) }, Modifier.weight(1.7f), highlight = false)
+            WheelPicker(remember(dates, LocalAppLanguage.current) { dates.map(AppFormats::monthDay) }, dates.indexOf(value.date), { value = of(dates[it], value.time) }, Modifier.weight(1.7f), highlight = false)
             val (a, b) = range(value.date)
             TimeWheels(value.time, { value = LocalDateTime(value.date, it) }, minuteStep, a, b)
         }

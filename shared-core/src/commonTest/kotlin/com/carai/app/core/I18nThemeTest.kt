@@ -3,7 +3,8 @@ package com.carai.app.core
 import com.carai.app.core.i18n.AppLanguage
 import com.carai.app.core.i18n.I18n
 import com.carai.app.core.i18n.LocaleFormats
-import com.carai.app.core.i18n.plural
+import com.carai.app.core.i18n.i18n
+import com.carai.app.core.i18n.i18nZh
 import com.carai.app.core.result.AppError
 import com.carai.app.core.storage.InMemoryKeyValueStore
 import com.carai.app.core.theme.FontSizeMode
@@ -56,6 +57,16 @@ class I18nThemeTest {
     }
 
     @Test
+    fun findsTextByIdInCurrentLanguage() {
+        val i18n = I18n(InMemoryKeyValueStore(), "en")
+        assertEquals(listOf("1 day", "3 days"), listOf(1, 3).map { i18n("ui_day_count", it) })
+        assertEquals("共 3 天", i18nZh("ui_day_count", 3))
+        i18n.select(AppLanguage.ZH_HANS)
+        assertEquals("共 1 天", i18n("ui_day_count", 1))
+        assertEquals("no_such_id", i18n("no_such_id"))
+    }
+
+    @Test
     fun formatsPerLanguage() {
         val tz = TimeZone.UTC
         val now = Instant.parse("2026-12-10T12:00:00Z")
@@ -72,7 +83,6 @@ class I18nThemeTest {
         assertEquals("1.2万", zh.count(12_345))
         assertEquals(listOf("999", "1K", "12.3K", "1M", "2.5M"), listOf(999L, 1000, 12_345, 999_999, 2_500_000).map { en.count(it) })
         assertEquals("-1,234.50", en.number(-1234.5, 2)); assertEquals("0", en.number(-0.2))
-        assertEquals(listOf("1 item", "2 items"), listOf(1, 2).map { plural(it, "1 item", "$it items") })
     }
 
     @Test

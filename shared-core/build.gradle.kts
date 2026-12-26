@@ -7,6 +7,8 @@ plugins {
 
 val isMacHost: Boolean by rootProject.extra
 
+apply(from = "i18n.gradle.kts") // 文案：i18n/语言.json → generateStrings
+
 kotlin {
     // jvm target 仅用于在任意机器上快速跑 commonTest：./gradlew :shared-core:jvmTest
     jvm { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -16,6 +18,7 @@ kotlin {
     }
 
     sourceSets {
+        commonMain { kotlin.srcDir(tasks.named("generateStrings")) }
         commonMain.dependencies {
             api(libs.kotlinx.serialization.json)
             api(libs.kotlinx.coroutines.core)

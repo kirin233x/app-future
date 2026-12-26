@@ -1,6 +1,7 @@
 package com.carai.app.ui.assistant
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.assistant.AppSkill
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.FunctionRisk
@@ -33,6 +34,6 @@ internal fun AbilityList(groups: List<Pair<SkillGroup, List<AssistantFunction>>>
                 }
             }
         }
-        item(key = "note") { HintText(AssistantTexts.riskHint) }
+        item(key = "note") { HintText(i18n("assistant_risk_hint")) }
     }
 }

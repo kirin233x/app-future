@@ -1,5 +1,6 @@
 package com.carai.app.domain.scene
 
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -25,8 +26,8 @@ import kotlinx.serialization.Serializable
 data class SceneAction(val command: ControlCommand? = null, val temperature: Double? = null) {
     val label: String
         get() = when {
-            command == null -> SceneTexts.otherAction
-            command == ControlCommand.AC_ON && temperature != null -> SceneTexts.climateAt(Formats.temperature(temperature))
+            command == null -> i18n("scene_other_action")
+            command == ControlCommand.AC_ON && temperature != null -> i18n("scene_climate_at", Formats.temperature(temperature))
             else -> command.label
         }
 }
@@ -43,17 +44,17 @@ data class SceneSchedule(val enabled: Boolean = true, val minute: Int = 7 * 60 +
 
     val daysText: String
         get() = when (val d = days.distinct().sorted()) {
-            EVERY_DAY -> SceneTexts.everyDay
-            WORKDAYS -> SceneTexts.monToFri
-            WEEKEND -> SceneTexts.weekends
-            else -> d.joinToString(SceneTexts.listSeparator, SceneTexts.weekPrefix) { DAY_NAMES.getOrElse(it - 1) { "" } }
+            EVERY_DAY -> i18n("scene_every_day")
+            WORKDAYS -> i18n("scene_mon_to_fri")
+            WEEKEND -> i18n("scene_weekends")
+            else -> d.joinToString(i18n("common_list_separator"), i18n("scene_week_prefix")) { DAY_NAMES.getOrElse(it - 1) { "" } }
         }
 
     companion object {
         val WORKDAYS = listOf(1, 2, 3, 4, 5)
         val WEEKEND = listOf(6, 7)
         val EVERY_DAY = WORKDAYS + WEEKEND
-        val DAY_NAMES: List<String> get() = SceneTexts.dayNames.split(',')
+        val DAY_NAMES: List<String> get() = i18n("scene_day_names").split(',')
     }
 }
 
@@ -66,18 +67,18 @@ data class Scene(
     val schedule: SceneSchedule? = null,
 ) {
     /** 执行前要让用户确认的提醒，没有就不用确认 */
-    val warnings: List<String> get() = actions.mapNotNull { a -> a.command?.warning?.let { SceneTexts.warningOf(a.command.label, it) } }
+    val warnings: List<String> get() = actions.mapNotNull { a -> a.command?.warning?.let { i18n("scene_warning_of", a.command.label, it) } }
 
     /** 不合格时的提示，合格时为 null */
     fun error(vehicle: Vehicle): String? = when {
-        name.isBlank() -> SceneTexts.nameRequired
-        actions.isEmpty() -> SceneTexts.noActions
-        actions.size > MAX_ACTIONS -> SceneTexts.maxActions(MAX_ACTIONS)
+        name.isBlank() -> i18n("scene_name_required")
+        actions.isEmpty() -> i18n("scene_no_actions")
+        actions.size > MAX_ACTIONS -> i18n("scene_max_actions", MAX_ACTIONS)
         actions.any { a -> a.command?.let { !vehicle.supports(it) } ?: false } ->
-            SceneTexts.actionUnsupported(actions.first { a -> a.command?.let { !vehicle.supports(it) } ?: false }.label)
-        schedule != null && schedule.days.isEmpty() -> SceneTexts.noDays
+            i18n("scene_action_unsupported", actions.first { a -> a.command?.let { !vehicle.supports(it) } ?: false }.label)
+        schedule != null && schedule.days.isEmpty() -> i18n("scene_no_days")
         // 定时执行时没有人在手机前确认周围环境
-        schedule != null && warnings.isNotEmpty() -> SceneTexts.riskyInSchedule(actions.first { it.command?.warning != null }.label)
+        schedule != null && warnings.isNotEmpty() -> i18n("scene_risky_in_schedule", actions.first { it.command?.warning != null }.label)
         else -> null
     }
 
@@ -131,10 +132,10 @@ class RemoteSceneRepository(private val http: HttpClient) : SceneRepository {
 /** 推荐场景：点一下加到「我的场景」，再按自己的习惯改 */
 object SceneTemplates {
     private val all get() = listOf(
-        Scene(name = SceneTexts.leaveForWork, actions = listOf(SceneAction(ControlCommand.AC_ON, 24.0), SceneAction(ControlCommand.SEAT_HEAT_ON)), schedule = SceneSchedule()),
-        Scene(name = SceneTexts.leavingTheCar, actions = listOf(SceneAction(ControlCommand.WINDOW_CLOSE), SceneAction(ControlCommand.TRUNK_CLOSE), SceneAction(ControlCommand.AC_OFF), SceneAction(ControlCommand.LOCK), SceneAction(ControlCommand.SENTRY_ON))),
-        Scene(name = SceneTexts.winterWarmup, actions = listOf(SceneAction(ControlCommand.AC_ON, 26.0), SceneAction(ControlCommand.DEFROST_ON), SceneAction(ControlCommand.SEAT_HEAT_ON), SceneAction(ControlCommand.WHEEL_HEAT_ON))),
-        Scene(name = SceneTexts.fastChargingTrip, actions = listOf(SceneAction(ControlCommand.BATTERY_PREHEAT_ON))),
+        Scene(name = i18n("scene_leave_for_work"), actions = listOf(SceneAction(ControlCommand.AC_ON, 24.0), SceneAction(ControlCommand.SEAT_HEAT_ON)), schedule = SceneSchedule()),
+        Scene(name = i18n("scene_leaving_the_car"), actions = listOf(SceneAction(ControlCommand.WINDOW_CLOSE), SceneAction(ControlCommand.TRUNK_CLOSE), SceneAction(ControlCommand.AC_OFF), SceneAction(ControlCommand.LOCK), SceneAction(ControlCommand.SENTRY_ON))),
+        Scene(name = i18n("scene_winter_warmup"), actions = listOf(SceneAction(ControlCommand.AC_ON, 26.0), SceneAction(ControlCommand.DEFROST_ON), SceneAction(ControlCommand.SEAT_HEAT_ON), SceneAction(ControlCommand.WHEEL_HEAT_ON))),
+        Scene(name = i18n("scene_fast_charging_trip"), actions = listOf(SceneAction(ControlCommand.BATTERY_PREHEAT_ON))),
     )
 
     /** 去掉这款车不支持的操作；[mine] 里已有同名的不再推荐 */

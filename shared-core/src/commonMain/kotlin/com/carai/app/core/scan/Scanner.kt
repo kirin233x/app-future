@@ -1,6 +1,6 @@
 package com.carai.app.core.scan
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionManager
 import com.carai.app.core.result.AppError
@@ -57,9 +57,9 @@ class ScanService(private val scanner: CodeScanner, private val permissions: Per
         } catch (e: CancellationException) {
             throw e
         } catch (e: ScanException) {
-            AppResult.Failure(AppError.Platform(e.code, e.message ?: CoreTexts.scanFailed))
+            AppResult.Failure(AppError.Platform(e.code, e.message ?: i18n("core_scan_failed")))
         } catch (e: Throwable) {
-            AppResult.Failure(AppError.Unknown(e.message ?: CoreTexts.scanFailed, e))
+            AppResult.Failure(AppError.Unknown(e.message ?: i18n("core_scan_failed"), e))
         }
     }
 }

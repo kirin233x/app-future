@@ -1,7 +1,7 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -50,7 +50,7 @@ fun ActionSheet(
     actions: List<SheetAction>,
     onResult: (Int?) -> Unit,
     title: String? = null,
-    cancelText: String = UiStrings.cancel,
+    cancelText: String = i18n("ui_cancel"),
     onHidden: () -> Unit = {},
 ) {
     val leftAligned = actions.any { it.icon != null || it.description != null || it.selected }

@@ -3,6 +3,7 @@ package com.carai.app.ui.me
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -58,16 +59,16 @@ internal class PointsPage : AppPage() {
         LaunchedEffect(Unit) { list.refresh() }
         fun sign() = scope.launch {
             overlay.withLoading { graph.user.userRepository.checkIn() }
-                .onSuccess { checkIn.update(it); assets.reload(); list.refresh(); overlay.toastSuccess(MeTexts.checkedIn(it.todayReward)) }
+                .onSuccess { checkIn.update(it); assets.reload(); list.refresh(); overlay.toastSuccess(i18n("me_checked_in", it.todayReward)) }
                 // 多半是在别的设备上签过了
                 .onFailure { overlay.toast(it.userMessage); checkIn.reload() }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(MeTexts.myPoints, topInset)
+            AppTopBar(i18n("me_my_points"), topInset)
             PagingList(
-                list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = MeTexts.noPointsRecords,
+                list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = i18n("me_no_points_records"),
                 header = {
-                    item(key = "balance") { AppCard { Statistic(MeTexts.availablePoints, assets.value?.points?.toDouble(), size = AppFonts.title * 1.6f) } }
+                    item(key = "balance") { AppCard { Statistic(i18n("me_available_points"), assets.value?.points?.toDouble(), size = AppFonts.title * 1.6f) } }
                     // 没加载出来就不显示，不影响看积分
                     checkIn.value?.takeIf { it.rewards.isNotEmpty() }?.let { c -> item(key = "check_in") { CheckInCard(c) { sign() } } }
                 },
@@ -77,11 +78,11 @@ internal class PointsPage : AppPage() {
 
     @Composable
     private fun CheckInCard(c: CheckIn, onSign: () -> Unit) {
-        AppCard(if (c.streak > 0) MeTexts.streak(c.streak) else MeTexts.dailyCheckIn, subtitle = MeTexts.streakHint) {
+        AppCard(if (c.streak > 0) i18n("me_streak", c.streak) else i18n("me_daily_check_in"), subtitle = i18n("me_streak_hint")) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
-                c.rewards.forEachIndexed { i, n -> CheckInDay(if (i == c.todayIndex) MeTexts.today else MeTexts.dayNumber(i + 1), n, c.done(i), i == c.todayIndex, Modifier.weight(1f)) }
+                c.rewards.forEachIndexed { i, n -> CheckInDay(if (i == c.todayIndex) i18n("me_today") else i18n("me_day_number", i + 1), n, c.done(i), i == c.todayIndex, Modifier.weight(1f)) }
             }
-            AppButton(if (c.checkedToday) MeTexts.checkedInToday else MeTexts.checkInFor(c.todayReward), Modifier.fillMaxWidth(), enabled = !c.checkedToday, onClick = onSign)
+            AppButton(if (c.checkedToday) i18n("me_checked_in_today") else i18n("me_check_in_for", c.todayReward), Modifier.fillMaxWidth(), enabled = !c.checkedToday, onClick = onSign)
         }
     }
 

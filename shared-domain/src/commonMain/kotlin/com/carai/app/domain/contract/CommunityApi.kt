@@ -1,7 +1,6 @@
 package com.carai.app.domain.contract
 
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppResult
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -14,11 +13,11 @@ data class Author(val id: String, val name: String, val avatar: String = "", val
 enum class ReportTarget { @SerialName("post") POST, @SerialName("comment") COMMENT, @SerialName("author") AUTHOR, @SerialName("review") REVIEW }
 
 @Serializable
-enum class ReportReason(private val text: LocalText) {
-    @SerialName("spam") SPAM(text(zh = "广告或垃圾信息", en = "Ads or spam")), @SerialName("abuse") ABUSE(text(zh = "辱骂、骚扰", en = "Abuse or harassment")), @SerialName("illegal") ILLEGAL(text(zh = "违法违规", en = "Illegal content")),
-    @SerialName("false_info") FALSE_INFO(text(zh = "不实信息", en = "False information")), @SerialName("infringement") INFRINGEMENT(text(zh = "侵犯隐私或版权", en = "Privacy or copyright")), @SerialName("other") OTHER(text(zh = "其他", en = "Other"));
+enum class ReportReason(private val textId: String) {
+    @SerialName("spam") SPAM(textId = "report_reason_spam"), @SerialName("abuse") ABUSE(textId = "report_reason_abuse"), @SerialName("illegal") ILLEGAL(textId = "report_reason_illegal"),
+    @SerialName("false_info") FALSE_INFO(textId = "report_reason_false_info"), @SerialName("infringement") INFRINGEMENT(textId = "report_reason_infringement"), @SerialName("other") OTHER(textId = "report_reason_other");
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 }
 
 /** 社区模块对外提供的能力。用 `graph.communityApi`；举报、屏蔽的菜单直接用 `ui/common` 的 `rememberModeration` */

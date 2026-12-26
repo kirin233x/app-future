@@ -1,15 +1,15 @@
 package com.carai.app.core.notify
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionManager
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.storage.KeyValueStore
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * 通知分类 = Android 通知渠道（用户可以在系统设置里逐个关闭）。渠道建好后重要程度不能再改，要改就换 id。
@@ -96,9 +96,9 @@ class Notifications(
     } catch (e: CancellationException) {
         throw e
     } catch (e: NotifyException) {
-        AppResult.Failure(AppError.Platform(e.code, e.message ?: CoreTexts.pushUnavailable))
+        AppResult.Failure(AppError.Platform(e.code, e.message ?: i18n("core_push_unavailable")))
     } catch (e: Throwable) {
-        AppResult.Failure(AppError.Unknown(e.message ?: CoreTexts.pushUnavailable, e))
+        AppResult.Failure(AppError.Unknown(e.message ?: i18n("core_push_unavailable"), e))
     }
 
     /** 没有通知权限时系统会忽略 */
@@ -116,7 +116,7 @@ class FakeNotificationService(var token: PushToken? = PushToken("fake", "token-1
     val shown = LinkedHashMap<String, LocalNotification>()
     var badgeCount = 0
         private set
-    override suspend fun registerPush(): PushToken = token ?: throw NotifyException("not_configured", CoreTexts.pushNotConfigured)
+    override suspend fun registerPush(): PushToken = token ?: throw NotifyException("not_configured", i18n("core_push_not_configured"))
     override fun show(notification: LocalNotification) { shown[notification.id] = notification }
     override fun cancel(id: String) { shown.remove(id) }
     override fun cancelAll() = shown.clear()

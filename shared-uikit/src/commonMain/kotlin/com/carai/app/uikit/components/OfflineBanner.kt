@@ -3,9 +3,9 @@ package com.carai.app.uikit.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.time.DateTimes
 import com.carai.app.uikit.i18n.AppFormats
-import com.carai.app.uikit.i18n.UiStrings
 import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -28,12 +28,11 @@ import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 fun OfflineBanner(staleSince: Long? = null, modifier: Modifier = Modifier) {
     val online by Kit.core.network.online.collectAsState()
     if (online && staleSince == null) return
-    val s = UiStrings
     val since = staleSince?.let { AppFormats.current.relative(DateTimes.fromMillis(it), Kit.core.clock.now()) }
     val text = when {
-        since == null -> s.offline
-        online -> s.staleSince(since) // 网络恢复了，但屏幕上还是旧内容
-        else -> s.offlineSince(since)
+        since == null -> i18n("ui_offline")
+        online -> i18n("ui_stale_since", since) // 网络恢复了，但屏幕上还是旧内容
+        else -> i18n("ui_offline_since", since)
     }
     Box(
         modifier.fillMaxWidth().background(AppColors.subtleBg).padding(horizontal = AppDimens.pagePadding, vertical = AppDimens.space2),

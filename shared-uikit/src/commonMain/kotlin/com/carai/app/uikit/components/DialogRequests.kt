@@ -1,12 +1,12 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.components.overlay.reportKeyboard
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -34,9 +34,9 @@ import com.tencent.kuikly.core.views.LengthLimitType
 data class ConfirmSpec(
     val title: String,
     val message: String = "",
-    val confirmText: String = UiStrings.ok,
+    val confirmText: String = i18n("ui_ok"),
     /** null = 只有一个按钮 */
-    val cancelText: String? = UiStrings.cancel,
+    val cancelText: String? = i18n("ui_cancel"),
     /** 删除、解绑等不可恢复的操作，主按钮变红 */
     val destructive: Boolean = false,
     val onResult: (Boolean) -> Unit = {},
@@ -47,9 +47,9 @@ data class PromptSpec(
     val title: String,
     val message: String = "",
     val initial: String = "",
-    val placeholder: String = UiStrings.enter,
+    val placeholder: String = i18n("ui_enter"),
     val maxLength: Int = 50,
-    val confirmText: String = UiStrings.ok,
+    val confirmText: String = i18n("ui_ok"),
     /** 允许提交空内容（用来清空已填的值） */
     val allowEmpty: Boolean = false,
     val validate: (String) -> String? = { null },
@@ -76,7 +76,7 @@ internal fun PromptRequestDialog(spec: PromptSpec, visible: Boolean, onResult: (
     AppDialog(
         visible, onDismiss = { onResult(null) }, title = spec.title, message = spec.message, dismissOnOutside = false, onHidden = onHidden,
         actions = listOf(
-            DialogAction(UiStrings.cancel) { onResult(null) },
+            DialogAction(i18n("ui_cancel")) { onResult(null) },
             DialogAction(spec.confirmText, DialogActionStyle.PRIMARY, enabled = spec.allowEmpty || text.isNotBlank()) {
                 error = spec.validate(text)
                 if (error == null) onResult(text)

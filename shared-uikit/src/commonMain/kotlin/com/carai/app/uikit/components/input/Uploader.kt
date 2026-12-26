@@ -1,6 +1,5 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -11,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppResult
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -153,7 +153,7 @@ fun Uploader(
     modifier: Modifier = Modifier,
     columns: Int = 4,
     enabled: Boolean = true,
-    addText: String = UiStrings.addImage,
+    addText: String = i18n("ui_add_image"),
     onPreview: (Int) -> Unit = {},
     onAdd: () -> Unit,
 ) {
@@ -197,7 +197,7 @@ private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit,
         ) {
             if (failed) {
                 AppIcon(AppIcons.REFRESH, tint = Color.White)
-                Text(UiStrings.retry, Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
+                Text(i18n("ui_retry"), Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
             } else {
                 val p by animateFloatAsState(item.progress, tween(AppMotion.NORMAL))
                 Canvas(Modifier.size(AppDimens.iconL)) {
@@ -205,7 +205,7 @@ private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit,
                     drawCircle(Color.White.copy(alpha = 0.3f), size.minDimension / 2 - w / 2, style = Stroke(w))
                     drawArc(Color.White, -90f, 360f * p, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
                 }
-                Text(if (item.status == UploadStatus.Waiting) UiStrings.waiting else "${(item.progress * 100).roundToInt()}%", Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
+                Text(if (item.status == UploadStatus.Waiting) i18n("ui_waiting") else "${(item.progress * 100).roundToInt()}%", Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
             }
         }
         if (enabled) Box(

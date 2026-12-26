@@ -5,12 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.vehicle.ChargeSettings
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.endMinuteText
 import com.carai.app.ui.common.minuteText
 import com.carai.app.ui.common.minuteToTime
@@ -18,6 +18,7 @@ import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.AppSlider
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.BottomActionBar
 import com.carai.app.uikit.components.CellGroup
@@ -26,7 +27,6 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.components.TimePickerSheet
-import com.carai.app.uikit.components.AppSlider
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -41,10 +41,10 @@ import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
-private enum class ChargeTime(val title: String) { START(CommonTexts.startTime), END(CommonTexts.endTime) }
+private enum class ChargeTime(val title: String) { START(i18n("common_start_time")), END(i18n("common_end_time")) }
 
 /** 充电设置：充电上限、预约充电。改完点保存才下发到车 */
 @Page(Pages.CHARGE_SETTINGS)
@@ -62,17 +62,17 @@ internal class ChargeSettingsPage : AppPage() {
         fun save() = scope.launch {
             val (vin, _) = saved.value ?: return@launch
             overlay.withLoading { graph.vehicles.saveChargeSettings(vin, draft) }
-                .onSuccess { saved.update(vin to it); overlay.toast(CarTexts.savedForVehicle) }
+                .onSuccess { saved.update(vin to it); overlay.toast(i18n("car_saved_for_vehicle")) }
                 .onFailure { overlay.toast(it.userMessage) }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.chargingSettings, topInset, onBack = rememberLeaveGuard(changed))
+            AppTopBar(i18n("car_charging_settings"), topInset, onBack = rememberLeaveGuard(changed))
             Column(Modifier.weight(1f)) {
                 StateView(saved.loadState, onRetry = saved::reload) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                         item(key = "limit") {
-                            AppCard(CarTexts.chargeLimit(draft.limitPercent), subtitle = CarTexts.chargeLimitHint) {
+                            AppCard(i18n("car_charge_limit", draft.limitPercent), subtitle = i18n("car_charge_limit_hint")) {
                                 AppSlider(
                                     draft.limitPercent.toFloat(), { draft = draft.copy(limitPercent = it.roundToInt()) }, Modifier.fillMaxWidth(),
                                     range = ChargeSettings.MIN_LIMIT.toFloat()..ChargeSettings.MAX_LIMIT.toFloat(), steps = 9,
@@ -81,8 +81,8 @@ internal class ChargeSettingsPage : AppPage() {
                             }
                         }
                         item(key = "schedule") {
-                            CellGroup(CarTexts.scheduledCharging, footer = CarTexts.scheduleHint) {
-                                SwitchItem(CarTexts.dailySchedule, draft.scheduled, { draft = draft.copy(scheduled = it) }, description = CarTexts.dailyScheduleHint)
+                            CellGroup(i18n("car_scheduled_charging"), footer = i18n("car_schedule_hint")) {
+                                SwitchItem(i18n("car_daily_schedule"), draft.scheduled, { draft = draft.copy(scheduled = it) }, description = i18n("car_daily_schedule_hint"))
                                 if (draft.scheduled) {
                                     ListItem(ChargeTime.START.title, minuteText(draft.startMinute), onClick = { editing = ChargeTime.START })
                                     ListItem(ChargeTime.END.title, endMinuteText(draft.startMinute, draft.endMinute), onClick = { editing = ChargeTime.END })
@@ -93,7 +93,7 @@ internal class ChargeSettingsPage : AppPage() {
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton(CommonTexts.save, Modifier.fillMaxWidth(), enabled = changed) { save() }
+                AppButton(i18n("common_save"), Modifier.fillMaxWidth(), enabled = changed) { save() }
             }
         }
         val field = editing

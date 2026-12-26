@@ -1,6 +1,6 @@
 package com.carai.app.core.router
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.parseJsonOrNull
 import com.carai.app.core.json.toJsonElement
 import com.carai.app.core.json.toKotlin
@@ -43,7 +43,7 @@ class RouteRequirements {
     internal fun check(required: Collection<RouteRequirement>, includeGlobal: Boolean): RouteDecision {
         for (group in listOf(if (includeGlobal) global else emptyList(), required)) {
             group.firstOrNull { r -> rules.none { it.matches(r) } }?.let {
-                return RouteDecision.Reject("前置条件没有登记规则：$it", CoreTexts.pageUnavailable)
+                return RouteDecision.Reject("前置条件没有登记规则：$it", i18n("core_page_unavailable"))
             }
             for (rule in rules) {
                 for (r in group) {

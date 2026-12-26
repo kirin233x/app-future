@@ -1,6 +1,7 @@
 package com.carai.app.domain.mall
 
 import com.carai.app.core.event.EventBus
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -10,7 +11,6 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
-import com.carai.app.domain.common.CommonTexts
 import com.carai.app.domain.common.PageDto
 import com.carai.app.domain.contract.Author
 import com.carai.app.domain.order.Order
@@ -53,10 +53,10 @@ class SubmitReviewUseCase(private val repo: ReviewRepository, private val events
     suspend operator fun invoke(order: Order, request: CreateReviewRequest): AppResult<Order> {
         val r = request.copy(content = request.content.trim())
         val error = when {
-            !order.reviewable -> MallTexts.notReviewable
-            r.rating !in 1..5 -> MallTexts.noRating
-            r.content.length > MAX_LENGTH -> MallTexts.maxLength(MAX_LENGTH)
-            r.images.size > MAX_IMAGES -> CommonTexts.maxImages(MAX_IMAGES)
+            !order.reviewable -> i18n("mall_not_reviewable")
+            r.rating !in 1..5 -> i18n("mall_no_rating")
+            r.content.length > MAX_LENGTH -> i18n("mall_max_length", MAX_LENGTH)
+            r.images.size > MAX_IMAGES -> i18n("common_max_images", MAX_IMAGES)
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))

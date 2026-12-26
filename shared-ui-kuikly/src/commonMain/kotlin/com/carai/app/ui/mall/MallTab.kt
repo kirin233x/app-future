@@ -1,34 +1,31 @@
 package com.carai.app.ui.mall
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.uikit.window.LocalWindowInfo
-import com.carai.app.uikit.util.pressable
-import com.carai.app.uikit.components.TabRowStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
-import com.carai.app.domain.web.WebScenes
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.mall.Product
+import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
-import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppTabRow
 import com.carai.app.uikit.components.Banner
 import com.carai.app.uikit.components.BannerItem
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.components.PriceText
 import com.carai.app.uikit.components.SearchBar
 import com.carai.app.uikit.components.TabBarScrollEffect
+import com.carai.app.uikit.components.TabRowStyle
 import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.rememberResourceFlow
 import com.carai.app.uikit.router.Router
@@ -36,7 +33,10 @@ import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.pressable
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -68,7 +68,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         Box(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 16.dp, end = 16.dp, top = (insets.top + 6).dp, bottom = 8.dp)) {
-            SearchBar("", {}, placeholder = CommonTexts.searchProducts, onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "mall")) })
+            SearchBar("", {}, placeholder = i18n("common_search_products"), onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "mall")) })
         }
         val grid = rememberLazyStaggeredGridState()
         TabBarScrollEffect(grid)
@@ -78,18 +78,18 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
             state = grid,
             key = { it.id },
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp),
-            emptyText = MallTexts.emptyCategory,
+            emptyText = i18n("mall_empty_category"),
             header = {
                 val h = home.value
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (h != null) {
                         Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, aspectRatio = maxOf(2.4f, LocalWindowInfo.current.widthDp / 220f), showTitle = true) { openLink(it.link) }
                         if (h.notice.isNotEmpty()) NoticeBar(h.notice)
-                        AppTabRow(listOf(CommonTexts.all) + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true, style = TabRowStyle.CAPSULE) { i ->
+                        AppTabRow(listOf(i18n("common_all")) + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true, style = TabRowStyle.CAPSULE) { i ->
                             category = h.categories.getOrNull(i - 1)?.id
                         }
                     } else if (home.error != null) {
-                        AppButton(MallTexts.loadFailedTapToRetry, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { home.reload() }
+                        AppButton(i18n("mall_load_failed_tap_to_retry"), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { home.reload() }
                     }
                 }
             },

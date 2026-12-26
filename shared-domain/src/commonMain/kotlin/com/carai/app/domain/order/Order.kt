@@ -1,8 +1,7 @@
 package com.carai.app.domain.order
 
 import com.carai.app.core.event.EventBus
-import com.carai.app.core.i18n.LocalText
-import com.carai.app.core.i18n.text
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.SafeEnumSerializer
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
@@ -14,16 +13,16 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Validators
-import com.carai.app.domain.common.PageDto
 import com.carai.app.domain.benefit.Coupon
+import com.carai.app.domain.common.PageDto
 import kotlinx.serialization.Serializable
 
 /** [id] 是接口取值；服务端新增的状态按 [UNKNOWN] 显示，不影响整个列表 */
-enum class OrderStatus(val id: String, internal val text: LocalText) {
-    UNPAID("unpaid", text(zh = "待付款", en = "To pay")), PAID("paid", text(zh = "待发货", en = "To ship")), SHIPPED("shipped", text(zh = "待收货", en = "To receive")), DONE("done", text(zh = "已完成", en = "Completed")), CANCELLED("cancelled", text(zh = "已取消", en = "Cancelled")),
-    UNKNOWN("", text(zh = "处理中", en = "Processing"));
+enum class OrderStatus(val id: String, internal val textId: String) {
+    UNPAID("unpaid", textId = "order_status_unpaid"), PAID("paid", textId = "order_status_paid"), SHIPPED("shipped", textId = "order_status_shipped"), DONE("done", textId = "order_status_done"), CANCELLED("cancelled", textId = "order_status_cancelled"),
+    UNKNOWN("", textId = "order_status_unknown");
 
-    val title: String get() = text.value
+    val title: String get() = i18n(textId)
 
 
     object Safe : SafeEnumSerializer<OrderStatus>("OrderStatus", entries, UNKNOWN, { it.id })
@@ -35,9 +34,9 @@ data class Recipient(val name: String = "", val phone: String = "", val address:
 
     /** 填写有误时的提示，正确时为 null */
     internal fun error(): String? = when {
-        name.isEmpty() -> OrderTexts.nameRequired
-        !Validators.isMobile(phone) -> OrderTexts.invalidPhone
-        address.length < 5 -> OrderTexts.invalidAddress
+        name.isEmpty() -> i18n("order_name_required")
+        !Validators.isMobile(phone) -> i18n("order_invalid_phone")
+        address.length < 5 -> i18n("order_invalid_address")
         else -> null
     }
 }
@@ -103,7 +102,7 @@ class RemoteOrderRepository(private val http: HttpClient) : OrderRepository {
 class CreateOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
     suspend operator fun invoke(request: CreateOrderRequest): AppResult<Order> {
         val r = request.recipient.trimmed()
-        val error = r.error() ?: OrderTexts.invalidQuantity.takeIf { request.count !in 1..MAX_COUNT }
+        val error = r.error() ?: i18n("order_invalid_quantity").takeIf { request.count !in 1..MAX_COUNT }
         if (error != null) return AppResult.Failure(AppError.Validation(error))
         return repo.create(request.copy(recipient = r)).onSuccess { events.post(OrderChanged(it)) }
     }
@@ -113,12 +112,12 @@ class CreateOrderUseCase(private val repo: OrderRepository, private val events: 
 
 class CancelOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
     suspend operator fun invoke(order: Order): AppResult<Order> =
-        if (order.status != OrderStatus.UNPAID) AppResult.Failure(AppError.Validation(OrderTexts.cancelUnpaidOnly))
+        if (order.status != OrderStatus.UNPAID) AppResult.Failure(AppError.Validation(i18n("order_cancel_unpaid_only")))
         else repo.cancel(order.id).onSuccess { events.post(OrderChanged(it)) }
 }
 
 class ConfirmReceiptUseCase(private val repo: OrderRepository, private val events: EventBus) {
     suspend operator fun invoke(order: Order): AppResult<Order> =
-        if (order.status != OrderStatus.SHIPPED) AppResult.Failure(AppError.Validation(OrderTexts.confirmShippedOnly))
+        if (order.status != OrderStatus.SHIPPED) AppResult.Failure(AppError.Validation(i18n("order_confirm_shipped_only")))
         else repo.confirmReceipt(order.id).onSuccess { events.post(OrderChanged(it)) }
 }

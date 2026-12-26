@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onFailure
@@ -14,7 +15,6 @@ import com.carai.app.domain.scene.Scene
 import com.carai.app.domain.scene.SceneRun
 import com.carai.app.domain.scene.SceneTemplates
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.minuteText
 import com.carai.app.ui.router.Pages
@@ -64,13 +64,13 @@ internal class ScenesPage : AppPage() {
         }
 
         fun run(scene: Scene, ask: Boolean = false) = scope.launch {
-            if (running != null) { overlay.toast(SceneTexts.sceneBusy); return@launch }
+            if (running != null) { overlay.toast(i18n("scene_scene_busy")); return@launch }
             if (scene.warnings.isNotEmpty() || ask) {
-                val detail = scene.warnings.ifEmpty { listOf(scene.actions.joinToString(CommonTexts.listSeparator) { it.label }) }.joinToString("\n")
-                if (!overlay.confirm(SceneTexts.confirmRun(scene.name), detail, confirmText = SceneTexts.run)) return@launch
+                val detail = scene.warnings.ifEmpty { listOf(scene.actions.joinToString(i18n("common_list_separator")) { it.label }) }.joinToString("\n")
+                if (!overlay.confirm(i18n("scene_confirm_run", scene.name), detail, confirmText = i18n("scene_run"))) return@launch
             }
             if (scene.warnings.isNotEmpty()) {
-                val auth = graph.core.biometric.authenticateIfEnrolled(SceneTexts.verifyToRun(scene.name))
+                val auth = graph.core.biometric.authenticateIfEnrolled(i18n("scene_verify_to_run", scene.name))
                 if (auth is AppResult.Failure) {
                     if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
                     return@launch
@@ -81,8 +81,8 @@ internal class ScenesPage : AppPage() {
             val result = graph.car.scenes.run(scene) { running = scene.id to it }
             running = null
             result.onSuccess { r ->
-                if (r.failed.isEmpty()) overlay.toastSuccess(SceneTexts.sceneDone(scene.name))
-                else overlay.confirm(SceneTexts.stepsFailed(r.failed.size), r.failed.joinToString("\n") { SceneTexts.stepFailure(it.action.label, it.message.ifEmpty { SceneTexts.noResponse }) }, confirmText = CommonTexts.gotIt)
+                if (r.failed.isEmpty()) overlay.toastSuccess(i18n("scene_scene_done", scene.name))
+                else overlay.confirm(i18n("scene_steps_failed", r.failed.size), r.failed.joinToString("\n") { i18n("scene_step_failure", it.action.label, it.message.ifEmpty { i18n("scene_no_response") }) }, confirmText = i18n("common_got_it"))
             }.onFailure { overlay.toast(it.userMessage) }
         }
 
@@ -93,43 +93,43 @@ internal class ScenesPage : AppPage() {
             val id = params.optString("run")
             if (asked || id.isEmpty()) return@LaunchedEffect
             asked = true
-            mine.firstOrNull { it.id == id }?.let { run(it, ask = true) } ?: overlay.toast(SceneTexts.sceneDeleted)
+            mine.firstOrNull { it.id == id }?.let { run(it, ask = true) } ?: overlay.toast(i18n("scene_scene_deleted"))
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CommonTexts.scenes, topInset)
+            AppTopBar(i18n("common_scenes"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(list.loadState, onRetry = list::reload) {
                     val mine = list.value.orEmpty()
                     val car = graph.vehicles.garage.value.current
                     val templates = remember(mine, car) { car?.let { SceneTemplates.forVehicle(it, mine) }.orEmpty() }
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (mine.isEmpty()) item(key = "empty") { AppCard { HintText(SceneTexts.noScenes) } }
+                        if (mine.isEmpty()) item(key = "empty") { AppCard { HintText(i18n("scene_no_scenes")) } }
                         items(mine, key = { it.id }) { s ->
                             SceneCard(s, onClick = { edit(mapOf("id" to s.id)) }) {
                                 val mineRunning = running?.takeIf { it.first == s.id }
-                                AppButton(SceneTexts.run, size = ButtonSize.Small, pill = true, loading = mineRunning != null) { run(s) }
+                                AppButton(i18n("scene_run"), size = ButtonSize.Small, pill = true, loading = mineRunning != null) { run(s) }
                                 mineRunning?.second?.let { HintText("${it.doneCount} / ${it.steps.size}") }
                             }
                         }
                         if (templates.isNotEmpty()) {
-                            item(key = "templates") { SubHeader(SceneTexts.suggested) }
+                            item(key = "templates") { SubHeader(i18n("scene_suggested")) }
                             items(templates, key = { "template_${it.name}" }) { t ->
                                 SceneCard(t, onClick = null) {
-                                    AppButton(SceneTexts.add, size = ButtonSize.Small, pill = true, variant = ButtonVariant.Secondary) { edit(mapOf("template" to t.name)) }
+                                    AppButton(i18n("scene_add"), size = ButtonSize.Small, pill = true, variant = ButtonVariant.Secondary) { edit(mapOf("template" to t.name)) }
                                 }
                             }
                         }
                     }
                 }
             }
-            if (list.value != null) BottomActionBar(bottomInset) { AppButton(SceneTexts.newScene, Modifier.fillMaxWidth(), icon = AppIcons.ADD) { edit(emptyMap()) } }
+            if (list.value != null) BottomActionBar(bottomInset) { AppButton(i18n("scene_new_scene"), Modifier.fillMaxWidth(), icon = AppIcons.ADD) { edit(emptyMap()) } }
         }
     }
 
     @Composable
     private fun SceneCard(s: Scene, onClick: (() -> Unit)?, action: @Composable () -> Unit) {
-        AppCard(s.name, subtitle = s.actions.joinToString(CommonTexts.listSeparator) { it.label }, onClick = onClick) {
+        AppCard(s.name, subtitle = s.actions.joinToString(i18n("common_list_separator")) { it.label }, onClick = onClick) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                 HintText(scheduleText(s), Modifier.weight(1f))
                 action()
@@ -138,7 +138,7 @@ internal class ScenesPage : AppPage() {
     }
 
     private fun scheduleText(s: Scene): String {
-        val schedule = s.schedule ?: return SceneTexts.runManually
-        return if (schedule.enabled) SceneTexts.runsAt(schedule.daysText, minuteText(schedule.minute)) else SceneTexts.scheduleOff
+        val schedule = s.schedule ?: return i18n("scene_run_manually")
+        return if (schedule.enabled) i18n("scene_runs_at", schedule.daysText, minuteText(schedule.minute)) else i18n("scene_schedule_off")
     }
 }

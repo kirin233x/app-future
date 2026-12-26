@@ -1,9 +1,9 @@
 package com.carai.app.uikit.router
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.router.LinkSource
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.page.Kit
@@ -26,12 +26,12 @@ fun rememberLinkOpener(scene: String = "", source: LinkSource = LinkSource.APP):
     return remember(overlay, scope, scene, source) {
         { url ->
             when {
-                url.isNullOrBlank() -> overlay.toast(UiStrings.comingSoon)
+                url.isNullOrBlank() -> overlay.toast(i18n("ui_coming_soon"))
                 Router.openUrl(url, source) -> Unit
                 url.startsWith("https://") && Router.openWeb(url, scene = scene) -> Unit
                 url.startsWith("https://") || url.startsWith("http://") ->
-                    scope.launch { if (!Kit.core.system.openUrl(url)) overlay.toast(UiStrings.cannotOpenLink) }
-                else -> overlay.toast(UiStrings.unsupportedLink)
+                    scope.launch { if (!Kit.core.system.openUrl(url)) overlay.toast(i18n("ui_cannot_open_link")) }
+                else -> overlay.toast(i18n("ui_unsupported_link"))
             }
         }
     }

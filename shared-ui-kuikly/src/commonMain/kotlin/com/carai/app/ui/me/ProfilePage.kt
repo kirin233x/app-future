@@ -3,6 +3,7 @@ package com.carai.app.ui.me
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.mask.Masker
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -12,7 +13,6 @@ import com.carai.app.domain.session.User
 import com.carai.app.domain.upload.UploadScene
 import com.carai.app.domain.user.UpdateProfileUseCase
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.pickPhotos
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppTopBar
@@ -44,27 +44,27 @@ internal class ProfilePage : AppPage() {
         val user = session?.user
 
         fun save(block: suspend () -> AppResult<User>) = scope.launch {
-            overlay.withLoading { block() }.onSuccess { overlay.toast(CommonTexts.saved) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { block() }.onSuccess { overlay.toast(i18n("common_saved")) }.onFailure { overlay.toast(it.userMessage) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(MeTexts.profile, topInset)
+            AppTopBar(i18n("me_profile"), topInset)
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 16.dp, bottom = (bottomInset + 16).dp)) {
                 item {
                     CellGroup {
-                        ListItem(MeTexts.photo, trailing = { Avatar(user?.avatar, user?.nickname.orEmpty()) }, onClick = {
+                        ListItem(i18n("me_photo"), trailing = { Avatar(user?.avatar, user?.nickname.orEmpty()) }, onClick = {
                             scope.launch {
                                 val path = pickPhotos(graph, overlay, maxCount = 1).firstOrNull() ?: return@launch
                                 save { graph.uploadRepository.image(path, UploadScene.AVATAR).flatMap { graph.user.updateProfile(avatar = it) } }
                             }
                         })
-                        ListItem(MeTexts.nickname, user?.nickname.orEmpty(), onClick = {
+                        ListItem(i18n("me_nickname"), user?.nickname.orEmpty(), onClick = {
                             scope.launch {
-                                val spec = PromptSpec(MeTexts.editNickname, initial = user?.nickname.orEmpty(), maxLength = UpdateProfileUseCase.MAX_NICKNAME, validate = UpdateProfileUseCase::nicknameError)
+                                val spec = PromptSpec(i18n("me_edit_nickname"), initial = user?.nickname.orEmpty(), maxLength = UpdateProfileUseCase.MAX_NICKNAME, validate = UpdateProfileUseCase::nicknameError)
                                 overlay.prompt(spec)?.let { save { graph.user.updateProfile(nickname = it) } }
                             }
                         })
-                        ListItem(CommonTexts.phone, user?.phone?.let(Masker::phone).orEmpty(), showArrow = false)
-                        ListItem(MeTexts.userId, user?.id.orEmpty(), showArrow = false)
+                        ListItem(i18n("common_phone"), user?.phone?.let(Masker::phone).orEmpty(), showArrow = false)
+                        ListItem(i18n("me_user_id"), user?.id.orEmpty(), showArrow = false)
                     }
                 }
             }

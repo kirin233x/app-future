@@ -1,13 +1,12 @@
 package com.carai.app.ui.order
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.ui.common.rememberLeaveGuard
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -16,6 +15,7 @@ import com.carai.app.domain.order.Recipient
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
@@ -68,17 +68,17 @@ internal class AddressesPage : AppPage() {
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(if (pick) OrderTexts.chooseAddress else CommonTexts.addresses, topInset)
+            AppTopBar(if (pick) i18n("order_choose_address") else i18n("common_addresses"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(list.loadState, onRetry = list::reload) {
                     val items = list.value.orEmpty()
-                    if (items.isEmpty()) EmptyView(OrderTexts.noAddresses, icon = AppIcons.LOCATION)
+                    if (items.isEmpty()) EmptyView(i18n("order_no_addresses"), icon = AppIcons.LOCATION)
                     else LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(items, key = { it.id }) { a -> AddressCard(a, { if (pick) Router.back(a.id) else edit(a.id) }) { edit(a.id) } }
                     }
                 }
             }
-            BottomActionBar(bottomInset) { AppButton(OrderTexts.addAddress, Modifier.fillMaxWidth()) { edit("") } }
+            BottomActionBar(bottomInset) { AppButton(i18n("order_add_address"), Modifier.fillMaxWidth()) { edit("") } }
         }
     }
 }
@@ -90,11 +90,11 @@ private fun AddressCard(address: Address, onClick: () -> Unit, onEdit: () -> Uni
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                     BodyText("${address.recipient.name}  ${address.recipient.phone}", maxLines = 1)
-                    if (address.isDefault) Tag(OrderTexts.defaultLabel)
+                    if (address.isDefault) Tag(i18n("order_default_label"))
                 }
                 HintText(address.recipient.address)
             }
-            AppIconButton(AppIcons.EDIT, OrderTexts.editAddress, onClick = onEdit)
+            AppIconButton(AppIcons.EDIT, i18n("order_edit_address"), onClick = onEdit)
         }
     }
 }
@@ -108,7 +108,7 @@ internal class AddressEditPage : AppPage() {
         val saved = rememberResource(id) { graph.mall.addressRepository.list().map { l -> l.firstOrNull { it.id == id } ?: Address() } }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(if (id.isEmpty()) OrderTexts.addAddress else OrderTexts.editAddress, topInset, onBack = rememberLeaveGuard(dirty))
+            AppTopBar(if (id.isEmpty()) i18n("order_add_address") else i18n("order_edit_address"), topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) { saved.value?.let { a -> Form(a) { dirty = it } } }
         }
     }
@@ -125,26 +125,26 @@ internal class AddressEditPage : AppPage() {
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                 item {
                     AppCard {
-                        AppTextField(to.name, { set(to.copy(name = it)) }, OrderTexts.name, maxLength = 20)
-                        AppTextField(to.phone, { set(to.copy(phone = it)) }, CommonTexts.phone, maxLength = 11, keyboardType = KeyboardType.Number)
-                        AppTextArea(to.address, { set(to.copy(address = it)) }, OrderTexts.addressHint, maxLength = 100, minHeight = 64.dp)
+                        AppTextField(to.name, { set(to.copy(name = it)) }, i18n("order_name"), maxLength = 20)
+                        AppTextField(to.phone, { set(to.copy(phone = it)) }, i18n("common_phone"), maxLength = 11, keyboardType = KeyboardType.Number)
+                        AppTextArea(to.address, { set(to.copy(address = it)) }, i18n("order_address_hint"), maxLength = 100, minHeight = 64.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            BodyText(OrderTexts.setAsDefault, Modifier.weight(1f))
+                            BodyText(i18n("order_set_as_default"), Modifier.weight(1f))
                             AppSwitch(isDefault, { isDefault = it })
                         }
                     }
                 }
                 if (initial.id.isNotEmpty()) item {
-                    AppButton(OrderTexts.deleteAddress, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
+                    AppButton(i18n("order_delete_address"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
                         scope.launch {
-                            if (!overlay.confirm(OrderTexts.confirmDeleteAddress, confirmText = CommonTexts.delete)) return@launch
+                            if (!overlay.confirm(i18n("order_confirm_delete_address"), confirmText = i18n("common_delete"))) return@launch
                             overlay.withLoading { graph.mall.addressRepository.delete(initial.id) }.onSuccess { Router.back() }.onFailure { overlay.toast(it.userMessage) }
                         }
                     }
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton(CommonTexts.save, Modifier.fillMaxWidth()) {
+                AppButton(i18n("common_save"), Modifier.fillMaxWidth()) {
                     scope.launch {
                         overlay.withLoading { graph.mall.saveAddress(Address(initial.id, to, isDefault)) }.onSuccess { Router.back(it.id) }.onFailure { overlay.toast(it.userMessage) }
                     }

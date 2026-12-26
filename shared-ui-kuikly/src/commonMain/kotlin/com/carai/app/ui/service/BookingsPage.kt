@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -13,7 +14,6 @@ import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.service.Booking
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.TitleText
 import com.carai.app.ui.router.Pages
@@ -53,21 +53,21 @@ internal class BookingsPage : AppPage() {
         LaunchedEffect(Unit) { list.refresh() }
 
         fun cancel(b: Booking) = scope.launch {
-            if (!overlay.confirm(ServiceTexts.confirmCancelBooking, "${b.storeName}\n${b.date}", confirmText = ServiceTexts.cancelBooking, cancelText = ServiceTexts.keepBooking, destructive = true)) return@launch
+            if (!overlay.confirm(i18n("service_confirm_cancel_booking"), "${b.storeName}\n${b.date}", confirmText = i18n("service_cancel_booking"), cancelText = i18n("service_keep_booking"), destructive = true)) return@launch
             overlay.withLoading { graph.service.serviceRepository.cancelBooking(b.id) }
-                .onSuccess { new -> list.updateItem({ it.id == new.id }) { new }; overlay.toast(CommonTexts.cancelled) }
+                .onSuccess { new -> list.updateItem({ it.id == new.id }) { new }; overlay.toast(i18n("common_cancelled")) }
                 // 多半是状态变了，拉一次最新的
                 .onFailure { overlay.toast(it.userMessage); list.refresh() }
         }
         fun move(b: Booking, date: LocalDate) = scope.launch {
             overlay.withLoading { graph.service.rescheduleBooking(b, date) }
-                .onSuccess { new -> if (new != b) { list.updateItem({ it.id == new.id }) { new }; overlay.toast(ServiceTexts.rescheduled(new.date)) } }
+                .onSuccess { new -> if (new != b) { list.updateItem({ it.id == new.id }) { new }; overlay.toast(i18n("service_rescheduled", new.date)) } }
                 .onFailure { overlay.toast(it.userMessage); list.refresh() }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(ServiceTexts.myBookings, topInset)
+            AppTopBar(i18n("service_my_bookings"), topInset)
             PagingList(
-                list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = ServiceTexts.noBookings,
+                list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = i18n("service_no_bookings"),
             ) { b -> BookingCard(b, onMove = { moving = b }) { cancel(b) } }
         }
         BookingDateSheet(moving != null, moving?.let { DateTimes.parseLocal(it.date, DateTimes.DATE_PATTERN)?.date }, graph.clock, onDismiss = { moving = null }) { date ->
@@ -85,10 +85,10 @@ internal class BookingsPage : AppPage() {
             }
             HintText("${b.storeName}\n${b.date}")
             if (b.cancellable || b.storePhone.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space2, Alignment.End)) {
-                if (b.storePhone.isNotEmpty()) AppButton(ServiceTexts.contactStore, size = ButtonSize.Small, variant = ButtonVariant.Secondary) { graph.core.system.dial(b.storePhone) }
+                if (b.storePhone.isNotEmpty()) AppButton(i18n("service_contact_store"), size = ButtonSize.Small, variant = ButtonVariant.Secondary) { graph.core.system.dial(b.storePhone) }
                 if (b.cancellable) {
-                    AppButton(ServiceTexts.cancelBooking, size = ButtonSize.Small, variant = ButtonVariant.Secondary, onClick = onCancel)
-                    AppButton(ServiceTexts.reschedule, size = ButtonSize.Small, variant = ButtonVariant.Secondary, onClick = onMove)
+                    AppButton(i18n("service_cancel_booking"), size = ButtonSize.Small, variant = ButtonVariant.Secondary, onClick = onCancel)
+                    AppButton(i18n("service_reschedule"), size = ButtonSize.Small, variant = ButtonVariant.Secondary, onClick = onMove)
                 }
             }
         }

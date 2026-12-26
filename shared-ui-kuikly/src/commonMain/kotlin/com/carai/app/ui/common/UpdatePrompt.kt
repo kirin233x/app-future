@@ -2,6 +2,7 @@ package com.carai.app.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.update.UpdateInfo
 import com.carai.app.core.update.UpdateState
 import com.carai.app.domain.AppGraph
@@ -28,13 +29,13 @@ internal suspend fun showUpdate(graph: AppGraph, overlay: OverlayController, sta
     when (state) {
         UpdateState.UpToDate -> Unit
         is UpdateState.Available ->
-            if (ask(overlay, CommonTexts.versionAvailable(state.info.latest), state.info, cancelText = CommonTexts.later)) graph.core.system.openUrl(state.info.url)
+            if (ask(overlay, i18n("common_version_available", state.info.latest), state.info, cancelText = i18n("common_later"))) graph.core.system.openUrl(state.info.url)
             else graph.updates.postpone(state.info)
         is UpdateState.Required -> while (true) {
-            if (ask(overlay, CommonTexts.mustUpdate(state.info.latest), state.info, cancelText = null)) graph.core.system.openUrl(state.info.url)
+            if (ask(overlay, i18n("common_must_update", state.info.latest), state.info, cancelText = null)) graph.core.system.openUrl(state.info.url)
         }
     }
 }
 
 private suspend fun ask(overlay: OverlayController, title: String, info: UpdateInfo, cancelText: String?): Boolean =
-    overlay.confirm(title, info.notes.ifBlank { CommonTexts.updateHint }, confirmText = CommonTexts.update, cancelText = cancelText)
+    overlay.confirm(title, info.notes.ifBlank { i18n("common_update_hint") }, confirmText = i18n("common_update"), cancelText = cancelText)

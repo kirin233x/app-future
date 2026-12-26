@@ -1,6 +1,7 @@
 package com.carai.app.domain.community
 
 import com.carai.app.core.event.EventBus
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -102,5 +103,5 @@ class PostDetailViewModel(
     }
 
     private suspend fun <T> withPost(action: suspend (Post) -> AppResult<T>): AppResult<T> =
-        _state.value.post?.let { action(it) } ?: AppResult.Failure(AppError.Validation(CommunityTexts.postNotLoaded))
+        _state.value.post?.let { action(it) } ?: AppResult.Failure(AppError.Validation(i18n("community_post_not_loaded")))
 }

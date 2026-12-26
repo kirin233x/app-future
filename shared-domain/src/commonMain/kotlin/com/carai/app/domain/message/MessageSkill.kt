@@ -1,5 +1,6 @@
 package com.carai.app.domain.message
 
+import com.carai.app.core.i18n.i18nZh
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
@@ -144,18 +145,18 @@ class MessageSkill(
         if (start == end) return AssistantReply.Failed("开始和结束不能是同一个时间")
         // 没说哪几天就保持原来的
         val quiet = QuietHours(true, start, end, days ?: settings.prefs.value.quietHours.days)
-        return change({ update { it.copy(quietHours = quiet) } }) { "好的，${quiet.days.text.zh} ${clockRangeText(start, end)} 不打扰你，车辆安全告警仍会提醒" }
+        return change({ update { it.copy(quietHours = quiet) } }) { "好的，${i18nZh(quiet.days.textId)} ${clockRangeText(start, end)} 不打扰你，车辆安全告警仍会提醒" }
     }
 
     private suspend fun status(): AssistantReply {
         val p = settings.prefs.value
-        fun titles(mode: ReceiveMode) = MessageType.entries.filter { p.modeOf(it) == mode }.joinToString("、") { it.text.zh }.ifEmpty { null }
+        fun titles(mode: ReceiveMode) = MessageType.entries.filter { p.modeOf(it) == mode }.joinToString("、") { i18nZh(it.textId) }.ifEmpty { null }
         val muted = settings.mutedUntilText()
         val reasons = listOfNotNull(
             "手机的系统通知没有开，收不到任何推送".takeUnless { systemAllowed() },
             "推送关着，消息只进消息中心".takeUnless { p.enabled },
             muted?.let { "临时静音到$it" },
-            "${p.quietHours.days.text.zh} ${clockRangeText(p.quietHours.startMinute, p.quietHours.endMinute)} 免打扰".takeIf { p.quietHours.enabled },
+            "${i18nZh(p.quietHours.days.textId)} ${clockRangeText(p.quietHours.startMinute, p.quietHours.endMinute)} 免打扰".takeIf { p.quietHours.enabled },
             titles(ReceiveMode.BLOCK)?.let { "不接收：$it" },
             titles(ReceiveMode.SILENT)?.let { "只进消息中心、不推送：$it" },
             "屏蔽了 ${p.blockedSenders.size} 个人的消息".takeIf { p.blockedSenders.isNotEmpty() },
@@ -169,14 +170,14 @@ class MessageSkill(
         val counts = center.unread.value.entries.sortedByDescending { it.value }
         if (counts.isEmpty()) return AssistantReply.Text("没有未读消息")
         return AssistantReply.Text(
-            "有 ${counts.sumOf { it.value }} 条未读：" + counts.joinToString("，") { "${it.key.text.zh} ${it.value} 条" },
+            "有 ${counts.sumOf { it.value }} 条未读：" + counts.joinToString("，") { "${i18nZh(it.key.textId)} ${it.value} 条" },
             listOf("打开消息中心", "全部已读"),
         )
     }
 
     /** 「谁评论了我」：只说这一类，列出最近几条的标题；正文不念，可能会交给云端大模型 */
     private suspend fun unreadOf(types: List<MessageType>): AssistantReply {
-        val name = types.joinToString("、") { it.text.zh }
+        val name = types.joinToString("、") { i18nZh(it.textId) }
         val prefs = settings.prefs.value
         if (types.all { prefs.modeOf(it) == ReceiveMode.BLOCK }) return AssistantReply.Text("你设置了不接收「$name」，所以看不到", listOf("恢复接收${types.first().keywords.first()}消息", "打开通知设置"))
         val page = when (val r = center.page(types.map { it.category }.distinct().singleOrNull(), null, RECENT)) {
@@ -202,10 +203,10 @@ class MessageSkill(
             allowed.isEmpty() -> AssistantReply.Text("安全告警关系到人身安全，不能关闭")
             // 「打开互动消息」：没有屏蔽过就不是要恢复，是想看
             mode == ReceiveMode.NOTIFY && allowed.all { settings.prefs.value.modeOf(it) == ReceiveMode.NOTIFY } -> AssistantReply.Open(
-                "message_center", "「${allowed.joinToString("、") { it.text.zh }}」本来就在接收，打开给你看看",
+                "message_center", "「${allowed.joinToString("、") { i18nZh(it.textId) }}」本来就在接收，打开给你看看",
                 allowed.map { it.category }.distinct().singleOrNull()?.let { mapOf("category" to it.id) }.orEmpty(),
             )
-            else -> change({ setMode(allowed, mode) }) { "$verb：" + allowed.joinToString("、") { it.text.zh } }
+            else -> change({ setMode(allowed, mode) }) { "$verb：" + allowed.joinToString("、") { i18nZh(it.textId) } }
         }
     }
 

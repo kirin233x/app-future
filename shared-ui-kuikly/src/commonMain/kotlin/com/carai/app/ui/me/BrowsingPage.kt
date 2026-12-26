@@ -3,12 +3,12 @@ package com.carai.app.ui.me
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.contract.ViewedItem
 import com.carai.app.domain.contract.ViewedKind
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
@@ -55,16 +55,16 @@ internal class BrowsingPage : AppPage() {
         val items = all.filterNot { it.authorId in blocked }
         val swipe = rememberSwipeActionGroup()
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(MeTexts.browsingHistory, topInset) {
-                if (items.isNotEmpty()) AppIconButton(AppIcons.DELETE, MeTexts.clear) {
-                    scope.launch { if (overlay.confirm(MeTexts.confirmClear, confirmText = MeTexts.clear, destructive = true)) graph.user.browsing.clear() }
+            AppTopBar(i18n("me_browsing_history"), topInset) {
+                if (items.isNotEmpty()) AppIconButton(AppIcons.DELETE, i18n("me_clear")) {
+                    scope.launch { if (overlay.confirm(i18n("me_confirm_clear"), confirmText = i18n("me_clear"), destructive = true)) graph.user.browsing.clear() }
                 }
             }
-            if (items.isEmpty()) EmptyView(MeTexts.noBrowsingHistory, icon = AppIcons.HISTORY)
+            if (items.isEmpty()) EmptyView(i18n("me_no_browsing_history"), icon = AppIcons.HISTORY)
             else LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(items, key = { it.key }) { v ->
                     Box(Modifier.clip(RoundedCornerShape(AppDimens.radiusCard))) {
-                        SwipeAction(v.key, swipe, listOf(SwipeActionItem(CommonTexts.delete, AppColors.danger) { graph.user.browsing.remove(v) })) { ViewedRow(v) }
+                        SwipeAction(v.key, swipe, listOf(SwipeActionItem(i18n("common_delete"), AppColors.danger) { graph.user.browsing.remove(v) })) { ViewedRow(v) }
                     }
                 }
             }

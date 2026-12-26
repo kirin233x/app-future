@@ -1,7 +1,7 @@
 package com.carai.app.ui.agreement
 
-import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.ui.base.AppPage
@@ -9,12 +9,13 @@ import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
-import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.BottomActionBar
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
@@ -37,21 +38,21 @@ internal class AgreementPage : AppPage() {
         val agreement = Agreements.of(params.optString("id"))
         val readOnly = params.optString("view") == "1"
         Column(Modifier.fillMaxSize().background(AppColors.cardBg)) {
-            AppTopBar(agreement?.title ?: AgreementTexts.agreement, topInset)
+            AppTopBar(agreement?.title ?: i18n("agreement_agreement"), topInset)
             if (agreement == null) {
-                EmptyView(AgreementTexts.agreementNotFound)
+                EmptyView(i18n("agreement_agreement_not_found"))
                 return@Column
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = readablePadding(horizontal = 20.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { HintText(AgreementTexts.version(agreement.version)) }
+                item { HintText(i18n("agreement_version", agreement.version)) }
                 item { BodyText(agreement.summary) }
                 item { BodyText(agreement.content) }
             }
             if (!readOnly) {
                 BottomActionBar(bottomInset) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppButton(AgreementTexts.decline, Modifier.weight(1f), variant = ButtonVariant.Secondary) { Router.back() }
-                        AppButton(AgreementTexts.agreeAndContinue, Modifier.weight(1f)) {
+                        AppButton(i18n("agreement_decline"), Modifier.weight(1f), variant = ButtonVariant.Secondary) { Router.back() }
+                        AppButton(i18n("agreement_agree_and_continue"), Modifier.weight(1f)) {
                             // 按账号记录的协议需要登录态；极端情况下（停留期间登录失效）先去登录
                             if (graph.agreements.accept(agreement)) finishAndResume() else Router.ensure(LoginRequired)
                         }

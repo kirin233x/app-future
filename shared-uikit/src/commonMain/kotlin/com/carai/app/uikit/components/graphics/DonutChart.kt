@@ -1,12 +1,12 @@
 package com.carai.app.uikit.components.graphics
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -70,8 +70,8 @@ fun DonutChart(
     size: Dp = 144.dp,
     thickness: Dp = 18.dp,
     unit: String = "",
-    centerLabel: String = UiStrings.total,
-    emptyText: String = UiStrings.noData,
+    centerLabel: String = i18n("ui_total"),
+    emptyText: String = i18n("ui_no_data"),
 ) {
     val items = remember(slices) { fold(slices.filter { it.value > 0 }) }
     val total = items.sumOf { it.value }
@@ -146,7 +146,7 @@ fun DonutChart(
     }
 }
 
-private val OTHER: String get() = UiStrings.other
+private val OTHER: String get() = i18n("ui_other")
 
 private fun fold(slices: List<ChartSlice>): List<ChartSlice> {
     if (slices.size <= MAX_SLICES) return slices

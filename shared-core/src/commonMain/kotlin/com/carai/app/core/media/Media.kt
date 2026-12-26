@@ -1,6 +1,6 @@
 package com.carai.app.core.media
 
-import com.carai.app.core.i18n.CoreTexts
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionManager
 import com.carai.app.core.result.AppError
@@ -56,7 +56,7 @@ class MediaService(private val picker: MediaPicker, private val permissions: Per
             maxCount = if (options.source == MediaSource.CAMERA) 1 else options.maxCount.coerceIn(1, 9),
             quality = options.quality.coerceIn(1, 100),
         )
-        return attempt(CoreTexts.pickImagesFailed) {
+        return attempt(i18n("core_pick_images_failed")) {
             val list = picker.pickImages(opts)
             if (list.isEmpty()) AppResult.Failure(AppError.Cancelled()) else AppResult.Success(list)
         }
@@ -66,7 +66,7 @@ class MediaService(private val picker: MediaPicker, private val permissions: Per
      * 保存本地图片到系统相册（分享海报、帖子大图）。网络图片先用 `HttpClient.download` 存成文件。
      * 权限由系统处理：Android 10+ 不需要，iOS 首次会询问「仅添加」，鸿蒙每次弹系统确认框。
      */
-    suspend fun saveToAlbum(path: String): AppResult<Unit> = attempt(CoreTexts.saveFailed) {
+    suspend fun saveToAlbum(path: String): AppResult<Unit> = attempt(i18n("core_save_failed")) {
         if (picker.saveToAlbum(path)) AppResult.Success(Unit) else AppResult.Failure(AppError.Cancelled())
     }
 

@@ -5,16 +5,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
 import com.carai.app.domain.report.DrivingReport
 import com.carai.app.domain.report.ReportPeriod
 import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.SegmentedControl
+import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.Statistic
+import com.carai.app.uikit.components.StatisticRow
 import com.carai.app.uikit.components.graphics.BarChart
 import com.carai.app.uikit.components.graphics.ChartSeries
 import com.carai.app.uikit.components.graphics.ChartSlice
@@ -22,10 +26,6 @@ import com.carai.app.uikit.components.graphics.DonutChart
 import com.carai.app.uikit.components.graphics.LineChart
 import com.carai.app.uikit.components.graphics.RadarAxis
 import com.carai.app.uikit.components.graphics.RadarChart
-import com.carai.app.uikit.components.SegmentedControl
-import com.carai.app.uikit.components.StateView
-import com.carai.app.uikit.components.Statistic
-import com.carai.app.uikit.components.StatisticRow
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -53,7 +53,7 @@ internal class DrivingReportPage : AppPage() {
         var period by remember { mutableStateOf(params.optString("filter").let { id -> ReportPeriod.entries.find { it.id == id } } ?: ReportPeriod.WEEK) }
         val report = rememberResource(period) { load(period) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.drivingReport, topInset)
+            AppTopBar(i18n("car_driving_report"), topInset)
             Box(Modifier.padding(readablePadding(top = 12.dp))) {
                 SegmentedControl(ReportPeriod.entries.map { it.title }, period.ordinal, Modifier.fillMaxWidth()) { period = ReportPeriod.entries[it] }
             }
@@ -73,24 +73,24 @@ internal class DrivingReportPage : AppPage() {
                     StatisticRow(3) { i ->
                         val size = AppFonts.title * 1.1f
                         when (i) {
-                            0 -> Statistic(CarTexts.totalDistance, r.distanceKm, unit = "km", decimals = 1, size = size, align = Alignment.CenterHorizontally)
-                            1 -> Statistic(CommonTexts.per100Km, r.consumption, unit = "kWh", decimals = 1, size = size, align = Alignment.CenterHorizontally)
-                            else -> Statistic(CarTexts.drivingTime, r.durationMinutes / 60.0, unit = CarTexts.hourUnit, decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            0 -> Statistic(i18n("car_total_distance"), r.distanceKm, unit = "km", decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            1 -> Statistic(i18n("common_per100_km"), r.consumption, unit = "kWh", decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            else -> Statistic(i18n("car_driving_time"), r.durationMinutes / 60.0, unit = i18n("car_hour_unit"), decimals = 1, size = size, align = Alignment.CenterHorizontally)
                         }
                     }
                 }
             }
-            item { AppCard(CommonTexts.distance) { BarChart(labels, listOf(ChartSeries(CommonTexts.distance, r.buckets.map { it.distanceKm.oneDecimal() })), unit = " km") } }
+            item { AppCard(i18n("common_distance")) { BarChart(labels, listOf(ChartSeries(i18n("common_distance"), r.buckets.map { it.distanceKm.oneDecimal() })), unit = " km") } }
             item {
-                AppCard(CommonTexts.per100Km, subtitle = CarTexts.distanceHint) {
-                    LineChart(labels, listOf(ChartSeries(CarTexts.energyUse, r.buckets.map { DrivingReport.consumptionOf(it.distanceKm, it.energyKwh)?.oneDecimal() })), includeZero = false, unit = " kWh")
+                AppCard(i18n("common_per100_km"), subtitle = i18n("car_distance_hint")) {
+                    LineChart(labels, listOf(ChartSeries(i18n("car_energy_use"), r.buckets.map { DrivingReport.consumptionOf(it.distanceKm, it.energyKwh)?.oneDecimal() })), includeZero = false, unit = " kWh")
                 }
             }
-            item { AppCard(CarTexts.whereEnergyWent) { DonutChart(r.energyUse.map { ChartSlice(it.key, it.value.oneDecimal()) }, unit = " kWh", centerLabel = CarTexts.totalEnergy) } }
+            item { AppCard(i18n("car_where_energy_went")) { DonutChart(r.energyUse.map { ChartSlice(it.key, it.value.oneDecimal()) }, unit = " kWh", centerLabel = i18n("car_total_energy")) } }
             item {
-                AppCard(CarTexts.drivingScore, subtitle = CarTexts.overallScore(r.score.total.roundToInt())) {
+                AppCard(i18n("car_driving_score"), subtitle = i18n("car_overall_score", r.score.total.roundToInt())) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        RadarChart(listOf(CarTexts.smooth, CarTexts.efficient, CarTexts.safe, CarTexts.focused).map { RadarAxis(it) }, listOf(ChartSeries(CarTexts.score, r.score.run { listOf(smooth, eco, safety, focus) })))
+                        RadarChart(listOf(i18n("car_smooth"), i18n("car_efficient"), i18n("car_safe"), i18n("car_focused")).map { RadarAxis(it) }, listOf(ChartSeries(i18n("car_score"), r.score.run { listOf(smooth, eco, safety, focus) })))
                     }
                 }
             }

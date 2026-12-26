@@ -1,27 +1,27 @@
 package com.carai.app.ui.service
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.uikit.window.readablePadding
-import com.carai.app.uikit.components.ButtonSize
-import com.carai.app.uikit.components.ListItem
-import com.carai.app.uikit.components.CellGroup
-import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
-import com.carai.app.domain.web.WebScenes
+import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.uikit.components.AppButton
-import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.ButtonSize
+import com.carai.app.uikit.components.ButtonVariant
+import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem
+import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
@@ -38,7 +38,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
     val home = rememberResource { graph.service.serviceRepository.home() }
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        AppTopBar(CommonTexts.service, insets.top, showBack = false)
+        AppTopBar(i18n("common_service"), insets.top, showBack = false)
         StateView(home.loadState, onRetry = home::reload) {
             val h = home.value ?: return@StateView
             val list = rememberLazyListState()
@@ -56,11 +56,11 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
                     }
                 }
                 if (h.hotline.isNotEmpty()) item {
-                    CellGroup(ServiceTexts.supportAndRescue) {
-                        ListItem(ServiceTexts.roadsideAssistance, icon = AppIcons.RESCUE, iconTint = AppColors.danger, subtitle = ServiceTexts.rescueHint, trailing = {
-                            AppButton(ServiceTexts.call, variant = ButtonVariant.Danger, size = ButtonSize.Small, icon = AppIcons.PHONE, pill = true) { graph.core.system.dial(h.hotline) }
+                    CellGroup(i18n("service_support_and_rescue")) {
+                        ListItem(i18n("service_roadside_assistance"), icon = AppIcons.RESCUE, iconTint = AppColors.danger, subtitle = i18n("service_rescue_hint"), trailing = {
+                            AppButton(i18n("service_call"), variant = ButtonVariant.Danger, size = ButtonSize.Small, icon = AppIcons.PHONE, pill = true) { graph.core.system.dial(h.hotline) }
                         }, showArrow = false)
-                        ListItem(ServiceTexts.onlineSupport, h.hotline, icon = AppIcons.HEADSET, onClick = { graph.core.system.dial(h.hotline) })
+                        ListItem(i18n("service_online_support"), h.hotline, icon = AppIcons.HEADSET, onClick = { graph.core.system.dial(h.hotline) })
                     }
                 }
             }

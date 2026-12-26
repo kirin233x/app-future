@@ -1,5 +1,6 @@
 package com.carai.app.domain.user
 
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -76,8 +77,8 @@ class UpdateProfileUseCase(private val repo: UserRepository, private val session
 
         /** 不合格时的提示，合格时为 null */
         fun nicknameError(text: String): String? = when {
-            text.isBlank() -> UserTexts.nicknameRequired
-            text.trim().length > MAX_NICKNAME -> UserTexts.nicknameTooLong(MAX_NICKNAME)
+            text.isBlank() -> i18n("user_nickname_required")
+            text.trim().length > MAX_NICKNAME -> i18n("user_nickname_too_long", MAX_NICKNAME)
             else -> null
         }
     }

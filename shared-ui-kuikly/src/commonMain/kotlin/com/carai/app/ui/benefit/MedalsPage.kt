@@ -1,19 +1,19 @@
 package com.carai.app.ui.benefit
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.benefit.Medal
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.TitleText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AdaptiveGrid
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.ProgressBar
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -40,11 +40,11 @@ internal class MedalsPage : AppPage() {
     override fun Content() {
         val medals = rememberResource(Unit) { graph.mall.benefitRepository.medals() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CommonTexts.badges, topInset)
+            AppTopBar(i18n("common_badges"), topInset)
             StateView(medals.loadState, onRetry = medals::reload) {
                 val list = medals.value.orEmpty()
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 16.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
-                    item { TitleText(BenefitTexts.earnedOf(list.count { it.earned }, list.size)) }
+                    item { TitleText(i18n("benefit_earned_of", list.count { it.earned }, list.size)) }
                     item { AdaptiveGrid(150.dp) { list.forEach { MedalCard(it) } } }
                 }
             }
@@ -58,7 +58,7 @@ internal class MedalsPage : AppPage() {
                 AppIcon(AppIcons.MEDAL, size = 44.dp, tint = if (m.earned) AppColors.warning else AppColors.textSecondary)
                 TitleText(m.name)
                 Text(m.description, color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 18.sp * AppFonts.scale, textAlign = TextAlign.Center, maxLines = 2)
-                if (m.earned) HintText(BenefitTexts.earned) else {
+                if (m.earned) HintText(i18n("benefit_earned")) else {
                     ProgressBar(m.progress)
                     HintText("${m.current} / ${m.target}")
                 }

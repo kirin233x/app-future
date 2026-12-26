@@ -3,6 +3,7 @@ package com.carai.app.ui.mall
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.contract.AuthorBlocked
@@ -10,7 +11,6 @@ import com.carai.app.domain.contract.ReportTarget
 import com.carai.app.domain.mall.Review
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.rememberModeration
 import com.carai.app.ui.router.Pages
@@ -50,10 +50,10 @@ internal class ReviewsPage : AppPage() {
         LaunchedEffect(Unit) { list.refresh() }
         LaunchedEffect(Unit) { graph.core.events.events<AuthorBlocked>().collect { list.refresh() } }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(MallTexts.reviews, topInset)
+            AppTopBar(i18n("mall_reviews"), topInset)
             PagingList(
                 list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
-                verticalSpacing = 12.dp, emptyText = MallTexts.noReviews,
+                verticalSpacing = 12.dp, emptyText = i18n("mall_no_reviews"),
             ) { r -> ReviewCard(r) { moderation(ReportTarget.REVIEW, r.id, r.author) } }
         }
     }
@@ -68,9 +68,9 @@ internal class ReviewsPage : AppPage() {
                     BodyText(r.author.name, maxLines = 1)
                     RatingBar(r.rating.toFloat(), size = 14.dp)
                 }
-                if (!r.mine) AppIconButton(AppIcons.MORE, CommonTexts.more, size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
+                if (!r.mine) AppIconButton(AppIcons.MORE, i18n("common_more"), size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
             }
-            BodyText(r.content.ifEmpty { MallTexts.noWrittenReview })
+            BodyText(r.content.ifEmpty { i18n("mall_no_written_review") })
             ImageGrid(r.images) { overlay.previewImages(r.images, it) }
             HintText(listOf(DateTimes.relative(DateTimes.fromMillis(r.createdAtMillis), graph.clock.now()), r.spec).filter { it.isNotEmpty() }.joinToString(" · "))
         }

@@ -1,26 +1,24 @@
 package com.carai.app.ui.pages
 
-import com.carai.app.uikit.motion.rememberShake
-import com.carai.app.core.platform.HapticType
-import com.tencent.kuikly.compose.ui.Alignment
-import com.tencent.kuikly.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
+import com.carai.app.core.platform.HapticType
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.api.MockApi
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
-import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppTextField
 import com.carai.app.uikit.components.AppTopBar
-import com.carai.app.ui.router.Pages
-import com.carai.app.uikit.i18n.UiStrings
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.i18n.current
+import com.carai.app.uikit.motion.rememberShake
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.rememberSafeScope
@@ -32,7 +30,9 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.width
+import com.tencent.kuikly.compose.foundation.layout.widthIn
 import com.tencent.kuikly.compose.material3.Text
+import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.input.KeyboardType
@@ -57,7 +57,6 @@ internal class LoginPage : AppPage() {
 private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit) {
     val scope = rememberSafeScope("login")
     val s = LoginTexts.current()
-    val ui = UiStrings
     var phone by remember { mutableStateOf(graph.settings.lastPhone.orEmpty()) }
     var code by remember { mutableStateOf("") }
     var countdown by remember { mutableStateOf(0) }
@@ -74,7 +73,7 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 AppTextField(code, { code = it.filter(Char::isDigit) }, s.codeHint, Modifier.weight(1f).then(shake.modifier), maxLength = 6, keyboardType = KeyboardType.Number)
                 AppButton(
-                    if (countdown > 0) "${countdown}s" else ui.getCode,
+                    if (countdown > 0) "${countdown}s" else i18n("ui_get_code"),
                     Modifier.width(120.dp * AppFonts.scale),
                     enabled = countdown == 0,
                     loading = sending,

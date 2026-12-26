@@ -1,6 +1,7 @@
 package com.carai.app.ui.common
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.AppGraph
@@ -21,15 +22,15 @@ internal fun rememberModeration(graph: AppGraph): (target: ReportTarget, targetI
     val scope = rememberSafeScope("moderation")
     return { target, targetId, author ->
         scope.launch {
-            val choice = overlay.actionSheet(listOfNotNull(SheetAction(CommonTexts.report), SheetAction(CommonTexts.block(author.name), destructive = true).takeIf { author.id.isNotEmpty() })) ?: return@launch
+            val choice = overlay.actionSheet(listOfNotNull(SheetAction(i18n("common_report")), SheetAction(i18n("common_block", author.name), destructive = true).takeIf { author.id.isNotEmpty() })) ?: return@launch
             if (!Router.ensure(LoginRequired)) return@launch
             if (choice == 0) {
-                val reason = overlay.actionSheet(ReportReason.entries.map { SheetAction(it.title) }, CommonTexts.reasonForReporting)?.let { ReportReason.entries[it] } ?: return@launch
+                val reason = overlay.actionSheet(ReportReason.entries.map { SheetAction(it.title) }, i18n("common_reason_for_reporting"))?.let { ReportReason.entries[it] } ?: return@launch
                 overlay.withLoading { graph.communityApi.report(target, targetId, reason) }
-                    .onSuccess { overlay.toast(CommonTexts.reported) }.onFailure { overlay.toast(it.userMessage) }
-            } else if (overlay.confirm(CommonTexts.confirmBlock(author.name), CommonTexts.blockEffect, confirmText = CommonTexts.blockButton)) {
+                    .onSuccess { overlay.toast(i18n("common_reported")) }.onFailure { overlay.toast(it.userMessage) }
+            } else if (overlay.confirm(i18n("common_confirm_block", author.name), i18n("common_block_effect"), confirmText = i18n("common_block_button"))) {
                 graph.messageApi.block(author)
-                overlay.toast(CommonTexts.blocked)
+                overlay.toast(i18n("common_blocked"))
             }
         }
     }

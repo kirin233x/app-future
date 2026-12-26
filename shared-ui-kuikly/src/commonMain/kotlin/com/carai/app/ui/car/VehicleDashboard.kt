@@ -1,25 +1,18 @@
 package com.carai.app.ui.car
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.uikit.motion.Reveal
-import com.carai.app.uikit.motion.rememberRevealGroup
-import androidx.compose.runtime.LaunchedEffect
-import com.carai.app.uikit.window.readablePadding
-import com.carai.app.uikit.window.LocalWindowInfo
-import com.carai.app.uikit.components.SplitLayout
-import com.carai.app.core.window.WindowInfo
-import com.carai.app.uikit.components.StateView
-import com.carai.app.uikit.components.LoadState
-import com.carai.app.core.result.AppError
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.carai.app.core.i18n.i18n
+import com.carai.app.core.result.AppError
 import com.carai.app.core.time.DateTimes
+import com.carai.app.core.window.WindowInfo
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.TirePressure
-import com.carai.app.domain.vehicle.allows
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.allows
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -27,15 +20,18 @@ import com.carai.app.ui.common.rememberMapLauncher
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
-import com.carai.app.uikit.components.EntryGrid
-import com.carai.app.uikit.components.EntryItem
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ButtonVariant
+import com.carai.app.uikit.components.EntryGrid
+import com.carai.app.uikit.components.EntryItem
+import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.ProgressBar
 import com.carai.app.uikit.components.Skeleton
 import com.carai.app.uikit.components.SkeletonAvatar
 import com.carai.app.uikit.components.SkeletonBlock
+import com.carai.app.uikit.components.SplitLayout
+import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Statistic
 import com.carai.app.uikit.components.StatisticRow
 import com.carai.app.uikit.components.TabBarScrollEffect
@@ -43,11 +39,15 @@ import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.TagSize
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.motion.Reveal
+import com.carai.app.uikit.motion.rememberRevealGroup
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
@@ -93,10 +93,10 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
     ) {
         if (!split) item(key = "hero") { Hero(graph, vehicle, status, onRefresh) }
         item(key = "controls") {
-            Reveal(index = 1, group = entry) { AppCard(CarTexts.quickControls, action = CommonTexts.all, onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) } }
+            Reveal(index = 1, group = entry) { AppCard(i18n("car_quick_controls"), action = i18n("common_all"), onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) } }
         }
         item(key = "entries") {
-            AppCard(CarTexts.yourCar, subtitle = if (vehicle.borrowed) CarTexts.sharedByUntil(vehicle.ownerName, untilText(vehicle.accessUntilMillis)) else null) {
+            AppCard(i18n("car_your_car"), subtitle = if (vehicle.borrowed) i18n("car_shared_by_until", vehicle.ownerName, untilText(vehicle.accessUntilMillis)) else null) {
                 EntryGrid(vehicleEntries(vehicle)) { Router.push(it.key) }
             }
         }
@@ -105,10 +105,10 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                     AppIcon(AppIcons.LOCATION, size = AppDimens.iconL, tint = AppColors.brand, filled = true)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        BodyText(status.address.ifEmpty { CarTexts.noLocation }, maxLines = 2)
-                        HintText(CarTexts.parkedLocation)
+                        BodyText(status.address.ifEmpty { i18n("car_no_location") }, maxLines = 2)
+                        HintText(i18n("car_parked_location"))
                     }
-                    AppButton(CommonTexts.navigate, variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
+                    AppButton(i18n("common_navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
                         navigateTo(status.latitude, status.longitude, vehicle.name)
                     }
                 }
@@ -118,8 +118,8 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         item(key = "stats") {
             AppCard {
                 StatisticRow(2) { i ->
-                    if (i == 0) Statistic(CarTexts.totalDistance, status.odometerKm, unit = "km", align = Alignment.CenterHorizontally)
-                    else Statistic(CarTexts.cabin, status.cabinCelsius, unit = "°C", align = Alignment.CenterHorizontally)
+                    if (i == 0) Statistic(i18n("car_total_distance"), status.odometerKm, unit = "km", align = Alignment.CenterHorizontally)
+                    else Statistic(i18n("car_cabin"), status.cabinCelsius, unit = "°C", align = Alignment.CenterHorizontally)
                 }
             }
         }
@@ -128,14 +128,14 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
 
 /** 当前车能用的功能，key 是页面名。被授权的车只显示车主允许的 */
 private fun vehicleEntries(vehicle: Vehicle): List<EntryItem> = listOfNotNull(
-    EntryItem(Pages.SCENES, CommonTexts.scenes, AppIcons.LAYERS).takeIf { vehicle.allows(SharePermission.CONTROL) },
-    EntryItem(Pages.CHARGE_SETTINGS, CarTexts.charging, AppIcons.BATTERY_CHARGING).takeIf { vehicle.allows(SharePermission.CHARGE) },
-    EntryItem(Pages.CHARGING_HISTORY, CarTexts.energy, AppIcons.CHARGE).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.TRIPS, CommonTexts.trips, AppIcons.ROUTE).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.DRIVING_REPORT, CarTexts.report, AppIcons.CHART).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.SENTRY_EVENTS, CarTexts.sentry, AppIcons.SHIELD).takeIf { vehicle.allows(SharePermission.RECORDS) && vehicle.supports(VehicleFeature.SENTRY) },
-    EntryItem(Pages.VEHICLE_SHARES, CarTexts.sharing, AppIcons.KEY).takeUnless { vehicle.borrowed },
-    EntryItem(Pages.SOFTWARE_UPDATE, CarTexts.updates, AppIcons.DOWNLOAD).takeUnless { vehicle.borrowed },
+    EntryItem(Pages.SCENES, i18n("common_scenes"), AppIcons.LAYERS).takeIf { vehicle.allows(SharePermission.CONTROL) },
+    EntryItem(Pages.CHARGE_SETTINGS, i18n("car_charging"), AppIcons.BATTERY_CHARGING).takeIf { vehicle.allows(SharePermission.CHARGE) },
+    EntryItem(Pages.CHARGING_HISTORY, i18n("car_energy"), AppIcons.CHARGE).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.TRIPS, i18n("common_trips"), AppIcons.ROUTE).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.DRIVING_REPORT, i18n("car_report"), AppIcons.CHART).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.SENTRY_EVENTS, i18n("car_sentry"), AppIcons.SHIELD).takeIf { vehicle.allows(SharePermission.RECORDS) && vehicle.supports(VehicleFeature.SENTRY) },
+    EntryItem(Pages.VEHICLE_SHARES, i18n("car_sharing"), AppIcons.KEY).takeUnless { vehicle.borrowed },
+    EntryItem(Pages.SOFTWARE_UPDATE, i18n("car_updates"), AppIcons.DOWNLOAD).takeUnless { vehicle.borrowed },
 )
 
 /** 续航大数字 + 电量条 + 车辆图 */
@@ -149,9 +149,9 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRef
     }
     Column(Modifier.fillMaxWidth().padding(top = AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Statistic(CarTexts.range, status.rangeKm, Modifier.weight(1f), unit = "km", size = AppFonts.display * 1.6f)
+            Statistic(i18n("car_range"), status.rangeKm, Modifier.weight(1f), unit = "km", size = AppFonts.display * 1.6f)
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-                Tag(if (status.locked) CarTexts.locked else CarTexts.notLocked, color = if (status.locked) AppColors.success else AppColors.warning, size = TagSize.MEDIUM, icon = if (status.locked) AppIcons.LOCK else AppIcons.UNLOCK, pill = true)
+                Tag(if (status.locked) i18n("car_locked") else i18n("car_not_locked"), color = if (status.locked) AppColors.success else AppColors.warning, size = TagSize.MEDIUM, icon = if (status.locked) AppIcons.LOCK else AppIcons.UNLOCK, pill = true)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                     AppIcon(if (status.charging) AppIcons.BATTERY_CHARGING else AppIcons.BATTERY, size = AppDimens.iconS, tint = energy)
                     Text("${status.batteryPercent}%", style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary, fontWeight = FontWeight.SemiBold))
@@ -169,8 +169,8 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRef
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
             AppIcon(AppIcons.REFRESH, size = 14.dp, tint = AppColors.textSecondary)
-            val updated = CarTexts.updatedAt(DateTimes.relative(DateTimes.fromMillis(status.updatedAtMillis), graph.clock.now()))
-            HintText(if (status.charging) CarTexts.chargingStatus(status.chargeMinutesLeft, updated) else updated)
+            val updated = i18n("car_updated_at", DateTimes.relative(DateTimes.fromMillis(status.updatedAtMillis), graph.clock.now()))
+            HintText(if (status.charging) i18n("car_charging_status", status.chargeMinutesLeft, updated) else updated)
         }
     }
 }
@@ -180,7 +180,7 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRef
 internal fun TireInfo(status: VehicleStatus) {
     if (status.tires.isEmpty()) return
     val bad = status.tires.count { !it.normal }
-    AppCard(CarTexts.tirePressure, subtitle = if (bad == 0) CarTexts.tiresNormal else CarTexts.badTires(bad)) {
+    AppCard(i18n("car_tire_pressure"), subtitle = if (bad == 0) i18n("car_tires_normal") else i18n("car_bad_tires", bad)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TireColumn(status.tires.getOrNull(0), status.tires.getOrNull(2), Modifier.weight(1f), Alignment.End)
             CarTopArt(Modifier.width(92.dp).padding(horizontal = AppDimens.space1), alerts = status.tires.map { !it.normal })

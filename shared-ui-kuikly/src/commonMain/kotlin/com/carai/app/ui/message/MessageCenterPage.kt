@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -18,7 +19,6 @@ import com.carai.app.domain.message.NotificationSettings
 import com.carai.app.domain.message.ReceiveMode
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.Avatar
@@ -102,8 +102,8 @@ internal class MessageCenterPage : AppPage() {
         fun adjust(edit: NotificationSettings.() -> Unit) {
             val before = lists.map { it.state.value.items }
             val undo = graph.message.notificationSettings.undoable(edit)
-            overlay.showSnackbar(MessageTexts.preferenceSaved, MessageTexts.undo, bottomOffset = bottomInset.dp) {
-                if (!undo()) return@showSnackbar overlay.toast(MessageTexts.undoFailed)
+            overlay.showSnackbar(i18n("message_preference_saved"), i18n("message_undo"), bottomOffset = bottomInset.dp) {
+                if (!undo()) return@showSnackbar overlay.toast(i18n("message_undo_failed"))
                 lists.forEachIndexed { i, l -> l.update { now -> (now + before[i]).distinctBy { it.id }.sortedByDescending { it.createdAtMillis } } }
             }
         }
@@ -114,11 +114,11 @@ internal class MessageCenterPage : AppPage() {
             scope.launch {
                 val options = buildList {
                     if (!type.locked) {
-                        add(SheetAction(MessageTexts.deliverQuietly(type.title), icon = AppIcons.BELL, description = MessageTexts.deliverQuietlyHint) to { adjust { setMode(listOf(type), ReceiveMode.SILENT) } })
-                        add(SheetAction(MessageTexts.stopReceiving(type.title), icon = AppIcons.MUTE) to { adjust { setMode(listOf(type), ReceiveMode.BLOCK) } })
+                        add(SheetAction(i18n("message_deliver_quietly", type.title), icon = AppIcons.BELL, description = i18n("message_deliver_quietly_hint")) to { adjust { setMode(listOf(type), ReceiveMode.SILENT) } })
+                        add(SheetAction(i18n("message_stop_receiving", type.title), icon = AppIcons.MUTE) to { adjust { setMode(listOf(type), ReceiveMode.BLOCK) } })
                     }
-                    if (sender != null) add(SheetAction(MessageTexts.block(sender.name), icon = AppIcons.EYE_OFF, destructive = true) to { adjust { block(sender) } })
-                    add(SheetAction(MessageTexts.notificationSettings, icon = AppIcons.SETTINGS) to { Router.push(Pages.NOTIFICATION_SETTINGS); Unit })
+                    if (sender != null) add(SheetAction(i18n("message_block", sender.name), icon = AppIcons.EYE_OFF, destructive = true) to { adjust { block(sender) } })
+                    add(SheetAction(i18n("message_notification_settings"), icon = AppIcons.SETTINGS) to { Router.push(Pages.NOTIFICATION_SETTINGS); Unit })
                 }
                 val i = overlay.actionSheet(options.map { it.first }, type.title) ?: return@launch
                 options[i].second()
@@ -131,29 +131,29 @@ internal class MessageCenterPage : AppPage() {
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(
-                CommonTexts.messages, topInset,
+                i18n("common_messages"), topInset,
                 actions = listOf(
-                    TopBarAction(MessageTexts.markAllAsRead, AppIcons.CHECK) {
+                    TopBarAction(i18n("message_mark_all_as_read"), AppIcons.CHECK) {
                         // 「只进消息中心」的类型不计入 unread，但列表里仍有未读标记
-                        if (unread.isEmpty() && lists.none { l -> l.state.value.items.any { !it.read } }) overlay.toast(MessageTexts.noUnreadMessages)
+                        if (unread.isEmpty() && lists.none { l -> l.state.value.items.any { !it.read } }) overlay.toast(i18n("message_no_unread_messages"))
                         else scope.launch {
                             graph.message.messages.markAllRead().onSuccess { lists.forEach { l -> l.update { old -> old.map { it.copy(read = true) } } } }.onFailure { overlay.toast(it.userMessage) }
                         }
                     },
-                    TopBarAction(MessageTexts.notificationSettings, AppIcons.SETTINGS) { Router.push(Pages.NOTIFICATION_SETTINGS) },
+                    TopBarAction(i18n("message_notification_settings"), AppIcons.SETTINGS) { Router.push(Pages.NOTIFICATION_SETTINGS) },
                 ),
             )
             val badges = tabs.mapIndexedNotNull { i, c -> c?.let { unread.filterKeys { t -> t.category == c }.values.sum() }?.let(Formats::badge)?.let { i to it } }.toMap()
             val initial = remember { tabs.indexOfFirst { it?.id == params.optString("category") }.coerceAtLeast(0) }
-            TabPager(tabs.map { it?.title ?: CommonTexts.all }, Modifier.weight(1f), scrollableTabs = true, state = rememberPagerState(initial) { tabs.size }, badges = badges) { index ->
+            TabPager(tabs.map { it?.title ?: i18n("common_all") }, Modifier.weight(1f), scrollableTabs = true, state = rememberPagerState(initial) { tabs.size }, badges = badges) { index ->
                 val list = lists[index]
                 val swipe = rememberSwipeActionGroup()
                 LaunchedEffect(list) { if (!list.state.value.loaded) list.refresh() }
-                PagingList(list, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 10.dp, emptyText = MessageTexts.noMessages) { m ->
+                PagingList(list, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 10.dp, emptyText = i18n("message_no_messages")) { m ->
                     Box(Modifier.clip(RoundedCornerShape(AppDimens.radiusCard))) {
                         SwipeAction(
                             m.id, swipe,
-                            listOf(SwipeActionItem(CommonTexts.more, AppColors.warning) { more(m) }, SwipeActionItem(CommonTexts.delete, AppColors.danger) { delete(m) }),
+                            listOf(SwipeActionItem(i18n("common_more"), AppColors.warning) { more(m) }, SwipeActionItem(i18n("common_delete"), AppColors.danger) { delete(m) }),
                         ) { MessageRow(m, DateTimes.relative(DateTimes.fromMillis(m.createdAtMillis), graph.clock.now())) { open(m) } }
                     }
                 }

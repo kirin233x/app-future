@@ -1,12 +1,12 @@
 package com.carai.app.ui.car
 
-import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.vehicle.ControlCommand
@@ -28,6 +28,7 @@ import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Column
@@ -62,7 +63,7 @@ internal class VehicleControlPage : AppPage() {
         val status by graph.vehicles.status.collectAsState()
         val garage by graph.vehicles.garage.collectAsState()
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.vehicleControls, topInset) { AppIconButton(AppIcons.HISTORY, CarTexts.controlHistory) { Router.push(Pages.CONTROL_RECORDS) } }
+            AppTopBar(i18n("car_vehicle_controls"), topInset) { AppIconButton(AppIcons.HISTORY, i18n("car_control_history")) { Router.push(Pages.CONTROL_RECORDS) } }
             val s = status
             StateView(if (s != null) LoadState.Content else load.loadState, onRetry = load::reload, loading = { DashboardSkeleton() }) {
                 if (s == null) return@StateView
@@ -81,7 +82,7 @@ internal class VehicleControlPage : AppPage() {
                     val vehicle = garage.current
                     if (vehicle != null) {
                         val comfort = comfortControls(vehicle)
-                        if (comfort.isNotEmpty()) item(key = "comfort") { AppCard(CarTexts.heatingAndDefrost) { VehicleControls(graph, s, comfort) } }
+                        if (comfort.isNotEmpty()) item(key = "comfort") { AppCard(i18n("car_heating_and_defrost")) { VehicleControls(graph, s, comfort) } }
                         item(key = "modes") { VehicleModes(graph, vehicle, s) }
                     }
                     item(key = "tires") { TireInfo(s) }
@@ -96,24 +97,24 @@ internal class VehicleControlPage : AppPage() {
         val running by graph.vehicles.running.collectAsState()
         val control = rememberVehicleControl(graph)
         var target by remember(s.acTargetCelsius) { mutableStateOf(s.acTargetCelsius) }
-        AppCard(CarTexts.climate, subtitle = CarTexts.cabinAt(Formats.temperature(s.cabinCelsius))) {
+        AppCard(i18n("car_climate"), subtitle = i18n("car_cabin_at", Formats.temperature(s.cabinCelsius))) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                AppIconButton(AppIcons.MINUS, CarTexts.lowerTemperature, variant = ButtonVariant.Secondary, enabled = target > MIN_TEMP) { target = (target - TEMP_STEP).coerceAtLeast(MIN_TEMP) }
+                AppIconButton(AppIcons.MINUS, i18n("car_lower_temperature"), variant = ButtonVariant.Secondary, enabled = target > MIN_TEMP) { target = (target - TEMP_STEP).coerceAtLeast(MIN_TEMP) }
                 GaugeProgress(
                     target.toFloat(), min = MIN_TEMP.toFloat(), max = MAX_TEMP.toFloat(), size = 168.dp, ticks = 8,
                     brush = Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF22B8A6), Color(0xFFF59E0B), Color(0xFFEF5350))),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(Formats.temperature(target), style = TextStyle(fontSize = AppFonts.display, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
-                        HintText(if (s.acOn) CarTexts.on else CarTexts.off)
+                        HintText(if (s.acOn) i18n("car_on") else i18n("car_off"))
                     }
                 }
-                AppIconButton(AppIcons.ADD, CarTexts.raiseTemperature, variant = ButtonVariant.Secondary, enabled = target < MAX_TEMP) { target = (target + TEMP_STEP).coerceAtMost(MAX_TEMP) }
+                AppIconButton(AppIcons.ADD, i18n("car_raise_temperature"), variant = ButtonVariant.Secondary, enabled = target < MAX_TEMP) { target = (target + TEMP_STEP).coerceAtMost(MAX_TEMP) }
             }
             Row(Modifier.fillMaxWidth().padding(top = AppDimens.space3), horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                if (s.acOn) AppButton(CarTexts.turnOff, Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = ControlCommand.AC_OFF in running) { control(ControlCommand.AC_OFF, null) }
+                if (s.acOn) AppButton(i18n("car_turn_off"), Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = ControlCommand.AC_OFF in running) { control(ControlCommand.AC_OFF, null) }
                 AppButton(
-                    if (s.acOn) CarTexts.applyTemperature else CarTexts.turnOnClimate, Modifier.weight(1f), icon = AppIcons.AC,
+                    if (s.acOn) i18n("car_apply_temperature") else i18n("car_turn_on_climate"), Modifier.weight(1f), icon = AppIcons.AC,
                     enabled = !s.acOn || target != s.acTargetCelsius, loading = ControlCommand.AC_ON in running,
                 ) { control(ControlCommand.AC_ON, target) }
             }

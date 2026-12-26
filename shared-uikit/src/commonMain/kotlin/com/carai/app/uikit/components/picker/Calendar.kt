@@ -1,14 +1,15 @@
 package com.carai.app.uikit.components
 
-import com.carai.app.uikit.i18n.UiStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.time.YearMonth
+import com.carai.app.uikit.i18n.AppFormats
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
@@ -67,9 +68,9 @@ fun AppCalendar(
     val canNext = max == null || month < YearMonth.of(max)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(UiStrings.yearMonth(month.year, month.month), Modifier.weight(1f).padding(start = AppDimens.space2), style = textStyle(AppFonts.subtitle, AppColors.textPrimary, FontWeight.Bold))
-            AppIconButton(AppIcons.BACK, UiStrings.previousMonth, size = ButtonSize.Medium, enabled = canPrev) { month = month.plusMonths(-1) }
-            AppIconButton(AppIcons.ARROW_RIGHT, UiStrings.nextMonth, size = ButtonSize.Medium, enabled = canNext) { month = month.plusMonths(1) }
+            Text(AppFormats.yearMonth(month.year, month.month), Modifier.weight(1f).padding(start = AppDimens.space2), style = textStyle(AppFonts.subtitle, AppColors.textPrimary, FontWeight.Bold))
+            AppIconButton(AppIcons.BACK, i18n("ui_previous_month"), size = ButtonSize.Medium, enabled = canPrev) { month = month.plusMonths(-1) }
+            AppIconButton(AppIcons.ARROW_RIGHT, i18n("ui_next_month"), size = ButtonSize.Medium, enabled = canNext) { month = month.plusMonths(1) }
         }
         WeekHeader()
         MonthDays(month, onSelect) { d ->
@@ -91,11 +92,11 @@ fun DateRangePickerSheet(
     onDismiss: () -> Unit,
     min: LocalDate,
     max: LocalDate,
-    title: String = UiStrings.pickDate,
+    title: String = i18n("ui_pick_date"),
     initial: Pair<LocalDate, LocalDate>? = null,
     maxDays: Int = Int.MAX_VALUE,
-    startLabel: String = UiStrings.start,
-    endLabel: String = UiStrings.end,
+    startLabel: String = i18n("ui_start"),
+    endLabel: String = i18n("ui_end"),
     today: LocalDate = remember { DateTimes.today(clock = Kit.core.clock) },
     onConfirm: (LocalDate, LocalDate) -> Unit,
 ) {
@@ -109,7 +110,7 @@ fun DateRangePickerSheet(
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = AppDimens.pagePadding), verticalAlignment = Alignment.CenterVertically) {
                 RangeEnd(startLabel, f, Modifier.weight(1f))
-                Text(if (f != null && t != null) UiStrings.dayCount(f.daysUntil(t) + 1) else "—", style = textStyle(AppFonts.caption, AppColors.textSecondary))
+                Text(if (f != null && t != null) i18n("ui_day_count", f.daysUntil(t) + 1) else "—", style = textStyle(AppFonts.caption, AppColors.textSecondary))
                 RangeEnd(endLabel, t, Modifier.weight(1f))
             }
             Box(Modifier.padding(horizontal = AppDimens.space3).padding(top = AppDimens.space2)) { WeekHeader() }
@@ -118,7 +119,7 @@ fun DateRangePickerSheet(
             LazyColumn(Modifier.fillMaxWidth().height(360.dp).padding(horizontal = AppDimens.space3), state = list) {
                 items(months, key = { it.year * 12 + it.month }) { m ->
                     Column {
-                        Text(UiStrings.yearMonth(m.year, m.month), Modifier.padding(start = AppDimens.space2, top = AppDimens.space4, bottom = AppDimens.space2), style = textStyle(AppFonts.body, AppColors.textPrimary, FontWeight.Bold))
+                        Text(AppFormats.yearMonth(m.year, m.month), Modifier.padding(start = AppDimens.space2, top = AppDimens.space4, bottom = AppDimens.space2), style = textStyle(AppFonts.body, AppColors.textPrimary, FontWeight.Bold))
                         MonthDays(m, { d ->
                             if (f == null || t != null || d < f) { from = d; to = null } else to = d
                         }) { d ->
@@ -137,7 +138,7 @@ private fun RangeEnd(label: String, date: LocalDate?, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = textStyle(AppFonts.tiny, AppColors.textSecondary))
         Text(
-            date?.let(UiStrings::monthDay) ?: UiStrings.choose,
+            date?.let(AppFormats::monthDay) ?: i18n("ui_choose"),
             Modifier.padding(top = 2.dp),
             style = textStyle(AppFonts.body, if (date != null) AppColors.textPrimary else AppColors.textHint, FontWeight.Medium),
         )
@@ -147,7 +148,7 @@ private fun RangeEnd(label: String, date: LocalDate?, modifier: Modifier) {
 @Composable
 private fun WeekHeader() {
     Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-        UiStrings.weekTitles.forEach { Text(it, Modifier.weight(1f), style = textStyle(AppFonts.tiny, AppColors.textSecondary, align = TextAlign.Center)) }
+        AppFormats.weekTitles.forEach { Text(it, Modifier.weight(1f), style = textStyle(AppFonts.tiny, AppColors.textSecondary, align = TextAlign.Center)) }
     }
 }
 
@@ -179,7 +180,7 @@ private fun DayCell(date: LocalDate, s: DayState, onClick: () -> Unit) {
             else -> AppColors.textPrimary
         }
         Text(date.dayOfMonth.toString(), style = textStyle(AppFonts.subtitle, color, if (edge || s.today) FontWeight.Bold else FontWeight.Normal))
-        if (s.today && !edge) Text(UiStrings.today, Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp), style = textStyle(9.sp, AppColors.brand))
+        if (s.today && !edge) Text(i18n("ui_today"), Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp), style = textStyle(9.sp, AppColors.brand))
         else if (s.marked) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(4.dp).clip(CircleShape).background(if (edge) AppColors.textOnBrand else AppColors.brand))
     }
 }

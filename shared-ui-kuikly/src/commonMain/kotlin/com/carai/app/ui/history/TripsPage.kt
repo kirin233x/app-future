@@ -3,6 +3,7 @@ package com.carai.app.ui.history
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.onFailure
@@ -12,7 +13,6 @@ import com.carai.app.core.util.Formats
 import com.carai.app.domain.trip.Trip
 import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -56,17 +56,17 @@ internal class TripsPage : AppPage() {
         val list = remember { Paginator<Trip>(scope, keyOf = { it.id }) { cursor, size -> graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.tripRepository.trips(it.vin, cursor, size) } } }
         LaunchedEffect(Unit) { list.refresh() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CommonTexts.trips, topInset)
+            AppTopBar(i18n("common_trips"), topInset)
             PagingList(
                 list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
-                verticalSpacing = 12.dp, emptyText = HistoryTexts.noTrips,
+                verticalSpacing = 12.dp, emptyText = i18n("history_no_trips"),
             ) { t ->
                 AppCard(DateTimes.formatMillis(t.startedAtMillis, "MM-dd HH:mm"), onClick = {
                     scope.launch { if (Router.pushForResult<Boolean>(Pages.TRIP_DETAIL, mapOf("id" to t.id)) == true) list.refresh() }
                 }) {
                     Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                         Route(t)
-                        HintText(listOfNotNull(HistoryTexts.kilometers(Formats.number(t.distanceKm, 1)), minutesText((t.durationMillis / 60_000).toInt()), HistoryTexts.energyUsedAmount(Formats.number(t.energyKwh, 1)), t.score?.let { HistoryTexts.score(it) }).joinToString(" · "), maxLines = 1)
+                        HintText(listOfNotNull(i18n("history_kilometers", Formats.number(t.distanceKm, 1)), minutesText((t.durationMillis / 60_000).toInt()), i18n("history_energy_used_amount", Formats.number(t.energyKwh, 1)), t.score?.let { i18n("history_score", it) }).joinToString(" · "), maxLines = 1)
                     }
                 }
             }
@@ -76,7 +76,7 @@ internal class TripsPage : AppPage() {
 
 @Composable
 private fun Route(t: Trip) {
-    fun place(name: String) = name.ifEmpty { HistoryTexts.unknownPlace }
+    fun place(name: String) = name.ifEmpty { i18n("history_unknown_place") }
     fun time(millis: Long) = DateTimes.formatMillis(millis, "HH:mm")
     Timeline(listOf(TimelineItem(place(t.from), time(t.startedAtMillis)), TimelineItem(place(t.to), time(t.endedAtMillis))))
 }
@@ -89,7 +89,7 @@ internal class TripDetailPage : AppPage() {
         val id = params.optString("id")
         val trip = rememberResource(id) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.tripRepository.trip(it.vin, id) } }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(HistoryTexts.tripDetails, topInset)
+            AppTopBar(i18n("history_trip_details"), topInset)
             StateView(trip.loadState, onRetry = trip::reload) { trip.value?.let { Detail(it) } }
         }
     }
@@ -99,7 +99,7 @@ internal class TripDetailPage : AppPage() {
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         fun delete() = scope.launch {
-            if (!overlay.confirm(HistoryTexts.confirmDeleteTrip, HistoryTexts.deleteTripHint, confirmText = CommonTexts.delete, destructive = true)) return@launch
+            if (!overlay.confirm(i18n("history_confirm_delete_trip"), i18n("history_delete_trip_hint"), confirmText = i18n("common_delete"), destructive = true)) return@launch
             overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.tripRepository.delete(it.vin, t.id) } }
                 .onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
@@ -110,25 +110,25 @@ internal class TripDetailPage : AppPage() {
                     StatisticRow(3) { i ->
                         val size = AppFonts.title * 1.1f
                         when (i) {
-                            0 -> Statistic(CommonTexts.distance, t.distanceKm, unit = "km", decimals = 1, size = size, align = Alignment.CenterHorizontally)
-                            1 -> Statistic(HistoryTexts.duration, t.durationMillis / 60_000.0, unit = HistoryTexts.minuteUnit, size = size, align = Alignment.CenterHorizontally)
-                            else -> Statistic(CommonTexts.per100Km, t.consumption, unit = HistoryTexts.kwhUnit, decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            0 -> Statistic(i18n("common_distance"), t.distanceKm, unit = "km", decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            1 -> Statistic(i18n("history_duration"), t.durationMillis / 60_000.0, unit = i18n("history_minute_unit"), size = size, align = Alignment.CenterHorizontally)
+                            else -> Statistic(i18n("common_per100_km"), t.consumption, unit = i18n("history_kwh_unit"), decimals = 1, size = size, align = Alignment.CenterHorizontally)
                         }
                     }
                 }
             }
             item(key = "drive") {
-                AppCard(HistoryTexts.drivingBehavior, subtitle = t.score?.let { HistoryTexts.ratedScore(it) } ?: HistoryTexts.tooShortToScore) {
+                AppCard(i18n("history_driving_behavior"), subtitle = t.score?.let { i18n("history_rated_score", it) } ?: i18n("history_too_short_to_score")) {
                     Descriptions(
                         listOf(
-                            DescriptionItem(HistoryTexts.battery, "${t.fromPercent}% → ${t.toPercent}%"), DescriptionItem(HistoryTexts.energyUsed, HistoryTexts.kwh(Formats.number(t.energyKwh, 1))),
-                            DescriptionItem(HistoryTexts.averageSpeed, "${Formats.number(t.averageKmh)} km/h"), DescriptionItem(HistoryTexts.topSpeed, "${t.maxSpeedKmh} km/h"),
-                            DescriptionItem(HistoryTexts.hardAcceleration, HistoryTexts.times(t.hardAccelerations)), DescriptionItem(HistoryTexts.hardBraking, HistoryTexts.times(t.hardBrakes)), DescriptionItem(HistoryTexts.sharpTurns, HistoryTexts.times(t.sharpTurns)),
+                            DescriptionItem(i18n("history_battery"), "${t.fromPercent}% → ${t.toPercent}%"), DescriptionItem(i18n("history_energy_used"), i18n("history_kwh", Formats.number(t.energyKwh, 1))),
+                            DescriptionItem(i18n("history_average_speed"), "${Formats.number(t.averageKmh)} km/h"), DescriptionItem(i18n("history_top_speed"), "${t.maxSpeedKmh} km/h"),
+                            DescriptionItem(i18n("history_hard_acceleration"), i18n("history_times", t.hardAccelerations)), DescriptionItem(i18n("history_hard_braking"), i18n("history_times", t.hardBrakes)), DescriptionItem(i18n("history_sharp_turns"), i18n("history_times", t.sharpTurns)),
                         ),
                     )
                 }
             }
-            item(key = "delete") { AppButton(HistoryTexts.deleteTrip, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }
+            item(key = "delete") { AppButton(i18n("history_delete_trip"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }
         }
     }
 }

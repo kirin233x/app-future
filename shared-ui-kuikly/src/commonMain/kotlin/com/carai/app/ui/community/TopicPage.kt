@@ -3,6 +3,7 @@ package com.carai.app.ui.community
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.domain.community.Post
 import com.carai.app.domain.community.PostChanged
@@ -45,10 +46,10 @@ internal class TopicPage : AppPage() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("# $name", topInset)
             PagingList(
-                posts, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = 12.dp), verticalSpacing = 12.dp, emptyText = CommunityTexts.topicEmpty,
+                posts, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = 12.dp), verticalSpacing = 12.dp, emptyText = i18n("community_topic_empty"),
             ) { post -> PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }, openTopic = false) { like(post) } }
             BottomActionBar(bottomInset) {
-                AppButton(CommunityTexts.joinTopic, Modifier.fillMaxWidth(), icon = AppIcons.EDIT) { Router.push(Pages.POST_EDITOR, mapOf("topic" to name)) }
+                AppButton(i18n("community_join_topic"), Modifier.fillMaxWidth(), icon = AppIcons.EDIT) { Router.push(Pages.POST_EDITOR, mapOf("topic" to name)) }
             }
         }
     }

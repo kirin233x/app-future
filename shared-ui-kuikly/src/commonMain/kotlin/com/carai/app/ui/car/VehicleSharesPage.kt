@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -19,7 +20,6 @@ import com.carai.app.domain.vehicle.ShareState
 import com.carai.app.domain.vehicle.VehicleShare
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.router.Pages
@@ -70,10 +70,10 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 /** 授权到什么时候 */
-internal fun untilText(millis: Long) = if (millis == 0L) CarTexts.noExpiry else CarTexts.expiresAt(DateTimes.formatMillis(millis, "yyyy-MM-dd HH:mm"))
+internal fun untilText(millis: Long) = if (millis == 0L) i18n("car_no_expiry") else i18n("car_expires_at", DateTimes.formatMillis(millis, "yyyy-MM-dd HH:mm"))
 
 internal fun permissionText(ids: List<String>) =
-    SharePermission.entries.filter { it.id in ids }.joinToString(CommonTexts.listSeparator) { it.label }.ifEmpty { CarTexts.viewStatusOnly }
+    SharePermission.entries.filter { it.id in ids }.joinToString(i18n("common_list_separator")) { it.label }.ifEmpty { i18n("car_view_status_only") }
 
 /** 用车授权：当前车授权给了谁。只有车主能看 */
 @Page(Pages.VEHICLE_SHARES)
@@ -91,20 +91,20 @@ internal class VehicleSharesPage : AppPage() {
             if (Router.pushForResult<Boolean>(Pages.VEHICLE_SHARE_EDIT, mapOf("vin" to car?.vin.orEmpty(), "id" to id)) == true) list.reload()
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(CarTexts.sharedAccess, topInset)
+            AppTopBar(i18n("car_shared_access"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(list.loadState, onRetry = list::reload) {
                     val items = list.value.orEmpty()
                     when {
-                        car?.borrowed == true -> EmptyView(CarTexts.sharedVehicleHint(car.ownerName), icon = AppIcons.KEY)
-                        items.isEmpty() -> EmptyView(CarTexts.noShares, icon = AppIcons.KEY)
+                        car?.borrowed == true -> EmptyView(i18n("car_shared_vehicle_hint", car.ownerName), icon = AppIcons.KEY)
+                        items.isEmpty() -> EmptyView(i18n("car_no_shares"), icon = AppIcons.KEY)
                         else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(items, key = { it.id }) { ShareCard(it) { edit(it.id) } }
                         }
                     }
                 }
             }
-            if (car?.borrowed == false) BottomActionBar(bottomInset) { AppButton(CarTexts.shareAccess, Modifier.fillMaxWidth(), icon = AppIcons.ADD) { edit("") } }
+            if (car?.borrowed == false) BottomActionBar(bottomInset) { AppButton(i18n("car_share_access"), Modifier.fillMaxWidth(), icon = AppIcons.ADD) { edit("") } }
         }
     }
 
@@ -140,11 +140,11 @@ internal class VehicleShareEditPage : AppPage() {
         val saved = rememberResource(id) {
             // 默认只给控车：位置和记录涉及隐私，由车主自己打开
             if (id.isEmpty()) AppResult.Success(VehicleShare("", permissions = listOf(SharePermission.CONTROL.id)))
-            else graph.car.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(CarTexts.shareGone)) }
+            else graph.car.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(i18n("car_share_gone"))) }
         }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(if (id.isEmpty()) CarTexts.shareAccess else CarTexts.editAccess, topInset, onBack = rememberLeaveGuard(dirty))
+            AppTopBar(if (id.isEmpty()) i18n("car_share_access") else i18n("car_edit_access"), topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) {
                 saved.value?.let { s -> Form(vin, s) { dirty = it } }
             }
@@ -162,48 +162,48 @@ internal class VehicleShareEditPage : AppPage() {
 
         /** 授权等于把车交给别人，和远程解锁一样要验证身份 */
         fun save() = scope.launch {
-            val auth = graph.core.biometric.authenticateIfEnrolled(CarTexts.verifyToShare)
+            val auth = graph.core.biometric.authenticateIfEnrolled(i18n("car_verify_to_share"))
             if (auth is AppResult.Failure) { overlay.toast(auth.error.userMessage); return@launch }
             overlay.withLoading { graph.car.saveShare(vin, initial.id, ShareRequest(draft.name, draft.phone, draft.permissions, draft.untilMillis)) }
-                .onSuccess { overlay.toast(if (isNew) CarTexts.invitationSent else CarTexts.savedNow); Router.back(true) }
+                .onSuccess { overlay.toast(if (isNew) i18n("car_invitation_sent") else i18n("car_saved_now")); Router.back(true) }
                 .onFailure { overlay.toast(it.userMessage) }
         }
 
         fun revoke() = scope.launch {
-            if (!overlay.confirm(CarTexts.confirmRemoveShare(initial.name), CarTexts.removeShareHint, confirmText = CarTexts.removeAccessShort, destructive = true)) return@launch
+            if (!overlay.confirm(i18n("car_confirm_remove_share", initial.name), i18n("car_remove_share_hint"), confirmText = i18n("car_remove_access_short"), destructive = true)) return@launch
             overlay.withLoading { graph.car.vehicleShareRepository.revoke(vin, initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
 
         Column(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                 item(key = "who") {
-                    if (isNew) AppCard(CarTexts.shareWith) {
-                        AppTextField(draft.name, { set(draft.copy(name = it)) }, CarTexts.shareNameHint, maxLength = SaveShareUseCase.MAX_NAME)
-                        AppTextField(draft.phone, { set(draft.copy(phone = it)) }, CarTexts.sharePhoneHint, maxLength = 11, keyboardType = KeyboardType.Number)
+                    if (isNew) AppCard(i18n("car_share_with")) {
+                        AppTextField(draft.name, { set(draft.copy(name = it)) }, i18n("car_share_name_hint"), maxLength = SaveShareUseCase.MAX_NAME)
+                        AppTextField(draft.phone, { set(draft.copy(phone = it)) }, i18n("car_share_phone_hint"), maxLength = 11, keyboardType = KeyboardType.Number)
                     } else CellGroup { ListItem(initial.name, initial.phone, icon = AppIcons.USER) }
                 }
                 item(key = "permissions") {
-                    CellGroup(CarTexts.theyCan, footer = CarTexts.permissionsHint) {
+                    CellGroup(i18n("car_they_can"), footer = i18n("car_permissions_hint")) {
                         SharePermission.entries.forEach { p ->
                             SwitchItem(p.label, p.id in draft.permissions, { on -> set(draft.copy(permissions = if (on) draft.permissions + p.id else draft.permissions - p.id)) }, description = p.description)
                         }
                     }
                 }
                 item(key = "until") {
-                    CellGroup(CarTexts.duration) {
-                        SwitchItem(CarTexts.noExpiry, draft.untilMillis == 0L, { on -> set(draft.copy(untilMillis = if (on) 0 else defaultUntil())) }, description = CarTexts.untilHint)
-                        if (draft.untilMillis != 0L) ListItem(CarTexts.endTime, DateTimes.formatMillis(draft.untilMillis, "yyyy-MM-dd HH:mm"), onClick = { picking = true })
+                    CellGroup(i18n("car_duration")) {
+                        SwitchItem(i18n("car_no_expiry"), draft.untilMillis == 0L, { on -> set(draft.copy(untilMillis = if (on) 0 else defaultUntil())) }, description = i18n("car_until_hint"))
+                        if (draft.untilMillis != 0L) ListItem(i18n("car_end_time"), DateTimes.formatMillis(draft.untilMillis, "yyyy-MM-dd HH:mm"), onClick = { picking = true })
                     }
                 }
-                if (!isNew) item(key = "revoke") { AppButton(CarTexts.removeAccess, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { revoke() } }
+                if (!isNew) item(key = "revoke") { AppButton(i18n("car_remove_access"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { revoke() } }
             }
-            BottomActionBar(bottomInset) { AppButton(if (isNew) CarTexts.sendInvitation else CommonTexts.save, Modifier.fillMaxWidth(), enabled = draft != initial) { save() } }
+            BottomActionBar(bottomInset) { AppButton(if (isNew) i18n("car_send_invitation") else i18n("common_save"), Modifier.fillMaxWidth(), enabled = draft != initial) { save() } }
         }
 
         val now = localTime(graph.clock.nowMillis())
         DateTimePickerSheet(
             picking, if (draft.untilMillis == 0L) now else localTime(draft.untilMillis), min = now, max = now.date.plus(1, DateTimeUnit.YEAR).atTime(23, 59),
-            onDismiss = { picking = false }, title = CarTexts.endTime, minuteStep = 30,
+            onDismiss = { picking = false }, title = i18n("car_end_time"), minuteStep = 30,
         ) { t -> picking = false; set(draft.copy(untilMillis = t.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())) }
     }
 

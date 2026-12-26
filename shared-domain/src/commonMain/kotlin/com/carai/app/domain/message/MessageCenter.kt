@@ -1,6 +1,7 @@
 package com.carai.app.domain.message
 
 import com.carai.app.core.event.EventBus
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.notify.LocalNotification
 import com.carai.app.core.notify.Notifications
 import com.carai.app.core.paging.Page
@@ -84,7 +85,7 @@ class MessageCenter(
             val hidden = !prefs.showPreview && !message.kind.locked
             notifications.show(
                 LocalNotification(
-                    "msg-${message.id}", if (hidden) message.kind.title else message.title, if (hidden) MessageTexts.hiddenContent else message.content,
+                    "msg-${message.id}", if (hidden) message.kind.title else message.title, if (hidden) i18n("message_hidden_content") else message.content,
                     message.kind.channel, message.link.ifEmpty { null },
                 ),
             )

@@ -1,7 +1,5 @@
 package com.carai.app.ui.community
 
-import com.carai.app.ui.common.CommonTexts
-import com.carai.app.ui.common.rememberModeration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -9,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -22,6 +21,7 @@ import com.carai.app.domain.router.LoginRequired
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.TitleText
+import com.carai.app.ui.common.rememberModeration
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
@@ -70,19 +70,19 @@ internal class AuthorPage : AppPage() {
         LaunchedEffect(Unit) { graph.core.events.events<PostChanged>().collect { e -> posts.updateItem({ it.id == e.post.id }) { e.post } } }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(profile.value?.author?.name ?: CommunityTexts.profile, topInset) {
+            AppTopBar(profile.value?.author?.name ?: i18n("community_profile"), topInset) {
                 val author = profile.value?.author
-                if (author != null && id !in blocked) AppIconButton(AppIcons.MORE, CommonTexts.more) { moderation(ReportTarget.AUTHOR, id, author) }
+                if (author != null && id !in blocked) AppIconButton(AppIcons.MORE, i18n("common_more")) { moderation(ReportTarget.AUTHOR, id, author) }
             }
             Box(Modifier.weight(1f)) {
                 StateView(profile.loadState, onRetry = profile::reload) {
                     val p = profile.value ?: return@StateView
-                    if (id in blocked) EmptyView(CommunityTexts.youBlocked(p.author.name)) {
+                    if (id in blocked) EmptyView(i18n("community_you_blocked", p.author.name)) {
                         // 屏蔽期间没有加载过的内容要补上
-                        AppButton(CommunityTexts.unblock, variant = ButtonVariant.Secondary) { graph.messageApi.unblock(id); scope.launch { posts.refresh() } }
+                        AppButton(i18n("community_unblock"), variant = ButtonVariant.Secondary) { graph.messageApi.unblock(id); scope.launch { posts.refresh() } }
                     }
                     else PagingList(
-                        posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = CommunityTexts.noPosts,
+                        posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = i18n("community_no_posts"),
                         header = { item(key = "profile") { ProfileCard(p) { profile.update(it) } } },
                     ) { post -> PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }, openAuthor = false) { like(post) } }
                 }
@@ -100,7 +100,7 @@ internal class AuthorPage : AppPage() {
                         TitleText(p.author.name)
                         if (p.author.badge.isNotEmpty()) Tag(p.author.badge)
                     }
-                    HintText(CommunityTexts.authorStats(Formats.count(p.posts), Formats.count(p.followers), Formats.count(p.following)), maxLines = 2)
+                    HintText(i18n("community_author_stats", Formats.count(p.posts), Formats.count(p.followers), Formats.count(p.following)), maxLines = 2)
                 }
                 FollowButton(graph, p, onChanged)
             }
@@ -115,7 +115,7 @@ internal fun FollowButton(graph: AppGraph, p: AuthorProfile, onChanged: (AuthorP
     val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
     var busy by remember { mutableStateOf(false) }
-    AppButton(if (p.followed) CommunityTexts.following else CommunityTexts.follow, size = ButtonSize.Small, variant = if (p.followed) ButtonVariant.Secondary else ButtonVariant.Primary, loading = busy) {
+    AppButton(if (p.followed) i18n("community_following") else i18n("community_follow"), size = ButtonSize.Small, variant = if (p.followed) ButtonVariant.Secondary else ButtonVariant.Primary, loading = busy) {
         if (Router.ensure(LoginRequired)) scope.launch {
             busy = true
             graph.community.toggleFollow(p).onSuccess(onChanged).onFailure { overlay.toast(it.userMessage) }

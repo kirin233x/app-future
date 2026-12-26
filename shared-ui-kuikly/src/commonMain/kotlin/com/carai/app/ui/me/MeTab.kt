@@ -7,16 +7,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.Formats
 import com.carai.app.core.util.maskPhone
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.config.Flags
 import com.carai.app.domain.session.User
 import com.carai.app.domain.web.WebScenes
-import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
-import com.carai.app.ui.common.rememberScanner
 import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.rememberScanner
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppIconButton
@@ -82,21 +82,21 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
         ) {
             item(key = "bar") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    if (scanEnabled) AppIconButton(AppIcons.SCAN, MeTexts.scan) { scan() }
-                    BadgedBox(Formats.badge(unread), inset = 6.dp) { AppIconButton(AppIcons.BELL, CommonTexts.messages) { Router.push(Pages.MESSAGE_CENTER) } }
-                    AppIconButton(AppIcons.SETTINGS, MeTexts.settings) { Router.push(Pages.SETTINGS) }
+                    if (scanEnabled) AppIconButton(AppIcons.SCAN, i18n("me_scan")) { scan() }
+                    BadgedBox(Formats.badge(unread), inset = 6.dp) { AppIconButton(AppIcons.BELL, i18n("common_messages")) { Router.push(Pages.MESSAGE_CENTER) } }
+                    AppIconButton(AppIcons.SETTINGS, i18n("me_settings")) { Router.push(Pages.SETTINGS) }
                 }
             }
             item(key = "user") { UserHeader(user) }
             item(key = "assets") { AssetsCard(graph, user?.id, unread) }
             item(key = "entries") {
-                AppCard(MeTexts.shortcuts) {
+                AppCard(i18n("me_shortcuts")) {
                     EntryGrid(
                         listOf(
-                            EntryItem("garage", CommonTexts.myVehicles, AppIcons.CAR), EntryItem("orders", CommonTexts.myOrders, AppIcons.ORDER),
-                            EntryItem("posts", MeTexts.myPosts, AppIcons.EDIT), EntryItem("favorites", MeTexts.favorites, AppIcons.STAR),
-                            EntryItem("booking", MeTexts.testDrive, AppIcons.STEERING), EntryItem("charging", MeTexts.chargers, AppIcons.CHARGING_STATION),
-                            EntryItem("coupons", CommonTexts.coupons, AppIcons.COUPON), EntryItem("medals", CommonTexts.badges, AppIcons.MEDAL),
+                            EntryItem("garage", i18n("common_my_vehicles"), AppIcons.CAR), EntryItem("orders", i18n("common_my_orders"), AppIcons.ORDER),
+                            EntryItem("posts", i18n("me_my_posts"), AppIcons.EDIT), EntryItem("favorites", i18n("me_favorites"), AppIcons.STAR),
+                            EntryItem("booking", i18n("me_test_drive"), AppIcons.STEERING), EntryItem("charging", i18n("me_chargers"), AppIcons.CHARGING_STATION),
+                            EntryItem("coupons", i18n("common_coupons"), AppIcons.COUPON), EntryItem("medals", i18n("common_badges"), AppIcons.MEDAL),
                         ),
                     ) {
                         openLink(
@@ -117,15 +117,15 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
             }
             item(key = "more") {
                 CellGroup {
-                    ListItem(CommonTexts.assistant, MeTexts.assistantHint, icon = AppIcons.SPARKLE, onClick = { Router.push(Pages.ASSISTANT) })
-                    ListItem(CommonTexts.following, icon = AppIcons.HEART, onClick = { Router.push(Pages.FOLLOWING) })
-                    ListItem(MeTexts.browsingHistory, icon = AppIcons.HISTORY, onClick = { Router.push(Pages.BROWSING) })
-                    ListItem(CommonTexts.addresses, icon = AppIcons.LOCATION, onClick = { Router.push(Pages.ADDRESSES) })
-                    ListItem(CommonTexts.feedback, icon = AppIcons.EDIT, onClick = { Router.push(Pages.FEEDBACK) })
-                    ListItem(MeTexts.contactSupport, "4000000000", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
-                    ListItem(MeTexts.settings, icon = AppIcons.SETTINGS, onClick = { Router.push(Pages.SETTINGS) })
+                    ListItem(i18n("common_assistant"), i18n("me_assistant_hint"), icon = AppIcons.SPARKLE, onClick = { Router.push(Pages.ASSISTANT) })
+                    ListItem(i18n("common_following"), icon = AppIcons.HEART, onClick = { Router.push(Pages.FOLLOWING) })
+                    ListItem(i18n("me_browsing_history"), icon = AppIcons.HISTORY, onClick = { Router.push(Pages.BROWSING) })
+                    ListItem(i18n("common_addresses"), icon = AppIcons.LOCATION, onClick = { Router.push(Pages.ADDRESSES) })
+                    ListItem(i18n("common_feedback"), icon = AppIcons.EDIT, onClick = { Router.push(Pages.FEEDBACK) })
+                    ListItem(i18n("me_contact_support"), "4000000000", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
+                    ListItem(i18n("me_settings"), icon = AppIcons.SETTINGS, onClick = { Router.push(Pages.SETTINGS) })
                     // 开发阶段 release 包也显示；上架前改回只在 graph.config.debug 时显示（见 docs/HANDOFF.md）
-                    ListItem(MeTexts.developerToolbox, MeTexts.toolboxHint, icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
+                    ListItem(i18n("me_developer_toolbox"), i18n("me_toolbox_hint"), icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
                 }
             }
         }
@@ -140,8 +140,8 @@ private fun UserHeader(user: User?) {
     ) {
         Avatar(user?.avatar, user?.nickname.orEmpty(), size = AvatarSize.XL)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
-            Text(user?.nickname ?: CommonTexts.signInSignUp, style = TextStyle(fontSize = AppFonts.title * 1.2f, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
-            HintText(user?.phone?.maskPhone() ?: MeTexts.loginHint)
+            Text(user?.nickname ?: i18n("common_sign_in_sign_up"), style = TextStyle(fontSize = AppFonts.title * 1.2f, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
+            HintText(user?.phone?.maskPhone() ?: i18n("me_login_hint"))
         }
         AppIcon(AppIcons.ARROW_RIGHT, tint = AppColors.textSecondary)
     }
@@ -160,7 +160,7 @@ private fun AssetsCard(graph: AppGraph, uid: String?, unread: Int) {
     }
     val a = assets.value.takeIf { uid != null }
     val pages = listOf(Pages.POINTS, Pages.COUPONS, Pages.ORDERS, Pages.MESSAGE_CENTER)
-    val items = listOf(MeTexts.points to a?.points, CommonTexts.coupons to a?.coupons?.toLong(), MeTexts.orders to a?.orders?.toLong(), MeTexts.messages to a?.let { unread.toLong() })
+    val items = listOf(i18n("me_points") to a?.points, i18n("common_coupons") to a?.coupons?.toLong(), i18n("me_orders") to a?.orders?.toLong(), i18n("me_messages") to a?.let { unread.toLong() })
     AppCard {
         StatisticRow(items.size) { i -> Statistic(items[i].first, items[i].second?.toDouble(), Modifier.throttleClick { Router.push(pages[i]) }, size = AppFonts.title * 1.1f, align = Alignment.CenterHorizontally) }
     }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.AppLanguage
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.AppJson
 import com.carai.app.core.json.LenientBooleanSerializer
 import com.carai.app.core.json.LenientIntSerializer
@@ -21,9 +22,9 @@ import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.Post
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
-import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppDivider
+import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.InfoRow
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
@@ -31,7 +32,6 @@ import com.carai.app.uikit.components.OfflineBanner
 import com.carai.app.uikit.components.SegmentedControl
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.i18n.AppFormats
-import com.carai.app.uikit.i18n.UiStrings
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
 internal class InfraDemoPage : AppPage() {
     @Composable
     override fun Content() {
-        DemoScaffold(InfraTexts.title, topInset, bottomInset) {
+        DemoScaffold(i18n("infra_title"), topInset, bottomInset) {
             section("主题 / Theme") { ThemeDemo() }
             section("国际化 / I18n") { I18nDemo() }
             section("离线 / Offline") { OfflineDemo() }
@@ -77,7 +77,6 @@ internal class InfraDemoPage : AppPage() {
         val theme = graph.core.theme
         val skin by theme.skin.collectAsState()
         val font by theme.fontSize.collectAsState()
-        val s = InfraTexts
         Row(Modifier.fillMaxWidth()) {
             AppSkins.all.forEach { item ->
                 val selected = AppSkins.of(skin) === item
@@ -88,29 +87,29 @@ internal class InfraDemoPage : AppPage() {
                     Box(Modifier.size(44.dp).border(2.dp, if (selected) AppColors.brand else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                         Box(Modifier.size(32.dp).background(item.preview, CircleShape))
                     }
-                    Text(item.name.value, maxLines = 1, style = TextStyle(fontSize = AppFonts.tiny, color = if (selected) AppColors.brand else AppColors.textSecondary))
+                    Text(i18n(item.nameId), maxLines = 1, style = TextStyle(fontSize = AppFonts.tiny, color = if (selected) AppColors.brand else AppColors.textSecondary))
                 }
             }
         }
-        SegmentedControl(FontSizeMode.entries.map(s::fontSize), FontSizeMode.entries.indexOf(font), Modifier.fillMaxWidth()) { theme.setFontSize(FontSizeMode.entries[it]) }
-        InfoRow(s.fontScale, "×${AppFormats.current.number(theme.fontScale.collectAsState().value.toDouble(), 2)}")
+        val sizes = listOf(i18n("infra_font_system"), i18n("infra_font_small"), i18n("infra_font_standard"), i18n("infra_font_large"), i18n("infra_font_xlarge"))
+        SegmentedControl(sizes, FontSizeMode.entries.indexOf(font), Modifier.fillMaxWidth()) { theme.setFontSize(FontSizeMode.entries[it]) }
+        InfoRow(i18n("infra_font_scale"), "×${AppFormats.current.number(theme.fontScale.collectAsState().value.toDouble(), 2)}")
     }
 
     @Composable
     private fun I18nDemo() {
         val i18n = graph.core.i18n
         val selected by i18n.selected.collectAsState()
-        val s = InfraTexts
         val f = AppFormats.current
         val options = listOf<AppLanguage?>(null) + AppLanguage.entries
-        SegmentedControl(options.map { it?.nativeName ?: s.system }, options.indexOf(selected), Modifier.fillMaxWidth()) { i18n.select(options[it]) }
+        SegmentedControl(options.map { it?.nativeName ?: i18n("infra_system") }, options.indexOf(selected), Modifier.fillMaxWidth()) { i18n.select(options[it]) }
         val now = graph.clock.now()
-        InfoRow(s.date, f.date(now))
-        InfoRow(s.relative, f.relative(DateTimes.fromMillis(now.toEpochMilliseconds() - 26 * 3600_000L), now))
-        InfoRow(s.count, "${f.count(1_234_567)}  /  ${f.number(1234567.5, 2)}")
-        InfoRow(s.plural, "${s.items(1)}  /  ${s.items(3)}")
-        InfoRow(s.server, i18n.remote.text("promo.title", fallback = s.fallback))
-        InfoRow(s.header, i18n.acceptLanguage)
+        InfoRow(i18n("infra_date"), f.date(now))
+        InfoRow(i18n("infra_relative"), f.relative(DateTimes.fromMillis(now.toEpochMilliseconds() - 26 * 3600_000L), now))
+        InfoRow(i18n("infra_count"), "${f.count(1_234_567)}  /  ${f.number(1234567.5, 2)}")
+        InfoRow(i18n("infra_plural"), "${i18n("infra_items", 1)}  /  ${i18n("infra_items", 3)}")
+        InfoRow(i18n("infra_server"), i18n.remote.text("promo.title", fallback = i18n("infra_fallback")))
+        InfoRow(i18n("infra_header"), i18n.acceptLanguage)
     }
 
     @Composable
@@ -118,7 +117,6 @@ internal class InfraDemoPage : AppPage() {
         val core = graph.core
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope("infra_demo")
-        val s = InfraTexts
         val online by core.network.online.collectAsState()
         val type by core.network.type.collectAsState()
         val tasks by core.offline.tasks.collectAsState()
@@ -133,9 +131,9 @@ internal class InfraDemoPage : AppPage() {
             }
         }
         OfflineBanner(stale)
-        SwitchItem(s.simulateOffline, !online && core.network.simulated, { core.network.simulateOffline(it) })
-        InfoRow(s.network, type.id)
-        InfoRow(s.queue, s.items(tasks.size))
+        SwitchItem(i18n("infra_simulate_offline"), !online && core.network.simulated, { core.network.simulateOffline(it) })
+        InfoRow(i18n("infra_network"), type.id)
+        InfoRow(i18n("infra_queue"), i18n("infra_items", tasks.size))
         post?.let { p ->
             AppDivider()
             ListItem(p.content.take(14), (if (p.liked) "♥ " else "♡ ") + p.likes, showArrow = false, onClick = {
@@ -147,9 +145,9 @@ internal class InfraDemoPage : AppPage() {
                 }
             })
         }
-        AppButton(s.loadFeed, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { load() }
+        AppButton(i18n("infra_load_feed"), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { load() }
         val stats = remember(post, stale) { core.cache.stats() }
-        InfoRow(s.cache, "${s.items(stats.entries)}  ${stats.chars / 1024} KB")
+        InfoRow(i18n("infra_cache"), "${i18n("infra_items", stats.entries)}  ${stats.chars / 1024} KB")
     }
 
     @Composable
@@ -168,26 +166,25 @@ internal class InfraDemoPage : AppPage() {
         val core = graph.core
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope("infra_demo")
-        val s = InfraTexts
         val records by core.crash.records.collectAsState()
-        val copied = UiStrings.copied
-        InfoRow(s.records, s.items(records.size))
+        val copied = i18n("ui_copied")
+        InfoRow(i18n("infra_records"), i18n("infra_items", records.size))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-            AppButton(s.report, Modifier.weight(1f), variant = ButtonVariant.Secondary) {
+            AppButton(i18n("infra_report"), Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                 core.crash.report(IllegalStateException("demo"), "infra demo")
-                overlay.toast(s.recorded)
+                overlay.toast(i18n("infra_recorded"))
             }
-            AppButton(s.throwInScope, Modifier.weight(1f), variant = ButtonVariant.Secondary) {
+            AppButton(i18n("infra_throw_in_scope"), Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                 scope.launch { error("demo coroutine failure") }
-                overlay.toast(s.recorded)
+                overlay.toast(i18n("infra_recorded"))
             }
         }
         records.firstOrNull()?.let { r ->
             ListItem(r.type, "×${r.count}", showArrow = false, onClick = { core.system.copyToClipboard(r.dump()); overlay.toast(copied) })
         }
         if (graph.config.debug) {
-            AppButton(s.crashPage, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { throw IllegalStateException("demo page crash") }
-            AppButton(s.openDebug, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { Router.push(Pages.DEBUG) }
+            AppButton(i18n("infra_crash_page"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { throw IllegalStateException("demo page crash") }
+            AppButton(i18n("infra_open_debug"), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { Router.push(Pages.DEBUG) }
         }
     }
 }
