@@ -38,7 +38,7 @@ import kotlinx.serialization.builtins.serializer
 /** 演示用事件：事件类型定义在发出它的模块里 */
 private data class DemoPinged(val count: Int)
 
-/** 车控 App 基础能力演示：图片选择、生物识别、拨号 / 分享 / 震动 / 外链、地图导航、缓存、事件、轮询 */
+/** 车控 App 基础能力演示：图片和视频选择、录音、生物识别、拨号 / 分享 / 震动 / 外链、地图导航、缓存、事件、轮询 */
 @Page(Pages.DEMO_CAPABILITY)
 internal class CapabilityDemoPage : AppPage() {
     @Composable
@@ -76,6 +76,8 @@ internal class CapabilityDemoPage : AppPage() {
                 }
                 ImageGrid(picked) { overlay.previewImages(picked, it) }
             }
+            section("选视频 / 拍视频（MediaService.pickVideos）") { VideoSection(core) }
+            section("录音与播放（AudioRecorder / AudioPlayer → KRAudioModule）") { AudioSection(core) }
             section("生物识别（BiometricAuth → KRBiometricModule）") {
                 AppButton("验证后解锁车辆", Modifier.fillMaxWidth()) {
                     scope.launch {

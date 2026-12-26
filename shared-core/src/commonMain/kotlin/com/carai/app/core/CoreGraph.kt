@@ -1,5 +1,9 @@
 package com.carai.app.core
 
+import com.carai.app.core.audio.FakeAudioEngine
+import com.carai.app.core.audio.AudioEngine
+import com.carai.app.core.audio.AudioPlayer
+import com.carai.app.core.audio.AudioRecorder
 import com.carai.app.core.storage.FakeStorageService
 import com.carai.app.core.storage.StorageService
 import com.carai.app.core.lifecycle.AppLifecycle
@@ -107,6 +111,7 @@ import kotlinx.serialization.json.Json
  * | [media] | 选图 / 拍照（已压缩） |
  * | [biometric] | 指纹 / 面容验证 |
  * | [cache] | 对象缓存（TTL、LRU、按用户隔离、离线兜底） |
+ * | [recorder] / [player] | 录音、播放音频 |
  * | [storage] | 存储空间统计与清理 |
  * | [events] | 页面间事件 |
  * | [lifecycle] | App 前后台 |
@@ -193,6 +198,8 @@ class CoreGraph(private val platform: PlatformServices) {
     val theme: ThemeManager by lazy { ThemeManager(kv(KvIds.SETTINGS), device.systemDarkMode, device.systemFontScale) }
 
     val media: MediaService by lazy { MediaService(platform.mediaPicker, permissions) }
+    val player: AudioPlayer by lazy { AudioPlayer(platform.audioEngine) }
+    val recorder: AudioRecorder by lazy { AudioRecorder(platform.audioEngine, player, permissions, files) }
 
     val biometric: BiometricAuth by lazy { BiometricAuth(platform.biometricService) }
 
@@ -294,6 +301,7 @@ class CoreGraph(private val platform: PlatformServices) {
             socketEngine: SocketEngine = FakeSocketEngine(),
             sqlEngine: SqlEngine = FakeSqlEngine(),
             storageService: StorageService = FakeStorageService(),
+            audioEngine: AudioEngine = FakeAudioEngine(),
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
@@ -315,6 +323,7 @@ class CoreGraph(private val platform: PlatformServices) {
             override val codeScanner = codeScanner
             override val socketEngine = socketEngine
             override val sqlEngine = sqlEngine
+            override val audioEngine = audioEngine
             override val storageService = storageService
         })
     }

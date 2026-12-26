@@ -7,6 +7,7 @@ import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppGlobal } from '../AppGlobal';
 import { fail, ModuleSupport } from './ModuleSupport';
+import { VideoArgs, VideoPicker } from './VideoPicker';
 
 interface PickArgs {
   source?: string;
@@ -37,7 +38,7 @@ interface PickResult {
 }
 
 /**
- * 选图 / 拍照 Module（异步单次）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
+ * 选图 / 拍照 / 选视频（VideoPicker）Module（异步单次）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
  * - 相册：PhotoViewPicker（系统选择器，无需相册权限）
  * - 拍照：cameraPicker（系统相机，相机权限由共享层先申请）
  * - 压缩：ImageSource → 按 EXIF 摆正 + 长边缩放 → ImagePacker JPEG，写到 cacheDir/picked
@@ -53,6 +54,10 @@ export class KRMediaModule extends KuiklyRenderBaseModule {
     if (method === 'pickImages') {
       const a = ModuleSupport.parse<PickArgs>(params);
       this.pick(a, callback).catch((e: Error) => ModuleSupport.reply(callback, fail('io', e.message ?? '读取图片失败')));
+    }
+    if (method === 'pickVideos') {
+      VideoPicker.pick(ModuleSupport.parse<VideoArgs>(params), callback)
+        .catch((e: Error) => ModuleSupport.reply(callback, fail('io', e.message ?? '读取视频失败')));
     }
     if (method === 'saveToAlbum') {
       this.save(ModuleSupport.parse<SaveArgs>(params).path ?? '', callback)

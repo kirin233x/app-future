@@ -82,7 +82,8 @@
 | JSON | `AppJson` + `JsonExt` | — | kotlinx.serialization | [json](modules/json.md) |
 | 主题 | `ThemeManager`（`core.theme`）+ `AppColors` | `SystemService` | 状态栏 API ×3 | [theme](modules/theme.md) |
 | 系统 | `SystemService`（`core.system`）：状态栏、剪贴板、拨号、分享、震动、外链、网络类型、常亮 / 防截屏 / 亮度 / 方向 | 同左 | Intent / UIApplication / Want 等 | [bridge](modules/bridge.md) |
-| 图片选择 | `MediaService`（`core.media`） | `MediaPicker` | 系统照片选择器 + 相机，原生压缩 | [media](modules/media.md) |
+| 图片和视频选择 | `MediaService`（`core.media`） | `MediaPicker` | 系统照片选择器 + 相机，图片原生压缩 | [media](modules/media.md) |
+| 录音与播放 | `AudioRecorder` / `AudioPlayer`（`core.recorder` / `core.player`） | `AudioEngine` | 系统录音机和播放器 | [audio](modules/audio.md) |
 | 生物识别 | `BiometricAuth`（`core.biometric`） | `BiometricService` | androidx.biometric / LocalAuthentication / userAuth | [biometric](modules/biometric.md) |
 | 安全存储 | `SecureStore`（`core.secure`） | 同左 | Keystore / Keychain / Asset Store | [secure](modules/secure.md) |
 | 通知与推送 | `Notifications`（`core.notifications`） | `NotificationService` | NotificationManager + `PushAdapter` / UserNotifications + APNs / NotificationKit + PushKit | [notify](modules/notify.md) |

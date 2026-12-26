@@ -175,6 +175,7 @@ interface PlatformServices {
     val socketEngine: com.carai.app.core.net.socket.SocketEngine
     val sqlEngine: com.carai.app.core.db.SqlEngine
     val storageService: com.carai.app.core.storage.StorageService
+    val audioEngine: com.carai.app.core.audio.AudioEngine
     /** 崩溃上报的原生出口（Bugly / Sentry 等 SDK 适配器）；null = 没有 */
     val crashSink: com.carai.app.core.crash.CrashSink? get() = null
 }

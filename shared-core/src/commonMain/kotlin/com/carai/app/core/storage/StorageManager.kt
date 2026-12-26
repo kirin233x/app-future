@@ -24,13 +24,15 @@ enum class StorageKind(val clearable: Boolean) {
 
 /** `cacheDir` 下放临时文件的目录。新功能的临时文件也放这里登记的目录，才能被统计和自动清理 */
 object CacheDirs {
-    /** 选好并压缩过的图片（原生 KRMediaModule） */
+    /** 选好的图片（已压缩）、视频和封面（原生 KRMediaModule） */
     const val PICKED = "picked"
-    /** 拍照的原图（原生 KRMediaModule） */
+    /** 拍照、录像的原文件（原生 KRMediaModule） */
     const val CAMERA = "camera"
     const val DOWNLOAD = "download"
+    /** 录音 */
+    const val AUDIO = "audio"
 
-    val all = listOf(PICKED, CAMERA, DOWNLOAD)
+    val all = listOf(PICKED, CAMERA, DOWNLOAD, AUDIO)
 }
 
 /** 占用情况，单位字节。[freeBytes] / [totalBytes] 是手机的剩余和总空间，取不到时为 0 */

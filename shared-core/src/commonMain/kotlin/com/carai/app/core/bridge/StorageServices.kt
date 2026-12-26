@@ -1,12 +1,9 @@
 package com.carai.app.core.bridge
 
 import com.carai.app.core.bridge.NativeModuleNames as M
-import com.carai.app.core.i18n.i18n
-import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.storage.NativeStorageUsage
 import com.carai.app.core.storage.StorageService
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 
 /** 存储统计与清理（KRStorageModule，异步单次）。协议见 docs/modules/bridge.md */
@@ -25,11 +22,5 @@ class NativeStorageService(private val channel: NativeChannel) : StorageService 
             is AppResult.Success -> AppResult.Success(Unit)
         }
 
-    private suspend fun call(method: String, vararg args: Pair<String, Any?>): AppResult<NativeResult> {
-        val r = withTimeoutOrNull(TIMEOUT_MS) { channel.await(M.STORAGE, method, nativeArgs(*args)) }
-            ?: return AppResult.Failure(AppError.Platform("timeout", i18n("core_storage_failed")))
-        return if (r.ok) AppResult.Success(r) else AppResult.Failure(AppError.Platform(r.code, r.message))
-    }
-
-    private companion object { const val TIMEOUT_MS = 30_000L }
+    private suspend fun call(method: String, vararg args: Pair<String, Any?>) = channel.request(M.STORAGE, method, 30_000, *args)
 }

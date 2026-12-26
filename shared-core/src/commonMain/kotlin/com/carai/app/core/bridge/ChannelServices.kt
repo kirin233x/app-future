@@ -1,5 +1,6 @@
 package com.carai.app.core.bridge
 
+import com.carai.app.core.audio.AudioEngine
 import com.carai.app.core.storage.StorageService
 import com.carai.app.core.bridge.NativeModuleNames as M
 import com.carai.app.core.biometric.BiometricAvailability
@@ -25,6 +26,8 @@ import com.carai.app.core.media.MediaException
 import com.carai.app.core.media.MediaPicker
 import com.carai.app.core.media.PickOptions
 import com.carai.app.core.media.PickedImage
+import com.carai.app.core.media.PickedVideo
+import com.carai.app.core.media.VideoPickOptions
 import com.carai.app.core.crash.CrashRecord
 import com.carai.app.core.crash.CrashSink
 import com.carai.app.core.crypto.AesMode
@@ -97,6 +100,7 @@ class ChannelPlatformServices(
     override val socketEngine: SocketEngine = NativeSocketEngine(channel),
     override val sqlEngine: SqlEngine = NativeSqlEngine(channel),
     override val storageService: StorageService = NativeStorageService(channel),
+    override val audioEngine: AudioEngine = NativeAudioEngine(channel),
     override val crashSink: CrashSink? = NativeCrashSink(channel),
 ) : PlatformServices
 
@@ -327,16 +331,28 @@ class NativeMediaPicker(private val channel: NativeChannel) : MediaPicker {
             M.MEDIA, "pickImages",
             nativeArgs("source" to options.source.id, "maxCount" to options.maxCount, "maxSide" to options.maxSide, "quality" to options.quality),
         )
-        if (!r.ok) {
-            if (r.code == "cancelled") return emptyList()
-            throw MediaException(r.code, r.message)
+        return r.items("images").map { o ->
+            PickedImage(o.str("path"), o.long("width").toInt(), o.long("height").toInt(), o.long("size"), o.str("mimeType").ifBlank { "image/jpeg" })
         }
-        val list = r["images"] as? JsonArray ?: return emptyList()
-        return list.mapNotNull { e ->
-            val o = NativeResult(e as? JsonObject ?: return@mapNotNull null)
-            val path = o.str("path").ifBlank { return@mapNotNull null }
-            PickedImage(path, o.long("width").toInt(), o.long("height").toInt(), o.long("size"), o.str("mimeType").ifBlank { "image/jpeg" })
+    }
+
+    /** pickVideos {source, maxCount, maxBytes, maxSeconds} → {ok:true, videos:[{path, cover, width, height, durationMs, size, mimeType}]}；超过大小时 code 是 too_large */
+    override suspend fun pickVideos(options: VideoPickOptions): List<PickedVideo> {
+        val r = channel.await(
+            M.MEDIA, "pickVideos",
+            nativeArgs("source" to options.source.id, "maxCount" to options.maxCount, "maxBytes" to options.maxBytes, "maxSeconds" to options.maxSeconds),
+        )
+        return r.items("videos").map { o ->
+            PickedVideo(
+                o.str("path"), o.str("cover"), o.long("width").toInt(), o.long("height").toInt(),
+                o.long("durationMs"), o.long("size"), o.str("mimeType").ifBlank { "video/mp4" },
+            )
         }
+    }
+
+    private fun NativeResult.items(key: String): List<NativeResult> {
+        if (!ok && code != "cancelled") throw MediaException(code, message)
+        return (get(key) as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::NativeResult) }.filter { it.str("path").isNotBlank() }
     }
 
     /** saveToAlbum {path} → {ok:true} / {ok:false, code: cancelled|denied|io, message} */

@@ -1,6 +1,7 @@
 #import "KRMediaModule.h"
 #import "KRModuleSupport.h"
 #import "KRSystemModule.h"
+#import "KRVideoPicker.h"
 #import <UIKit/UIKit.h>
 #import <Photos/Photos.h>
 #import <PhotosUI/PhotosUI.h>
@@ -104,6 +105,11 @@ static NSMutableSet<KRMediaSession *> *gSessions;
             KRReply(cb, success ? KROk(nil) : KRFail(@"io", error.localizedDescription ?: @"保存失败"));
         }];
     }];
+    return nil;
+}
+
+- (id)pickVideos:(NSDictionary *)args {
+    [KRVideoPicker pick:KRArgs(args) callback:KRCallback(args)];
     return nil;
 }
 

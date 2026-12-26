@@ -1,5 +1,6 @@
 package com.carai.app.android
 
+import com.carai.app.android.module.KRAudioModule
 import com.carai.app.android.module.KRStorageModule
 import com.carai.app.android.host.FoldObserver
 import android.graphics.Color
@@ -87,6 +88,7 @@ open class KuiklyRenderActivity : RouteActivity() {
                 kuiklyRenderExport.moduleExport(KRScanModule.MODULE_NAME) { KRScanModule() }
                 kuiklyRenderExport.moduleExport(KRSocketModule.MODULE_NAME) { KRSocketModule() }
                 kuiklyRenderExport.moduleExport(KRDatabaseModule.MODULE_NAME) { KRDatabaseModule() }
+                kuiklyRenderExport.moduleExport(KRAudioModule.MODULE_NAME) { KRAudioModule() }
                 kuiklyRenderExport.moduleExport(KRStorageModule.MODULE_NAME) { KRStorageModule() }
             }
 

@@ -158,6 +158,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | 方法 | 参数 | 回调 |
 |---|---|---|
 | pickImages | `{source: album\|camera, maxCount, maxSide, quality}` | `{ok:true, images:[{path, width, height, size, mimeType}]}`；取消 `{ok:false, code:"cancelled"}`；失败 `{ok:false, code, message}` |
+| pickVideos | `{source: album\|camera, maxCount, maxBytes, maxSeconds}` | `{ok:true, videos:[{path, cover, width, height, durationMs, size, mimeType}]}`；取消 `cancelled`；有一个超过 `maxBytes` 就返回 `too_large`，不留文件 |
 | saveToAlbum | `{path}` | `{ok:true}`；`{ok:false, code: cancelled\|denied\|io, message}` |
 
 图片已压缩为 JPEG 写到 App 缓存目录（`picked/`），已按 EXIF 方向转正。详见 [media](media.md)。
@@ -218,6 +219,19 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | clean | `{dirs:[], olderThanMs, image: bool, web: bool}` | `{ok:true}`：清空目录里的内容、保留目录；`olderThanMs` 大于 0 时只删这么久没改过的 |
 
 失败 `{ok:false, code:"io", message}`。遍历目录必须在后台线程。详见 [storage](storage.md)。
+
+## KRAudioModule（异步单次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| recordStart | `{path}`：要写的 `.m4a` 文件，目录不存在时原生创建 | `{ok:true}`（已开始） |
+| recordStatus | `{}` | `{ok:true, ms, db}`：已录时长、上次查询以来的最大音量（分贝，0 最大）；被打断返回 `interrupted` |
+| recordStop | `{}` | `{ok:true, ms, size}`；太短返回 `too_short` |
+| recordCancel | `{}` | 停止并删掉文件，不回调 |
+| playStart | `{source}`：本地路径或 http(s) 地址 | `{ok:true}`（已出声）；先停掉正在播的 |
+| playStatus | `{}` | `{ok:true, state: playing\|paused\|ended, ms, durationMs}`；没在播返回 `idle` |
+| playPause / playResume / playSeek / playStop | `{}`，seek 是 `{ms}` | 不回调 |
+
+录音和播放是进程级的，各只有一路，不属于某个 Module 实例。详见 [audio](audio.md)。
 
 ## 崩溃文件
 原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：

@@ -14,6 +14,7 @@ import { KRPushModule } from './modules/KRPushModule';
 import { KRScanModule } from './modules/KRScanModule';
 import { KRSocketModule } from './modules/KRSocketModule';
 import { KRDatabaseModule } from './modules/KRDatabaseModule';
+import { KRAudioModule } from './modules/KRAudioModule';
 import { KRStorageModule } from './modules/KRStorageModule';
 import { KRAppWebView } from './views/KRAppWebView';
 
@@ -47,6 +48,7 @@ export class KuiklyViewDelegate extends IKuiklyViewDelegate {
     map.set(KRScanModule.MODULE_NAME, () => new KRScanModule());
     map.set(KRSocketModule.MODULE_NAME, () => new KRSocketModule());
     map.set(KRDatabaseModule.MODULE_NAME, () => new KRDatabaseModule());
+    map.set(KRAudioModule.MODULE_NAME, () => new KRAudioModule());
     map.set(KRStorageModule.MODULE_NAME, () => new KRStorageModule());
     return map;
   }

@@ -26,7 +26,7 @@ import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
- * 选图 / 拍照 Module（异步单次）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
+ * 选图 / 拍照 / 选视频（[VideoPicker]）Module（异步单次）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
  * - 相册：Android 13+ 系统 Photo Picker（无需权限），低版本 ACTION_GET_CONTENT
  * - 拍照：ACTION_IMAGE_CAPTURE 写到 FileProvider 提供的缓存文件（相机权限由共享层先申请）
  * - 保存到相册：Android 10+ 写自己的媒体文件不需要权限，更低版本先申请存储权限
@@ -35,6 +35,7 @@ import java.util.concurrent.Executors
 class KRMediaModule : KuiklyRenderBaseModule() {
     override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
         if (method == "saveToAlbum") { save(ModuleSupport.args(params).optString("path"), callback); return null }
+        if (method == "pickVideos") { VideoPicker.pick(hostActivity ?: appContext, ModuleSupport.args(params), callback); return null }
         if (method != "pickImages") return super.call(method, params, callback)
         val a = ModuleSupport.args(params)
         val opts = Options(a.optString("source", "album"), a.optInt("maxCount", 1).coerceIn(1, 9), a.optInt("maxSide", 1920), a.optInt("quality", 80))
