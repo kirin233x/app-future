@@ -66,6 +66,7 @@ class PerfMonitor(private val clock: AppClock, private val report: (name: String
 
     companion object {
         const val STARTUP = "startup"
+        const val STARTUP_TASK = "startup_task"
         const val PAGE = "page"
         const val HTTP = "http"
     }

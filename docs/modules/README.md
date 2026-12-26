@@ -34,6 +34,7 @@
 | 长连接 | `core.net.socket` + `domain.realtime` | [socket.md](socket.md) |
 | 数据库 | `core.db` | [database.md](database.md) |
 | 远程配置 / 功能开关 / 版本升级 | `core.config` `core.update` + `domain.config` | [config.md](config.md) |
+| 启动任务编排（阶段、依赖、后台拉起只初始化需要的） | `core.startup` + `domain/AppStartup.kt` | [startup.md](startup.md) |
 | 性能监控 | `core.perf` | [perf.md](perf.md) |
 | 原生桥接协议（全部 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
 | 原生视图（视频 / 内嵌网页） | `uikit.components.media` + 三端宿主 | [native-view.md](native-view.md) |

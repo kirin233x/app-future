@@ -127,6 +127,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | openUrl | `{url}` | `{ok:true, opened: bool}`：http(s) 用浏览器，其他 scheme 交给系统（地图、电话） |
 | canOpenUrl | `{url}` | `{ok:true, can: bool}`：是否装了能处理该 scheme 的 App（Android `<queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `querySchemes` 要登记） |
 | setShortcuts | `{items: [{id, title, link}]}` | `{ok:true}` 或 `{ok:false, code: unsupported\|failed, message}`：长按桌面图标的菜单，整组替换；鸿蒙返回 `unsupported` |
+| initSdk | `{id}` | `{ok:true}`（初始化完成）或 `{ok:false, code: unsupported\|failed, message}`：由启动任务调用，id 见 `NativeSdks`（[startup](startup.md)） |
 | canPinShortcut | `{}` | `{ok:true, can: bool}`：iOS、鸿蒙恒为 false |
 | pinShortcut | `{id, title, link}` | `{ok:true}`（系统确认框已弹出）或 `{ok:false, code: unsupported, message}` |
 | networkType | `{}` | `{ok:true, type: wifi\|cellular\|ethernet\|none\|unknown}` |

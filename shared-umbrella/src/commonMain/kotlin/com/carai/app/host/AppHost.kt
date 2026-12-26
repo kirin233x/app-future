@@ -21,6 +21,8 @@ interface NativeHost {
  * ```
  * // 启动（Application.onCreate / didFinishLaunching / EntryAbility.onCreate）
  * AppHost.start(host, """{"platform":"android","appVersion":"1.0.0",...}""")
+ * // 谁拉起进程谁调用：打开界面 normal，后台收到推送 push，刷新小组件 widget，蓝牙 bluetooth。可以重复调
+ * AppHost.launch("normal")
  * // 原生页面调用共享逻辑（接口清单：docs/modules/native-api.md）
  * AppHost.call("auth.login", """{"phone":"13800138000","code":"123456"}""") { json -> ... }
  * val id = AppHost.subscribe("session") { json -> 刷新 UI }
@@ -36,6 +38,9 @@ object AppHost {
             override fun runOnMain(task: () -> Unit) = host.runOnMain(task)
         }, config)
     }
+
+    /** 进程为什么被拉起，只初始化用得到的部分（docs/modules/startup.md）。可以重复调用，执行过的不会再执行 */
+    fun launch(reason: String) = AppRuntime.launch(reason)
 
     /** 调用共享逻辑接口，回调一次 `{ok:true, data}` / `{ok:false, code, message}` */
     fun call(api: String, params: String, callback: (String) -> Unit) = AppRuntime.api.call(api, params, callback)

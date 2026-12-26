@@ -60,8 +60,6 @@ import com.carai.app.domain.genui.agent.LlmClient
 import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.mall.MallGraph
 import com.carai.app.domain.message.MessageGraph
-import com.carai.app.domain.push.PushRegistrar
-import com.carai.app.domain.realtime.RealtimeDispatcher
 import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.router.installAppRules
 import com.carai.app.domain.service.ServiceGraph
@@ -82,11 +80,8 @@ import com.carai.app.domain.web.MediaWebModule
 import com.carai.app.domain.web.RemoteWebTicketRepository
 import com.carai.app.domain.web.WebTicketRepository
 import com.carai.app.domain.web.createWebApi
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
 import kotlinx.serialization.json.JsonObject
 
 /** App 级配置：由宿主（pageData / BuildConfig / plist / rawfile）传入 */
@@ -279,7 +274,6 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         if (started) return
         started = true
         core.router.installAppRules(pages, sessionManager, agreements, carApi)
-        settings.recordLaunch()
         modules.flatMap { it.offlineHandlers }.forEach(core.offline::register)
         core.crash.setContext("env", env.current.value.id)
         core.crash.setUser(core.currentUserId())
@@ -297,25 +291,10 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         agreements.addListener { a, ok -> if (a == Agreements.PRIVACY) { if (ok) startTracking() else stopTracking() } }
     }
 
-    /**
-     * 进程级后台工作，[scope] 不随页面取消；由 AppRuntime 在宿主启动时调用一次。
-     * 联网的部分都等用户同意隐私协议后才开始。
-     */
-    fun startBackground(scope: CoroutineScope) {
-        scope.launch {
-            agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) }
-            supervisorScope {
-                launch { remoteConfig.refresh() }
-                modules.forEach { it.onPrivacyAccepted(this) }
-                launch { PushRegistrar(core.notifications, sessionManager, apiClient).run() }
-                launch { RealtimeDispatcher(socket, onVehicleChanged = { vehicles.refreshStatus() }, onMessage = { message.messages.receive(it) }).run() }
-                socket.start(this)
-            }
-        }
-        modules.forEach { it.onStart(scope) }
-        core.lifecycle.onReturn {
-            if (agreements.isAccepted(Agreements.PRIVACY)) scope.launch { remoteConfig.refresh(minIntervalMs = 30 * 60_000L) }
-        }
+    /** 登记启动任务，由 AppRuntime 在宿主启动时调用一次，之后按拉起原因执行（docs/modules/startup.md） */
+    fun registerStartupTasks() {
+        core.startup.awaitPrivacy = { agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) } }
+        core.startup.register(commonStartupTasks() + modules.flatMap { it.startupTasks })
     }
 
     /** 隐私协议同意后才执行；依赖用户授权的 SDK 初始化也放这里 */

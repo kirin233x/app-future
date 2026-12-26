@@ -1,5 +1,7 @@
 package com.carai.app.domain.vehicle
 
+import com.carai.app.core.startup.StartupStage
+import com.carai.app.core.startup.StartupTask
 import com.carai.app.core.storage.KvIds
 import com.carai.app.domain.charging.ChargingHistoryRepository
 import com.carai.app.domain.charging.ChargingHistorySkill
@@ -60,7 +62,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
 
     override val webModules get() = listOf(VehicleWebModule(vehicles))
 
-    override fun onStart(scope: CoroutineScope) {
-        scope.launch { ChargingNotice(vehicles, messageApi, core.notifications, core.clock).run() }
-    }
+    override val startupTasks get() = listOf(
+        StartupTask("car_charging_notice", StartupStage.AFTER_PAGE) { scope -> scope.launch { ChargingNotice(vehicles, messageApi, core.notifications, core.clock).run() } },
+    )
 }

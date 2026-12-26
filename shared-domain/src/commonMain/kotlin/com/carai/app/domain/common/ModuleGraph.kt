@@ -4,11 +4,11 @@ import com.carai.app.core.CoreGraph
 import com.carai.app.core.env.EnvironmentManager
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.offline.OfflineHandler
+import com.carai.app.core.startup.StartupTask
 import com.carai.app.core.web.WebModule
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.upload.UploadRepository
-import kotlinx.coroutines.CoroutineScope
 
 /** 每个业务模块都能用的公共依赖。别的业务模块不在这里，要用就在自己的 [ModuleGraph] 构造函数里写明它的对外接口（`domain/contract`） */
 class ModuleContext(val core: CoreGraph, val apiClient: HttpClient, val session: SessionManager, val env: EnvironmentManager, val uploads: UploadRepository)
@@ -27,9 +27,6 @@ abstract class ModuleGraph {
     /** 断网时排队、联网后重放的操作 */
     open val offlineHandlers: List<OfflineHandler<*>> get() = emptyList()
 
-    /** 进程启动时调用一次，[scope] 不随页面取消。这时用户可能还没同意隐私协议，不能联网 */
-    open fun onStart(scope: CoroutineScope) {}
-
-    /** 用户同意隐私协议后调用一次，要联网的后台工作放这里 */
-    open fun onPrivacyAccepted(scope: CoroutineScope) {}
+    /** 进程级的后台工作，任务名用 `模块_含义`。要联网的加 `needsPrivacy = true` */
+    open val startupTasks: List<StartupTask> get() = emptyList()
 }

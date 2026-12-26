@@ -35,6 +35,7 @@ import com.carai.app.core.platform.SystemService
 import com.carai.app.core.router.AppRouter
 import com.carai.app.core.router.Navigator
 import com.carai.app.core.router.RecordingNavigator
+import com.carai.app.core.startup.Startup
 import com.carai.app.core.storage.FileSystem
 import com.carai.app.core.storage.InMemoryFileSystem
 import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
@@ -114,6 +115,7 @@ import kotlinx.serialization.json.Json
  * | [scanner] | 扫码 |
  * | [socketEngine] | WebSocket，业务用 SocketClient |
  * | [database] | SQLite |
+ * | [startup] | 启动任务编排（阶段、依赖、按拉起原因） |
  * | [perf] | 启动 / 页面 / 请求耗时 |
  * | [recent] / [drafts] | 搜索历史、草稿 |
  *
@@ -207,6 +209,9 @@ class CoreGraph(private val platform: PlatformServices) {
     fun database(name: String, migrations: List<List<Sql>>) = Database(platform.sqlEngine, name, migrations)
 
     val perf: PerfMonitor = PerfMonitor(clock) { name, params -> tracker.track(name, params) }
+
+    /** 启动任务编排，见 docs/modules/startup.md */
+    val startup: Startup = Startup(clock, perf) { task, e -> crash.report(e, "startup $task") }
 
     val drafts: DraftBox by lazy { DraftBox(kv(KvIds.RECENT), clock) { currentUserId() } }
 

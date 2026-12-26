@@ -1,0 +1,37 @@
+package com.carai.app.domain
+
+import com.carai.app.core.platform.NativeSdks
+import com.carai.app.core.startup.LaunchReason
+import com.carai.app.core.startup.StartupStage
+import com.carai.app.core.startup.StartupTask
+import com.carai.app.domain.push.PushRegistrar
+import com.carai.app.domain.realtime.RealtimeDispatcher
+import kotlinx.coroutines.launch
+
+/**
+ * 公共的启动任务。业务模块的写在自己的 `XxxGraph.startupTasks`，和页面有关的写在 ui 层的 `AppRuntime`。
+ * 什么任务放哪个阶段见 docs/modules/startup.md。
+ */
+internal fun AppGraph.commonStartupTasks(): List<StartupTask> = listOf(
+    StartupTask("crash", StartupStage.PROCESS) { scope ->
+        core.fileLog.start(scope)
+        core.crash.importNative()
+        core.crash.start(scope)
+    },
+    StartupTask("system_state", StartupStage.PROCESS) { core.observeSystem() },
+    StartupTask("launch_count", StartupStage.AFTER_PAGE) { settings.recordLaunch() },
+    StartupTask("offline_queue", StartupStage.AFTER_PAGE) { scope -> core.offline.start(scope) },
+    StartupTask("remote_config", StartupStage.AFTER_PAGE, needsPrivacy = true) { scope ->
+        core.lifecycle.onReturn { scope.launch { remoteConfig.refresh(minIntervalMs = 30 * 60_000L) } }
+        remoteConfig.refresh()
+    },
+    StartupTask("push", StartupStage.AFTER_PAGE, setOf(LaunchReason.NORMAL, LaunchReason.PUSH), needsPrivacy = true) { scope ->
+        scope.launch { PushRegistrar(core.notifications, sessionManager, apiClient).run() }
+    },
+    StartupTask("realtime", StartupStage.AFTER_PAGE, needsPrivacy = true) { scope ->
+        scope.launch { RealtimeDispatcher(socket, onVehicleChanged = { vehicles.refreshStatus() }, onMessage = { message.messages.receive(it) }).run() }
+        socket.start(scope)
+    },
+    StartupTask("web_engine", StartupStage.IDLE, needsPrivacy = true) { core.system.initSdk(NativeSdks.WEB_ENGINE) },
+    StartupTask("clean_temp_files", StartupStage.IDLE) { core.storage.cleanOldTempFiles() },
+)

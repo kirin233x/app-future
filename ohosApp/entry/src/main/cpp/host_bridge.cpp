@@ -16,6 +16,7 @@ typedef void (*carai_api_reply_fn)(int32_t requestId, const char *json);
 
 // 由 Kotlin/Native 以 @CName 导出（libshared.so）
 void carai_host_start(const char *config, void *callFn, void *postFn, void *replyFn);
+void carai_host_launch(const char *reason);
 void carai_host_callback(int32_t callbackId, const char *data);
 void carai_host_run_task(int32_t taskId);
 void carai_api_call(const char *api, const char *params, int32_t requestId);
@@ -152,6 +153,15 @@ napi_value HostStart(napi_env env, napi_callback_info info) {
     return nullptr;
 }
 
+napi_value HostLaunch(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value argv[1];
+    napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+    std::string reason = GetString(env, argv[0]);
+    carai_host_launch(reason.c_str());
+    return nullptr;
+}
+
 napi_value HostCallback(napi_env env, napi_callback_info info) {
     size_t argc = 2;
     napi_value argv[2];
@@ -200,6 +210,7 @@ napi_value ApiCancel(napi_env env, napi_callback_info info) {
 void RegisterHostBridge(napi_env env, napi_value exports) {
     napi_property_descriptor desc[] = {
         {"hostStart", nullptr, HostStart, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"hostLaunch", nullptr, HostLaunch, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"hostCallback", nullptr, HostCallback, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"apiCall", nullptr, ApiCall, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"apiSubscribe", nullptr, ApiSubscribe, nullptr, nullptr, nullptr, napi_default, nullptr},

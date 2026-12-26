@@ -51,7 +51,11 @@ object HostRuntime {
         app = application
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) { currentRef = WeakReference(activity) }
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) { currentRef = WeakReference(activity) }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                currentRef = WeakReference(activity)
+                // 第一个界面创建时才算正常启动；被推送、小组件在后台拉起时不会走到这里
+                AppHost.launch("normal")
+            }
             override fun onActivityStarted(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivityStopped(activity: Activity) {}

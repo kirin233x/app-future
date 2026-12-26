@@ -4,6 +4,7 @@
 #import "KRPageStack.h"
 #import "KRSystemObserver.h"
 #import <Network/Network.h>
+#import <WebKit/WebKit.h>
 
 static BOOL gDarkContent = YES;
 static UIInterfaceOrientationMask gOrientations = 0;
@@ -231,6 +232,23 @@ static UIViewController *TopController(void) {
         }
         [UIApplication sharedApplication].shortcutItems = shortcuts;
         KRReply(cb, KROk(@{}));
+    });
+    return nil;
+}
+
+/// 由启动任务决定什么时候初始化，这里只写怎么初始化（docs/modules/startup.md）
+- (id)initSdk:(NSDictionary *)args {
+    NSString *name = KRStr(KRArgs(args)[@"id"]);
+    KuiklyRenderCallback cb = KRCallback(args);
+    if (![name isEqualToString:@"web_engine"]) {
+        KRReply(cb, KRFail(@"unsupported", [NSString stringWithFormat:@"没有接入 %@", name]));
+        return nil;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        // 创建一次再释放，网页进程会留着给后面用
+        WKWebView *web = [[WKWebView alloc] initWithFrame:CGRectZero];
+        [web loadHTMLString:@"" baseURL:nil];
+        KRReply(cb, KROk(nil));
     });
     return nil;
 }

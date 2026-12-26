@@ -1,11 +1,12 @@
 package com.carai.app.domain.message
 
+import com.carai.app.core.startup.StartupStage
+import com.carai.app.core.startup.StartupTask
 import com.carai.app.core.storage.KvIds
 import com.carai.app.domain.common.ModuleContext
 import com.carai.app.domain.common.ModuleGraph
 import com.carai.app.domain.contract.AuthorBlocked
 import com.carai.app.domain.contract.MessageApi
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -30,12 +31,12 @@ class MessageGraph(private val ctx: ModuleContext) : ModuleGraph() {
 
     override val offlineHandlers get() = listOf(SyncPrefsHandler(messageRepository) { messages.refreshUnread() })
 
-    override fun onPrivacyAccepted(scope: CoroutineScope) {
-        scope.launch {
-            ctx.session.state.map { it?.user?.id }.distinctUntilChanged().filterNotNull().collect {
-                notificationSettings.refresh()
-                messages.refreshUnread()
-            }
-        }
+    override val startupTasks get() = listOf(
+        StartupTask("message_unread", StartupStage.AFTER_PAGE, needsPrivacy = true) { scope -> scope.launch { refreshOnUserChange() } },
+    )
+
+    private suspend fun refreshOnUserChange() = ctx.session.state.map { it?.user?.id }.distinctUntilChanged().filterNotNull().collect {
+        notificationSettings.refresh()
+        messages.refreshUnread()
     }
 }

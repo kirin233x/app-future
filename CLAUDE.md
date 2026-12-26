@@ -125,6 +125,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 长连接 | `graph.socket`，消息类型加在 `RealtimeDispatcher`；断开期间不补发 | [socket](docs/modules/socket.md) |
 | 数据库 | `core.database(name, migrations)`，升级脚本只追加；几十条以内用 cache | [database](docs/modules/database.md) |
 | 远程配置 / 升级 | `graph.remoteConfig[Flags.X]`，开关登记在 `domain/config/Flags.kt`；`graph.updates` | [config](docs/modules/config.md) |
+| 启动任务 | `StartupTask(name, stage, reasons, after, needsPrivacy)` 登记，宿主调 `AppHost.launch(原因)`；耗时看调试面板 | [startup](docs/modules/startup.md) |
 | 性能 | `core.perf.trace("x")`；启动 / 页面 / 慢请求自动采集 | [perf](docs/modules/perf.md) |
 | 草稿 / 搜索历史 | `core.drafts`、`graph.searchHistory(scene)` | [storage](docs/modules/storage.md) |
 | 屏幕控制 | `KeepScreenOn` / `SecureScreen` / `ScreenBrightness` / `LockOrientation` / `rememberPageVisible`（离开页面自动还原） | [util](docs/modules/util.md) |
@@ -160,7 +161,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 约定：
 - 全局状态（登录态、设置、环境、主题）用 `StateFlow` 暴露，UI 里 `collectAsState()`；单一数据源在 domain / core，不在页面里复制一份。
 - 登录态：`SessionManager`（持久化在 `core.secure`）；`AuthInterceptor` 自动加 `Authorization`，过期自动换新令牌，换不到才登出；声明了前置条件的路由会依次引导登录 / 同意协议 / 绑车，完成后 `finishAndResume()` 继续打开原页面。
-- 进程级后台任务：公共的（推送登记、远程配置、长连接）放 `AppGraph.startBackground`，某个业务的覆盖 `XxxGraph.onPrivacyAccepted`（可联网）/ `onStart`（不能联网）。
+- 进程级后台工作写成 `StartupTask`：公共的放 `domain/AppStartup.kt`，业务的放 `XxxGraph.startupTasks`；要联网、采集信息或初始化第三方 SDK 的加 `needsPrivacy = true`。默认只在用户打开界面时执行，后台拉起（推送、小组件、蓝牙）要用才加对应的 `LaunchReason`，见 [startup](docs/modules/startup.md)。
 - 协议：`graph.agreements`（`Agreements` 里登记，改内容要升 `version`）；未同意隐私协议前埋点关闭，依赖授权的 SDK 初始化放 `AppGraph.startTracking`。
 - 助手：新增业务能力时，同时想一下要不要让助手也能用（`XxxSkill`）；本地意图模型的训练在独立工程 `intent-model/`（Python，不进 Gradle），产物 `IntentModelData.kt` 是生成的，不要手改。
 - 车辆：`graph.vehicles`（`VehicleManager`）是车库 / 车况 / 控车的唯一数据源，页面不要直接调 `VehicleRepository`；爱车以外的模块用 `graph.carApi`。
@@ -230,7 +231,7 @@ internal class OrderPage : AppPage() {
 
 约定：参数用 JSON 字符串，返回值统一字符串；同步（`callSync`）用于快速操作，耗时操作用 `call`（单次回调 `{ok,code,message}`）或多次事件（参考 `NativeHttpEngine`）。协议写在实现类的 KDoc 和 `docs/modules/bridge.md`，三端同步修改。
 Module 必须能在没有 Kuikly 页面时工作（宿主通道）：Android 用 `appContext` / `hostActivity`，鸿蒙用 `AppGlobal`，不要依赖 Kuikly 页面的 context。
-原生 SDK 的初始化放宿主：Android `MainApplication`、iOS `AppDelegate`、鸿蒙 `EntryAbility`；埋点 SDK 接 `KRTrackerModule.adapter`。详见 skill `kuikly-expand-api` / `kuikly-expand-view`。
+原生 SDK 的初始化写在三端 `KRSystemModule` 的 `initSdk`，由启动任务决定时机（[startup](docs/modules/startup.md)），不要写进 `MainApplication` / `AppDelegate` / `EntryAbility`，否则后台拉起时也会加载；埋点 SDK 接 `KRTrackerModule.adapter`。详见 skill `kuikly-expand-api` / `kuikly-expand-view`。
 
 ## 8. 新增 Kuikly 子模块（业务很大时拆分）
 

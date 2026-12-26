@@ -89,6 +89,7 @@ int32_t sid = [KRAppApi subscribe:@"session" handler:^(NSDictionary *r) { [self 
 ```ts
 // EntryAbility.onCreate：MMKV、AppGlobal、适配器之后
 AppHost.start(this.context);
+AppHost.launch('normal');   // 要显示界面；三端都要调，见 startup.md
 
 // 页面
 const r = await AppHost.call('auth.login', { phone, code });

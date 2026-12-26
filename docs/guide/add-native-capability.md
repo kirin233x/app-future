@@ -48,7 +48,7 @@ class NativeScanService(private val channel: NativeChannel) : ScanService {
 
 Module 要能在**没有 Kuikly 页面**时工作（原生页面调共享逻辑时走宿主通道），所以不要依赖 Kuikly 页面的 context，用上面的宿主兜底。
 
-原生 SDK 初始化放宿主：`MainApplication` / `AppDelegate` / `EntryAbility`；需要的权限声明放 Manifest / Info.plist / module.json5。
+原生 SDK 的初始化写在三端 `KRSystemModule` 的 `initSdk`，由启动任务决定什么时候做（[startup](../modules/startup.md)）；需要的权限声明放 Manifest / Info.plist / module.json5。
 
 ## 5. 文档与验证
 - `docs/modules/bridge.md` 补协议表，`docs/modules/` 新建 `scan.md`（职责 / 入口 / 接口 / 示例 / 原生 / 测试）

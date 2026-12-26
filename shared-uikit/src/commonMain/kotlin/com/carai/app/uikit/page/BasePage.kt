@@ -94,6 +94,7 @@ abstract class BasePage : ComposeContainer() {
                 withFrameNanos { }
                 core.perf.record(PerfMonitor.PAGE, core.clock.nowMillis() - createdAt, mapOf("page" to trackPageName))
                 core.perf.onFirstScreen()
+                core.startup.onPageShown()
             }
             val w = pageWindow
             AppTheme {

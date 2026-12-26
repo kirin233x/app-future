@@ -6,6 +6,7 @@
 | 事件 | 来源 | 参数 |
 |---|---|---|
 | `perf_startup` | 进程启动 → 第一个 Kuikly 页面的首帧，每次启动一条 | `duration` |
+| `perf_startup_task` | 超过 100 毫秒的启动任务（[startup](startup.md)） | `duration` `task` |
 | `perf_page` | 页面创建 → 首帧，BasePage 自动 | `duration` `page` |
 | `perf_http` | 超过 3 秒或 5xx 的请求 | `duration` `api`（去掉了参数和 id）`status` |
 | 自定义 | `core.perf.trace(name)` | `duration` 与各 `mark` |

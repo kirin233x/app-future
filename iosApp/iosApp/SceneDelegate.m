@@ -7,6 +7,8 @@
 
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options {
     if (![scene isKindOfClass:UIWindowScene.class]) return;
+    // 要显示界面了；后台拉起（静默推送、蓝牙）时不会走到这里
+    [SharedAppHost.shared launchReason:@"normal"];
     AppDelegate *app = (AppDelegate *)UIApplication.sharedApplication.delegate;
     // 系统回收过界面再重连时沿用原来的页面栈，用户回来还在原来的页面
     UIViewController *root = app.window.rootViewController;

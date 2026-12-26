@@ -5,6 +5,9 @@ import com.carai.app.core.bridge.NativeApi
 import com.carai.app.core.log.Logger
 import com.carai.app.core.platform.DeviceInfo
 import com.carai.app.core.platform.PlatformType
+import com.carai.app.core.startup.LaunchReason
+import com.carai.app.core.startup.StartupStage
+import com.carai.app.core.startup.StartupTask
 import com.carai.app.domain.App
 import com.carai.app.domain.AppConfig
 import com.carai.app.domain.AppGraph
@@ -56,7 +59,7 @@ object AppRuntime {
     private const val NOT_STARTED = "AppRuntime 未通过宿主启动：请在 Application / AppDelegate / EntryAbility 里调用 AppHost.start"
 
     /**
-     * 宿主启动入口（主线程调用）。
+     * 宿主启动入口（主线程调用）。只做所有场景都要的初始化，之后由拉起进程的入口调 [launch]。
      * [config] 是 JSON 字符串，键与 Kuikly pageData 一致：
      * `platform`(android|ios|ohos)、`osVersion`、`appVersion`、`deviceModel`、`versionCode`、`brand`、`channel`、`screenWidth`、`screenHeight`、`isDarkMode`、
      * `language`（BCP-47）、`fontScale`（系统字号倍率）、
@@ -74,19 +77,18 @@ object AppRuntime {
         api.scope = _scope
         NativeEndpoints.register(api, graph)
         graph.onAppStart(AppRoutes.guardPages)
-        startBackground(graph.core, scope)
-        graph.startBackground(scope)
-        scope.launch { graph.core.i18n.language.collect { graph.core.system.setShortcuts(DesktopShortcuts.menu) } }
+        graph.registerStartupTasks()
+        graph.core.startup.register(
+            listOf(StartupTask("shortcuts", StartupStage.IDLE) { s -> s.launch { graph.core.i18n.language.collect { graph.core.system.setShortcuts(DesktopShortcuts.menu) } } }),
+        )
+        graph.core.startup.start(scope)
         log.i("started by host: ${graph.core.device.platformName} env=${graph.env.current.value.id}")
     }
 
-    /** 进程级后台工作，走宿主通道：不依赖任何页面，页面全部关闭后继续有效 */
-    private fun startBackground(core: CoreGraph, scope: CoroutineScope) {
-        core.fileLog.start(scope)
-        core.crash.importNative()
-        core.crash.start(scope)
-        core.observeSystem()
-        core.offline.start(scope)
+    /** 告诉共享层进程为什么被拉起，只执行这个原因需要的启动任务。[reason] 见 [LaunchReason] */
+    fun launch(reason: String) {
+        val known = LaunchReason.of(reason) ?: return log.w("unknown launch reason: $reason")
+        graph.core.startup.launch(known)
     }
 
     /** 宿主未接入时由 Kuikly 页面兜底初始化（AppPage.onSetup） */

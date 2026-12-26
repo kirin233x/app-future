@@ -14,7 +14,7 @@
 - [x] 1 DeviceInfo：deviceId、versionCode、userAgent、品牌 / 渠道
 - [x] 2 日志落盘、轮转、反馈打包上传
 - [x] 3 存储统计与清理（含图片缓存）+ 清理页面
-- [ ] 4 启动任务编排 + 按场景初始化
+- [x] 4 启动任务编排 + 按场景初始化
 - [ ] 5 录音 / 播放 `core/audio`、`pickVideos`
 - [ ] 6 分享 `core/share` + 海报
 - [ ] 7 敏感操作验证（挑战码 + 签名）

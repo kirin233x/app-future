@@ -18,6 +18,7 @@ import com.carai.app.core.secure.InstallAwareSecureStore
 import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.storage.putObject
+import com.carai.app.core.startup.LaunchReason
 import com.carai.app.core.time.FixedClock
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.api.MockApi
@@ -198,7 +199,8 @@ class SessionSecurityTest {
     fun remoteConfigUpdateAndPushAfterPrivacyOnly() = runTest {
         val binds = mutableListOf<String?>()
         val g = AppGraph(CoreGraph.forTest(kvFactory = kvs, clock = clock, httpEngine = MockHttpEngine()), AppConfig(useMockApi = true))
-        val job = launch { g.startBackground(this) }
+        g.registerStartupTasks()
+        val job = launch { g.core.startup.start(this); g.core.startup.launch(LaunchReason.PUSH); g.core.startup.launch(LaunchReason.NORMAL); g.core.startup.onPageShown() }
         runCurrent()
         assertEquals("", g.remoteConfig[Flags.UPDATE].latest)
         g.agreements.accept(Agreements.PRIVACY)

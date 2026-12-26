@@ -4,7 +4,7 @@
 自动维持的 WebSocket：车况实时推送、客服消息。负责退避重连、心跳、网络切换、前后台、换账号。
 
 ## 入口
-业务连接 `graph.socket`，消息分发 `domain.realtime.RealtimeDispatcher`，由 `AppGraph.startBackground` 启动。远程开关 `Flags.REALTIME` 默认关，服务端就绪后打开；Mock 模式不连接。
+业务连接 `graph.socket`，消息分发 `domain.realtime.RealtimeDispatcher`，由启动任务 `realtime` 启动（[startup](startup.md)）。远程开关 `Flags.REALTIME` 默认关，服务端就绪后打开；Mock 模式不连接。
 
 ## 对外接口
 | 成员 | 说明 |

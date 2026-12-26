@@ -15,6 +15,7 @@ import android.os.VibratorManager
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
+import android.webkit.WebSettings
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -27,6 +28,7 @@ import com.carai.app.android.host.SystemObserver
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.concurrent.thread
 
 /** 系统能力 Module（异步；openUrl / canOpenUrl / networkType 单次回调，observe 多次回调，其余只发不收）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
 class KRSystemModule : KuiklyRenderBaseModule() {
@@ -86,6 +88,11 @@ class KRSystemModule : KuiklyRenderBaseModule() {
                 val items = a.optJSONArray("items") ?: JSONArray()
                 val done = runCatching { ShortcutManagerCompat.setDynamicShortcuts(appContext, List(items.length()) { shortcut(items.getJSONObject(it)) }) }.getOrDefault(false)
                 ModuleSupport.reply(callback, if (done) ModuleSupport.ok() else ModuleSupport.fail("failed", "设置快捷方式失败"))
+            }
+            "initSdk" -> when (a.optString("id")) {
+                // 只加载内核的代码，不创建网页，不占主线程
+                "web_engine" -> thread { ModuleSupport.reply(callback, runCatching { WebSettings.getDefaultUserAgent(appContext) }.fold({ ModuleSupport.ok() }, { ModuleSupport.fail("failed", it.message.orEmpty()) })) }
+                else -> ModuleSupport.reply(callback, ModuleSupport.fail("unsupported", "没有接入 ${a.optString("id")}"))
             }
             "canPinShortcut" -> ModuleSupport.reply(callback, ModuleSupport.ok("can" to ShortcutManagerCompat.isRequestPinShortcutSupported(appContext)))
             // 部分桌面会同步返回 true 却不弹窗（没有给「桌面快捷方式」权限），系统不提供查询办法

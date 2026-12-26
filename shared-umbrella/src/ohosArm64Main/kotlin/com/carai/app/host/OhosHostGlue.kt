@@ -27,6 +27,7 @@ import kotlin.experimental.ExperimentalNativeApi
  *   typedef void (*carai_api_reply_fn)(int32_t requestId, const char *json);
  *
  *   void    carai_host_start(const char *config, void *callFn, void *postFn, void *replyFn);
+ *   void    carai_host_launch(const char *reason);
  *   void    carai_host_callback(int32_t callbackId, const char *data);   // 原生 Module 回调 → Kotlin
  *   void    carai_host_run_task(int32_t taskId);                         // 主线程执行 runOnMain 的任务
  *   void    carai_api_call(const char *api, const char *params, int32_t requestId);
@@ -93,6 +94,10 @@ fun caraiHostStart(config: CPointer<ByteVar>?, callFn: COpaquePointer?, postFn: 
     OhosHost.replyFn = replyFn?.reinterpret()
     AppHost.start(OhosHost, config?.toKString().orEmpty())
 }
+
+@OptIn(ExperimentalNativeApi::class)
+@CName("carai_host_launch")
+fun caraiHostLaunch(reason: CPointer<ByteVar>?) = AppHost.launch(reason?.toKString().orEmpty())
 
 @OptIn(ExperimentalNativeApi::class)
 @CName("carai_host_callback")

@@ -6,6 +6,7 @@ import { call } from '@kit.TelephonyKit';
 import { systemShare } from '@kit.ShareKit';
 import { uniformTypeDescriptor } from '@kit.ArkData';
 import { vibrator } from '@kit.SensorServiceKit';
+import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { NavCommand, PageStack } from '../PageStack';
 import { AppGlobal } from '../AppGlobal';
@@ -13,6 +14,7 @@ import { SystemObserver, SystemState } from '../SystemObserver';
 import { fail, ModuleSupport } from './ModuleSupport';
 
 interface SystemArgs {
+  id?: string;
   darkContent?: boolean;
   text?: string;
   level?: string;
@@ -25,6 +27,10 @@ interface SystemArgs {
   on?: boolean;
   value?: number;
   orientation?: string;
+}
+
+interface OkResult {
+  ok: boolean;
 }
 
 interface CanOpenResult {
@@ -112,6 +118,9 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
         // 鸿蒙的快捷方式只能写在 resources/base/profile/shortcuts_config.json
         ModuleSupport.reply(callback, fail('unsupported', '鸿蒙的快捷方式在工程里配置'));
         break;
+      case 'initSdk':
+        ModuleSupport.reply(callback, KRSystemModule.initSdk(a.id ?? ''));
+        break;
       case 'canPinShortcut': {
         const r: CanOpenResult = { ok: true, can: false };
         ModuleSupport.reply(callback, r);
@@ -130,6 +139,20 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
         break;
     }
     return null;
+  }
+
+  /** 由启动任务决定什么时候初始化，这里只写怎么初始化（docs/modules/startup.md） */
+  private static initSdk(id: string): Object {
+    if (id !== 'web_engine') {
+      return fail('unsupported', `没有接入 ${id}`);
+    }
+    try {
+      webview.WebviewController.initializeWebEngine();
+      const r: OkResult = { ok: true };
+      return r;
+    } catch (e) {
+      return fail('failed', JSON.stringify(e));
+    }
   }
 
   /** scheme 需要在 module.json5 的 querySchemes 声明；http(s) 恒可打开 */

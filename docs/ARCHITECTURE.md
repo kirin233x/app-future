@@ -90,6 +90,7 @@
 | 长连接 | `SocketClient`（`graph.socket`） | `SocketEngine` | OkHttp / NSURLSession / NetworkKit | [socket](modules/socket.md) |
 | 数据库 | `Database`（`core.database()`） | `SqlEngine` | SQLite / SQLite / relationalStore | [database](modules/database.md) |
 | 远程配置 / 升级 | `RemoteConfig`、`UpdateChecker`（`graph.remoteConfig` / `updates`） | — | 纯 Kotlin + KV | [config](modules/config.md) |
+| 启动任务编排 | `Startup`（`core.startup`）+ `StartupTask` | — | 纯 Kotlin；宿主调 `AppHost.launch(原因)` | [startup](modules/startup.md) |
 | 性能监控 | `PerfMonitor`（`core.perf`） | — | 纯 Kotlin，宿主提供进程启动时刻 | [perf](modules/perf.md) |
 | 草稿 / 最近使用 | `DraftBox`（`core.drafts`）、`RecentList`（`core.recent()`） | — | 纯 Kotlin + KV | [storage](modules/storage.md) |
 | 分页 | `Paginator`（`core.paging`）+ `PagingList` | `PageSource` | 纯 Kotlin | [paging](modules/paging.md) |
@@ -130,6 +131,7 @@ class CommunityGraph(ctx: ModuleContext, messageApi: MessageApi, browsingApi: Br
 - 页面里：`graph.community.xxx`（业务），`graph.xxx`（公共设施），`graph.core.xxx` 或 `Kit.core.xxx`（底座）。
 - 单测里：`AppGraph(CoreGraph.forTest(...), AppConfig())`，不碰全局对象。
 - 不用 Koin 等 DI 框架：鸿蒙工具链不支持，手写容器零反射、启动快。
+- **后台只初始化需要的**：`AppHost.start` 之后由拉起进程的入口调 `AppHost.launch(原因)`，见 [启动任务编排](modules/startup.md)。
 - **全进程一份**：宿主在 App 启动时调 `AppHost.start`（→ `AppRuntime.start`）创建；Kuikly 页面先打开时由 `AppPage` 兜底创建。原生页面和 Kuikly 页面共用，见 [逻辑跨端、页面原生](guide/native-page.md)。
 
 ## 5. 页面生命周期（BasePage / AppPage）

@@ -4,7 +4,7 @@
 本地通知、通知权限、桌面角标、推送令牌。推送内容由系统 / 厂商 SDK 直接展示，点击后走路由的外部链接校验（来源 `push`，只能打开 `exported = true` 的页面）。
 
 ## 入口
-`core.notifications: Notifications`（原生 `KRPushModule`）；令牌登记 `domain.push.PushRegistrar`，由 `AppGraph.startBackground` 自动运行。
+`core.notifications: Notifications`（原生 `KRPushModule`）；令牌登记 `domain.push.PushRegistrar`，由启动任务 `push` 自动运行（[startup](startup.md)）。
 
 ## 对外接口
 | 方法 | 说明 |
@@ -39,6 +39,7 @@ core.notifications.show(LocalNotification("cmd-$id", "车辆已锁好", "点击�
 | Android | 选一家推送 SDK，实现 `PushAdapter` 并在 `MainApplication` 里 `KRPushModule.adapter = ...` |
 | iOS | Xcode → Signing & Capabilities 添加 Push Notifications；推送内容用 `link` 字段带跳转链接 |
 | 鸿蒙 | AppGallery Connect 开通 Push Kit，在 `module.json5` 配置 `client_id`；推送的点击动作选「打开应用指定页面」，`uri` 填跳转链接 |
+| 三端 | 后台收到推送、进程因此被拉起时，在 SDK 的回调里调 `AppHost.launch("push")`，只初始化推送相关的部分 |
 | 服务端 | `POST /push/bind {provider, token}`：登录、登出、换账号、令牌更换都会调用，以请求的登录态决定令牌归谁，未登录即解绑 |
 
 隐私协议同意之前不会注册推送。

@@ -43,6 +43,11 @@ export class AppHost {
     Napi.hostStart(JSON.stringify(runtimeConfig(context)), AppHost.onCall, AppHost.onReply);
   }
 
+  /** 进程为什么被拉起：打开界面 normal，后台收到推送 push。只初始化用得到的部分，可以重复调用（docs/modules/startup.md） */
+  static launch(reason: string): void {
+    Napi.hostLaunch(reason);
+  }
+
   static isStarted(): boolean {
     return AppHost.started;
   }

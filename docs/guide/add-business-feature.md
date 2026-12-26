@@ -39,8 +39,7 @@ private val modules: List<ModuleGraph> by lazy { listOf(…, vehicle) }
 | 让助手能用 | `skills` | `ServiceGraph` |
 | 给网页调用 | `webModules` | `CarGraph` |
 | 断网时排队的操作 | `offlineHandlers` | `CommunityGraph` |
-| 一启动就要跑、不联网 | `onStart(scope)` | `CarGraph`（充电进度通知） |
-| 要联网的后台任务 | `onPrivacyAccepted(scope)`，用户同意隐私协议后才调用 | `MessageGraph`（刷新未读数） |
+| 启动后要跑的后台工作 | `startupTasks`，要联网的加 `needsPrivacy = true`（[startup](../modules/startup.md)） | `MessageGraph`（刷新未读数）、`CarGraph`（充电进度通知） |
 
 ## 3. 单测
 ```kotlin

@@ -94,6 +94,12 @@ enum class ScreenOrientation(val id: String) {
 /** 桌面快捷方式。[link] 是点击后打开的 `carai://` 链接，按外部链接处理：只能打开 `exported = true` 的页面，不能直接执行操作 */
 data class AppShortcut(val id: String, val title: String, val link: String)
 
+/** 由宿主初始化的原生 SDK。新接一个 SDK：这里加 id → 三端 KRSystemModule 的 initSdk 加分支 → 写成启动任务 */
+object NativeSdks {
+    /** 系统网页内核：第一次创建网页要几百毫秒，提前加载 */
+    const val WEB_ENGINE = "web_engine"
+}
+
 /** 零散的系统能力（原生 KRSystemModule） */
 interface SystemService {
     /** 状态栏文字颜色：true = 深色文字（浅色背景），false = 浅色文字（深色背景） */
@@ -120,6 +126,12 @@ interface SystemService {
     suspend fun canPinShortcut(): Boolean = false
     /** 请求放到桌面上，系统会弹窗让用户确认。成功只表示弹窗已出现，不表示用户同意了 */
     suspend fun pinShortcut(item: AppShortcut): AppResult<Unit> = unsupported()
+
+    /**
+     * 初始化一个原生 SDK，[id] 见 [NativeSdks]。什么时候初始化由启动任务决定，宿主只负责怎么初始化。
+     * 宿主没有这个 SDK 时返回 `unsupported`。
+     */
+    suspend fun initSdk(id: String): AppResult<Unit> = unsupported()
 
     // 下面四个作用于当前页面 / 窗口。页面里用 uikit 的 KeepScreenOn / SecureScreen / ScreenBrightness / LockOrientation，离开时自动还原
 
@@ -208,6 +220,8 @@ class FakeSystemService : SystemService {
     override suspend fun canOpenUrl(url: String): Boolean = installedSchemes.any { url.startsWith(it) }
     override suspend fun openUrl(url: String): Boolean = canOpenUrl(url).also { if (it) openedUrls += url }
     override suspend fun networkType(): NetworkType = network
+    val initializedSdks = mutableListOf<String>()
+    override suspend fun initSdk(id: String): AppResult<Unit> = AppResult.Success(Unit).also { initializedSdks += id }
 
     private var observer: ((SystemState) -> Unit)? = null
     override fun observe(onChange: (SystemState) -> Unit): () -> Unit {

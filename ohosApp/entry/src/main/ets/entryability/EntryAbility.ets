@@ -27,6 +27,7 @@ export default class EntryAbility extends UIAbility {
     KuiklyRenderAdapterManager.krVideoViewAdapter = new AppKRVideoAdapter();
     // 共享层运行时（登录态 / 环境 / 主题 / 埋点）：ArkUI 原生页面与 Kuikly 页面共用一份。放在 MMKV、适配器之后
     AppHost.start(this.context);
+    AppHost.launch('normal');
     // 冷启动带着链接进来：共享层等主页入栈后再打开目标页
     this.openLink(want);
   }

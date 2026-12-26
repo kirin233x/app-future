@@ -6,6 +6,7 @@ export const hostStart: (
   onCall: (module: string, method: string, params: string, callbackId: number) => string,
   onReply: (requestId: number, json: string) => void
 ) => void;
+export const hostLaunch: (reason: string) => void;
 export const hostCallback: (callbackId: number, data: string) => void;
 export const apiCall: (api: string, params: string, requestId: number) => void;
 export const apiSubscribe: (topic: string, requestId: number) => number;

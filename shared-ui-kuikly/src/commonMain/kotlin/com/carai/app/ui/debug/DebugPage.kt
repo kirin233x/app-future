@@ -76,6 +76,11 @@ internal class DebugPage : AppPage() {
             section("助手联调") { AssistantSection(graph) }
             section("卡片联调") { CardSection(graph) }
             section("网页联调") { WebSection(graph) }
+            section("启动任务") {
+                AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
+                    out = core.startup.records.value.joinToString("\n") { "+${it.startMs}ms ${it.name} ${it.stage} ${it.state} ${it.durationMs}ms" }.ifEmpty { "（宿主没有调用 AppHost.start）" }
+                }
+            }
             section("性能（最近 100 条）") {
                 AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     out = core.perf.records.value.takeLast(40).joinToString("\n") { "${it.name} ${it.durationMs}ms ${it.params.values.joinToString(" ")}" }.ifEmpty { "（暂无）" }
