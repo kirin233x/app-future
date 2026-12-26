@@ -25,6 +25,7 @@ import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -43,7 +44,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.width
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Brush

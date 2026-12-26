@@ -26,6 +26,7 @@ import com.carai.app.uikit.components.MenuItem
 import com.carai.app.uikit.components.PromptSpec
 import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.SheetTextButton
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.overlay.overlayAnchor
 import com.carai.app.uikit.components.overlay.rememberOverlayAnchor
 import com.carai.app.uikit.icons.AppIcon
@@ -43,7 +44,6 @@ import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Color

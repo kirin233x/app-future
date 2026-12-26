@@ -20,6 +20,7 @@ import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.TabPager
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -32,7 +33,6 @@ import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.width
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.text.font.FontWeight

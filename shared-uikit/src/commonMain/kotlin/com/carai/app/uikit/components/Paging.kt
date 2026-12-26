@@ -47,7 +47,6 @@ import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.StaggeredGridIte
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.items
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import com.tencent.kuikly.compose.material3.PullToRefreshState
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.material3.pullToRefreshItem
 import com.tencent.kuikly.compose.material3.rememberPullToRefreshState
 import com.tencent.kuikly.compose.ui.Alignment

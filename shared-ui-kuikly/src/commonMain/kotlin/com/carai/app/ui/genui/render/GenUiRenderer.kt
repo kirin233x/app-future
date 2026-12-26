@@ -7,6 +7,7 @@ import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.ActionBinding
 import com.carai.app.domain.genui.dsl.UiNode
 import com.carai.app.domain.genui.registry.ComponentRegistry
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.graphics.BarChart
 import com.carai.app.uikit.components.graphics.ChartSeries
 import com.carai.app.uikit.components.graphics.LineChart
@@ -27,7 +28,6 @@ import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.material3.CircularProgressIndicator
 import com.tencent.kuikly.compose.material3.LinearProgressIndicator
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip

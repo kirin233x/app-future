@@ -1,12 +1,12 @@
 package com.carai.app.uikit.components.graphics
 
 import androidx.compose.runtime.Composable
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.BoxScope
 import com.tencent.kuikly.compose.foundation.layout.BoxWithConstraints
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clipToBounds
 import com.tencent.kuikly.compose.ui.draw.rotate

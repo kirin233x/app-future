@@ -1,6 +1,7 @@
 package com.carai.app.ui.toolbox.catalog
 
 import androidx.compose.runtime.Composable
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -17,12 +18,12 @@ import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
+import com.tencent.kuikly.compose.ui.text.style.TextAlign
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.compose.ui.unit.sp
 
@@ -50,6 +51,11 @@ internal val foundationDemos = DemoGroup("设计基础", listOf(
         DemoSection("字号") {
             listOf("title" to AppFonts.title, "subtitle" to AppFonts.subtitle, "body" to AppFonts.body, "caption" to AppFonts.caption, "tiny" to AppFonts.tiny).forEach { (n, s) ->
                 Text("$n ${s.value.toInt()}sp 智能座舱", style = TextStyle(fontSize = s, color = AppColors.textPrimary, fontWeight = if (n.endsWith("title")) FontWeight.Bold else FontWeight.Normal))
+            }
+        }
+        DemoSection("对齐") {
+            listOf("左对齐" to TextAlign.Start, "居中，文字应该在底色正中" to TextAlign.Center, "右对齐" to TextAlign.End).forEach { (s, align) ->
+                Text(s, Modifier.background(AppColors.brandSoft), style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary, textAlign = align))
             }
         }
     },

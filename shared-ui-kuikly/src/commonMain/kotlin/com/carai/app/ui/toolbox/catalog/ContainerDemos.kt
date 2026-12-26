@@ -19,6 +19,7 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.Statistic
 import com.carai.app.uikit.components.Swiper
 import com.carai.app.uikit.components.SwiperIndicator
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -32,7 +33,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Brush

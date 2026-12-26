@@ -33,6 +33,7 @@
 
 ## Kuikly 的坑（已踩过）
 - Compose import 是 `com.tencent.kuikly.compose.*`，只有 `androidx.compose.runtime.*` 是官方包。
+- 文字用 `uikit.components.Text`，不用 `material3.Text`（检查会拦）：鸿蒙渲染层按可用宽度对齐，却按文字宽度给框，居中 / 右对齐的文字会整体偏右，越宽的屏偏得越多。升级 Kuikly 后在组件目录「字号」的「对齐」里复查。
 - 没有 `Popup`；浮层统一走 `OverlayPortal` / `LocalOverlay`（页面内图层），不要用 Kuikly 的 `Dialog` / `ModalBottomSheet`（独立窗口，会盖住 toast、没有退场动画）。
 - `HorizontalPager` 不能用 `Int.MAX_VALUE` 虚拟页（页码 × 页宽会溢出 Int）。
 - 键盘不用页面处理：底座让整页变矮、把正在输入的输入框滚到键盘上方，弹窗和面板自己上移。页面里不要再按键盘高度加边距，会重复。底部按钮照常留 `bottomInset`。

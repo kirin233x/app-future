@@ -20,6 +20,7 @@ import com.carai.app.uikit.components.TabItem
 import com.carai.app.uikit.components.TabPager
 import com.carai.app.uikit.components.TabRowStyle
 import com.carai.app.uikit.components.TabScaffold
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.TopBarAction
 import com.carai.app.uikit.components.rememberScrollProgress
 import com.carai.app.uikit.icons.AppIcons
@@ -40,7 +41,6 @@ import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.items
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip

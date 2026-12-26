@@ -16,6 +16,7 @@ import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.media.AppVideo
 import com.carai.app.uikit.components.media.AppWebView
 import com.carai.app.uikit.components.media.FrameAnimation
@@ -44,7 +45,6 @@ import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip

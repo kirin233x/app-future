@@ -54,7 +54,7 @@ export class KRKVModule extends KuiklyRenderBaseModule {
       case 'int':
         return String(kv.decodeInt32(key, Number(def) || 0));
       case 'long':
-        return kv.decodeInt64(key, BigInt(def || '0')).toString();
+        return kv.decodeInt64(key, BigInt(def || '0'))?.toString() ?? def;
       case 'bool':
         return kv.decodeBool(key, def === '1') ? '1' : '0';
       case 'double':

@@ -18,6 +18,7 @@ import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.Chip
 import com.carai.app.uikit.components.LoadingDots
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.motion.Reveal
@@ -36,7 +37,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.widthIn
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip

@@ -21,6 +21,7 @@ import com.carai.app.uikit.components.PriceText
 import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.TagSize
 import com.carai.app.uikit.components.TagStyle
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.VerticalDivider
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -31,7 +32,6 @@ import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.ExperimentalLayoutApi
 import com.tencent.kuikly.compose.foundation.layout.FlowRow
 import com.tencent.kuikly.compose.foundation.layout.Row
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.compose.ui.unit.sp

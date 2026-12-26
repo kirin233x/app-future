@@ -14,7 +14,6 @@ import com.tencent.kuikly.compose.animation.fadeOut
 import com.tencent.kuikly.compose.animation.shrinkVertically
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.TextStyle

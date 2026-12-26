@@ -3,6 +3,7 @@ package com.carai.app.ui.demo
 import androidx.compose.runtime.Composable
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.background
@@ -14,7 +15,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.LazyListScope
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.unit.dp

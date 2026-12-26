@@ -69,6 +69,7 @@ PATTERNS = [
      ('ui/car/CarArt.kt', 'ui/web/VideoPage.kt', 'ui/genui/', 'ui/toolbox/')),
     ((UI,), r'fontSize = [\d.]+\.sp', '字号用 AppFonts，否则不跟随系统字号', ('ui/genui/', 'ui/toolbox/')),
     ((UI,), r'compose\.material3\.(?!(Text|CircularProgressIndicator)\b)', '用 uikit 的组件（AppButton、AppCard、AppTextField…）', ('ui/genui/',)),
+    ((UI, UIKIT), r'^import com\.tencent\.kuikly\.compose\.material3\.Text$', '用 com.carai.app.uikit.components.Text，原版居中 / 右对齐在鸿蒙上会偏', ()),
     ((UI, UIKIT), r'compose\.ui\.window\.|\b(ModalBottomSheet|AlertDialog)\b', '弹层用 LocalOverlay 或 uikit 组件，系统弹窗会盖住提示', ()),
     (SHARED, r'\brunBlocking\b|Thread\.sleep', '会卡住界面线程，用协程', ()),
     (SHARED, r'catch \([^)]*\) *\{ *\}', '不能悄悄吞掉异常：返回 AppResult.Failure 或记日志', ()),

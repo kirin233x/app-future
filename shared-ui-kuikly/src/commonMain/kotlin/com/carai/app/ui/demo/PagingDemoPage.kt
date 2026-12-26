@@ -21,6 +21,7 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.components.TabPager
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.background
@@ -33,7 +34,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip

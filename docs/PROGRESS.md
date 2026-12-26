@@ -20,7 +20,7 @@
 - [x] 7 敏感操作验证（挑战码 + 签名）
 - [x] 8 开屏广告、开屏弹窗
 - [x] 9 桌面小组件
-- [ ] 11 鸿蒙问题（用户 12-26 追加，前面的任务做完后修，在第 10 项之前做）：
+- [x] 11 鸿蒙问题（用户 12-26 追加，前面的任务做完后修，在第 10 项之前做）：
   1. 编译报错 `Bytecode HAR [@kuikly-open/render] not supported when useNormalizedOHMUrl is not true`
   2. `KRKVModule.ets:57:16` 报 `Object is possibly 'undefined'`，同类写法一起查
   3. 宽屏手机上布局错位：服务 Tab 图标和文字错位、助手右边的说明跑到屏幕外、toast 错位，类似的一起查

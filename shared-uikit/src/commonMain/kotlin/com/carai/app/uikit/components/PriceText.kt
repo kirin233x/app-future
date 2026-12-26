@@ -5,7 +5,6 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.Formats
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.SpanStyle

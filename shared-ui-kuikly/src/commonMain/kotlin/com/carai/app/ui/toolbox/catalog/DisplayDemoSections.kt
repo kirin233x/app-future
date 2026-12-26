@@ -31,6 +31,7 @@ import com.carai.app.uikit.components.Statistic
 import com.carai.app.uikit.components.StatisticRow
 import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.TagSize
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.TextClock
 import com.carai.app.uikit.components.Timeline
 import com.carai.app.uikit.components.TimelineItem
@@ -48,7 +49,6 @@ import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Brush

@@ -30,6 +30,7 @@ import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.Statistic
 import com.carai.app.uikit.components.StatisticRow
 import com.carai.app.uikit.components.TabBarScrollEffect
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -52,7 +53,6 @@ import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Brush

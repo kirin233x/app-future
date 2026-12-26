@@ -8,6 +8,7 @@ import com.carai.app.domain.genui.action.ControlPhase
 import com.carai.app.domain.genui.action.ControlState
 import com.carai.app.domain.genui.tools.Risk
 import com.carai.app.domain.genui.tools.ToolRegistry
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
@@ -21,7 +22,6 @@ import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.material3.CircularProgressIndicator
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip

@@ -29,6 +29,7 @@ import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.SwipeAction
 import com.carai.app.uikit.components.SwipeActionItem
 import com.carai.app.uikit.components.TabPager
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.TopBarAction
 import com.carai.app.uikit.components.rememberSwipeActionGroup
 import com.carai.app.uikit.icons.AppIcon
@@ -54,7 +55,6 @@ import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.pager.rememberPagerState
 import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip

@@ -86,6 +86,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | 错误 | 正确 | 原因 |
 |---|---|---|
 | `import androidx.compose.ui.Modifier` ✓ | `import com.tencent.kuikly.compose.ui.Modifier` | 只有 `androidx.compose.runtime.*` 用官方包 |
+| `import com.tencent.kuikly.compose.material3.Text` ✓ | `import com.carai.app.uikit.components.Text`，参数一样 | 原版居中、右对齐的文字在鸿蒙上会偏 |
 | `Text(s, color = Color.Black, fontSize = 16.sp)` ✓ | `BodyText(s)` / `TitleText(s)` / `HintText(s)`（`ui/common/Texts.kt`） | 深色模式和字号设置会失效 |
 | `Text("我的订单")` ✓ | 文案加到 `shared-core/i18n/` 的每个语言文件，写 `Text(i18n("common_my_orders"))` | 不能翻译，见 [i18n](../modules/i18n.md) |
 | 顶层 `val tabs = listOf(i18n("x"))`、`remember { i18n("x") }` ✓ | `val tabs get() = listOf(i18n("x"))` | 切换语言后还是旧的 |

@@ -22,6 +22,7 @@ import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.GaugeProgress
 import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -37,7 +38,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
-import com.tencent.kuikly.compose.material3.Text
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Brush
