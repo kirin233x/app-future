@@ -19,7 +19,7 @@ import com.carai.app.core.update.UpdateState
 import com.carai.app.core.util.Ids
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.rememberScanner
-import com.carai.app.ui.main.showUpdate
+import com.carai.app.ui.common.showUpdate
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppSwitch

@@ -5,9 +5,7 @@ import com.carai.app.core.notify.Notifications
 import com.carai.app.core.notify.NotifyChannel
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
-import com.carai.app.domain.message.MessageType
-import com.carai.app.domain.message.NotificationSettings
-import com.carai.app.domain.message.ReceiveMode
+import com.carai.app.domain.contract.MessageApi
 import com.carai.app.domain.vehicle.VehicleManager
 import com.carai.app.domain.vehicle.VehicleStatus
 import kotlinx.coroutines.flow.combine
@@ -21,13 +19,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 class ChargingNotice(
     private val vehicles: VehicleManager,
-    private val settings: NotificationSettings,
+    private val messages: MessageApi,
     private val notifications: Notifications,
     private val clock: AppClock,
 ) {
     /** 一直运行到协程取消 */
     suspend fun run() {
-        combine(vehicles.status, settings.prefs) { s, prefs -> s?.takeIf { prefs.modeOf(MessageType.VEHICLE_REMINDER) != ReceiveMode.BLOCK && isLive(it) } }
+        combine(vehicles.status, messages.vehicleReminderEnabled) { s, enabled -> s?.takeIf { enabled && isLive(it) } }
             .distinctUntilChanged { a, b -> a?.vin == b?.vin && a?.batteryPercent == b?.batteryPercent && a?.chargeMinutesLeft == b?.chargeMinutesLeft }
             .collect { s -> if (s == null) notifications.cancel(ID) else notifications.show(notification(s)) }
     }

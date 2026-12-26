@@ -1,5 +1,10 @@
 package com.carai.app.ui.mall
 
+import androidx.compose.runtime.collectAsState
+import com.carai.app.uikit.components.NoticeBar
+import com.carai.app.domain.mall.ProductFit
+import com.carai.app.domain.mall.fitFor
+import com.carai.app.domain.mall.record
 import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.components.SplitLayout
@@ -66,7 +71,10 @@ internal class ProductDetailPage : AppPage() {
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
         val product = rememberResource(id) { graph.mallRepository.product(id) }
-        LaunchedEffect(product.value?.id) { product.value?.let(graph.browsing::record) }
+        LaunchedEffect(product.value?.id) { product.value?.let { graph.browsingApi.record(it) } }
+        val garage by graph.carApi.garage.collectAsState(graph.carApi.garageNow)
+        // 从链接直接进来时车库还没加载；挑车型的商品才需要
+        LaunchedEffect(product.value?.id) { if (product.value?.fitModels?.isNotEmpty() == true && graph.sessionManager.isLoggedIn) graph.carApi.ensureLoaded() }
         var spec by remember { mutableStateOf(setOf(0)) }
         var count by remember { mutableStateOf(1.0) }
         var imageIndex by remember { mutableStateOf(0) }
@@ -106,6 +114,11 @@ internal class ProductDetailPage : AppPage() {
                                 TitleText(p.title)
                                 if (p.tags.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) { p.tags.forEach { Tag(it) } }
                                 HintText(p.description)
+                                when (val fit = p.fitFor(garage.current)) {
+                                    is ProductFit.Fits -> NoticeBar("适配你的「${fit.car.name}」", color = AppColors.success, icon = AppIcons.CAR, scroll = false)
+                                    is ProductFit.NotFits -> NoticeBar("不适配你的「${fit.car.name}」，适用于 ${p.fitModels.joinToString("、")}", icon = AppIcons.CAR, scroll = false)
+                                    null -> Unit
+                                }
                             }
                         }
                         item {

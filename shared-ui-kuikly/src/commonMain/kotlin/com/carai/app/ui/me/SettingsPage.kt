@@ -11,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.update.UpdateState
 import com.carai.app.domain.config.Flags
-import com.carai.app.ui.main.showUpdate
+import com.carai.app.ui.common.showUpdate
 import com.carai.app.core.i18n.AppLanguage
 import com.carai.app.core.theme.FontSizeMode
 import com.carai.app.core.theme.ThemeMode

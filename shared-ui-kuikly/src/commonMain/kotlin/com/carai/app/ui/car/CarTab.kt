@@ -14,7 +14,7 @@ import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.GarageState
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.ui.common.LoginPrompt
-import com.carai.app.ui.main.MainInsets
+import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppIconButton

@@ -31,7 +31,7 @@ import com.carai.app.core.net.unwrap
 import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
-import com.carai.app.domain.api.PageDto
+import com.carai.app.domain.common.PageDto
 import kotlinx.serialization.Serializable
 
 /** @title@。TODO(骨架)：按接口文档改字段；除 id 外都给默认值，后端少返回一个字段时不会整页失败 */
@@ -364,7 +364,7 @@ def main():
         plan.insert(MOCK, '        installApp()\n', '        install@Class@()\n')
         plan.insert(GRAPH, 'import com.carai.app.domain.vehicle.RemoteVehicleRepository\n',
                     'import com.carai.app.domain.@pkg@.@Class@Repository\nimport com.carai.app.domain.@pkg@.Remote@Class@Repository\n')
-        plan.insert(GRAPH, '\n    // ---- UseCase ----', '    val @var@Repository: @Class@Repository by lazy { Remote@Class@Repository(apiClient) }\n')
+        plan.insert(GRAPH, '\n    // ---- 消息与通知 ----', '    val @var@Repository: @Class@Repository by lazy { Remote@Class@Repository(apiClient) }\n')
         add_page(plan, '_list', a.title)
         add_page(plan, '_detail', a.title + '详情', '  // id')
         preview = f"{a.name}_list' '{a.name}_detail?id=3"

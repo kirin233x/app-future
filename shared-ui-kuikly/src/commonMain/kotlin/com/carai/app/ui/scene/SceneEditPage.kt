@@ -129,7 +129,7 @@ internal class SceneEditPage : AppPage() {
                 item(key = "schedule") { ScheduleGroup(draft.schedule, { set(draft.copy(schedule = it)) }) { picking = true } }
                 if (canPin) item(key = "pin") {
                     CellGroup(footer = "从桌面打开后，确认一下就会执行。") {
-                        ListItem("添加到桌面", icon = AppIcons.ADD, onClick = { scope.launch { graph.core.system.pinShortcut(DesktopShortcuts.scene(initial)).onFailure { overlay.toast(it.userMessage) } } })
+                        ListItem("添加到桌面", icon = AppIcons.ADD, onClick = { scope.launch { graph.core.system.pinShortcut(DesktopShortcuts.scene(initial.id, initial.name)).onFailure { overlay.toast(it.userMessage) } } })
                     }
                 }
                 if (!isNew) item(key = "delete") { AppButton("删除场景", Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }

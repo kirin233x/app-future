@@ -1,5 +1,7 @@
 package com.carai.app.ui.community
 
+import com.carai.app.domain.community.record
+import com.carai.app.ui.common.rememberModeration
 import com.carai.app.uikit.theme.AppDimens
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.foundation.shape.CircleShape
@@ -37,8 +39,8 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PromptSpec
 import com.carai.app.domain.community.AddCommentUseCase
-import com.carai.app.domain.community.AuthorBlocked
-import com.carai.app.domain.community.ReportTarget
+import com.carai.app.domain.contract.AuthorBlocked
+import com.carai.app.domain.contract.ReportTarget
 import com.carai.app.uikit.components.ButtonSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,7 +78,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
     val post = rememberResource(id) { graph.communityRepository.post(id) }
     val comments = remember(id) { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }
     LaunchedEffect(comments) { comments.refresh() }
-    LaunchedEffect(post.value?.id) { post.value?.let(graph.browsing::record) }
+    LaunchedEffect(post.value?.id) { post.value?.let { graph.browsingApi.record(it) } }
     // 发布失败的内容留着，再次打开时接着写
     var unsent by remember(id) { mutableStateOf(emptyMap<String?, String>()) }
 

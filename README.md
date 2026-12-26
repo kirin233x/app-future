@@ -11,7 +11,7 @@
 - 架构说明：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 模块接口文档：[docs/modules/](docs/modules/README.md)
 - 产品规划：[车控 App 页面与能力拆解](docs/product/car-app-plan.md) · [底座差距盘点](docs/product/foundation-gap.md)
-- 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md) · [原生页面调共享逻辑](docs/guide/native-page.md)
+- 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md) · [模块之间怎么交互](docs/guide/module-interaction.md) · [原生页面调共享逻辑](docs/guide/native-page.md)
 - Kuikly 开发 skills：`.claude/skills/`
 
 ## 工程结构

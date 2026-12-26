@@ -8,7 +8,7 @@ import com.carai.app.domain.api.body
 import com.carai.app.domain.api.fail
 import com.carai.app.domain.api.ok
 import com.carai.app.domain.api.pageOf
-import com.carai.app.domain.community.Author
+import com.carai.app.domain.contract.Author
 import com.carai.app.domain.community.Comment
 import com.carai.app.domain.community.CreateCommentRequest
 import com.carai.app.domain.community.CreatePostRequest

@@ -7,9 +7,6 @@ import com.carai.app.core.location.MapNavigation
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.AppGraph
-import com.carai.app.domain.vehicle.Destination
-import com.carai.app.domain.vehicle.SharePermission
-import com.carai.app.domain.vehicle.allows
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.icons.AppIcons
@@ -29,14 +26,14 @@ internal fun rememberMapLauncher(graph: AppGraph, sendToCar: Boolean = true): (l
                 val system = graph.core.system
                 val apps = MapNavigation.apps(graph.core.device.platform, lat, lng, name).filter { system.canOpenUrl(it.url) }
                 // 只看已经加载好的车库：为了多一个选项去等接口，会拖慢导航
-                val car = graph.vehicles.garage.value.current?.takeIf { sendToCar && it.allows(SharePermission.CONTROL) }
+                val car = if (sendToCar) graph.carApi.destinationTarget() else null
                 val send = listOfNotNull(car?.let { SheetAction("发送到车", icon = AppIcons.CAR, description = "在「${it.name}」的车机上打开导航") })
                 val index = if (apps.isEmpty() && send.isEmpty()) -1 else {
                     val maps = if (apps.isEmpty()) listOf(SheetAction("网页地图")) else apps.map { SheetAction(it.name) }
                     (overlay.actionSheet(send + maps, "导航到「$name」") ?: return@launch) - send.size
                 }
                 if (index < 0 && send.isNotEmpty()) {
-                    overlay.withLoading { graph.vehicles.sendDestination(Destination(name, lat, lng)) }
+                    overlay.withLoading { graph.carApi.sendDestination(name, lat, lng) }
                         .onSuccess { overlay.toast("已发送，上车后在车机上确认") }.onFailure { overlay.toast(it.userMessage) }
                     return@launch
                 }

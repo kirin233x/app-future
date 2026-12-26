@@ -15,7 +15,7 @@ import com.carai.app.domain.web.WebScenes
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.mall.Product
 import com.carai.app.ui.common.BodyText
-import com.carai.app.ui.main.MainInsets
+import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.ButtonVariant

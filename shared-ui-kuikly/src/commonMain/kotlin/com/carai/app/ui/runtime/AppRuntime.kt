@@ -98,6 +98,7 @@ object AppRuntime {
         if (!Kit.isInstalled) Kit.install(CoreGraph(kuiklyPlatformServices(device)))
         App.install(AppGraph(Kit.core, config))
         AppRoutes.register(Kit.core.router)
+        installModuleViews()
         AssistantSkills.register(App.graph.assistant, Kit.core)
     }
 

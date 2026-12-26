@@ -2,7 +2,7 @@ package com.carai.app.domain.service
 
 import com.carai.app.core.paging.Page
 import com.carai.app.core.result.map
-import com.carai.app.domain.api.PageDto
+import com.carai.app.domain.common.PageDto
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient

@@ -1,9 +1,15 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.message.MessageApiImpl
+import com.carai.app.domain.vehicle.VehicleCarApi
+import com.carai.app.domain.contract.BrowsingApi
+import com.carai.app.domain.contract.CommunityApi
+import com.carai.app.domain.contract.MessageApi
+import com.carai.app.domain.contract.CarApi
 import com.carai.app.domain.mall.ToggleProductFavoriteUseCase
 import com.carai.app.domain.community.AuthorRepository
-import com.carai.app.domain.community.AuthorBlocked
-import com.carai.app.domain.community.BlockAuthorUseCase
+import com.carai.app.domain.contract.AuthorBlocked
+import com.carai.app.domain.community.CommunityApiImpl
 import com.carai.app.domain.community.DeleteCommentUseCase
 import com.carai.app.domain.community.DeletePostUseCase
 import com.carai.app.domain.community.RemoteAuthorRepository
@@ -143,7 +149,7 @@ import com.carai.app.domain.web.AppWebModule
 import com.carai.app.domain.web.BasicWebModule
 import com.carai.app.domain.web.DeviceWebModule
 import com.carai.app.domain.web.RemoteWebTicketRepository
-import com.carai.app.domain.web.VehicleWebModule
+import com.carai.app.domain.vehicle.VehicleWebModule
 import com.carai.app.domain.web.WebTicketRepository
 import com.carai.app.domain.web.MediaWebModule
 import com.carai.app.domain.web.createWebApi
@@ -348,6 +354,13 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         }
     }
 
+    // ---- 模块对外接口 ----
+    // 一个模块要用另一个模块的数据或能力，只能走这里（接口在 domain/contract，规范见 docs/guide/module-interaction.md）
+    val carApi: CarApi by lazy { VehicleCarApi(vehicles) }
+    val messageApi: MessageApi by lazy { MessageApiImpl(messages, notificationSettings) }
+    val communityApi: CommunityApi by lazy { CommunityApiImpl(authorRepository) }
+    val browsingApi: BrowsingApi get() = browsing
+
     // ---- UseCase ----
     val saveShare get() = SaveShareUseCase(vehicleShareRepository, sessionManager, core.clock)
     val acceptInvite get() = AcceptInviteUseCase(vehicleShareRepository, vehicles)
@@ -359,7 +372,6 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
     val deletePost get() = DeletePostUseCase(communityRepository, core.events)
     val toggleFollow get() = ToggleFollowUseCase(authorRepository, core.events)
-    val blockAuthor get() = BlockAuthorUseCase(notificationSettings)
     val deleteComment get() = DeleteCommentUseCase(communityRepository, core.events)
     val addComment get() = AddCommentUseCase(communityRepository, core.events)
     val createPost get() = CreatePostUseCase(communityRepository, core.events)
@@ -383,7 +395,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     fun onAppStart(pages: GuardPages) {
         if (started) return
         started = true
-        core.router.installAppRules(pages, sessionManager, agreements, vehicles)
+        core.router.installAppRules(pages, sessionManager, agreements, carApi)
         settings.recordLaunch()
         core.offline.register(LikeHandler(communityRepository, core.events))
         core.offline.register(SyncPrefsHandler(messageRepository) { messages.refreshUnread() })
@@ -423,7 +435,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
                 socket.start(this)
             }
         }
-        scope.launch { ChargingNotice(vehicles, notificationSettings, core.notifications, core.clock).run() }
+        scope.launch { ChargingNotice(vehicles, messageApi, core.notifications, core.clock).run() }
         core.lifecycle.onReturn {
             if (agreements.isAccepted(Agreements.PRIVACY)) scope.launch { remoteConfig.refresh(minIntervalMs = 30 * 60_000L) }
         }

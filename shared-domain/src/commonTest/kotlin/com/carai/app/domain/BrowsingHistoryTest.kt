@@ -1,10 +1,12 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.mall.record
+import com.carai.app.domain.community.record
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.user.BrowsingHistory
-import com.carai.app.domain.user.ViewedKind
+import com.carai.app.domain.contract.ViewedKind
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

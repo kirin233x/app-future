@@ -23,7 +23,7 @@ class ChargingNoticeTest {
         val g = AppGraph(CoreGraph.forTest(notificationService = service), AppConfig(useMockApi = true))
         g.login("13800138000", "123456")
         g.vehicles.refresh()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { ChargingNotice(g.vehicles, g.notificationSettings, g.core.notifications, g.clock).run() }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { ChargingNotice(g.vehicles, g.messageApi, g.core.notifications, g.clock).run() }
         fun shown() = service.shown[ChargingNotice.ID]
         assertNull(shown(), "没充电时不显示")
 

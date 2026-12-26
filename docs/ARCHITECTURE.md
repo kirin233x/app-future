@@ -148,6 +148,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
 - [模块依赖、三方库与升级](DEPENDENCIES.md)、[测试设计](TESTING.md)、[本地开发交接](HANDOFF.md)
 - [新增一项原生能力](guide/add-native-capability.md)（例：扫码、蓝牙）
+- [业务模块之间怎么交互](guide/module-interaction.md)（接口、事件、路由、界面插槽；自动检查）
 - [新增一个业务模块](guide/add-business-feature.md)（例：车辆列表）
 - [逻辑跨端、页面原生](guide/native-page.md)（原生页面调用共享逻辑）
 - 拆分 Kuikly 子模块：见 CLAUDE.md 第 8 节

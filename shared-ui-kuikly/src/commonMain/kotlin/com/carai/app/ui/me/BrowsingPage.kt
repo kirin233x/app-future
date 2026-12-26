@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.carai.app.core.time.DateTimes
-import com.carai.app.domain.user.ViewedItem
-import com.carai.app.domain.user.ViewedKind
+import com.carai.app.domain.contract.ViewedItem
+import com.carai.app.domain.contract.ViewedKind
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -50,8 +50,8 @@ internal class BrowsingPage : AppPage() {
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
         val all by graph.browsing.items.collectAsState()
-        val prefs by graph.notificationSettings.prefs.collectAsState()
-        val items = all.filterNot { prefs.isBlocked(it.authorId) }
+        val blocked by graph.messageApi.blocked.collectAsState(graph.messageApi.blockedNow)
+        val items = all.filterNot { it.authorId in blocked }
         val swipe = rememberSwipeActionGroup()
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("浏览记录", topInset) {

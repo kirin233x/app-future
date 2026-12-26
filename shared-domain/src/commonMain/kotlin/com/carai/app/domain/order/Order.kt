@@ -12,7 +12,7 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Validators
-import com.carai.app.domain.api.PageDto
+import com.carai.app.domain.common.PageDto
 import com.carai.app.domain.benefit.Coupon
 import kotlinx.serialization.Serializable
 

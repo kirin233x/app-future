@@ -10,8 +10,8 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
-import com.carai.app.domain.api.PageDto
-import com.carai.app.domain.community.Author
+import com.carai.app.domain.common.PageDto
+import com.carai.app.domain.contract.Author
 import com.carai.app.domain.order.Order
 import com.carai.app.domain.order.OrderChanged
 import kotlinx.serialization.Serializable

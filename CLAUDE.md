@@ -51,6 +51,7 @@ androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 15 个原生 KR*Mo
 
 **硬性规则**
 - 依赖只能向上指：core 不能引用 domain / uikit；domain 不能引用 Kuikly（`com.tencent.kuikly.*`）；**uikit 不能引用 domain**（底座不认识业务）。core / domain 能在 JVM 上跑单测。
+- **业务模块之间不能直接引用**（精选不能 import 爱车，也不能用 `graph.vehicles`）✓：读数据 / 调能力走 `domain/contract` 的接口（`graph.carApi` 等），通知走 `core.events`，开页面走 `Router`，嵌界面走 `ui/contract/ModuleViews`。规范见 [docs/guide/module-interaction.md](docs/guide/module-interaction.md)。
 - 平台能力一律走「core SPI 接口 → core `bridge/ChannelServices.kt` 协议实现（`NativeChannel`）→ 三端 KR*Module」，接口放进 `PlatformServices`，由 `ChannelPlatformServices` 实现（Kuikly 通道 / 宿主通道由 uikit `RoutingChannel` 自动选择）；不要在 core / domain 里 `expect/actual` 平台 API。流程见 [docs/guide/add-native-capability.md](docs/guide/add-native-capability.md)。
 - 宿主只引 `shared-umbrella`（Android `implementation(project(":shared-umbrella"))`，iOS `pod 'shared'`，鸿蒙 `libshared.so`）。
 - 包名：`com.carai.app.core.*` / `com.carai.app.domain.*` / `com.carai.app.uikit.*` / `com.carai.app.ui.*`；Android 宿主 `com.carai.app.android`。
@@ -129,6 +130,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 离线 | `core.offline`（`OfflineQueue`，断网时的写操作排队，联网后重放）；`core.network` 网络状态；列表用 `OfflineBanner` 提示 | [cache](docs/modules/cache.md) |
 | 崩溃 | `core.crash`：未捕获异常落盘、下次启动上报；面包屑自动记录；页面协程用 `rememberSafeScope()`（异常会上报并提示，不会闪退） | [crash](docs/modules/crash.md) |
 | 国际化 | `StringTable(zhHans = .., en = ..)` + `XxxTexts.current()`；组件内置文案在 `UiStrings`；日期 / 数字用 `AppFormats.current` | [i18n](docs/modules/i18n.md) |
+| 用别的业务模块 | `graph.carApi`（当前车、发送目的地）、`messageApi`（未读、屏蔽）、`communityApi`（举报）、`browsingApi`（浏览记录）；没有就在 `domain/contract` 加接口 | [module-interaction](docs/guide/module-interaction.md) |
 | 事件 | `core.events.post(PostPublished(id))` / `events<PostPublished>()`（跨页面通知；全局状态仍用 StateFlow） | [event](docs/modules/event.md) |
 | 地理 / 导航 | `Geo.distanceMeters/bearingDegrees`、`MapNavigation.apps(...)` + `system.openUrl` | [location](docs/modules/location.md) |
 | 格式化 / 轮询 | `Formats.count/price/distance/temperature/mileage`；`poll(intervalMs, timeoutMs) { PollStep }`（控车指令结果） | [util](docs/modules/util.md) |
@@ -157,7 +159,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 - 进程级后台任务（推送登记、远程配置、长连接）放 `AppGraph.startBackground`，隐私协议同意后才联网。
 - 协议：`graph.agreements`（`Agreements` 里登记，改内容要升 `version`）；未同意隐私协议前埋点关闭，依赖授权的 SDK 初始化放 `AppGraph.startTracking`。
 - 助手：新增业务能力时，同时想一下要不要让助手也能用（`XxxSkill`）；本地意图模型的训练在独立工程 `intent-model/`（Python，不进 Gradle），产物 `IntentModelData.kt` 是生成的，不要手改。
-- 车辆：`graph.vehicles`（`VehicleManager`）是车库 / 车况 / 控车的唯一数据源，页面不要直接调 `VehicleRepository`。
+- 车辆：`graph.vehicles`（`VehicleManager`）是车库 / 车况 / 控车的唯一数据源，页面不要直接调 `VehicleRepository`；爱车以外的模块用 `graph.carApi`。
 - 依赖注入是手写的 `CoreGraph`（平台能力）+ `AppGraph`（业务），不用 Koin（鸿蒙不支持）。全进程一份，由 `AppRuntime` 创建（宿主启动时 `AppHost.start`，或第一个 Kuikly 页面兜底），Kuikly 页面与原生页面共用；页面通过 `AppPage.graph` 取；单测里直接 `AppGraph(CoreGraph.forTest(), AppConfig())`，不要用全局 `App` / `Kit`。
 
 ## 6. 页面开发（shared-ui-kuikly）
@@ -184,6 +186,7 @@ internal class OrderPage : AppPage() {
 - 业务页面继承 `AppPage`（ui 模块，提供 `graph`）；`AppPage` 继承 uikit 的 `BasePage`（注册原生 Module、页面栈、PV 埋点、主题与浮层、`topInset/bottomInset/params`）。
 - Compose 一律 import `com.tencent.kuikly.compose.*`（不是 `androidx.compose.ui/foundation`）；`androidx.compose.runtime.*` 照常用。
 - 底座 import `com.carai.app.uikit.*`：颜色 / 字号 / 圆角从 `uikit.theme`（`AppColors` 是 @Composable getter，只能在 Composable 里读）；组件在 `uikit.components`，新的通用组件也放这里（不能依赖 domain）。
+- 键盘由底座统一处理（整页让开 + 滚到正在输入的输入框），页面里不写任何键盘代码；直接用 `BasicTextField` 时要挂 `Modifier.reportKeyboard()` ✓。
 - 提示用 `LocalOverlay.current`（`toast` / `withLoading` / `confirm`），不要每个页面自己写弹窗。
 - 单个对象用 `rememberResource { repo.xxx() }` + `StateView`，列表用 `Paginator` + `PagingList`。
 - 折叠屏 / 大屏：按 `LocalWindowInfo` 排版，单列内容用 `readablePadding()`，列表 + 详情用 `SplitLayout`；新页面要用 `SIZE=890x626` 预览一次，见 [adaptive-layout](docs/guide/adaptive-layout.md)。

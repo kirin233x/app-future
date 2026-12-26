@@ -6,8 +6,8 @@ import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.domain.AppConfig
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.assistant.understand.LocalPlan
-import com.carai.app.domain.community.Author
-import com.carai.app.domain.community.AuthorBlocked
+import com.carai.app.domain.contract.Author
+import com.carai.app.domain.contract.AuthorBlocked
 import com.carai.app.domain.message.MessageSender
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.User
@@ -66,7 +66,7 @@ class SenderSkillTest {
         g.sessionManager.login(Session("t", user = User("u1", "测试", "13800138000")))
         val blocked = mutableListOf<String>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { g.core.events.events<AuthorBlocked>().collect { blocked += it.authorId } }
-        g.blockAuthor(Author("a1", "从帖子屏蔽"))
+        g.messageApi.block(Author("a1", "从帖子屏蔽"))
         g.notificationSettings.block(MessageSender("a2", "从消息中心屏蔽"))
         g.notificationSettings.block(MessageSender("a2", "重复屏蔽"))
         assertEquals(listOf("a1", "a2"), blocked)

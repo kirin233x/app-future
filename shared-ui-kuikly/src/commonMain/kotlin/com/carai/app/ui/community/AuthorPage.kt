@@ -1,5 +1,6 @@
 package com.carai.app.ui.community
 
+import com.carai.app.ui.common.rememberModeration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,7 +16,7 @@ import com.carai.app.domain.AppGraph
 import com.carai.app.domain.community.AuthorProfile
 import com.carai.app.domain.community.Post
 import com.carai.app.domain.community.PostChanged
-import com.carai.app.domain.community.ReportTarget
+import com.carai.app.domain.contract.ReportTarget
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
@@ -60,7 +61,7 @@ internal class AuthorPage : AppPage() {
         val id = params.optString("id")
         val scope = rememberSafeScope()
         val profile = rememberResource(id) { graph.authorRepository.profile(id) }
-        val prefs by graph.notificationSettings.prefs.collectAsState()
+        val blocked by graph.messageApi.blocked.collectAsState(graph.messageApi.blockedNow)
         val posts = remember { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.authorRepository.posts(id, cursor, size) } }
         val like = rememberLikeAction(graph)
         val moderation = rememberModeration(graph)
@@ -70,14 +71,14 @@ internal class AuthorPage : AppPage() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(profile.value?.author?.name ?: "作者主页", topInset) {
                 val author = profile.value?.author
-                if (author != null && !prefs.isBlocked(id)) AppIconButton(AppIcons.MORE, "更多") { moderation(ReportTarget.AUTHOR, id, author) }
+                if (author != null && id !in blocked) AppIconButton(AppIcons.MORE, "更多") { moderation(ReportTarget.AUTHOR, id, author) }
             }
             Box(Modifier.weight(1f)) {
                 StateView(profile.loadState, onRetry = profile::reload) {
                     val p = profile.value ?: return@StateView
-                    if (prefs.isBlocked(id)) EmptyView("你已屏蔽 ${p.author.name}") {
+                    if (id in blocked) EmptyView("你已屏蔽 ${p.author.name}") {
                         // 屏蔽期间没有加载过的内容要补上
-                        AppButton("解除屏蔽", variant = ButtonVariant.Secondary) { graph.notificationSettings.unblock(id); scope.launch { posts.refresh() } }
+                        AppButton("解除屏蔽", variant = ButtonVariant.Secondary) { graph.messageApi.unblock(id); scope.launch { posts.refresh() } }
                     }
                     else PagingList(
                         posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "还没有发布过动态",

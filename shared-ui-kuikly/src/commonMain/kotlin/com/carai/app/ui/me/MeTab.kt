@@ -15,7 +15,7 @@ import com.carai.app.domain.session.User
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.rememberScanner
-import com.carai.app.ui.main.MainInsets
+import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppIconButton
@@ -67,8 +67,8 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     val scan = rememberScanner(graph)
     val scanEnabled by remember { graph.remoteConfig.flow(Flags.SCAN) }.collectAsState(graph.remoteConfig[Flags.SCAN])
     val user = session?.user
-    val unread by graph.messages.unread.collectAsState()
-    LaunchedEffect(user?.id) { graph.messages.refreshUnread() }
+    val unread by graph.messageApi.unread.collectAsState(graph.messageApi.unreadNow)
+    LaunchedEffect(user?.id) { graph.messageApi.refreshUnread() }
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -82,12 +82,12 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
             item(key = "bar") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     if (scanEnabled) AppIconButton(AppIcons.SCAN, "扫一扫") { scan() }
-                    BadgedBox(Formats.badge(unread.values.sum()), inset = 6.dp) { AppIconButton(AppIcons.BELL, "消息中心") { Router.push(Pages.MESSAGE_CENTER) } }
+                    BadgedBox(Formats.badge(unread), inset = 6.dp) { AppIconButton(AppIcons.BELL, "消息中心") { Router.push(Pages.MESSAGE_CENTER) } }
                     AppIconButton(AppIcons.SETTINGS, "设置") { Router.push(Pages.SETTINGS) }
                 }
             }
             item(key = "user") { UserHeader(user) }
-            item(key = "assets") { AssetsCard(graph, user?.id, unread.values.sum()) }
+            item(key = "assets") { AssetsCard(graph, user?.id, unread) }
             item(key = "entries") {
                 AppCard("常用功能") {
                     EntryGrid(

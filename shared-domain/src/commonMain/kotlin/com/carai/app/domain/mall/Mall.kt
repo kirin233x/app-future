@@ -10,7 +10,7 @@ import com.carai.app.core.net.unwrap
 import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
-import com.carai.app.domain.api.PageDto
+import com.carai.app.domain.common.PageDto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -44,6 +44,8 @@ data class Product(
     val reviewCount: Int = 0,
     /** 平均分，1 到 5；没有评价时为 0 */
     val rating: Float = 0f,
+    /** 适用的车系或车型，如「CarAI S1」适用于它的各个版本；空 = 不挑车型 */
+    val fitModels: List<String> = emptyList(),
 )
 
 @Serializable

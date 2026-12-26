@@ -21,7 +21,6 @@ import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.upload.UploadRepository
 import com.carai.app.domain.upload.UploadScene
-import com.carai.app.domain.vehicle.VehicleManager
 import kotlinx.coroutines.flow.map
 
 /** 所有网站都能用的方法：界面反馈、分享、读取主题和语言 */
@@ -124,21 +123,6 @@ class MediaWebModule(private val core: CoreGraph, private val session: SessionMa
         }
         return AppResult.Success(urls)
     }
-}
-
-/** 车辆信息，只读。控车不开放给网页：需要时打开 App 的控车页 */
-class VehicleWebModule(private val vehicles: VehicleManager) : WebModule {
-    override val methods = listOf(
-        WebMethod("vehicle.current", WebScopes.VEHICLE, "当前车辆：{name, model, plate}，车牌脱敏；没有车返回 null") {
-            loaded().map { g -> g.current?.let { mapOf("name" to it.name, "model" to it.model, "plate" to Masker.plate(it.plate)) } }
-        },
-        WebMethod("vehicle.status", WebScopes.VEHICLE, "车况：{battery, range, odometer, charging}，不含位置") {
-            loaded().flatMap { vehicles.refreshStatus() }
-                .map { mapOf("battery" to it.batteryPercent, "range" to it.rangeKm, "odometer" to it.odometerKm, "charging" to it.charging) }
-        },
-    )
-
-    private suspend fun loaded() = if (vehicles.garage.value.loaded) AppResult.Success(vehicles.garage.value) else vehicles.refresh()
 }
 
 /** 只给自家网站：打开任意页面、埋点 */

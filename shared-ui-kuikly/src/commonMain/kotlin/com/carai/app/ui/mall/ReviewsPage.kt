@@ -5,13 +5,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.time.DateTimes
-import com.carai.app.domain.community.AuthorBlocked
-import com.carai.app.domain.community.ReportTarget
+import com.carai.app.domain.contract.AuthorBlocked
+import com.carai.app.domain.contract.ReportTarget
 import com.carai.app.domain.mall.Review
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
-import com.carai.app.ui.community.rememberModeration
+import com.carai.app.ui.common.rememberModeration
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppIconButton

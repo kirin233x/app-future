@@ -1,5 +1,6 @@
 package com.carai.app.domain.community
 
+import com.carai.app.domain.contract.Author
 import com.carai.app.core.cache.CacheStore
 import com.carai.app.core.event.EventBus
 import com.carai.app.core.json.jsonBody
@@ -16,14 +17,11 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
-import com.carai.app.domain.api.PageDto
+import com.carai.app.domain.common.PageDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
-
-@Serializable
-data class Author(val id: String, val name: String, val avatar: String = "", val badge: String = "")
 
 @Serializable
 data class Post(

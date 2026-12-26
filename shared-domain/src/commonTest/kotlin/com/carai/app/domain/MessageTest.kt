@@ -277,8 +277,8 @@ class MessageTest {
         suspend fun feed() = g.communityRepository.feed(FeedChannel.RECOMMEND, null, 50).getOrNull()!!.items
         val author = feed().first().author
         val commenter = g.communityRepository.comments("recommend-1", null, 50).getOrNull()!!.items.first().author
-        g.blockAuthor(author)
-        g.blockAuthor(commenter)
+        g.messageApi.block(author)
+        g.messageApi.block(commenter)
         assertTrue(feed().isNotEmpty() && feed().none { it.author.id == author.id })
         assertTrue(g.communityRepository.search(author.name, null, 50).getOrNull()!!.items.isEmpty())
         assertTrue(g.communityRepository.comments("recommend-1", null, 50).getOrNull()!!.items.none { it.author.id == commenter.id })

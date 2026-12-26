@@ -15,7 +15,7 @@
 
 ## 用法示例
 ```kotlin
-// domain 定义事件（定义在发出它的模块里）
+// 只在本模块用：定义在自己的包里；别的模块也要订阅：定义在 domain/contract
 data class PostPublished(val id: String)
 
 // 发帖页
@@ -26,5 +26,6 @@ LaunchedEffect(Unit) { graph.core.events.events<PostPublished>().collect { pagin
 ```
 
 ## 注意
+- 要不要用事件、跨模块怎么选，见 [模块之间怎么交互](../guide/module-interaction.md)。
 - 没有粘性：订阅之前发出的事件收不到。需要「最新值」用 `StateFlow`。
 - 事件用 data class / object，不要用字符串常量。

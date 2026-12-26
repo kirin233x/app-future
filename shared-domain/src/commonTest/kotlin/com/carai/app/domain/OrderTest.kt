@@ -80,7 +80,7 @@ class OrderTest {
         val g = graph()
         suspend fun reviews() = g.reviewRepository.reviews("p3", null, 50).getOrNull()!!.items
         val author = reviews().first { it.author.id.isNotEmpty() }.author
-        g.blockAuthor(author)
+        g.messageApi.block(author)
         assertTrue(reviews().isNotEmpty())
         assertTrue(reviews().none { it.author.id == author.id })
     }

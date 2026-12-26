@@ -1,4 +1,4 @@
-package com.carai.app.domain.api
+package com.carai.app.domain.common
 
 import com.carai.app.core.paging.Page
 import kotlinx.serialization.Serializable

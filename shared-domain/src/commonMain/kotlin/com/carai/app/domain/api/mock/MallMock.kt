@@ -33,6 +33,8 @@ internal fun MockHttpEngine.installMall(reviews: MockReviews): List<Product> {
             description = "原厂适配，安装简单，支持 7 天无理由退换。（Mock 商品，图片为占位图）",
             images = List(3) { n -> "https://picsum.photos/seed/goods$i-$n/800/800" },
             specs = listOf("曜石黑", "冰川白", "星辰银").take(1 + i % 3),
+            // 脚垫适配默认的车，遮阳帘不适配
+            fitModels = when (i % names.size) { 3 -> listOf("CarAI X7"); 4 -> listOf("CarAI S1"); else -> emptyList() },
         )
     }
     route(HttpMethod.GET, "/mall/home") {

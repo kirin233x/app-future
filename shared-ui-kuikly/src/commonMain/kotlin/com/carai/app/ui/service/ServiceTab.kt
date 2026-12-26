@@ -9,7 +9,7 @@ import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.domain.AppGraph
-import com.carai.app.ui.main.MainInsets
+import com.carai.app.ui.common.MainInsets
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppCard

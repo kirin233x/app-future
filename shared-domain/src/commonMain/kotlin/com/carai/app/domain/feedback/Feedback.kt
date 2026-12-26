@@ -8,7 +8,7 @@ import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
-import com.carai.app.domain.api.PageDto
+import com.carai.app.domain.common.PageDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

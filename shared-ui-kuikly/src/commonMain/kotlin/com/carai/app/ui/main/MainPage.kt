@@ -1,10 +1,11 @@
 package com.carai.app.ui.main
 
+import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.UpdatePrompt
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,10 +25,6 @@ import com.carai.app.uikit.components.TabBarStyle
 import com.carai.app.uikit.components.TabItem
 import com.carai.app.uikit.components.TabScaffold
 import com.tencent.kuikly.core.annotations.Page
-
-/** Tab 内容的安全区。内容铺到屏幕底部，列表用 [bottom] 做底部内边距，最后一项不会被悬浮 TabBar 挡住 */
-@Immutable
-internal data class MainInsets(val top: Float, val bottom: Float)
 
 /** 主页的一个 Tab。业务拆成 Kuikly 子模块后，各模块提供自己的 MainTab，这里只负责拼装 */
 internal class MainTab(

@@ -1,5 +1,6 @@
 package com.carai.app.domain.router
 
+import com.carai.app.domain.contract.CarApi
 import com.carai.app.core.router.AppRouter
 import com.carai.app.core.router.RouteRequest
 import com.carai.app.core.router.RouteRequirement
@@ -7,7 +8,6 @@ import com.carai.app.domain.agreement.Agreement
 import com.carai.app.domain.agreement.AgreementManager
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.session.SessionManager
-import com.carai.app.domain.vehicle.VehicleManager
 
 /** 需要登录 */
 data object LoginRequired : RouteRequirement
@@ -30,7 +30,7 @@ internal fun AppRouter.installAppRules(
     pages: GuardPages,
     session: SessionManager,
     agreements: AgreementManager,
-    vehicles: VehicleManager,
+    car: CarApi,
 ) {
     val login = RouteRequest(pages.login)
     requirements.rule<LoginRequired> { if (session.isLoggedIn) null else login }
@@ -42,10 +42,10 @@ internal fun AppRouter.installAppRules(
         }
     }
     requirements.rule<VehicleRequired> {
-        val garage = vehicles.garage.value
+        val garage = car.garageNow
         when {
             !session.isLoggedIn -> login
-            garage.loaded && garage.vehicles.isEmpty() -> RouteRequest(pages.bindVehicle)
+            garage.loaded && garage.cars.isEmpty() -> RouteRequest(pages.bindVehicle)
             else -> null
         }
     }

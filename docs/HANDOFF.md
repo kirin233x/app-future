@@ -11,6 +11,7 @@
 | 测试怎么分层、测了什么、真机要测什么 | [TESTING](TESTING.md) |
 | 某个能力怎么用 | [modules/](modules/README.md) |
 | 加业务 / 加原生能力 / 写原生页面 | [guide/](guide/)：`add-business-feature`、`add-native-capability`、`native-page` |
+| 一个业务要用另一个业务的数据或界面 | [模块交互规范](guide/module-interaction.md) |
 | UI 规范 | [组件规范](guide/component-guidelines.md)、[动效](guide/motion.md)、[大屏适配](guide/adaptive-layout.md) |
 | 产品规划与还缺什么 | [car-app-plan](product/car-app-plan.md)、[foundation-gap](product/foundation-gap.md) |
 | 怎么带着 AI 开发：任务怎么切、需求模板、怎么验收、改坏了怎么办 | [working-with-ai](guide/working-with-ai.md) |

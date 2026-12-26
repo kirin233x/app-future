@@ -35,6 +35,9 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 ### 给已有业务加接口
 改 4 处，缺一不可：Repository 接口 → `RemoteXxxRepository` 实现 → `api/mock/XxxMock.kt` → 单测。参考 `domain/service/Service.kt`。有校验、有多个步骤时再加 UseCase（参考同文件的 `CreateBookingUseCase`），校验失败返回 `AppError.Validation("给用户看的话")`。
 
+### 用别的业务模块的数据、能力或界面
+**不能 import 对方的包，也不能 `graph.` 直接拿对方的 Repository / Manager**（检查会报「模块不能直接用」）。按 [module-interaction.md](module-interaction.md) 的表选：读数据或调能力 → `graph.xxxApi`；刚发生的事 → 事件；开页面 → 路由；嵌界面 → `ModuleViews`。照着写：`ui/mall/ProductDetailPage.kt`（精选读当前车）、`domain/vehicle/VehicleCarApi.kt`（爱车提供接口）。报错时改代码，不要改 `tools/check/modules.py` 的分组。
+
 ### 给网页（H5）加方法、加域名
 方法写 `WebModule`，登记到 `AppGraph.web`；域名写 `WebSites`。打开网页的地方只传 `scene`，不传回调。步骤见 [web.md](../modules/web.md)；加了方法要同时更新 `docs/web-sdk/` 的两个文件和 `WebTest` 里的清单。
 

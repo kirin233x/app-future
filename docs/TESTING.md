@@ -41,6 +41,7 @@ python3 tools/check/rules.py
 ## 3. 现有覆盖
 | 测试类 | 覆盖 |
 |---|---|
+| `ModuleContractTest` | 模块对外接口（`domain/contract`）和模块自己的数据一致；商品是否适配当前车 |
 | `NetTest` `SerializationTest` | URL、请求头、错误归一化、重试；服务端字段类型不符、缺失、坏元素 |
 | `OfflineTest` | 缓存淘汰、用户隔离、请求合并、离线队列顺序与重启恢复 |
 | `RouterStackTest` `RouterRequirementTest` `DeepLinksTest` | 页面栈、返回结果、连点、登录后回跳、恶意链接 |

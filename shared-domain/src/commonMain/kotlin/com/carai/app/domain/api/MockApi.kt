@@ -1,5 +1,6 @@
 package com.carai.app.domain.api
 
+import com.carai.app.domain.common.PageDto
 import com.carai.app.core.json.AppJson
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.HttpResponse

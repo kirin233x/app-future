@@ -1,4 +1,4 @@
-package com.carai.app.ui.main
+package com.carai.app.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

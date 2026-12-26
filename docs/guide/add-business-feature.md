@@ -2,6 +2,8 @@
 
 > 先用脚手架生成：`python3 tools/new/new.py feature <英文名> <中文名>`，下面的 1～4 步它都会做好。本页解释每一步在做什么。
 
+> 新模块自动和其他业务隔离：要用别的模块（当前车、屏蔽名单……）或给别人用，见 [模块之间怎么交互](module-interaction.md)。
+
 ## 1. domain：Model / Repository / UseCase
 `shared-domain/.../vehicle/`
 ```kotlin

@@ -55,18 +55,18 @@ internal class BookingPage : AppPage() {
         val type = BookingType.of(params.optString("type"))
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
-        val garage by graph.vehicles.garage.collectAsState()
+        val garage by graph.carApi.garage.collectAsState(graph.carApi.garageNow)
         var city by remember { mutableStateOf("深圳市") }
         // null = 当前车；只影响这次预约，不切换当前车
         var pickedVin by remember { mutableStateOf<String?>(null) }
-        val vehicle = garage.vehicles.firstOrNull { it.vin == pickedVin } ?: garage.current
+        val vehicle = garage.cars.firstOrNull { it.vin == pickedVin } ?: garage.current
         var store by remember { mutableStateOf<Store?>(null) }
         var date by remember { mutableStateOf<LocalDate?>(null) }
         var remark by remember { mutableStateOf("") }
         var submitting by remember { mutableStateOf(false) }
         var showCity by remember { mutableStateOf(false) }
         var showDate by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { if (type == BookingType.MAINTENANCE && !garage.loaded) graph.vehicles.refresh() }
+        LaunchedEffect(Unit) { if (type == BookingType.MAINTENANCE ) graph.carApi.ensureLoaded() }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(type.title, topInset, onBack = rememberLeaveGuard(store != null || date != null || remark.isNotBlank()))
@@ -74,12 +74,12 @@ internal class BookingPage : AppPage() {
                 item {
                     CellGroup {
                         if (type == BookingType.MAINTENANCE) {
-                            val several = garage.vehicles.size > 1
+                            val several = garage.cars.size > 1
                             ListItem(
                                 "车辆", vehicle?.name ?: "去绑定", icon = AppIcons.CAR, showArrow = vehicle == null || several,
                                 onClick = if (vehicle == null) ({ Router.push(Pages.BIND_VEHICLE) }) else if (several) ({
                                     scope.launch {
-                                        val list = garage.vehicles
+                                        val list = garage.cars
                                         overlay.actionSheet(list.map { SheetAction(it.name, description = it.plate.ifEmpty { it.model }, selected = it.vin == vehicle.vin) }, "选择车辆")?.let { pickedVin = list[it].vin }
                                     }
                                 }) else null,

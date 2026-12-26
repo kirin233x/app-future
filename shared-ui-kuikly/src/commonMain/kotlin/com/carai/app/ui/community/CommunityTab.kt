@@ -31,7 +31,7 @@ import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.community.Post
 import com.carai.app.domain.community.PostPublished
-import com.carai.app.domain.community.AuthorBlocked
+import com.carai.app.domain.contract.AuthorBlocked
 import com.carai.app.domain.community.AuthorFollowChanged
 import com.carai.app.domain.community.PostChanged
 import com.carai.app.domain.community.PostDeleted
@@ -40,7 +40,7 @@ import com.carai.app.domain.router.LoginRequired
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.LoginPrompt
-import com.carai.app.ui.main.MainInsets
+import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppImage
