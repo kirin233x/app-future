@@ -83,7 +83,7 @@ class MessageTest {
 
     @Test
     fun settingsCanBeUndoneUnlessChangedSince() = runTest {
-        val s = graph().notificationSettings
+        val s = graph().message.notificationSettings
         val before = s.prefs.value
         val undo = s.undoable { setMode(listOf(MessageType.LIKE), ReceiveMode.BLOCK) }
         assertEquals(ReceiveMode.BLOCK, s.prefs.value.modeOf(MessageType.LIKE))
@@ -128,75 +128,75 @@ class MessageTest {
     @Test
     fun unreadReadAndRealtime() = runTest {
         val g = graph()
-        val before = assertNotNull(g.messages.refreshUnread().getOrNull())
+        val before = assertNotNull(g.message.messages.refreshUnread().getOrNull())
         assertTrue(before > 0)
         assertEquals(before, push.badgeCount)
 
-        g.messages.receive(message(MessageType.COMMENT, MessageSender("u9", "b")))
+        g.message.messages.receive(message(MessageType.COMMENT, MessageSender("u9", "b")))
         assertEquals(before + 1, push.badgeCount)
         assertEquals("标题", push.shown.values.last().title)
 
-        g.notificationSettings.update { it.copy(showPreview = false) }
-        g.messages.receive(message(MessageType.COMMENT).copy(id = "y"))
+        g.message.notificationSettings.update { it.copy(showPreview = false) }
+        g.message.messages.receive(message(MessageType.COMMENT).copy(id = "y"))
         assertFalse(push.shown.getValue("msg-y").body.contains("内容"), "关闭预览后通知里不能出现正文")
 
-        g.messages.markAllRead()
+        g.message.messages.markAllRead()
         assertEquals(0, push.badgeCount)
     }
 
     @Test
     fun blockedSenderDisappearsFromList() = runTest {
         val g = graph()
-        val all = g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items
+        val all = g.message.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items
         val sender = all.first { it.sender != null }.sender!!
-        g.notificationSettings.block(sender)
-        val rest = g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items
+        g.message.notificationSettings.block(sender)
+        val rest = g.message.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items
         assertTrue(rest.isNotEmpty() && rest.none { it.sender?.id == sender.id })
-        g.notificationSettings.unblock(sender.id)
-        assertEquals(all.size, g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items.size)
+        g.message.notificationSettings.unblock(sender.id)
+        assertEquals(all.size, g.message.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items.size)
     }
 
     @Test
     fun unreadCountFollowsSettings() = runTest {
         val g = graph()
         g.onAppStart(GuardPages("login", "agreement", "bind"))
-        g.messages.refreshUnread()
-        val sender = g.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items.first { it.sender != null }.sender!!
-        suspend fun expected() = g.messages.page(null, null, 50).getOrNull()!!.items.filter { !it.read && g.notificationSettings.prefs.value.modeOf(it.kind) == ReceiveMode.NOTIFY }.size
-        val before = g.messages.unread.value.values.sum()
+        g.message.messages.refreshUnread()
+        val sender = g.message.messages.page(MessageCategory.INTERACTION, null, 50).getOrNull()!!.items.first { it.sender != null }.sender!!
+        suspend fun expected() = g.message.messages.page(null, null, 50).getOrNull()!!.items.filter { !it.read && g.message.notificationSettings.prefs.value.modeOf(it.kind) == ReceiveMode.NOTIFY }.size
+        val before = g.message.messages.unread.value.values.sum()
 
-        g.notificationSettings.block(sender)
+        g.message.notificationSettings.block(sender)
         assertTrue(g.core.offline.flush())
-        val blocked = g.messages.unread.value.values.sum()
+        val blocked = g.message.messages.unread.value.values.sum()
         assertTrue(blocked < before, "屏蔽后他的未读不再算")
         assertEquals(expected(), blocked)
         assertEquals(blocked, push.badgeCount)
 
-        g.notificationSettings.unblock(sender.id)
+        g.message.notificationSettings.unblock(sender.id)
         assertTrue(g.core.offline.flush())
-        assertEquals(before, g.messages.unread.value.values.sum())
+        assertEquals(before, g.message.messages.unread.value.values.sum())
 
-        g.notificationSettings.setMode(listOf(MessageType.VEHICLE_REMINDER), ReceiveMode.SILENT)
+        g.message.notificationSettings.setMode(listOf(MessageType.VEHICLE_REMINDER), ReceiveMode.SILENT)
         assertTrue(g.core.offline.flush())
-        assertFalse(MessageType.VEHICLE_REMINDER in g.messages.unread.value)
+        assertFalse(MessageType.VEHICLE_REMINDER in g.message.messages.unread.value)
     }
 
     @Test
     fun prefsAreKeptPerAccountAndNotOverwrittenBeforeSync() = runTest {
         val g = graph()
-        g.notificationSettings.setMode(listOf(MessageType.LIKE), ReceiveMode.BLOCK)
+        g.message.notificationSettings.setMode(listOf(MessageType.LIKE), ReceiveMode.BLOCK)
         // 还没提交到服务端，此时拉取不能把改动盖掉
-        g.notificationSettings.refresh()
-        assertEquals(ReceiveMode.BLOCK, g.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
+        g.message.notificationSettings.refresh()
+        assertEquals(ReceiveMode.BLOCK, g.message.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
         g.logout()
-        assertEquals(ReceiveMode.NOTIFY, g.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
+        assertEquals(ReceiveMode.NOTIFY, g.message.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
         g.login("13812345678", MockApi.MOCK_SMS_CODE)
-        assertEquals(ReceiveMode.BLOCK, g.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
+        assertEquals(ReceiveMode.BLOCK, g.message.notificationSettings.prefs.value.modeOf(MessageType.LIKE))
     }
 
     @Test
     fun messageRepositoryPagesFiltersAndDeletes() = runTest {
-        val repo: MessageRepository = graph().messageRepository
+        val repo: MessageRepository = graph().message.messageRepository
         val first = repo.list(null, null, 10).getOrNull()!!
         assertEquals(10, first.items.size)
         assertTrue(repo.list(null, first.nextKey, 10).getOrNull()!!.items.none { it.id == first.items[0].id })
@@ -208,91 +208,91 @@ class MessageTest {
     @Test
     fun commentUpdatesCountEverywhere() = runTest {
         val g = graph()
-        val post = g.communityRepository.feed(com.carai.app.domain.community.FeedChannel.RECOMMEND, null, 5).getOrNull()!!.items[1]
-        assertTrue(g.addComment(post, "  ").getOrNull() == null)
-        val c = g.addComment(post, " 好看 ").getOrNull()!!
+        val post = g.community.communityRepository.feed(com.carai.app.domain.community.FeedChannel.RECOMMEND, null, 5).getOrNull()!!.items[1]
+        assertTrue(g.community.addComment(post, "  ").getOrNull() == null)
+        val c = g.community.addComment(post, " 好看 ").getOrNull()!!
         assertEquals("好看", c.content)
-        assertEquals(c.id, g.communityRepository.comments(post.id, null, 5).getOrNull()!!.items.first().id)
-        assertEquals(post.comments + 1, g.communityRepository.post(post.id).getOrNull()!!.comments)
+        assertEquals(c.id, g.community.communityRepository.comments(post.id, null, 5).getOrNull()!!.items.first().id)
+        assertEquals(post.comments + 1, g.community.communityRepository.post(post.id).getOrNull()!!.comments)
     }
 
     @Test
     fun topicListsOnlyItsPosts() = runTest {
         val g = graph()
-        suspend fun posts() = g.communityRepository.topicPosts("改装", null, 20).getOrNull()!!.items
+        suspend fun posts() = g.community.communityRepository.topicPosts("改装", null, 20).getOrNull()!!.items
         assertTrue(posts().isNotEmpty() && posts().all { it.topic == "改装" })
-        val mine = g.createPost(PostDraft("换了轮毂", topic = "改装")).getOrNull()!!
-        g.createPost(PostDraft("没有话题"))
+        val mine = g.community.createPost(PostDraft("换了轮毂", topic = "改装")).getOrNull()!!
+        g.community.createPost(PostDraft("没有话题"))
         assertEquals(mine.id, posts().first().id)
-        assertTrue(g.communityRepository.topicPosts("不存在的话题", null, 20).getOrNull()!!.items.isEmpty())
+        assertTrue(g.community.communityRepository.topicPosts("不存在的话题", null, 20).getOrNull()!!.items.isEmpty())
     }
 
     @Test
     fun replyAndDeleteComment() = runTest {
         val g = graph()
-        val post = g.communityRepository.post("recommend-1").getOrNull()!!
-        suspend fun comments() = g.communityRepository.comments(post.id, null, 50).getOrNull()!!.items
+        val post = g.community.communityRepository.post("recommend-1").getOrNull()!!
+        suspend fun comments() = g.community.communityRepository.comments(post.id, null, 50).getOrNull()!!.items
         val target = comments().first()
-        val reply = g.addComment(post, "谢谢", target).getOrNull()!!
+        val reply = g.community.addComment(post, "谢谢", target).getOrNull()!!
         assertEquals(target.author, reply.replyTo)
         // 别人的评论不能删
-        assertTrue(g.deleteComment(post, target).getOrNull() == null)
-        g.deleteComment(g.communityRepository.post(post.id).getOrNull()!!, reply)
+        assertTrue(g.community.deleteComment(post, target).getOrNull() == null)
+        g.community.deleteComment(g.community.communityRepository.post(post.id).getOrNull()!!, reply)
         assertTrue(comments().none { it.id == reply.id })
-        assertEquals(post.comments, g.communityRepository.post(post.id).getOrNull()!!.comments)
+        assertEquals(post.comments, g.community.communityRepository.post(post.id).getOrNull()!!.comments)
         // 回复的评论已经不在了
-        assertTrue(g.addComment(post, "在吗", reply).getOrNull() == null)
+        assertTrue(g.community.addComment(post, "在吗", reply).getOrNull() == null)
     }
 
     @Test
     fun favoriteAndDeletePost() = runTest {
         val g = graph()
-        val other = g.communityRepository.search("露营", null, 1).getOrNull()!!.items.first()
-        assertTrue(g.toggleFavorite(other).getOrNull()!!.favorited)
-        assertEquals(listOf(other.id), g.communityRepository.mine(MyPostList.FAVORITES, null, 20).getOrNull()!!.items.map { it.id })
-        assertTrue(g.deletePost(other).getOrNull() == null)
+        val other = g.community.communityRepository.search("露营", null, 1).getOrNull()!!.items.first()
+        assertTrue(g.community.toggleFavorite(other).getOrNull()!!.favorited)
+        assertEquals(listOf(other.id), g.community.communityRepository.mine(MyPostList.FAVORITES, null, 20).getOrNull()!!.items.map { it.id })
+        assertTrue(g.community.deletePost(other).getOrNull() == null)
 
-        val mine = g.createPost(PostDraft("今天提车了，开心")).getOrNull()!!
-        assertEquals(listOf(mine.id), g.communityRepository.mine(MyPostList.PUBLISHED, null, 20).getOrNull()!!.items.map { it.id })
-        assertTrue(g.deletePost(mine).getOrNull() != null)
-        assertTrue(g.communityRepository.mine(MyPostList.PUBLISHED, null, 20).getOrNull()!!.items.isEmpty())
+        val mine = g.community.createPost(PostDraft("今天提车了，开心")).getOrNull()!!
+        assertEquals(listOf(mine.id), g.community.communityRepository.mine(MyPostList.PUBLISHED, null, 20).getOrNull()!!.items.map { it.id })
+        assertTrue(g.community.deletePost(mine).getOrNull() != null)
+        assertTrue(g.community.communityRepository.mine(MyPostList.PUBLISHED, null, 20).getOrNull()!!.items.isEmpty())
     }
 
     @Test
     fun followingFeedFollowsAuthor() = runTest {
         val g = graph()
-        suspend fun following() = g.communityRepository.feed(FeedChannel.FOLLOWING, null, 100).getOrNull()!!.items.map { it.author.id }.toSet()
+        suspend fun following() = g.community.communityRepository.feed(FeedChannel.FOLLOWING, null, 100).getOrNull()!!.items.map { it.author.id }.toSet()
         assertFalse("a3" in following())
-        val p = g.toggleFollow(g.authorRepository.profile("a3").getOrNull()!!).getOrNull()!!
+        val p = g.community.toggleFollow(g.community.authorRepository.profile("a3").getOrNull()!!).getOrNull()!!
         assertTrue(p.followed && "a3" in following())
-        suspend fun mine() = g.authorRepository.following(null, 50).getOrNull()!!.items
+        suspend fun mine() = g.community.authorRepository.following(null, 50).getOrNull()!!.items
         assertTrue(mine().any { it.author.id == "a3" } && mine().all { it.followed })
-        g.toggleFollow(p)
+        g.community.toggleFollow(p)
         assertFalse(mine().any { it.author.id == "a3" })
     }
 
     @Test
     fun blockedAuthorDisappearsEverywhere() = runTest {
         val g = graph()
-        suspend fun feed() = g.communityRepository.feed(FeedChannel.RECOMMEND, null, 50).getOrNull()!!.items
+        suspend fun feed() = g.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 50).getOrNull()!!.items
         val author = feed().first().author
-        val commenter = g.communityRepository.comments("recommend-1", null, 50).getOrNull()!!.items.first().author
+        val commenter = g.community.communityRepository.comments("recommend-1", null, 50).getOrNull()!!.items.first().author
         g.messageApi.block(author)
         g.messageApi.block(commenter)
         assertTrue(feed().isNotEmpty() && feed().none { it.author.id == author.id })
-        assertTrue(g.communityRepository.search(author.name, null, 50).getOrNull()!!.items.isEmpty())
-        assertTrue(g.communityRepository.comments("recommend-1", null, 50).getOrNull()!!.items.none { it.author.id == commenter.id })
-        g.notificationSettings.unblock(author.id)
+        assertTrue(g.community.communityRepository.search(author.name, null, 50).getOrNull()!!.items.isEmpty())
+        assertTrue(g.community.communityRepository.comments("recommend-1", null, 50).getOrNull()!!.items.none { it.author.id == commenter.id })
+        g.message.notificationSettings.unblock(author.id)
         assertTrue(feed().any { it.author.id == author.id })
     }
 
     @Test
     fun searchPostsAndProducts() = runTest {
         val g = graph()
-        val posts = g.communityRepository.search("露营", null, 5).getOrNull()!!
+        val posts = g.community.communityRepository.search("露营", null, 5).getOrNull()!!
         assertTrue(posts.items.isNotEmpty() && posts.items.all { "露营" in it.content })
-        assertTrue(g.mallRepository.search("充电", null, 5).getOrNull()!!.items.isNotEmpty())
-        assertTrue(g.mallRepository.search("不存在的东西", null, 5).getOrNull()!!.items.isEmpty())
+        assertTrue(g.mall.mallRepository.search("充电", null, 5).getOrNull()!!.items.isNotEmpty())
+        assertTrue(g.mall.mallRepository.search("不存在的东西", null, 5).getOrNull()!!.items.isEmpty())
     }
 
     @Test
@@ -306,10 +306,10 @@ class MessageTest {
     @Test
     fun feedbackIsValidatedAndListed() = runTest {
         val g = graph()
-        assertNotNull(g.submitFeedback(FeedbackRequest(FeedbackType.APP, "  坏了 ")).errorOrNull())
-        val sent = assertNotNull(g.submitFeedback(FeedbackRequest(FeedbackType.APP, " 页面加载太慢了 ")).getOrNull())
+        assertNotNull(g.user.submitFeedback(FeedbackRequest(FeedbackType.APP, "  坏了 ")).errorOrNull())
+        val sent = assertNotNull(g.user.submitFeedback(FeedbackRequest(FeedbackType.APP, " 页面加载太慢了 ")).getOrNull())
         assertEquals("页面加载太慢了", sent.content)
-        val first = g.feedbackRepository.history(null, 10).getOrNull()!!.items.first()
+        val first = g.user.feedbackRepository.history(null, 10).getOrNull()!!.items.first()
         assertEquals(sent.id to FeedbackStatus.SUBMITTED, first.id to first.status)
         assertEquals(FeedbackType.SUGGESTION, FeedbackType.guess("建议增加车辆共享"))
         assertEquals(FeedbackType.VEHICLE, FeedbackType.guess("空调不制冷"))
@@ -348,9 +348,9 @@ class MessageTest {
     @Test
     fun publishedPostAppearsFirst() = runTest {
         val g = graph()
-        assertNotNull(g.createPost(PostDraft("  ")).errorOrNull())
+        assertNotNull(g.community.createPost(PostDraft("  ")).errorOrNull())
         val url = assertNotNull(g.uploadRepository.image("/tmp/a.jpg", UploadScene.POST).getOrNull())
-        val post = assertNotNull(g.createPost(PostDraft("今天去露营了", listOf(url), "自驾游")).getOrNull())
-        assertEquals(post.id, g.communityRepository.feed(FeedChannel.RECOMMEND, null, 5).getOrNull()!!.items.first().id)
+        val post = assertNotNull(g.community.createPost(PostDraft("今天去露营了", listOf(url), "自驾游")).getOrNull())
+        assertEquals(post.id, g.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 5).getOrNull()!!.items.first().id)
     }
 }

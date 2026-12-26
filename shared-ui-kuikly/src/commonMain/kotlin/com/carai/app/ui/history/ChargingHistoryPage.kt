@@ -66,7 +66,7 @@ internal class ChargingHistoryPage : AppPage() {
     override fun Content() {
         val now = remember { YearMonth.of(DateTimes.today(clock = graph.clock)) }
         var month by remember { mutableStateOf(now) }
-        val data = rememberResource(month) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.chargingHistoryRepository.month(it.vin, month) } }
+        val data = rememberResource(month) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.chargingHistoryRepository.month(it.vin, month) } }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("充电统计", topInset)
             Row(Modifier.fillMaxWidth().background(AppColors.cardBg), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -130,7 +130,7 @@ internal class ChargingHistoryPage : AppPage() {
             val initial = when (i) { 0 -> yuan(p.homeCentsPerKwh); 1 -> yuan(p.fuelCentsPerLiter); else -> Formats.trimZero(p.fuelLitersPer100Km.toString()) }
             val text = overlay.prompt(PromptSpec(fields[i].first, initial = initial, maxLength = 6, validate = { t -> with(t).let { if (it == null) "请输入数字" else it.error() } })) ?: return@launch
             val prices = with(text) ?: return@launch
-            overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.chargingHistoryRepository.savePrices(it.vin, prices) } }
+            overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.chargingHistoryRepository.savePrices(it.vin, prices) } }
                 .onSuccess { onChanged() }.onFailure { overlay.toast(it.userMessage) }
         }
         val saved = m.savedCents

@@ -21,7 +21,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 @Composable
 internal fun FavoriteProducts(graph: AppGraph, bottomInset: Float) {
     val scope = rememberSafeScope()
-    val list = remember { Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mallRepository.favorites(cursor, size) } }
+    val list = remember { Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mall.mallRepository.favorites(cursor, size) } }
     LaunchedEffect(Unit) { list.refresh() }
     LaunchedEffect(Unit) { graph.core.events.events<ProductFavoriteChanged>().collect { list.refresh() } }
     PagingStaggeredGrid(

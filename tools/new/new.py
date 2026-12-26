@@ -2,7 +2,7 @@
 """脚手架：生成能直接编译、带单测的骨架，并登记好所有该登记的地方。新业务、新页面一律从这里开始。
 
   python3 tools/new/new.py feature trip_record 行程记录 [--login]
-      一整条业务：Model + Repository + Mock 接口 + 单测 + 列表页 + 详情页
+      一整条业务：Model + Repository + 模块容器 XxxGraph + Mock 接口 + 单测 + 列表页 + 详情页
   python3 tools/new/new.py page trip_setting 行程设置 --dir trip [--login]
       只加一个空白页面（数据用现成的 Repository）
 
@@ -57,6 +57,17 @@ class Remote@Class@Repository(private val http: HttpClient) : @Class@Repository 
 }
 '''
 
+GRAPH_FILE = '''package com.carai.app.domain.@pkg@
+
+import com.carai.app.domain.common.ModuleContext
+import com.carai.app.domain.common.ModuleGraph
+
+/** @title@ */
+class @Class@Graph(private val ctx: ModuleContext) : ModuleGraph() {
+    val @var@Repository: @Class@Repository by lazy { Remote@Class@Repository(ctx.apiClient) }
+}
+'''
+
 MOCK_FILE = '''package com.carai.app.domain.api.mock
 
 import com.carai.app.core.net.HttpMethod
@@ -96,7 +107,7 @@ class @Class@Test {
     // TODO(骨架)：按真实业务补用例，每个分支一条：成功、为空、参数不合法、接口报错
     @Test
     fun listLoadsAllPages() = runTest {
-        val repo = graph()@signin@.@var@Repository
+        val repo = graph()@signin@.@var@.@var@Repository
         val first = repo.list(null, 20).getOrNull()!!
         assertEquals(20, first.items.size)
         val second = repo.list(first.nextKey, 20).getOrNull()!!
@@ -107,7 +118,7 @@ class @Class@Test {
 
     @Test
     fun detailReturnsItemOrBusinessError() = runTest {
-        val repo = graph()@signin@.@var@Repository
+        val repo = graph()@signin@.@var@.@var@Repository
         assertEquals("3", repo.detail("3").getOrNull()?.id)
         assertIs<AppError.Business>(repo.detail("not_exist").errorOrNull())
     }
@@ -116,7 +127,7 @@ class @Class@Test {
     fun networkErrorIsReturnedNotThrown() = runTest {
         val offline = MockHttpEngine().on(null, "/@path@") { MockHttpEngine.networkError() }
         val g = AppGraph(CoreGraph.forTest(httpEngine = offline), AppConfig(useMockApi = false))
-        assertIs<AppError.Network>(g.@var@Repository.list(null, 20).errorOrNull())
+        assertIs<AppError.Network>(g.@var@.@var@Repository.list(null, 20).errorOrNull())
     }
 }
 '''
@@ -151,7 +162,7 @@ internal class @Class@ListPage : AppPage() {
     @Composable
     override fun Content() {
         val scope = rememberSafeScope()
-        val paginator = remember { Paginator(scope, keyOf = { it.id }) { key, size -> graph.@var@Repository.list(key, size) } }
+        val paginator = remember { Paginator(scope, keyOf = { it.id }) { key, size -> graph.@var@.@var@Repository.list(key, size) } }
         LaunchedEffect(Unit) { paginator.refresh() }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -202,7 +213,7 @@ internal class @Class@DetailPage : AppPage() {
     @Composable
     override fun Content() {
         val id = params.optString("id")
-        val detail = rememberResource(id) { graph.@var@Repository.detail(id) }
+        val detail = rememberResource(id) { graph.@var@.@var@Repository.detail(id) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("@title@详情", topInset)
@@ -362,9 +373,12 @@ def main():
         plan.create(UI + '@pkg@/@Class@DetailPage.kt', DETAIL_PAGE)
         plan.insert(MOCK, 'import kotlinx.serialization.serializer\n', 'import com.carai.app.domain.api.mock.install@Class@\n')
         plan.insert(MOCK, '        installApp()\n', '        install@Class@()\n')
-        plan.insert(GRAPH, 'import com.carai.app.domain.vehicle.RemoteVehicleRepository\n',
-                    'import com.carai.app.domain.@pkg@.@Class@Repository\nimport com.carai.app.domain.@pkg@.Remote@Class@Repository\n')
-        plan.insert(GRAPH, '\n    // ---- 消息与通知 ----', '    val @var@Repository: @Class@Repository by lazy { Remote@Class@Repository(apiClient) }\n')
+        if re.search(rf"\b(val|fun) {plan.values['var']}\b", read(GRAPH)):
+            stop(f"AppGraph 里已经有 {plan.values['var']}，换个名称")
+        plan.create(DOMAIN + '@pkg@/@Class@Graph.kt', GRAPH_FILE)
+        plan.insert(GRAPH, 'import com.carai.app.domain.vehicle.CarGraph\n', 'import com.carai.app.domain.@pkg@.@Class@Graph\n')
+        plan.insert(GRAPH, '\n    /** 助手技能按这个顺序登记', '    val @var@ by lazy { @Class@Graph(ctx) }\n')
+        plan.insert(GRAPH, ') }\n\n    /** 车库 / 车况 / 控车：', ', @var@')
         add_page(plan, '_list', a.title)
         add_page(plan, '_detail', a.title + '详情', '  // id')
         preview = f"{a.name}_list' '{a.name}_detail?id=3"

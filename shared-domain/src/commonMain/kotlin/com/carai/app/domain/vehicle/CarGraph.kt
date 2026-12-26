@@ -1,0 +1,64 @@
+package com.carai.app.domain.vehicle
+
+import com.carai.app.core.storage.KvIds
+import com.carai.app.domain.charging.ChargingHistoryRepository
+import com.carai.app.domain.charging.ChargingHistorySkill
+import com.carai.app.domain.charging.ChargingNotice
+import com.carai.app.domain.charging.RemoteChargingHistoryRepository
+import com.carai.app.domain.common.ModuleContext
+import com.carai.app.domain.common.ModuleGraph
+import com.carai.app.domain.contract.CarApi
+import com.carai.app.domain.contract.MessageApi
+import com.carai.app.domain.ota.RemoteVehicleSoftwareRepository
+import com.carai.app.domain.ota.VehicleSoftwareRepository
+import com.carai.app.domain.report.DrivingReportRepository
+import com.carai.app.domain.report.DrivingReportSkill
+import com.carai.app.domain.report.RemoteDrivingReportRepository
+import com.carai.app.domain.scene.RemoteSceneRepository
+import com.carai.app.domain.scene.SceneRepository
+import com.carai.app.domain.scene.SceneService
+import com.carai.app.domain.scene.SceneSkill
+import com.carai.app.domain.sentry.RemoteSentryRepository
+import com.carai.app.domain.sentry.SentryRepository
+import com.carai.app.domain.trip.RemoteTripRepository
+import com.carai.app.domain.trip.TripRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** 爱车：车库、车况、控车、场景、哨兵、行程、充电记录、用车报告、车辆升级 */
+class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageApi) : ModuleGraph() {
+    private val core = ctx.core
+
+    /** 对外接口 */
+    val api: CarApi by lazy { VehicleCarApi(vehicles) }
+
+    /** 车库 / 车况 / 控车指令的唯一数据源，页面里用 `graph.vehicles` */
+    val vehicles by lazy { VehicleManager(RemoteVehicleRepository(ctx.apiClient), ctx.session, core.cache, core.kv(KvIds.SETTINGS)) }
+
+    val sceneRepository: SceneRepository by lazy { RemoteSceneRepository(ctx.apiClient) }
+
+    /** 当前车的用车场景 */
+    val scenes by lazy { SceneService(sceneRepository, vehicles) }
+    val vehicleShareRepository: VehicleShareRepository by lazy { RemoteVehicleShareRepository(ctx.apiClient) }
+
+    /** 车辆系统升级；App 自己的升级是 `graph.updates` */
+    val vehicleSoftwareRepository: VehicleSoftwareRepository by lazy { RemoteVehicleSoftwareRepository(ctx.apiClient, core.clock) }
+    val sentryRepository: SentryRepository by lazy { RemoteSentryRepository(ctx.apiClient) }
+    val tripRepository: TripRepository by lazy { RemoteTripRepository(ctx.apiClient) }
+    val chargingHistoryRepository: ChargingHistoryRepository by lazy { RemoteChargingHistoryRepository(ctx.apiClient) }
+    val drivingReportRepository: DrivingReportRepository by lazy { RemoteDrivingReportRepository(ctx.apiClient) }
+
+    val saveShare get() = SaveShareUseCase(vehicleShareRepository, ctx.session, core.clock)
+    val acceptInvite get() = AcceptInviteUseCase(vehicleShareRepository, vehicles)
+
+    override val skills get() = listOf(
+        VehicleSkill(vehicles), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles),
+        DrivingReportSkill(drivingReportRepository, vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),
+    )
+
+    override val webModules get() = listOf(VehicleWebModule(vehicles))
+
+    override fun onStart(scope: CoroutineScope) {
+        scope.launch { ChargingNotice(vehicles, messageApi, core.notifications, core.clock).run() }
+    }
+}

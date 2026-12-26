@@ -33,7 +33,7 @@ internal class TopicPage : AppPage() {
     override fun Content() {
         val name = params.optString("name")
         val scope = rememberSafeScope()
-        val posts = remember { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.topicPosts(name, cursor, size) } }
+        val posts = remember { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.community.communityRepository.topicPosts(name, cursor, size) } }
         val like = rememberLikeAction(graph)
         LaunchedEffect(Unit) { posts.refresh() }
         LaunchedEffect(Unit) { graph.core.events.events<PostChanged>().collect { e -> posts.updateItem({ it.id == e.post.id }) { e.post } } }

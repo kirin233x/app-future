@@ -35,7 +35,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 /** 服务：入口全部由服务端下发，点击按 link 走路由 */
 @Composable
 internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
-    val home = rememberResource { graph.serviceRepository.home() }
+    val home = rememberResource { graph.service.serviceRepository.home() }
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         AppTopBar("服务", insets.top, showBack = false)

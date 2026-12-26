@@ -89,7 +89,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     val uid = session?.user?.id
     // 切换账号后点赞、关注状态都变了，重建分页
     val feeds = remember(uid) {
-        FeedChannel.entries.map { ch -> Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.feed(ch, cursor, size) } }
+        FeedChannel.entries.map { ch -> Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.community.communityRepository.feed(ch, cursor, size) } }
     }
     LaunchedEffect(feeds) {
         graph.core.events.events<PostChanged>().collect { e -> feeds.forEach { f -> f.updateItem({ it.id == e.post.id }) { e.post } } }
@@ -121,7 +121,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
                 SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "community")) })
                 AppIconButton(AppIcons.ADD, "发帖") { Router.push(Pages.POST_EDITOR) }
             }
-            OfflineBanner(graph.communityRepository.feedStaleSince.collectAsState().value)
+            OfflineBanner(graph.community.communityRepository.feedStaleSince.collectAsState().value)
             TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
                 val feed = feeds[index]
                 val channel = FeedChannel.entries[index]
@@ -170,7 +170,7 @@ internal fun rememberLikeAction(graph: AppGraph): (Post) -> Unit {
     val scope = rememberSafeScope("like")
     return { post ->
         if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) {
-            scope.launch { graph.toggleLike(post).onFailure { overlay.toast(it.userMessage) } }
+            scope.launch { graph.community.toggleLike(post).onFailure { overlay.toast(it.userMessage) } }
         }
     }
 }

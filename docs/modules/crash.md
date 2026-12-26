@@ -38,7 +38,7 @@ Kuikly 页面 / 原生崩溃 ─ filesDir/crash/*.json ┘                      
 ## 用法示例
 ```kotlin
 val scope = rememberSafeScope("order")
-AppButton("提交") { scope.launch { graph.orderRepository.submit(order) } }
+AppButton("提交") { scope.launch { graph.mall.orderRepository.submit(order) } }
 
 runCatching { parse(raw) }.onFailure { core.crash.report(it, "解析首页配置") }
 ```

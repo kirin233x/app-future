@@ -53,7 +53,7 @@ internal class SentryEventsPage : AppPage() {
     @Composable
     override fun Content() {
         val scope = rememberSafeScope()
-        val list = remember { Paginator<SentryEvent>(scope, keyOf = { it.id }) { cursor, size -> graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.sentryRepository.events(it.vin, cursor, size) } } }
+        val list = remember { Paginator<SentryEvent>(scope, keyOf = { it.id }) { cursor, size -> graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.sentryRepository.events(it.vin, cursor, size) } } }
         LaunchedEffect(Unit) { list.refresh() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("哨兵记录", topInset)
@@ -95,10 +95,10 @@ internal class SentryEventPage : AppPage() {
         val id = params.optString("id")
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
-        val event = rememberResource(id) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.sentryRepository.event(it.vin, id) } }
+        val event = rememberResource(id) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.sentryRepository.event(it.vin, id) } }
         fun delete() = scope.launch {
             if (!overlay.confirm("删除这条记录？", "截图和录像会一起删除，不能恢复", confirmText = "删除", destructive = true)) return@launch
-            overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.sentryRepository.delete(it.vin, id) } }
+            overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.sentryRepository.delete(it.vin, id) } }
                 .onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {

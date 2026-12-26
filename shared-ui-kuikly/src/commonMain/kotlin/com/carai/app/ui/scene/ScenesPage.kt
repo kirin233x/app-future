@@ -55,7 +55,7 @@ internal class ScenesPage : AppPage() {
     override fun Content() {
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
-        val list = rememberResource { graph.scenes.mine() }
+        val list = rememberResource { graph.car.scenes.mine() }
         var running by remember { mutableStateOf<Pair<String, SceneRun?>?>(null) }
 
         fun edit(params: Map<String, String>) = scope.launch {
@@ -77,7 +77,7 @@ internal class ScenesPage : AppPage() {
             }
             running = scene.id to null
             graph.core.tracker.click("scene_run")
-            val result = graph.scenes.run(scene) { running = scene.id to it }
+            val result = graph.car.scenes.run(scene) { running = scene.id to it }
             running = null
             result.onSuccess { r ->
                 if (r.failed.isEmpty()) overlay.toastSuccess("「${scene.name}」已执行")

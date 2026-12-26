@@ -71,7 +71,7 @@ internal class PostDetailPage : AppPage() {
 internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInset: Float, showBack: Boolean = true, onClose: () -> Unit = { Router.back() }) {
     val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
-    val vm = rememberViewModel(id) { graph.postDetailViewModel(id, it) }
+    val vm = rememberViewModel(id) { graph.community.postDetailViewModel(id, it) }
     val state by vm.state.collectAsState()
     LaunchedEffect(state.closed) { if (state.closed) onClose() }
 

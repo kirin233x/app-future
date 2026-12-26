@@ -85,7 +85,7 @@ class OrderWebModule(private val orders: OrderRepository) : WebModule {
 }
 ```
 
-1. 在 `AppGraph.web` 的 `createWebApi(..)` 里登记；名字重复启动就报错。
+1. 在本模块 `XxxGraph` 的 `webModules` 里登记（不属于任何业务的写在 `AppGraph.web`）；名字重复启动就报错。
 2. 同时更新 `docs/web-sdk/` 的两个文件，再改 `WebTest` 里的清单（登记的方法变了它会失败，提醒你更新）。
 3. 返回 `AppResult`、Map、List、基础类型或 Unit；要告诉网页原因时抛 `WebCallException(code, message)`，其他异常网页只看到「调用失败」。
 4. 参数不可信：限制长度，编号交给服务端校验。涉及钱和控车的操作不要做成方法，打开 App 页面让用户自己点。

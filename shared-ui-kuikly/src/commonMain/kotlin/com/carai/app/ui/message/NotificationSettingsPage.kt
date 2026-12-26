@@ -51,7 +51,7 @@ private enum class TimeField { START, END }
 internal class NotificationSettingsPage : AppPage() {
     @Composable
     override fun Content() {
-        val settings = graph.notificationSettings
+        val settings = graph.message.notificationSettings
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         val prefs by settings.prefs.collectAsState()

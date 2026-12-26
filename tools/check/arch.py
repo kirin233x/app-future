@@ -75,15 +75,17 @@ def heavy_pages(files):
 def contract_usage(files):
     """对外接口 → 用到它的业务模块（不含提供方）"""
     members = {m: t for m, t in re.findall(r'^    val (\w+): (\w+Api)\b', read(GRAPH), re.M)}
-    users = defaultdict(set)
+    users, providers = defaultdict(set), {}
     for f in files:
         kind, name = module_of(f)
         if kind == 'module':
             s = read(f)
             for m, api in members.items():
-                if re.search(rf'\bgraph\.{m}\b|\b{api}\b', s) and not re.search(rf'\) : (?:\w+, )*{api}\b', s):
+                if re.search(rf'\) : (?:\w+, )*{api}\b', s):
+                    providers[api] = name
+                if re.search(rf'\bgraph\.{m}\b|\b{api}\b', s):
                     users[api].add(name)
-    return users
+    return {api: names - {providers.get(api)} for api, names in users.items()}
 
 
 def same_names(files):
@@ -130,7 +132,7 @@ def main():
             if kind == 'module':
                 sizes[name][0 if f.startswith(DOMAIN) else 1] += read(f).count('\n')
         section('业务模块大小（逻辑 / 界面，行）', [f'{n}：{d} / {u}' for n, (d, u) in sorted(sizes.items(), key=lambda x: -sum(x[1]))], '界面远多于逻辑时，看看有没有业务规则写在页面里；单个模块超过 8000 行考虑拆成独立的 Gradle 模块（CLAUDE.md 第 8 节）')
-        print(f'\nAppGraph.kt：{read(GRAPH).count(chr(10))} 行（上限 600，到了按业务拆分）')
+        print(f'\nAppGraph.kt：{read(GRAPH).count(chr(10))} 行（只有公共设施和模块清单，加业务只多一两行；明显变长说明业务写错了地方）')
 
 
 if __name__ == '__main__':

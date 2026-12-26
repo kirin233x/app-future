@@ -98,8 +98,8 @@ internal class SearchPage : AppPage() {
     @Composable
     private fun Results(keyword: String, productsFirst: Boolean) {
         val scope = rememberSafeScope("results")
-        val posts = remember(keyword) { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.search(keyword, cursor, size) } }
-        val products = remember(keyword) { Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mallRepository.search(keyword, cursor, size) } }
+        val posts = remember(keyword) { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.community.communityRepository.search(keyword, cursor, size) } }
+        val products = remember(keyword) { Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mall.mallRepository.search(keyword, cursor, size) } }
         val like = rememberLikeAction(graph)
         LaunchedEffect(posts) {
             graph.core.events.events<PostChanged>().collect { e -> posts.updateItem({ it.id == e.post.id }) { e.post } }

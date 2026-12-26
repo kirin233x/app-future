@@ -1,117 +1,35 @@
 package com.carai.app.domain
 
-import com.carai.app.domain.message.MessageApiImpl
-import com.carai.app.domain.vehicle.VehicleCarApi
-import com.carai.app.domain.contract.BrowsingApi
-import com.carai.app.domain.contract.CommunityApi
-import com.carai.app.domain.contract.MessageApi
-import com.carai.app.domain.contract.CarApi
-import com.carai.app.domain.mall.ToggleProductFavoriteUseCase
-import com.carai.app.domain.community.AuthorRepository
-import com.carai.app.domain.contract.AuthorBlocked
-import com.carai.app.domain.community.CommunityApiImpl
-import com.carai.app.domain.community.DeleteCommentUseCase
-import com.carai.app.domain.community.DeletePostUseCase
-import com.carai.app.domain.community.PostDetailViewModel
-import com.carai.app.domain.community.RemoteAuthorRepository
-import com.carai.app.domain.community.ToggleFollowUseCase
-import com.carai.app.domain.community.ToggleFavoriteUseCase
-import com.carai.app.domain.community.Post
 import com.carai.app.core.CoreGraph
-import com.carai.app.core.env.EnvIds
-import com.carai.app.core.env.EnvironmentManager
-import com.carai.app.core.storage.KvIds
+import com.carai.app.core.config.RemoteConfig
 import com.carai.app.core.crash.CrashHttpInterceptor
 import com.carai.app.core.crash.HttpCrashUploader
+import com.carai.app.core.env.EnvIds
+import com.carai.app.core.env.EnvironmentManager
+import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.DedupeInterceptor
 import com.carai.app.core.net.HeadersInterceptor
-import com.carai.app.core.net.OfflineSimulator
-import com.carai.app.core.net.Url
-import com.carai.app.core.net.HttpClient
-import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpCacheInterceptor
+import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpDebugSettings
+import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.net.OfflineSimulator
 import com.carai.app.core.net.RetryInterceptor
 import com.carai.app.core.net.ServerTimeInterceptor
-import com.carai.app.core.net.ApiEnvelope
-import com.carai.app.core.net.unwrap
+import com.carai.app.core.net.Url
 import com.carai.app.core.net.socket.SocketClient
 import com.carai.app.core.net.socket.SocketRequest
-import com.carai.app.core.config.RemoteConfig
+import com.carai.app.core.net.unwrap
 import com.carai.app.core.perf.PerfHttpInterceptor
 import com.carai.app.core.recent.RecentList
+import com.carai.app.core.storage.KvIds
 import com.carai.app.core.update.UpdateChecker
+import com.carai.app.core.web.WebApi
 import com.carai.app.domain.agreement.AgreementManager
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.api.MockApi
-import com.carai.app.domain.auth.AuthInterceptor
-import com.carai.app.domain.auth.TokenRefresher
-import com.carai.app.domain.config.Flags
-import com.carai.app.domain.push.PushRegistrar
-import com.carai.app.domain.realtime.RealtimeDispatcher
-import com.carai.app.domain.auth.AuthRepository
-import com.carai.app.domain.auth.LoginUseCase
-import com.carai.app.domain.auth.LogoutUseCase
-import com.carai.app.domain.auth.RemoteAuthRepository
-import com.carai.app.domain.auth.SendSmsCodeUseCase
-import com.carai.app.domain.charging.ChargingHistoryRepository
-import com.carai.app.domain.charging.ChargingNotice
-import com.carai.app.domain.charging.ChargingHistorySkill
-import com.carai.app.domain.charging.RemoteChargingHistoryRepository
-import com.carai.app.domain.community.CommunityRepository
-import com.carai.app.domain.community.LikeHandler
-import com.carai.app.domain.community.RemoteCommunityRepository
-import com.carai.app.domain.community.ToggleLikeUseCase
-import com.carai.app.domain.env.ApiHosts
-import com.carai.app.domain.env.AppEnvironments
-import com.carai.app.domain.genui.agent.LlmConfig
-import com.carai.app.domain.benefit.BenefitRepository
-import com.carai.app.domain.benefit.CouponSkill
-import com.carai.app.domain.report.DrivingReportSkill
-import com.carai.app.domain.benefit.RemoteBenefitRepository
-import com.carai.app.domain.report.DrivingReportRepository
-import com.carai.app.domain.report.RemoteDrivingReportRepository
-import com.carai.app.domain.order.AddressRepository
-import com.carai.app.domain.order.RemoteAddressRepository
-import com.carai.app.domain.order.SaveAddressUseCase
-import com.carai.app.domain.order.CancelOrderUseCase
-import com.carai.app.domain.order.ConfirmReceiptUseCase
-import com.carai.app.domain.order.CreateOrderUseCase
-import com.carai.app.domain.ota.RemoteVehicleSoftwareRepository
-import com.carai.app.domain.ota.VehicleSoftwareRepository
-import com.carai.app.domain.sentry.RemoteSentryRepository
-import com.carai.app.domain.sentry.SentryRepository
-import com.carai.app.domain.order.OrderRepository
-import com.carai.app.domain.order.OrderSkill
-import com.carai.app.domain.order.RemoteOrderRepository
-import com.carai.app.domain.mall.MallRepository
-import com.carai.app.domain.mall.RemoteMallRepository
-import com.carai.app.domain.mall.RemoteReviewRepository
-import com.carai.app.domain.mall.ReviewRepository
-import com.carai.app.domain.mall.SubmitReviewUseCase
-import com.carai.app.domain.router.GuardPages
-import com.carai.app.domain.router.installAppRules
-import com.carai.app.domain.scene.RemoteSceneRepository
-import com.carai.app.domain.scene.SceneRepository
-import com.carai.app.domain.scene.SceneService
-import com.carai.app.domain.scene.SceneSkill
-import com.carai.app.domain.service.CreateBookingUseCase
-import com.carai.app.domain.service.RemoteServiceRepository
-import com.carai.app.domain.service.RescheduleBookingUseCase
-import com.carai.app.domain.service.ServiceRepository
-import com.carai.app.domain.session.LogoutReason
-import com.carai.app.domain.session.SessionManager
-import com.carai.app.domain.session.SessionStore
-import com.carai.app.domain.settings.SettingsRepository
-import com.carai.app.domain.user.BrowsingHistory
-import com.carai.app.domain.user.RemoteUserRepository
-import com.carai.app.domain.user.PointsSkill
-import com.carai.app.domain.user.UpdateProfileUseCase
-import com.carai.app.domain.user.UserRepository
-import com.carai.app.domain.vehicle.RemoteVehicleRepository
-import com.carai.app.domain.vehicle.VehicleManager
 import com.carai.app.domain.assistant.AppSkill
 import com.carai.app.domain.assistant.AssistantHabits
 import com.carai.app.domain.assistant.AssistantRegistry
@@ -121,49 +39,52 @@ import com.carai.app.domain.assistant.CoreAssistantHost
 import com.carai.app.domain.assistant.understand.IntentWeights
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.TinyIntentModel
-import com.carai.app.domain.community.CommunitySkill
-import com.carai.app.domain.community.AddCommentUseCase
-import com.carai.app.domain.community.CreatePostUseCase
-import com.carai.app.domain.feedback.FeedbackRepository
-import com.carai.app.domain.feedback.FeedbackSkill
-import com.carai.app.domain.feedback.RemoteFeedbackRepository
-import com.carai.app.domain.feedback.SubmitFeedbackUseCase
+import com.carai.app.domain.auth.AuthInterceptor
+import com.carai.app.domain.auth.AuthRepository
+import com.carai.app.domain.auth.LoginUseCase
+import com.carai.app.domain.auth.LogoutUseCase
+import com.carai.app.domain.auth.RemoteAuthRepository
+import com.carai.app.domain.auth.SendSmsCodeUseCase
+import com.carai.app.domain.auth.TokenRefresher
+import com.carai.app.domain.common.ModuleContext
+import com.carai.app.domain.common.ModuleGraph
+import com.carai.app.domain.community.CommunityGraph
+import com.carai.app.domain.config.Flags
+import com.carai.app.domain.contract.BrowsingApi
+import com.carai.app.domain.contract.CarApi
+import com.carai.app.domain.contract.CommunityApi
+import com.carai.app.domain.contract.MessageApi
+import com.carai.app.domain.env.ApiHosts
+import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmClient
-import com.carai.app.domain.message.MessageCenter
-import com.carai.app.domain.message.MessageRepository
-import com.carai.app.domain.message.MessageSkill
-import com.carai.app.domain.message.SenderSkill
-import com.carai.app.domain.message.NotificationSettings
-import com.carai.app.domain.message.RemoteMessageRepository
-import com.carai.app.domain.message.SyncPrefsHandler
-import com.carai.app.domain.service.ServiceSkill
-import com.carai.app.domain.trip.RemoteTripRepository
-import com.carai.app.domain.trip.TripRepository
+import com.carai.app.domain.genui.agent.LlmConfig
+import com.carai.app.domain.mall.MallGraph
+import com.carai.app.domain.message.MessageGraph
+import com.carai.app.domain.push.PushRegistrar
+import com.carai.app.domain.realtime.RealtimeDispatcher
+import com.carai.app.domain.router.GuardPages
+import com.carai.app.domain.router.installAppRules
+import com.carai.app.domain.service.ServiceGraph
+import com.carai.app.domain.session.LogoutReason
+import com.carai.app.domain.session.SessionManager
+import com.carai.app.domain.session.SessionStore
+import com.carai.app.domain.settings.SettingsRepository
 import com.carai.app.domain.upload.RemoteUploadRepository
 import com.carai.app.domain.upload.UploadRepository
-import com.carai.app.domain.vehicle.ChargeSkill
-import com.carai.app.domain.vehicle.AcceptInviteUseCase
-import com.carai.app.domain.vehicle.FeatureSkill
-import com.carai.app.domain.vehicle.RemoteVehicleShareRepository
-import com.carai.app.domain.vehicle.SaveShareUseCase
-import com.carai.app.domain.vehicle.VehicleShareRepository
-import com.carai.app.domain.vehicle.VehicleSkill
+import com.carai.app.domain.user.UserGraph
+import com.carai.app.domain.vehicle.CarGraph
+import com.carai.app.domain.vehicle.VehicleManager
 import com.carai.app.domain.web.AccountWebModule
 import com.carai.app.domain.web.AppWebModule
 import com.carai.app.domain.web.BasicWebModule
 import com.carai.app.domain.web.DeviceWebModule
-import com.carai.app.domain.web.RemoteWebTicketRepository
-import com.carai.app.domain.vehicle.VehicleWebModule
-import com.carai.app.domain.web.WebTicketRepository
 import com.carai.app.domain.web.MediaWebModule
+import com.carai.app.domain.web.RemoteWebTicketRepository
+import com.carai.app.domain.web.WebTicketRepository
 import com.carai.app.domain.web.createWebApi
-import com.carai.app.core.web.WebApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.serialization.json.JsonObject
@@ -183,12 +104,10 @@ data class AppConfig(
 )
 
 /**
- * 业务域的依赖容器（手写 DI）。所有 Repository / UseCase / 全局状态都从这里取，保证单例、便于替换和单测。
+ * App 的依赖容器（手写 DI）：公共设施（登录态、环境、网络、远程配置、助手、网页）+ 业务模块清单。
  *
- * 新增一个业务：
- * 1. 在 domain 下建包（如 `vehicle/`），写 Model + Repository 接口 + 实现 + UseCase
- * 2. 在这里加 `val vehicleRepository by lazy { ... }`
- * 3. 页面里 `App.graph.vehicleRepository` 使用
+ * 业务的 Repository / UseCase 不写在这里，写在各模块自己的 `XxxGraph`（见 [ModuleGraph]），页面里 `graph.community.xxx`。
+ * 新增一个业务模块：写 `XxxGraph` → 在「业务模块」一节加一行 → 加进 [modules]。
  */
 class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val clock get() = core.clock
@@ -209,9 +128,6 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     /** 协议同意状态（隐私、控车、社区） */
     val agreements by lazy { AgreementManager(core.kv(KvIds.SETTINGS)) { sessionManager.current?.user?.id } }
-
-    /** 车库 / 车况 / 控车指令 */
-    val vehicles by lazy { VehicleManager(RemoteVehicleRepository(apiClient), sessionManager, core.cache, core.kv(KvIds.SETTINGS)) }
 
     /** 环境管理（现网 / 镜像 / 预发布）；切换后接口地址立即生效，并清理登录态和业务缓存 */
     val env: EnvironmentManager by lazy {
@@ -285,61 +201,40 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     /** 搜索历史，按业务区分 */
     fun searchHistory(scene: String): RecentList = core.recent("search.$scene")
 
-    /** 浏览记录，只存在本机 */
-    val browsing by lazy { BrowsingHistory(core.kv(), core.clock, sessionManager) }
-
-    // ---- Repository ----
-    val sceneRepository: SceneRepository by lazy { RemoteSceneRepository(apiClient) }
-    /** 当前车的用车场景 */
-    val scenes by lazy { SceneService(sceneRepository, vehicles) }
-    val vehicleShareRepository: VehicleShareRepository by lazy { RemoteVehicleShareRepository(apiClient) }
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
-    val userRepository: UserRepository by lazy { RemoteUserRepository(apiClient) }
-    val communityRepository: CommunityRepository by lazy { 
-        RemoteCommunityRepository(
-            apiClient, core.cache,
-            pendingLike = { id -> core.offline.pending(LikeHandler.mergeKey(id), Post.serializer()) },
-            isBlocked = { notificationSettings.prefs.value.isBlocked(it) },
-        )
-    }
-    val authorRepository: AuthorRepository by lazy { RemoteAuthorRepository(apiClient) }
-    val mallRepository: MallRepository by lazy { RemoteMallRepository(apiClient, core.cache) }
-    val orderRepository: OrderRepository by lazy { RemoteOrderRepository(apiClient) }
-    val reviewRepository: ReviewRepository by lazy { RemoteReviewRepository(apiClient, isBlocked = { notificationSettings.prefs.value.isBlocked(it) }) }
-    val addressRepository: AddressRepository by lazy { RemoteAddressRepository(apiClient) }
-    val benefitRepository: BenefitRepository by lazy { RemoteBenefitRepository(apiClient) }
-    /** 车辆系统升级；App 自己的升级是 [updates] */
-    val vehicleSoftwareRepository: VehicleSoftwareRepository by lazy { RemoteVehicleSoftwareRepository(apiClient, core.clock) }
-    val sentryRepository: SentryRepository by lazy { RemoteSentryRepository(apiClient) }
-    val tripRepository: TripRepository by lazy { RemoteTripRepository(apiClient) }
-    val chargingHistoryRepository: ChargingHistoryRepository by lazy { RemoteChargingHistoryRepository(apiClient) }
-    val drivingReportRepository: DrivingReportRepository by lazy { RemoteDrivingReportRepository(apiClient) }
-    val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(apiClient) }
-
-    val messageRepository: MessageRepository by lazy { RemoteMessageRepository(apiClient) }
-    val feedbackRepository: FeedbackRepository by lazy { RemoteFeedbackRepository(apiClient) }
     val uploadRepository: UploadRepository by lazy { RemoteUploadRepository(apiClient) }
 
-    // ---- 消息与通知 ----
-    /** 通知偏好：每类消息怎么收、免打扰、屏蔽的发送者 */
-    val notificationSettings by lazy { NotificationSettings(messageRepository, sessionManager, core.kv(KvIds.SETTINGS), core.offline, core.clock) { core.events.post(AuthorBlocked(it)) } }
+    // ---- 业务模块 ----
+    // 模块之间不能直接引用，要用别的模块就把它的对外接口传进构造函数（docs/guide/module-interaction.md）
+    private val ctx by lazy { ModuleContext(core, apiClient, sessionManager) }
+    val message by lazy { MessageGraph(ctx) }
+    val car by lazy { CarGraph(ctx, messageApi) }
+    val service by lazy { ServiceGraph(ctx) }
+    val community by lazy { CommunityGraph(ctx, messageApi, browsingApi) }
+    val user by lazy { UserGraph(ctx) }
+    val mall by lazy { MallGraph(ctx, messageApi) }
 
-    /** 未读数与实时消息 */
-    val messages by lazy { MessageCenter(messageRepository, notificationSettings, sessionManager, core.notifications, core.events, core.clock) }
+    /** 助手技能按这个顺序登记，说法重复时排在前面的优先 */
+    private val modules: List<ModuleGraph> by lazy { listOf(car, service, community, user, mall, message) }
+
+    /** 车库 / 车况 / 控车：全局状态，爱车模块和组装代码用；别的模块用 [carApi] */
+    val vehicles: VehicleManager get() = car.vehicles
+
+    // ---- 模块对外接口 ----
+    val carApi: CarApi get() = car.api
+    val messageApi: MessageApi get() = message.api
+    val communityApi: CommunityApi get() = community.api
+    val browsingApi: BrowsingApi get() = user.browsingApi
 
     // ---- 助手 ----
     /**
-     * 助手的功能表。业务模块写一个 `XxxSkill` 在这里登记，本地识别、大模型、卡片按钮就都能用；
+     * 助手的功能表。业务模块写一个 `XxxSkill`，登记在自己的 [ModuleGraph.skills]，本地识别、大模型、卡片按钮就都能用；
      * 需要知道页面的功能（打开页面、扫码）由 ui 层在 `AppRuntime` 里补充登记。
      */
     val assistant: AssistantRegistry by lazy {
         AssistantRegistry().also {
-            val senders = SenderSkill(messages, notificationSettings)
-            it.register(
-                VehicleSkill(vehicles), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles), ServiceSkill(serviceRepository, core.location, core.system), CommunitySkill(), FeedbackSkill(), OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock), PointsSkill(userRepository),
-                DrivingReportSkill(drivingReportRepository, vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),
-                MessageSkill(messages, notificationSettings, clock, core.notifications::isAllowed, senders), senders, AppSkill(core, remoteConfig, updates, it),
-            )
+            modules.forEach { m -> it.register(*m.skills.toTypedArray()) }
+            it.register(AppSkill(core, remoteConfig, updates, it))
         }
     }
 
@@ -356,54 +251,22 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- 网页 ----
     val webTicketRepository: WebTicketRepository by lazy { RemoteWebTicketRepository(apiClient) }
 
-    /** 网页（H5）能力：方法由模块注册，权限由域名规则和入口决定，见 docs/modules/web.md */
+    /** 网页（H5）能力：各模块的方法登记在 [ModuleGraph.webModules]，权限由域名规则和入口决定，见 docs/modules/web.md */
     val web: WebApi by lazy {
         createWebApi(
             { remoteConfig[Flags.WEB_SITES] },
             BasicWebModule(core), DeviceWebModule(core), AppWebModule(core),
-            AccountWebModule(core, sessionManager, webTicketRepository), VehicleWebModule(vehicles),
-            MediaWebModule(core, sessionManager, uploadRepository),
+            AccountWebModule(core, sessionManager, webTicketRepository), MediaWebModule(core, sessionManager, uploadRepository),
+            *modules.flatMap { it.webModules }.toTypedArray(),
         ).apply {
             addCallInterceptor { c -> core.crash.breadcrumb("web", "${c.site.name} ${c.method}"); null }
         }
     }
 
-    // ---- 模块对外接口 ----
-    // 一个模块要用另一个模块的数据或能力，只能走这里（接口在 domain/contract，规范见 docs/guide/module-interaction.md）
-    val carApi: CarApi by lazy { VehicleCarApi(vehicles) }
-    val messageApi: MessageApi by lazy { MessageApiImpl(messages, notificationSettings) }
-    val communityApi: CommunityApi by lazy { CommunityApiImpl(authorRepository) }
-    val browsingApi: BrowsingApi get() = browsing
-
-    // ---- ViewModel ----
-    // 只有复杂页面才有，由页面用 rememberViewModel 创建，规范见 docs/guide/viewmodel.md
-    fun postDetailViewModel(postId: String, scope: CoroutineScope) = PostDetailViewModel(
-        postId, scope, communityRepository, browsingApi, core.events, toggleLike, toggleFavorite, deletePost, addComment, deleteComment,
-    )
-
-    // ---- UseCase ----
-    val saveShare get() = SaveShareUseCase(vehicleShareRepository, sessionManager, core.clock)
-    val acceptInvite get() = AcceptInviteUseCase(vehicleShareRepository, vehicles)
-    val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
-    val saveAddress get() = SaveAddressUseCase(addressRepository)
-    val submitReview get() = SubmitReviewUseCase(reviewRepository, core.events)
-    val confirmReceipt get() = ConfirmReceiptUseCase(orderRepository, core.events)
-    val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
-    val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
-    val deletePost get() = DeletePostUseCase(communityRepository, core.events)
-    val toggleFollow get() = ToggleFollowUseCase(authorRepository, core.events)
-    val deleteComment get() = DeleteCommentUseCase(communityRepository, core.events)
-    val addComment get() = AddCommentUseCase(communityRepository, core.events)
-    val createPost get() = CreatePostUseCase(communityRepository, core.events)
-    val updateProfile get() = UpdateProfileUseCase(userRepository, sessionManager)
-    val submitFeedback get() = SubmitFeedbackUseCase(feedbackRepository)
+    // ---- 登录 ----
     val sendSmsCode get() = SendSmsCodeUseCase(authRepository)
     val login get() = LoginUseCase(authRepository, sessionManager)
     val logout get() = LogoutUseCase(sessionManager)
-    val toggleLike get() = ToggleLikeUseCase(communityRepository, core.events, core.offline)
-    val toggleProductFavorite get() = ToggleProductFavoriteUseCase(mallRepository, core.events)
-    val createBooking get() = CreateBookingUseCase(serviceRepository, core.clock)
-    val rescheduleBooking get() = RescheduleBookingUseCase(serviceRepository, core.clock)
 
     private var started = false
     private var trackingReady = false
@@ -417,8 +280,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         started = true
         core.router.installAppRules(pages, sessionManager, agreements, carApi)
         settings.recordLaunch()
-        core.offline.register(LikeHandler(communityRepository, core.events))
-        core.offline.register(SyncPrefsHandler(messageRepository) { messages.refreshUnread() })
+        modules.flatMap { it.offlineHandlers }.forEach(core.offline::register)
         core.crash.setContext("env", env.current.value.id)
         core.crash.setUser(core.currentUserId())
         var uid = core.currentUserId()
@@ -444,18 +306,13 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
             agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) }
             supervisorScope {
                 launch { remoteConfig.refresh() }
-                launch {
-                    sessionManager.state.map { it?.user?.id }.distinctUntilChanged().filterNotNull().collect {
-                        notificationSettings.refresh()
-                        messages.refreshUnread()
-                    }
-                }
+                modules.forEach { it.onPrivacyAccepted(this) }
                 launch { PushRegistrar(core.notifications, sessionManager, apiClient).run() }
-                launch { RealtimeDispatcher(socket, onVehicleChanged = { vehicles.refreshStatus() }, onMessage = { messages.receive(it) }).run() }
+                launch { RealtimeDispatcher(socket, onVehicleChanged = { vehicles.refreshStatus() }, onMessage = { message.messages.receive(it) }).run() }
                 socket.start(this)
             }
         }
-        scope.launch { ChargingNotice(vehicles, messageApi, core.notifications, core.clock).run() }
+        modules.forEach { it.onStart(scope) }
         core.lifecycle.onReturn {
             if (agreements.isAccepted(Agreements.PRIVACY)) scope.launch { remoteConfig.refresh(minIntervalMs = 30 * 60_000L) }
         }

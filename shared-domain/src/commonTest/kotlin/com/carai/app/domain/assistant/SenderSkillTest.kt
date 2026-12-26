@@ -27,7 +27,7 @@ class SenderSkillTest {
         val g = AppGraph(CoreGraph.forTest(), AppConfig())
         g.sessionManager.login(Session("t", user = User("u1", "测试", "13800138000")))
         val understand = g.assistantUnderstanding
-        val names = { g.notificationSettings.prefs.value.blockedSenders.map { it.name } }
+        val names = { g.message.notificationSettings.prefs.value.blockedSenders.map { it.name } }
         suspend fun say(text: String): AssistantReply {
             val call = assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single()
             return g.assistant[call.name]!!.execute(call)
@@ -42,10 +42,10 @@ class SenderSkillTest {
         assertTrue("没有找到" in say("屏蔽不存在的人").text)
         assertEquals(emptyList(), names())
 
-        g.notificationSettings.block(MessageSender("a", "小林"))
-        g.notificationSettings.block(MessageSender("b", "小林的蓝车"))
+        g.message.notificationSettings.block(MessageSender("a", "小林"))
+        g.message.notificationSettings.block(MessageSender("b", "小林的蓝车"))
         assertTrue("已取消屏蔽「小林」" in say("取消屏蔽小林").text, "昵称完全一致的优先")
-        g.notificationSettings.block(MessageSender("c", "小林同学"))
+        g.message.notificationSettings.block(MessageSender("c", "小林同学"))
         val which = assertIs<AssistantReply.Text>(say("取消屏蔽小林"))
         assertEquals(setOf("取消屏蔽小林的蓝车", "取消屏蔽小林同学"), which.suggestions.toSet())
         assertEquals(2, names().size, "分不清是谁时不能动")
@@ -67,8 +67,8 @@ class SenderSkillTest {
         val blocked = mutableListOf<String>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { g.core.events.events<AuthorBlocked>().collect { blocked += it.authorId } }
         g.messageApi.block(Author("a1", "从帖子屏蔽"))
-        g.notificationSettings.block(MessageSender("a2", "从消息中心屏蔽"))
-        g.notificationSettings.block(MessageSender("a2", "重复屏蔽"))
+        g.message.notificationSettings.block(MessageSender("a2", "从消息中心屏蔽"))
+        g.message.notificationSettings.block(MessageSender("a2", "重复屏蔽"))
         assertEquals(listOf("a1", "a2"), blocked)
         g.assistant["sender_block"]!!.execute(FunctionCall("sender_block", mapOf("name" to "老王爱露营")))
         assertEquals(3, blocked.size)
@@ -84,11 +84,11 @@ class SenderSkillTest {
             val call = assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand(text), text).calls.single()
             return g.assistant[call.name]!!.execute(call)
         }
-        val before = g.notificationSettings.prefs.value
+        val before = g.message.notificationSettings.prefs.value
         assertTrue("已屏蔽「老王爱充电」" in say("屏蔽老王爱充电").text)
-        assertEquals(before.copy(blockedSenders = listOf(MessageSender("u9", "老王爱充电"))), g.notificationSettings.prefs.value)
+        assertEquals(before.copy(blockedSenders = listOf(MessageSender("u9", "老王爱充电"))), g.message.notificationSettings.prefs.value)
         assertTrue("已取消屏蔽「老王爱充电」" in say("取消屏蔽老王爱充电").text)
-        assertEquals(before, g.notificationSettings.prefs.value)
+        assertEquals(before, g.message.notificationSettings.prefs.value)
         assertTrue("用车提醒" in say("屏蔽充电消息").text)
     }
 }

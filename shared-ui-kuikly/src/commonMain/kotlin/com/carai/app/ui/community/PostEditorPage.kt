@@ -80,7 +80,7 @@ internal class PostEditorPage : AppPage() {
             }
             scope.launch {
                 submitting = true
-                graph.createPost(PostDraft(content, photos.urls, topic)).onSuccess {
+                graph.community.createPost(PostDraft(content, photos.urls, topic)).onSuccess {
                     drafts.drop()
                     overlay.toastSuccess("已发布")
                     // 从助手进来时，发布后看到帖子；从社区进来时回到列表顶部

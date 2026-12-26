@@ -63,7 +63,7 @@ internal class ChargingStationsPage : AppPage() {
         }
         val lat = here?.latitude ?: DEFAULT_LAT
         val lng = here?.longitude ?: DEFAULT_LNG
-        val stations = rememberResource { graph.serviceRepository.chargingStations(lat, lng) }
+        val stations = rememberResource { graph.service.serviceRepository.chargingStations(lat, lng) }
         LaunchedEffect(here) { if (here !== initial) stations.reload() }
         var filter by remember { mutableStateOf(StationWish.parse(params.optString("filter"))) }
         val shown = remember(stations.value, lat, lng, filter) { filter.apply(stations.value.orEmpty(), lat, lng) }

@@ -27,10 +27,10 @@ class SceneTest {
     @Test
     fun runsEveryStepAndUpdatesStatus() = runTest {
         val g = ownerGraph()
-        val scene = g.scenes.save(warm.copy(name = " 热车 ")).getOrNull()!!
+        val scene = g.car.scenes.save(warm.copy(name = " 热车 ")).getOrNull()!!
         assertEquals("热车", scene.name)
         val progress = mutableListOf<Int>()
-        val run = g.scenes.run(scene) { r: SceneRun -> progress += r.doneCount }.getOrNull()!!
+        val run = g.car.scenes.run(scene) { r: SceneRun -> progress += r.doneCount }.getOrNull()!!
         assertTrue(run.finished && run.failed.isEmpty())
         assertEquals(listOf(0, 1, 2), progress)
         val status = g.vehicles.status.value!!
@@ -38,33 +38,33 @@ class SceneTest {
         assertEquals(26.0, status.acTargetCelsius)
         assertEquals("我 · 场景", g.vehicles.commandRecords(null, 20).getOrNull()!!.items.first().operator)
 
-        assertEquals("热车 2", g.scenes.save(scene.copy(name = "热车 2")).getOrNull()!!.name)
-        g.scenes.delete(scene.id)
-        assertTrue(g.scenes.mine().getOrNull()!!.none { it.id == scene.id })
-        assertTrue(g.scenes.run(scene).errorOrNull() != null)
+        assertEquals("热车 2", g.car.scenes.save(scene.copy(name = "热车 2")).getOrNull()!!.name)
+        g.car.scenes.delete(scene.id)
+        assertTrue(g.car.scenes.mine().getOrNull()!!.none { it.id == scene.id })
+        assertTrue(g.car.scenes.run(scene).errorOrNull() != null)
     }
 
     @Test
     fun scenesBelongToOneVehicle() = runTest {
         val g = ownerGraph()
         val vin = g.vehicles.garage.value.current!!.vin
-        val saved = g.sceneRepository.save(vin, warm).getOrNull()!!
-        assertTrue(g.sceneRepository.scenes(vin).getOrNull()!!.any { it == saved })
+        val saved = g.car.sceneRepository.save(vin, warm).getOrNull()!!
+        assertTrue(g.car.sceneRepository.scenes(vin).getOrNull()!!.any { it == saved })
         g.vehicles.bind("LCARA100000000009")
-        assertTrue(g.scenes.mine().getOrNull()!!.isEmpty())
+        assertTrue(g.car.scenes.mine().getOrNull()!!.isEmpty())
     }
 
     @Test
     fun invalidScenesAreRejected() = runTest {
         val g = ownerGraph()
-        suspend fun reject(s: Scene) = assertIs<AppError.Validation>(g.scenes.save(s).errorOrNull(), s.name)
+        suspend fun reject(s: Scene) = assertIs<AppError.Validation>(g.car.scenes.save(s).errorOrNull(), s.name)
         reject(warm.copy(name = " "))
         reject(warm.copy(actions = emptyList()))
         reject(warm.copy(schedule = SceneSchedule(days = emptyList())))
         // 没有人在场确认，不能定时解锁
         val risky = warm.copy(actions = listOf(SceneAction(ControlCommand.UNLOCK)))
         reject(risky.copy(schedule = SceneSchedule()))
-        assertEquals(1, g.scenes.save(risky).getOrNull()!!.warnings.size)
+        assertEquals(1, g.car.scenes.save(risky).getOrNull()!!.warnings.size)
 
         g.vehicles.bind("LCARA100000000009")
         reject(warm)
@@ -87,8 +87,8 @@ class SceneTest {
     @Test
     fun assistantRunsSafeScenesOnly() = runTest {
         val g = ownerGraph()
-        g.scenes.save(warm)
-        g.scenes.save(Scene(name = "搬东西", actions = listOf(SceneAction(ControlCommand.TRUNK_OPEN))))
+        g.car.scenes.save(warm)
+        g.car.scenes.save(Scene(name = "搬东西", actions = listOf(SceneAction(ControlCommand.TRUNK_OPEN))))
         val f = g.assistant["scene_run"]!!
         suspend fun say(name: String) = f.execute(FunctionCall(f.name, mapOf("name" to name)))
         assertEquals("热车", g.assistant.matchPattern("执行热车场景")?.arg("name"))

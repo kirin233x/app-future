@@ -4,19 +4,19 @@
 五个 Tab 的业务模型、接口与全局状态。纯 Kotlin，Kuikly 页面与原生页面共用；页面在 `shared-ui-kuikly` 的同名目录。
 
 ## 入口（页面里 `graph.xxx`）
-| 业务 | 入口 | 包 |
-|---|---|---|
-| 协议 | `agreements: AgreementManager` | `domain.agreement` |
-| 车辆 | `vehicles: VehicleManager` | `domain.vehicle` |
-| 社区 | `communityRepository`、`toggleLike(post)` | `domain.community` |
-| 商城 | `mallRepository`、`reviewRepository` | `domain.mall` |
-| 服务 | `serviceRepository`、`createBooking(...)` | `domain.service` |
-| 浏览记录 | `browsing: BrowsingHistory`：看过的帖子和商品，只存本机、按账号隔离、最多 100 条 | `domain.user` |
-| 用户资产 | `userRepository` | `domain.user` |
-| 消息 | `messages: MessageCenter`、`notificationSettings` | `domain.message` |
-| 发帖 / 评论 / 反馈 | `createPost(draft)`、`addComment(post, text)`、`submitFeedback(request)`、`feedbackRepository` | `domain.community` `domain.feedback` |
-| 上传图片 | `uploadRepository.image(path, scene, onProgress)`，返回地址 | `domain.upload` |
-| 助手 / 网页 | `assistant`、`web`，见 [assistant](assistant.md)、[web](web.md) | `domain.assistant` `domain.web` |
+每个业务模块一个容器，里面是它的 Repository、UseCase 和 ViewModel；全部成员直接看对应的 `XxxGraph.kt`。
+
+| 模块 | 入口 | 主要内容 | 包 |
+|---|---|---|---|
+| 爱车 | `graph.car`（`CarGraph`）；车辆用 `graph.vehicles` | `vehicles`、`scenes`、`tripRepository`、`chargingHistoryRepository`、`sentryRepository`、`vehicleShareRepository`、`vehicleSoftwareRepository` | `domain.vehicle` 等 |
+| 社区 | `graph.community`（`CommunityGraph`） | `communityRepository`、`authorRepository`、`toggleLike(post)`、`createPost(draft)`、`addComment(post, text)`、`postDetailViewModel` | `domain.community` |
+| 精选 | `graph.mall`（`MallGraph`） | `mallRepository`、`reviewRepository`、`orderRepository`、`addressRepository`、`benefitRepository` | `domain.mall` `order` `benefit` |
+| 服务 | `graph.service`（`ServiceGraph`） | `serviceRepository`、`createBooking(...)` | `domain.service` |
+| 我的 | `graph.user`（`UserGraph`） | `userRepository`、`browsing`（看过的帖子和商品，只存本机、按账号隔离、最多 100 条）、`feedbackRepository`、`submitFeedback(request)` | `domain.user` `feedback` |
+| 消息 | `graph.message`（`MessageGraph`） | `messages: MessageCenter`、`notificationSettings` | `domain.message` |
+
+公共的在 `graph` 上：`agreements`、`sessionManager`、`uploadRepository.image(path, scene, onProgress)`（返回地址）、`assistant`、`web`，见 [assistant](assistant.md)、[web](web.md)。
+怎么新增模块、接入助手 / 网页 / 离线 / 后台：[新增一个业务模块](../guide/add-business-feature.md)。
 
 ## 对外接口
 

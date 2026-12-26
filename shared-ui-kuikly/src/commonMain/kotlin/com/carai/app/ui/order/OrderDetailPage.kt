@@ -54,7 +54,7 @@ internal class OrderDetailPage : AppPage() {
         val id = params.optString("id")
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
-        val order = rememberResource(id) { graph.orderRepository.order(id) }
+        val order = rememberResource(id) { graph.mall.orderRepository.order(id) }
         var cancelling by remember { mutableStateOf(false) }
         var confirming by remember { mutableStateOf(false) }
         LaunchedEffect(id) { graph.core.events.events<OrderChanged>().collect { if (it.order.id == id) order.reload() } }
@@ -70,7 +70,7 @@ internal class OrderDetailPage : AppPage() {
                     scope.launch {
                         if (!overlay.confirm("取消订单？", "取消后需要重新下单", confirmText = "取消订单", cancelText = "再想想")) return@launch
                         cancelling = true
-                        graph.cancelOrder(o).onSuccess { overlay.toast("已取消") }.onFailure { overlay.toast(it.userMessage); order.reload() }
+                        graph.mall.cancelOrder(o).onSuccess { overlay.toast("已取消") }.onFailure { overlay.toast(it.userMessage); order.reload() }
                         cancelling = false
                     }
                 }
@@ -82,7 +82,7 @@ internal class OrderDetailPage : AppPage() {
                     scope.launch {
                         if (!overlay.confirm("确认已收到商品？", "请检查商品没有问题后再确认", confirmText = "确认收货")) return@launch
                         confirming = true
-                        graph.confirmReceipt(o).onSuccess { overlay.toast("已确认收货") }.onFailure { overlay.toast(it.userMessage); order.reload() }
+                        graph.mall.confirmReceipt(o).onSuccess { overlay.toast("已确认收货") }.onFailure { overlay.toast(it.userMessage); order.reload() }
                         confirming = false
                     }
                 }

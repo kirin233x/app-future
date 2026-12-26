@@ -53,13 +53,13 @@ internal class ProfilePage : AppPage() {
                         ListItem("头像", trailing = { Avatar(user?.avatar, user?.nickname.orEmpty()) }, onClick = {
                             scope.launch {
                                 val path = pickPhotos(graph, overlay, maxCount = 1).firstOrNull() ?: return@launch
-                                save { graph.uploadRepository.image(path, UploadScene.AVATAR).flatMap { graph.updateProfile(avatar = it) } }
+                                save { graph.uploadRepository.image(path, UploadScene.AVATAR).flatMap { graph.user.updateProfile(avatar = it) } }
                             }
                         })
                         ListItem("昵称", user?.nickname.orEmpty(), onClick = {
                             scope.launch {
                                 val spec = PromptSpec("修改昵称", initial = user?.nickname.orEmpty(), maxLength = UpdateProfileUseCase.MAX_NICKNAME, validate = UpdateProfileUseCase::nicknameError)
-                                overlay.prompt(spec)?.let { save { graph.updateProfile(nickname = it) } }
+                                overlay.prompt(spec)?.let { save { graph.user.updateProfile(nickname = it) } }
                             }
                         })
                         ListItem("手机号", user?.phone?.let(Masker::phone).orEmpty(), showArrow = false)

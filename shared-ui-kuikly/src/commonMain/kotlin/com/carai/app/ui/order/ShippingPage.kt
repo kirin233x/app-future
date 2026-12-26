@@ -34,7 +34,7 @@ internal class ShippingPage : AppPage() {
     @Composable
     override fun Content() {
         val id = params.optString("id")
-        val shipping = rememberResource(id) { graph.orderRepository.shipping(id) }
+        val shipping = rememberResource(id) { graph.mall.orderRepository.shipping(id) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("物流信息", topInset)
             StateView(shipping.loadState, onRetry = shipping::reload) { shipping.value?.let { ShippingInfo(it) } }

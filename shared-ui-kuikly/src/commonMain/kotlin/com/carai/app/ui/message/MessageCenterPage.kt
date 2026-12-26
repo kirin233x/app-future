@@ -73,12 +73,12 @@ internal class MessageCenterPage : AppPage() {
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         val openLink = rememberLinkOpener(WebScenes.MESSAGE.id)
-        val unread by graph.messages.unread.collectAsState()
-        val prefs by graph.notificationSettings.prefs.collectAsState()
+        val unread by graph.message.messages.unread.collectAsState()
+        val prefs by graph.message.notificationSettings.prefs.collectAsState()
         val tabs = remember { listOf<MessageCategory?>(null) + MessageCategory.entries }
-        val lists = remember { tabs.map { c -> Paginator<AppMessage>(scope, keyOf = { it.id }) { cursor, size -> graph.messages.page(c, cursor, size) } } }
+        val lists = remember { tabs.map { c -> Paginator<AppMessage>(scope, keyOf = { it.id }) { cursor, size -> graph.message.messages.page(c, cursor, size) } } }
 
-        LaunchedEffect(Unit) { graph.messages.refreshUnread() }
+        LaunchedEffect(Unit) { graph.message.messages.refreshUnread() }
         LaunchedEffect(Unit) {
             graph.core.events.events<MessageReceived>().collect { e ->
                 lists.forEachIndexed { i, l -> if ((tabs[i] == null || tabs[i] == e.message.kind.category) && l.state.value.loaded) l.update { old -> listOf(e.message) + old.filterNot { it.id == e.message.id } } }
@@ -92,7 +92,7 @@ internal class MessageCenterPage : AppPage() {
         fun open(m: AppMessage) {
             if (!m.read) {
                 change(m) { l -> l.map { if (it.id == m.id) it.copy(read = true) else it } }
-                scope.launch { graph.messages.markRead(m) }
+                scope.launch { graph.message.messages.markRead(m) }
             }
             if (m.link.isNotEmpty()) openLink(m.link)
         }
@@ -100,7 +100,7 @@ internal class MessageCenterPage : AppPage() {
         /** 改通知设置，不再接收的消息会马上从列表消失，所以要能撤销 */
         fun adjust(edit: NotificationSettings.() -> Unit) {
             val before = lists.map { it.state.value.items }
-            val undo = graph.notificationSettings.undoable(edit)
+            val undo = graph.message.notificationSettings.undoable(edit)
             overlay.showSnackbar("已设置，可在通知设置里修改", "撤销", bottomOffset = bottomInset.dp) {
                 if (!undo()) return@showSnackbar overlay.toast("设置又改过了，请到通知设置里调整")
                 lists.forEachIndexed { i, l -> l.update { now -> (now + before[i]).distinctBy { it.id }.sortedByDescending { it.createdAtMillis } } }
@@ -125,7 +125,7 @@ internal class MessageCenterPage : AppPage() {
         }
 
         fun delete(m: AppMessage) {
-            scope.launch { graph.messages.delete(m).onSuccess { change(m) { l -> l.filterNot { it.id == m.id } } }.onFailure { overlay.toast(it.userMessage) } }
+            scope.launch { graph.message.messages.delete(m).onSuccess { change(m) { l -> l.filterNot { it.id == m.id } } }.onFailure { overlay.toast(it.userMessage) } }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -136,7 +136,7 @@ internal class MessageCenterPage : AppPage() {
                         // 「只进消息中心」的类型不计入 unread，但列表里仍有未读标记
                         if (unread.isEmpty() && lists.none { l -> l.state.value.items.any { !it.read } }) overlay.toast("没有未读消息")
                         else scope.launch {
-                            graph.messages.markAllRead().onSuccess { lists.forEach { l -> l.update { old -> old.map { it.copy(read = true) } } } }.onFailure { overlay.toast(it.userMessage) }
+                            graph.message.messages.markAllRead().onSuccess { lists.forEach { l -> l.update { old -> old.map { it.copy(read = true) } } } }.onFailure { overlay.toast(it.userMessage) }
                         }
                     },
                     TopBarAction("通知设置", AppIcons.SETTINGS) { Router.push(Pages.NOTIFICATION_SETTINGS) },

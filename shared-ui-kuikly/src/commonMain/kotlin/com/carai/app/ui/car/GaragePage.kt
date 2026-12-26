@@ -57,7 +57,7 @@ internal class GaragePage : AppPage() {
     override fun Content() {
         val garage by graph.vehicles.garage.collectAsState()
         val load = rememberResource { graph.vehicles.refresh() }
-        val invites = rememberResource { graph.vehicleShareRepository.invites() }
+        val invites = rememberResource { graph.car.vehicleShareRepository.invites() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("我的车辆", topInset)
             Box(Modifier.weight(1f)) {
@@ -108,10 +108,10 @@ private fun InviteCard(graph: AppGraph, i: ShareInvite, onDone: () -> Unit) {
         HintText("你可以使用：${permissionText(i.permissions)}\n${untilText(i.untilMillis)}")
         Row(Modifier.padding(top = AppDimens.space3), horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
             AppButton("拒绝", Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium) {
-                scope.launch { overlay.withLoading { graph.vehicleShareRepository.decline(i.id) }.onSuccess { onDone() }.onFailure { overlay.toast(it.userMessage) } }
+                scope.launch { overlay.withLoading { graph.car.vehicleShareRepository.decline(i.id) }.onSuccess { onDone() }.onFailure { overlay.toast(it.userMessage) } }
             }
             AppButton("接受", Modifier.weight(1f), size = ButtonSize.Medium) {
-                scope.launch { overlay.withLoading { graph.acceptInvite(i.id) }.onSuccess { overlay.toast("已添加「${it.name}」"); onDone() }.onFailure { overlay.toast(it.userMessage); onDone() } }
+                scope.launch { overlay.withLoading { graph.car.acceptInvite(i.id) }.onSuccess { overlay.toast("已添加「${it.name}」"); onDone() }.onFailure { overlay.toast(it.userMessage); onDone() } }
             }
         }
     }

@@ -61,7 +61,7 @@ internal class DrivingReportPage : AppPage() {
     }
 
     private suspend fun load(period: ReportPeriod): AppResult<DrivingReport> =
-        graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.drivingReportRepository.report(it.vin, period) }
+        graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.drivingReportRepository.report(it.vin, period) }
 
     @Composable
     private fun Report(r: DrivingReport) {

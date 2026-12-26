@@ -38,43 +38,43 @@ class InfraTest {
     fun feedIsReadableOfflineAndClearedOnLogout() = runTest {
         val g = graph()
         g.login("13812345678", MockApi.MOCK_SMS_CODE)
-        val online = g.communityRepository.feed(FeedChannel.RECOMMEND, null, 5).getOrNull()!!
-        assertNull(g.communityRepository.feedStaleSince.value)
+        val online = g.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 5).getOrNull()!!
+        assertNull(g.community.communityRepository.feedStaleSince.value)
         g.core.network.simulateOffline(true)
-        assertEquals(online, g.communityRepository.feed(FeedChannel.RECOMMEND, null, 5).getOrNull())
-        assertNotNull(g.communityRepository.feedStaleSince.value)
+        assertEquals(online, g.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 5).getOrNull())
+        assertNotNull(g.community.communityRepository.feedStaleSince.value)
         // 没看过的频道离线时仍是失败
-        assertIs<AppResult.Failure>(g.communityRepository.feed(FeedChannel.NEWS, null, 5))
+        assertIs<AppResult.Failure>(g.community.communityRepository.feed(FeedChannel.NEWS, null, 5))
         g.logout()
-        assertIs<AppResult.Failure>(g.communityRepository.feed(FeedChannel.RECOMMEND, null, 5))
+        assertIs<AppResult.Failure>(g.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 5))
     }
 
     @Test
     fun offlineLikeIsSubmittedAfterReconnect() = runTest {
         val g = graph()
         g.login("13812345678", MockApi.MOCK_SMS_CODE)
-        val post = g.communityRepository.feed(FeedChannel.RECOMMEND, null, 1).getOrNull()!!.items.single()
+        val post = g.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 1).getOrNull()!!.items.single()
         val events = mutableListOf<PostChanged>()
         backgroundScope.launch { g.core.events.all.collect { (it as? PostChanged)?.let(events::add) } }
         g.core.offline.start(backgroundScope)
         runCurrent()
-        g.communityRepository.post(post.id)
+        g.community.communityRepository.post(post.id)
         g.core.network.simulateOffline(true)
-        val liked = g.toggleLike(post).getOrNull()!!
+        val liked = g.community.toggleLike(post).getOrNull()!!
         assertEquals(!post.liked, liked.liked)
         // 退出再进详情读到的是旧缓存，仍要显示刚才的点赞
-        val reopened = g.communityRepository.post(post.id).getOrNull()!!
+        val reopened = g.community.communityRepository.post(post.id).getOrNull()!!
         assertEquals(liked.liked to liked.likes, reopened.liked to reopened.likes)
         // 再点一次：取消，合并成一条
-        val undone = g.toggleLike(liked).getOrNull()!!
+        val undone = g.community.toggleLike(liked).getOrNull()!!
         assertEquals(post, undone)
-        g.toggleLike(undone)
+        g.community.toggleLike(undone)
         assertEquals(1, g.core.offline.tasks.value.size)
         g.core.network.simulateOffline(false)
         advanceUntilIdle()
         kotlinx.coroutines.delay(5_000)
         assertTrue(g.core.offline.tasks.value.isEmpty())
-        assertEquals(!post.liked, g.communityRepository.post(post.id).getOrNull()!!.liked)
+        assertEquals(!post.liked, g.community.communityRepository.post(post.id).getOrNull()!!.liked)
         assertEquals(4, events.size)
     }
 

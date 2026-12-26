@@ -68,7 +68,7 @@ internal class SoftwareUpdatePage : AppPage() {
     override fun Content() {
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
-        val repo = graph.vehicleSoftwareRepository
+        val repo = graph.car.vehicleSoftwareRepository
         val soft = rememberResource { graph.vehicles.currentOwned().flatMap { repo.software(it.vin) } }
         var picking by remember { mutableStateOf(false) }
 

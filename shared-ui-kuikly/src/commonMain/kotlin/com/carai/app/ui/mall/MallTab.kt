@@ -57,11 +57,11 @@ import com.tencent.kuikly.compose.ui.unit.dp
 internal fun MallTab(graph: AppGraph, insets: MainInsets) {
     val scope = rememberSafeScope()
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
-    val home = rememberResourceFlow { graph.mallRepository.home() }
+    val home = rememberResourceFlow { graph.mall.mallRepository.home() }
     var category by remember { mutableStateOf<String?>(null) }
     val products = remember(category) {
         val id = category
-        Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mallRepository.products(id, cursor, size) }
+        Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mall.mallRepository.products(id, cursor, size) }
     }
     LaunchedEffect(products) { products.refresh() }
 

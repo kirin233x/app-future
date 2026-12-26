@@ -149,7 +149,7 @@ private fun UserHeader(user: User?) {
 /** 未登录时显示「–」，位置不变，登录后不跳动 */
 @Composable
 private fun AssetsCard(graph: AppGraph, uid: String?, unread: Int) {
-    val assets = rememberResource(uid) { graph.userRepository.assets() }
+    val assets = rememberResource(uid) { graph.user.userRepository.assets() }
     // 签到、下单、用券之后回到这里，数字要跟着变
     val visible = rememberPageVisible()
     var left by remember { mutableStateOf(false) }

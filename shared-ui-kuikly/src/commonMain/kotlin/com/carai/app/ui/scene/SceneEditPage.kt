@@ -74,7 +74,7 @@ internal class SceneEditPage : AppPage() {
         val id = params.optString("id")
         val template = params.optString("template")
         val saved = rememberResource(id) {
-            graph.scenes.mine().flatMap { mine ->
+            graph.car.scenes.mine().flatMap { mine ->
                 if (id.isNotEmpty()) mine.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation("这个场景已经删除了"))
                 else AppResult.Success(graph.vehicles.garage.value.current?.let { car -> SceneTemplates.forVehicle(car, mine).firstOrNull { it.name == template } } ?: Scene())
             }
@@ -109,12 +109,12 @@ internal class SceneEditPage : AppPage() {
         }
 
         fun save() = scope.launch {
-            overlay.withLoading { graph.scenes.save(draft) }.onSuccess { overlay.toast("已保存"); Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { graph.car.scenes.save(draft) }.onSuccess { overlay.toast("已保存"); Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
 
         fun delete() = scope.launch {
             if (!overlay.confirm("删除「${initial.name}」？", if (initial.schedule?.enabled == true) "删除后不再自动执行" else "", confirmText = "删除", destructive = true)) return@launch
-            overlay.withLoading { graph.scenes.delete(initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { graph.car.scenes.delete(initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
 
         Column(Modifier.fillMaxSize()) {

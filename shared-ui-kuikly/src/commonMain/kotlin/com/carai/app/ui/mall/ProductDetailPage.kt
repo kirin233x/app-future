@@ -70,7 +70,7 @@ internal class ProductDetailPage : AppPage() {
         val id = params.optString("id")
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
-        val product = rememberResource(id) { graph.mallRepository.product(id) }
+        val product = rememberResource(id) { graph.mall.mallRepository.product(id) }
         LaunchedEffect(product.value?.id) { product.value?.let { graph.browsingApi.record(it) } }
         val garage by graph.carApi.garage.collectAsState(graph.carApi.garageNow)
         // 从链接直接进来时车库还没加载；挑车型的商品才需要
@@ -85,7 +85,7 @@ internal class ProductDetailPage : AppPage() {
                 Row {
                     AppIconButton(AppIcons.STAR, if (p.favorited) "取消收藏" else "收藏", tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
                         if (Router.ensure(LoginRequired)) scope.launch {
-                            graph.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
+                            graph.mall.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
                         }
                     }
                     AppIconButton(AppIcons.SHARE, "分享") { graph.core.system.share(p.title, AppRoutes.shareUrl("/product/${p.id}"), "CarAI 精选") }

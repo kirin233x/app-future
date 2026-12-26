@@ -18,7 +18,7 @@
 | AI 按任务查步骤、错误写法对照 | [ai-cookbook](guide/ai-cookbook.md) |
 | 开发约定（人和 AI 助手都遵守） | [CLAUDE.md](../CLAUDE.md)。Claude Code 自动读取它和 `.claude/`；其它工具读 [AGENTS.md](../AGENTS.md) |
 
-读代码：`shared-core/CoreGraph.kt` → `shared-domain/AppGraph.kt` → `shared-uikit/page/BasePage.kt` → `shared-ui-kuikly/main/MainPage.kt` → 任选一个业务页，例如 `mall/`。
+读代码：`shared-core/CoreGraph.kt` → `shared-domain/AppGraph.kt`（公共设施 + 模块清单）→ 一个模块容器，例如 `mall/MallGraph.kt` → `shared-uikit/page/BasePage.kt` → `shared-ui-kuikly/main/MainPage.kt` → 任选一个业务页，例如 `mall/`。
 
 ## 2. 环境
 | 用途 | 需要 |

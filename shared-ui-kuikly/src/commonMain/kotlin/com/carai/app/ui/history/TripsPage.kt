@@ -52,7 +52,7 @@ internal class TripsPage : AppPage() {
     @Composable
     override fun Content() {
         val scope = rememberSafeScope()
-        val list = remember { Paginator<Trip>(scope, keyOf = { it.id }) { cursor, size -> graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.tripRepository.trips(it.vin, cursor, size) } } }
+        val list = remember { Paginator<Trip>(scope, keyOf = { it.id }) { cursor, size -> graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.tripRepository.trips(it.vin, cursor, size) } } }
         LaunchedEffect(Unit) { list.refresh() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("行程记录", topInset)
@@ -86,7 +86,7 @@ internal class TripDetailPage : AppPage() {
     @Composable
     override fun Content() {
         val id = params.optString("id")
-        val trip = rememberResource(id) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.tripRepository.trip(it.vin, id) } }
+        val trip = rememberResource(id) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.tripRepository.trip(it.vin, id) } }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("行程详情", topInset)
             StateView(trip.loadState, onRetry = trip::reload) { trip.value?.let { Detail(it) } }
@@ -99,7 +99,7 @@ internal class TripDetailPage : AppPage() {
         val overlay = LocalOverlay.current
         fun delete() = scope.launch {
             if (!overlay.confirm("删除这条行程？", "删除后不能恢复，行车报告里的统计不受影响", confirmText = "删除", destructive = true)) return@launch
-            overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.tripRepository.delete(it.vin, t.id) } }
+            overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.tripRepository.delete(it.vin, t.id) } }
                 .onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

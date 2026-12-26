@@ -51,13 +51,13 @@ internal class PointsPage : AppPage() {
     @Composable
     override fun Content() {
         val scope = rememberSafeScope()
-        val assets = rememberResource(Unit) { graph.userRepository.assets() }
-        val list = remember { Paginator<PointRecord>(scope, keyOf = { it.id }) { cursor, size -> graph.userRepository.pointRecords(cursor, size) } }
+        val assets = rememberResource(Unit) { graph.user.userRepository.assets() }
+        val list = remember { Paginator<PointRecord>(scope, keyOf = { it.id }) { cursor, size -> graph.user.userRepository.pointRecords(cursor, size) } }
         val overlay = LocalOverlay.current
-        val checkIn = rememberResource(Unit) { graph.userRepository.checkInStatus() }
+        val checkIn = rememberResource(Unit) { graph.user.userRepository.checkInStatus() }
         LaunchedEffect(Unit) { list.refresh() }
         fun sign() = scope.launch {
-            overlay.withLoading { graph.userRepository.checkIn() }
+            overlay.withLoading { graph.user.userRepository.checkIn() }
                 .onSuccess { checkIn.update(it); assets.reload(); list.refresh(); overlay.toastSuccess("签到成功，积分 +${it.todayReward}") }
                 // 多半是在别的设备上签过了
                 .onFailure { overlay.toast(it.userMessage); checkIn.reload() }

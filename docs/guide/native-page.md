@@ -54,7 +54,7 @@ class OrderActivity : AppCompatActivity() {
         super.onCreate(b)
         scope.launch { graph.sessionManager.state.collect { render(it) } }   // 订阅登录态
         button.setOnClickListener {
-            scope.launch { graph.orderRepository.list().onSuccess { ... }.onFailure { toast(it.userMessage) } }
+            scope.launch { graph.mall.orderRepository.list().onSuccess { ... }.onFailure { toast(it.userMessage) } }
         }
     }
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
@@ -104,9 +104,9 @@ aboutToDisappear() { AppHost.cancel(this.sid); }
 在 `NativeEndpoints.register` 里加一行，三端原生页面立即可用：
 
 ```kotlin
-api.register("vehicle.list") { graph.vehicleRepository.list() }          // AppResult 自动转成 ok / 错误码
-api.register("vehicle.detail") { p -> graph.vehicleRepository.detail(p.str("id")) }
-api.topic("vehicle.current") { graph.vehicleStore.current }               // Flow：订阅时推当前值和之后每次变化
+api.register("order.address.list") { graph.mall.addressRepository.list() } // AppResult 自动转成 ok / 错误码
+api.register("order.detail") { p -> graph.mall.orderRepository.order(p.str("id")) }
+api.topic("messages.unread") { graph.messageApi.unread }                  // Flow：订阅时推当前值和之后每次变化
 ```
 
 - 返回值：`AppResult` 成功取 `data`、失败转错误码；其它值（`Map`、`List`、`@Serializable` 对象、基础类型、`null`）原样作为 `data`；抛 `NativeApiException(code, msg)` 返回指定错误。

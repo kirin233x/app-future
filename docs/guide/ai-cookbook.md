@@ -8,7 +8,7 @@
 ```bash
 python3 tools/new/new.py feature trip_record 行程记录
 ```
-需要登录加 `--login`。会生成 Model、Repository、Mock 接口、单测、两个页面，并登记好路由和 `AppGraph`，直接能编译。然后：
+需要登录加 `--login`。会生成 Model、Repository、模块容器 `XxxGraph`、Mock 接口、单测、两个页面，并登记好路由和 `AppGraph`，直接能编译。然后：
 1. `shared-domain/.../domain/triprecord/TripRecord.kt`：按接口文档改字段和路径。除 id 外都给默认值。
 2. `shared-domain/.../domain/api/mock/TripRecordMock.kt`：改成接近真实的数据，要有超长文字和空字段。
 3. `shared-domain/src/commonTest/.../TripRecordTest.kt`：每个业务分支一条用例。
@@ -40,10 +40,10 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 **不能 import 对方的包，也不能 `graph.` 直接拿对方的 Repository / Manager**（检查会报「模块不能直接用」）。按 [module-interaction.md](module-interaction.md) 的表选：读数据或调能力 → `graph.xxxApi`；刚发生的事 → 事件；开页面 → 路由；嵌界面 → `ModuleViews`。照着写：`ui/mall/ProductDetailPage.kt`（精选读当前车）、`domain/vehicle/VehicleCarApi.kt`（爱车提供接口）。报错时改代码，不要改 `tools/check/modules.py` 的分组。
 
 ### 给网页（H5）加方法、加域名
-方法写 `WebModule`，登记到 `AppGraph.web`；域名写 `WebSites`。打开网页的地方只传 `scene`，不传回调。步骤见 [web.md](../modules/web.md)；加了方法要同时更新 `docs/web-sdk/` 的两个文件和 `WebTest` 里的清单。
+方法写 `WebModule`，登记到本模块 `XxxGraph` 的 `webModules`；域名写 `WebSites`。打开网页的地方只传 `scene`，不传回调。步骤见 [web.md](../modules/web.md)；加了方法要同时更新 `docs/web-sdk/` 的两个文件和 `WebTest` 里的清单。
 
 ### 让助手支持一个新功能
-写 `XxxSkill` 登记到 `AppGraph.assistant`；会影响人身或财产的必须 `FunctionRisk.HIGH`。步骤见 [assistant.md](../modules/assistant.md)。
+写 `XxxSkill` 登记到本模块 `XxxGraph` 的 `skills`；会影响人身或财产的必须 `FunctionRisk.HIGH`。步骤见 [assistant.md](../modules/assistant.md)。
 
 写完在「调试面板 → 助手联调」里输入几种说法，看是不是认到自己的功能、参数有没有丢。常见错误：把带参数的说法（「空调低两度」）写进 `examples`，参数会丢；要写进 `patterns` 或 `sayings`。
 
@@ -91,7 +91,9 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | `if (show) XxxSheet()` | `XxxSheet(visible = show, ...)` | 前者没有消失动画 |
 | `rememberCoroutineScope()` ✓ | `rememberSafeScope()` | 未捕获的异常会让页面停住 |
 | `scope.launch(Dispatchers.IO) { ... }` ✓ | `scope.launch { ... }` | 接口本来就不阻塞；切线程后不能调原生模块和改状态 |
-| 页面里 `graph.apiClient.get(...)` ✓ | `graph.xxxRepository.yyy()` | 页面不管请求细节 |
+| 页面里 `graph.apiClient.get(...)` ✓ | `graph.模块.xxxRepository.yyy()` | 页面不管请求细节 |
+| 新的 Repository / UseCase 写进 `AppGraph` ✓ | 写进本模块的 `XxxGraph` | `AppGraph` 只列模块，否则业务越多它越长 |
+| 业务类的构造函数收整个 `AppGraph` ✓ | 用到什么传什么，别的模块传 `XxxApi` | 看构造函数就知道依赖了谁 |
 | 自己写 `loading` / `error` / `list` 三个状态 | 单个对象 `rememberResource { } + StateView`，列表 `Paginator + PagingList` | 已处理重试、空状态、去重 |
 | `try { repo.list() } catch (e: Exception) { }` ✓（空 catch） | `repo.list().onSuccess { }.onFailure { overlay.toast(it.userMessage) }` | Repository 不抛异常，返回 `AppResult` |
 | `catch (e: Throwable)` 包住挂起函数 | `appCatching { }` | 会把协程取消也吞掉，页面关了还在跑 |

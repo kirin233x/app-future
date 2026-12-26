@@ -24,7 +24,7 @@
 suspend fun posts(cursor: String?, size: Int): AppResult<Page<Post>>
 
 // 页面
-val paginator = remember { Paginator(scope, keyOf = { it.id }) { key, size -> graph.postRepository.posts(key, size) } }
+val paginator = remember { Paginator(scope, keyOf = { it.id }) { key, size -> graph.community.communityRepository.posts(key, size) } }
 LaunchedEffect(Unit) { paginator.refresh() }
 PagingList(paginator, key = { it.id }) { post -> PostCard(post) }
 // 点赞

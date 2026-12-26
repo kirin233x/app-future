@@ -20,7 +20,7 @@ class VehicleSoftwareTest {
     @Test
     fun downloadScheduleAndInstall() = runTest {
         val g = ownerGraph()
-        val repo = g.vehicleSoftwareRepository
+        val repo = g.car.vehicleSoftwareRepository
         val vin = g.vehicles.currentOwned().getOrNull()!!.vin
         val start = repo.software(vin).getOrNull()!!
         val version = start.update!!.version
@@ -46,7 +46,7 @@ class VehicleSoftwareTest {
     @Test
     fun borrowedVehicleCannotBeUpgraded() = runTest {
         val g = ownerGraph()
-        val car = g.acceptInvite(g.vehicleShareRepository.invites().getOrNull()!!.first().id).getOrNull()!!
+        val car = g.car.acceptInvite(g.car.vehicleShareRepository.invites().getOrNull()!!.first().id).getOrNull()!!
         g.vehicles.select(car.vin)
         assertIs<AppError.Validation>(g.vehicles.currentOwned().errorOrNull())
     }
@@ -62,13 +62,13 @@ class VehicleSoftwareTest {
     fun openingSentryEventMarksItRead() = runTest {
         val g = ownerGraph()
         val vin = g.vehicles.garage.value.current!!.vin
-        suspend fun first() = g.sentryRepository.events(vin, null, 20).getOrNull()!!.items.first()
+        suspend fun first() = g.car.sentryRepository.events(vin, null, 20).getOrNull()!!.items.first()
         val event = first()
         assertFalse(event.read)
-        g.sentryRepository.event(vin, event.id)
+        g.car.sentryRepository.event(vin, event.id)
         assertTrue(first().read)
-        g.sentryRepository.delete(vin, event.id)
+        g.car.sentryRepository.delete(vin, event.id)
         assertTrue(first().id != event.id)
-        assertTrue(g.sentryRepository.event(vin, event.id).errorOrNull() != null)
+        assertTrue(g.car.sentryRepository.event(vin, event.id).errorOrNull() != null)
     }
 }

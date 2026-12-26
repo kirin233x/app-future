@@ -59,7 +59,7 @@ internal class AddressesPage : AppPage() {
     override fun Content() {
         val pick = params.optInt("pick") == 1
         val scope = rememberSafeScope()
-        val list = rememberResource(Unit) { graph.addressRepository.list() }
+        val list = rememberResource(Unit) { graph.mall.addressRepository.list() }
         fun edit(id: String) = scope.launch {
             val saved = Router.pushForResult<String>(Pages.ADDRESS_EDIT, mapOf("id" to id))
             // 选地址时新增的，直接用它
@@ -104,7 +104,7 @@ internal class AddressEditPage : AppPage() {
     @Composable
     override fun Content() {
         val id = params.optString("id")
-        val saved = rememberResource(id) { graph.addressRepository.list().map { l -> l.firstOrNull { it.id == id } ?: Address() } }
+        val saved = rememberResource(id) { graph.mall.addressRepository.list().map { l -> l.firstOrNull { it.id == id } ?: Address() } }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(if (id.isEmpty()) "新增地址" else "编辑地址", topInset, onBack = rememberLeaveGuard(dirty))
@@ -137,7 +137,7 @@ internal class AddressEditPage : AppPage() {
                     AppButton("删除地址", Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
                         scope.launch {
                             if (!overlay.confirm("删除这个地址？", confirmText = "删除")) return@launch
-                            overlay.withLoading { graph.addressRepository.delete(initial.id) }.onSuccess { Router.back() }.onFailure { overlay.toast(it.userMessage) }
+                            overlay.withLoading { graph.mall.addressRepository.delete(initial.id) }.onSuccess { Router.back() }.onFailure { overlay.toast(it.userMessage) }
                         }
                     }
                 }
@@ -145,7 +145,7 @@ internal class AddressEditPage : AppPage() {
             BottomActionBar(bottomInset) {
                 AppButton("保存", Modifier.fillMaxWidth()) {
                     scope.launch {
-                        overlay.withLoading { graph.saveAddress(Address(initial.id, to, isDefault)) }.onSuccess { Router.back(it.id) }.onFailure { overlay.toast(it.userMessage) }
+                        overlay.withLoading { graph.mall.saveAddress(Address(initial.id, to, isDefault)) }.onSuccess { Router.back(it.id) }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
             }

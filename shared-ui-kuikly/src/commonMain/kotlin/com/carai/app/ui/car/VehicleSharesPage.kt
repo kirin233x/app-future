@@ -84,7 +84,7 @@ internal class VehicleSharesPage : AppPage() {
         val scope = rememberSafeScope()
         val list = rememberResource(car?.vin) {
             val loaded = if (graph.vehicles.garage.value.loaded) AppResult.Success(graph.vehicles.garage.value) else graph.vehicles.refresh()
-            loaded.flatMap { g -> g.current?.takeUnless { it.borrowed }?.let { graph.vehicleShareRepository.shares(it.vin) } ?: AppResult.Success(emptyList()) }
+            loaded.flatMap { g -> g.current?.takeUnless { it.borrowed }?.let { graph.car.vehicleShareRepository.shares(it.vin) } ?: AppResult.Success(emptyList()) }
         }
         fun edit(id: String) = scope.launch {
             if (Router.pushForResult<Boolean>(Pages.VEHICLE_SHARE_EDIT, mapOf("vin" to car?.vin.orEmpty(), "id" to id)) == true) list.reload()
@@ -139,7 +139,7 @@ internal class VehicleShareEditPage : AppPage() {
         val saved = rememberResource(id) {
             // 默认只给控车：位置和记录涉及隐私，由车主自己打开
             if (id.isEmpty()) AppResult.Success(VehicleShare("", permissions = listOf(SharePermission.CONTROL.id)))
-            else graph.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation("这条授权已经移除了")) }
+            else graph.car.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation("这条授权已经移除了")) }
         }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -163,14 +163,14 @@ internal class VehicleShareEditPage : AppPage() {
         fun save() = scope.launch {
             val auth = graph.core.biometric.authenticateIfEnrolled("验证身份以授权用车")
             if (auth is AppResult.Failure) { overlay.toast(auth.error.userMessage); return@launch }
-            overlay.withLoading { graph.saveShare(vin, initial.id, ShareRequest(draft.name, draft.phone, draft.permissions, draft.untilMillis)) }
+            overlay.withLoading { graph.car.saveShare(vin, initial.id, ShareRequest(draft.name, draft.phone, draft.permissions, draft.untilMillis)) }
                 .onSuccess { overlay.toast(if (isNew) "已发送邀请，等待对方接受" else "已保存，立即生效"); Router.back(true) }
                 .onFailure { overlay.toast(it.userMessage) }
         }
 
         fun revoke() = scope.launch {
             if (!overlay.confirm("移除「${initial.name}」的授权？", "移除后对方马上不能再控车", confirmText = "移除", destructive = true)) return@launch
-            overlay.withLoading { graph.vehicleShareRepository.revoke(vin, initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { graph.car.vehicleShareRepository.revoke(vin, initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
 
         Column(Modifier.fillMaxSize()) {

@@ -25,6 +25,9 @@ ASSEMBLY = {
     'ui': {'main', 'runtime', 'search', 'assistant', 'debug', 'demo', 'toolbox', 'pages', 'web', 'agreement'},
 }
 
+# AppGraph 里可以直接出现的业务类型；别的业务类都写在各模块自己的 XxxGraph 里
+GRAPH_ALLOWED = {'VehicleManager'}
+
 # 整个 App 的入口胶水：页面基类要拿到运行时
 ALLOWED = {('ui/base/AppPage.kt', 'runtime')}
 
@@ -49,8 +52,21 @@ def graph_members(source):
     return members
 
 
+def check_graph(source, fail):
+    """AppGraph 只登记模块，不登记模块里的东西，这样业务再多它也不会变长"""
+    for package, name in re.findall(r'^import com\.carai\.app\.domain\.(\w+)\.(?:\w+\.)*(\w+)$', source, re.M):
+        if owner('domain', package)[0] == 'module' and not name.endswith('Graph') and name not in GRAPH_ALLOWED:
+            fail(GRAPH, f'AppGraph 里不写业务的 {name}，写到 domain/{package} 所在模块的 XxxGraph 里（docs/guide/add-business-feature.md）')
+    listed = re.search(r'List<ModuleGraph> by lazy \{ listOf\(([^)]*)\)', source)
+    listed = re.findall(r'\w+', listed[1]) if listed else []
+    for name in re.findall(r'^    val (\w+) by lazy \{ \w+Graph\(', source, re.M):
+        if name not in listed:
+            fail(GRAPH, f'模块 {name} 没有加进 AppGraph 的 modules，它的助手技能、网页方法、离线操作和后台任务都不会生效')
+
+
 def check(files, lines, read, fail):
     members = graph_members(read(GRAPH))
+    check_graph(read(GRAPH), fail)
     for f in files:
         layer, root = ('domain', DOMAIN) if f.startswith(DOMAIN) else ('ui', UI) if f.startswith(UI) else (None, '')
         if layer is None or not f.endswith('.kt'):
@@ -60,6 +76,8 @@ def check(files, lines, read, fail):
         if kind == 'assembly':
             continue
         for i, line in lines(f):
+            if layer == 'domain' and re.match(r'import com\.carai\.app\.domain\.(AppGraph|App)$', line.strip()):
+                fail(f'{f}:{i}', '业务代码不能拿整个 AppGraph，需要什么就从构造函数传什么')
             used = [(m[1], m[2], f'{m[2]}.{m[3]}') for m in re.finditer(r'\bcom\.carai\.app\.(domain|ui)\.([a-z]\w*)\.([\w.]+)', line) if not line.startswith('package')]
             used += [('domain', members[m], f'graph.{m}') for m in re.findall(r'\bgraph\.(\w+)', line) if m in members]
             for target_layer, package, what in used:

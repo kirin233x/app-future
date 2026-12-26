@@ -88,7 +88,7 @@ internal class BookingPage : AppPage() {
                         ListItem("城市", city, icon = AppIcons.LOCATION, onClick = { showCity = true })
                         ListItem("门店", store?.name ?: "请选择", icon = AppIcons.STORE, onClick = {
                             scope.launch {
-                                overlay.withLoading { graph.serviceRepository.stores(city) }
+                                overlay.withLoading { graph.service.serviceRepository.stores(city) }
                                     .onSuccess { list ->
                                         if (list.isEmpty()) overlay.toast("${city}暂时没有门店，换个城市试试")
                                         else overlay.actionSheet(list.map { SheetAction(it.name, description = it.address, selected = it.id == store?.id) }, "选择门店")?.let { store = list[it] }
@@ -105,7 +105,7 @@ internal class BookingPage : AppPage() {
                 AppButton("提交预约", Modifier.fillMaxWidth(), loading = submitting) {
                     scope.launch {
                         submitting = true
-                        val r = graph.createBooking(type, store, date, vehicle?.vin, remark)
+                        val r = graph.service.createBooking(type, store, date, vehicle?.vin, remark)
                         submitting = false
                         r.onSuccess {
                             val view = overlay.confirm("预约已提交", "${it.storeName}\n${it.date} · ${it.status}", confirmText = "查看预约", cancelText = "知道了")

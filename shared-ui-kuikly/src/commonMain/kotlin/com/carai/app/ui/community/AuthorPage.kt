@@ -60,9 +60,9 @@ internal class AuthorPage : AppPage() {
     override fun Content() {
         val id = params.optString("id")
         val scope = rememberSafeScope()
-        val profile = rememberResource(id) { graph.authorRepository.profile(id) }
+        val profile = rememberResource(id) { graph.community.authorRepository.profile(id) }
         val blocked by graph.messageApi.blocked.collectAsState(graph.messageApi.blockedNow)
-        val posts = remember { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.authorRepository.posts(id, cursor, size) } }
+        val posts = remember { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.community.authorRepository.posts(id, cursor, size) } }
         val like = rememberLikeAction(graph)
         val moderation = rememberModeration(graph)
         LaunchedEffect(Unit) { posts.refresh() }
@@ -117,7 +117,7 @@ internal fun FollowButton(graph: AppGraph, p: AuthorProfile, onChanged: (AuthorP
     AppButton(if (p.followed) "已关注" else "关注", size = ButtonSize.Small, variant = if (p.followed) ButtonVariant.Secondary else ButtonVariant.Primary, loading = busy) {
         if (Router.ensure(LoginRequired)) scope.launch {
             busy = true
-            graph.toggleFollow(p).onSuccess(onChanged).onFailure { overlay.toast(it.userMessage) }
+            graph.community.toggleFollow(p).onSuccess(onChanged).onFailure { overlay.toast(it.userMessage) }
             busy = false
         }
     }

@@ -52,13 +52,13 @@ internal class OrderConfirmPage : AppPage() {
         val count = params.optInt("count", 1).coerceIn(1, CreateOrderUseCase.MAX_COUNT)
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
-        val product = rememberResource(id) { graph.mallRepository.product(id) }
+        val product = rememberResource(id) { graph.mall.mallRepository.product(id) }
         // 默认用地址簿的第一条（默认地址）；选过之后以选择的为准
-        val addresses = rememberResource(Unit) { graph.addressRepository.list() }
+        val addresses = rememberResource(Unit) { graph.mall.addressRepository.list() }
         var picked by remember { mutableStateOf<String?>(null) }
         val address = addresses.value?.let { l -> l.firstOrNull { it.id == picked } ?: l.firstOrNull() }
         // null = 默认用减得最多的，空串 = 不使用
-        val coupons = rememberResource(id, count) { graph.orderRepository.coupons(id, count) }
+        val coupons = rememberResource(id, count) { graph.mall.orderRepository.coupons(id, count) }
         var couponId by remember { mutableStateOf<String?>(null) }
         val coupon = coupons.value?.let { l -> if (couponId == null) l.firstOrNull() else l.firstOrNull { it.coupon.id == couponId } }
         // 内容不变就不变：提交超时后再点一次不会重复下单；换了地址或优惠券是新的请求
@@ -124,7 +124,7 @@ internal class OrderConfirmPage : AppPage() {
                     val to = address?.recipient ?: return@AppButton
                     scope.launch {
                         submitting = true
-                        val r = graph.createOrder(CreateOrderRequest(requestId, id, spec, count, to, coupon?.coupon?.id))
+                        val r = graph.mall.createOrder(CreateOrderRequest(requestId, id, spec, count, to, coupon?.coupon?.id))
                         submitting = false
                         r.onSuccess { Router.replace(Pages.ORDER_DETAIL, mapOf("id" to it.id)) }.onFailure { overlay.toast(it.userMessage); coupons.reload() }
                     }

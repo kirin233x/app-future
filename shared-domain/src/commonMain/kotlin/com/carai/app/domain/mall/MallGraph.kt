@@ -1,0 +1,37 @@
+package com.carai.app.domain.mall
+
+import com.carai.app.domain.benefit.BenefitRepository
+import com.carai.app.domain.benefit.CouponSkill
+import com.carai.app.domain.benefit.RemoteBenefitRepository
+import com.carai.app.domain.common.ModuleContext
+import com.carai.app.domain.common.ModuleGraph
+import com.carai.app.domain.contract.MessageApi
+import com.carai.app.domain.order.AddressRepository
+import com.carai.app.domain.order.CancelOrderUseCase
+import com.carai.app.domain.order.ConfirmReceiptUseCase
+import com.carai.app.domain.order.CreateOrderUseCase
+import com.carai.app.domain.order.OrderRepository
+import com.carai.app.domain.order.OrderSkill
+import com.carai.app.domain.order.RemoteAddressRepository
+import com.carai.app.domain.order.RemoteOrderRepository
+import com.carai.app.domain.order.SaveAddressUseCase
+
+/** 精选：商品、评价、订单、收货地址、优惠券 */
+class MallGraph(private val ctx: ModuleContext, private val messageApi: MessageApi) : ModuleGraph() {
+    private val core = ctx.core
+
+    val mallRepository: MallRepository by lazy { RemoteMallRepository(ctx.apiClient, core.cache) }
+    val reviewRepository: ReviewRepository by lazy { RemoteReviewRepository(ctx.apiClient, isBlocked = { it in messageApi.blockedNow }) }
+    val orderRepository: OrderRepository by lazy { RemoteOrderRepository(ctx.apiClient) }
+    val addressRepository: AddressRepository by lazy { RemoteAddressRepository(ctx.apiClient) }
+    val benefitRepository: BenefitRepository by lazy { RemoteBenefitRepository(ctx.apiClient) }
+
+    val toggleProductFavorite get() = ToggleProductFavoriteUseCase(mallRepository, core.events)
+    val submitReview get() = SubmitReviewUseCase(reviewRepository, core.events)
+    val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
+    val confirmReceipt get() = ConfirmReceiptUseCase(orderRepository, core.events)
+    val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
+    val saveAddress get() = SaveAddressUseCase(addressRepository)
+
+    override val skills get() = listOf(OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock))
+}

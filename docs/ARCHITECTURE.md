@@ -101,7 +101,7 @@
 | 桥接协议 | 15 个原生 Module 的方法与参数 | — | — | [bridge](modules/bridge.md) |
 | 原生页面接口 | `AppHost.call / subscribe`（JSON） | — | 三端原生页面调用 | [native-api](modules/native-api.md) |
 
-## 4. 两个容器：CoreGraph 与 AppGraph
+## 4. 依赖容器：CoreGraph、AppGraph 与各模块的 XxxGraph
 
 ```kotlin
 // 底座（shared-core），AppRuntime 启动时安装到 Kit.core
@@ -110,16 +110,24 @@ class CoreGraph(platform: PlatformServices) {
     val router; val tracker; val permissions; val location; val crypto; val theme; val system
 }
 
-// 业务（shared-domain），AppRuntime 启动时安装到 App.graph
+// App（shared-domain）：公共设施 + 业务模块清单，AppRuntime 启动时安装到 App.graph
 class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val env            // 环境管理
     val sessionManager // 登录态
     val apiClient      // 业务 HttpClient：baseUrl 跟随环境，带 公共头 / Token / 日志 / 重试
     val authRepository; val login; val logout ...
+    val car; val mall; val community; val service; val user; val message   // 业务模块
+    val carApi; val messageApi ...                                         // 模块对外接口
+}
+
+// 一个业务模块：自己的 Repository / UseCase / ViewModel，以及接到助手、网页、离线队列、后台的能力
+class CommunityGraph(ctx: ModuleContext, messageApi: MessageApi, browsingApi: BrowsingApi) : ModuleGraph() {
+    val communityRepository; val toggleLike; fun postDetailViewModel(id, scope)
+    override val skills; override val offlineHandlers
 }
 ```
 
-- 页面里：`graph.xxx`（业务），`graph.core.xxx` 或 `Kit.core.xxx`（底座）。
+- 页面里：`graph.community.xxx`（业务），`graph.xxx`（公共设施），`graph.core.xxx` 或 `Kit.core.xxx`（底座）。
 - 单测里：`AppGraph(CoreGraph.forTest(...), AppConfig())`，不碰全局对象。
 - 不用 Koin 等 DI 框架：鸿蒙工具链不支持，手写容器零反射、启动快。
 - **全进程一份**：宿主在 App 启动时调 `AppHost.start`（→ `AppRuntime.start`）创建；Kuikly 页面先打开时由 `AppPage` 兜底创建。原生页面和 Kuikly 页面共用，见 [逻辑跨端、页面原生](guide/native-page.md)。

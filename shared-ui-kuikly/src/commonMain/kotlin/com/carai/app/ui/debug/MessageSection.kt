@@ -36,8 +36,8 @@ internal fun MessageSection(graph: AppGraph) {
         scope.launch {
             val now = graph.core.clock.nowMillis()
             val message = AppMessage("debug-${Ids.uuid()}", type.id, "测试：${type.title}", "这是调试面板发的测试消息", createdAtMillis = now)
-            val reason = graph.messages.explain(message)
-            graph.messages.receive(message)
+            val reason = graph.message.messages.explain(message)
+            graph.message.messages.receive(message)
             out = listOfNotNull(
                 "处理：${deliveryName(reason.delivery)}",
                 "原因：${reason.text}",

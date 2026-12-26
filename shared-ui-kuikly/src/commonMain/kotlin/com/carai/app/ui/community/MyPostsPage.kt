@@ -44,7 +44,7 @@ internal class MyPostsPage : AppPage() {
     @Composable
     private fun PostList(type: MyPostList, modifier: Modifier = Modifier) {
         val scope = rememberSafeScope()
-        val list = remember { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.mine(type, cursor, size) } }
+        val list = remember { Paginator<Post>(scope, keyOf = { it.id }) { cursor, size -> graph.community.communityRepository.mine(type, cursor, size) } }
         val like = rememberLikeAction(graph)
         LaunchedEffect(Unit) { list.refresh() }
         LaunchedEffect(Unit) {

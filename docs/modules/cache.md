@@ -43,7 +43,7 @@ class LikeHandler(private val repo: CommunityRepository, private val events: Eve
     override suspend fun execute(payload: Post, task: OfflineTask) = repo.like(payload.id, payload.liked, task.id) // task.id = 幂等键
     override fun onDropped(payload: Post, reason: DropReason, error: AppError?) { /* 把乐观更新改回去 */ }
 }
-core.offline.register(LikeHandler(repo, events))                                             // AppGraph 里登记
+core.offline.register(LikeHandler(repo, events))                                             // 业务里不用自己调：写进 XxxGraph.offlineHandlers
 core.offline.enqueue(LikeHandler.TYPE, post, Post.serializer(), mergeKey = "like:${post.id}") // 同一 mergeKey 只保留最后一条
 ```
 | 情况 | 处理 |

@@ -39,7 +39,7 @@ class PostDetailViewModelTest {
         graph.login("13800138000", "123456")
         block()
     }
-    private fun TestScope.open(id: String = POST) = graph.postDetailViewModel(id, backgroundScope)
+    private fun TestScope.open(id: String = POST) = graph.community.postDetailViewModel(id, backgroundScope)
     private val PostDetailViewModel.post get() = state.value.post!!
     private val PostDetailViewModel.list get() = comments.state.value.items
 
@@ -48,7 +48,7 @@ class PostDetailViewModelTest {
         val vm = open()
         assertEquals(POST, vm.post.id)
         assertTrue(vm.list.isNotEmpty())
-        assertEquals(listOf(POST), graph.browsing.items.value.map { it.id })
+        assertEquals(listOf(POST), graph.user.browsing.items.value.map { it.id })
     }
 
     @Test
@@ -113,7 +113,7 @@ class PostDetailViewModelTest {
         graph.core.events.post(AuthorBlocked(vm.post.author.id))
         assertTrue(vm.state.value.closed)
 
-        val mine = graph.createPost(PostDraft("我的动态")).getOrNull()!!
+        val mine = graph.community.createPost(PostDraft("我的动态")).getOrNull()!!
         val own = open(mine.id)
         own.delete()
         assertTrue(own.state.value.closed)

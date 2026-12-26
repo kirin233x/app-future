@@ -1,0 +1,40 @@
+package com.carai.app.domain.community
+
+import com.carai.app.domain.common.ModuleContext
+import com.carai.app.domain.common.ModuleGraph
+import com.carai.app.domain.contract.BrowsingApi
+import com.carai.app.domain.contract.CommunityApi
+import com.carai.app.domain.contract.MessageApi
+import kotlinx.coroutines.CoroutineScope
+
+/** 社区：帖子、评论、作者 */
+class CommunityGraph(private val ctx: ModuleContext, private val messageApi: MessageApi, private val browsingApi: BrowsingApi) : ModuleGraph() {
+    private val core = ctx.core
+
+    /** 对外接口 */
+    val api: CommunityApi by lazy { CommunityApiImpl(authorRepository) }
+
+    val communityRepository: CommunityRepository by lazy {
+        RemoteCommunityRepository(
+            ctx.apiClient, core.cache,
+            pendingLike = { id -> core.offline.pending(LikeHandler.mergeKey(id), Post.serializer()) },
+            isBlocked = { it in messageApi.blockedNow },
+        )
+    }
+    val authorRepository: AuthorRepository by lazy { RemoteAuthorRepository(ctx.apiClient) }
+
+    val createPost get() = CreatePostUseCase(communityRepository, core.events)
+    val deletePost get() = DeletePostUseCase(communityRepository, core.events)
+    val toggleLike get() = ToggleLikeUseCase(communityRepository, core.events, core.offline)
+    val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
+    val addComment get() = AddCommentUseCase(communityRepository, core.events)
+    val deleteComment get() = DeleteCommentUseCase(communityRepository, core.events)
+    val toggleFollow get() = ToggleFollowUseCase(authorRepository, core.events)
+
+    fun postDetailViewModel(postId: String, scope: CoroutineScope) = PostDetailViewModel(
+        postId, scope, communityRepository, browsingApi, core.events, toggleLike, toggleFavorite, deletePost, addComment, deleteComment,
+    )
+
+    override val skills get() = listOf(CommunitySkill())
+    override val offlineHandlers get() = listOf(LikeHandler(communityRepository, core.events))
+}

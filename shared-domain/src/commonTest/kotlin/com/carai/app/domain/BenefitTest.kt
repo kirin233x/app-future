@@ -30,16 +30,16 @@ class BenefitTest {
     @Test
     fun couponCountMatchesAssets() = runTest {
         val g = graph()
-        val usable = g.benefitRepository.coupons(CouponStatus.USABLE, null, 20).getOrNull()!!.items
-        assertEquals(g.userRepository.assets().getOrNull()!!.coupons, usable.size)
+        val usable = g.mall.benefitRepository.coupons(CouponStatus.USABLE, null, 20).getOrNull()!!.items
+        assertEquals(g.user.userRepository.assets().getOrNull()!!.coupons, usable.size)
         assertTrue(usable.all { it.status == CouponStatus.USABLE })
     }
 
     @Test
     fun pointRecordsArePagedNewestFirst() = runTest {
         val g = graph()
-        val first = g.userRepository.pointRecords(null, 20).getOrNull()!!
-        val rest = g.userRepository.pointRecords(first.nextKey, 20).getOrNull()!!
+        val first = g.user.userRepository.pointRecords(null, 20).getOrNull()!!
+        val rest = g.user.userRepository.pointRecords(first.nextKey, 20).getOrNull()!!
         val all = first.items + rest.items
         assertEquals(all.size, all.map { it.id }.toSet().size)
         assertEquals(all.sortedByDescending { it.createdAtMillis }, all)
@@ -48,7 +48,7 @@ class BenefitTest {
 
     @Test
     fun checkInOncePerDayAddsPoints() = runTest {
-        val users = graph().userRepository
+        val users = graph().user.userRepository
         val before = users.assets().getOrNull()!!.points
         val status = users.checkInStatus().getOrNull()!!
         assertFalse(status.checkedToday)
@@ -77,8 +77,8 @@ class BenefitTest {
     fun assistantAnswersPointsAndBooking() = runTest {
         val g = graph()
         suspend fun ask(text: String) = g.assistant.matchExample(text)!!.let { it.execute(FunctionCall(it.name)).text }
-        assertTrue("${g.userRepository.assets().getOrNull()!!.points}" in ask("我有多少积分？"))
-        val b = g.serviceRepository.bookings(null, 1).getOrNull()!!.items.first()
+        assertTrue("${g.user.userRepository.assets().getOrNull()!!.points}" in ask("我有多少积分？"))
+        val b = g.service.serviceRepository.bookings(null, 1).getOrNull()!!.items.first()
         assertTrue(b.date in ask("查预约") && b.status in ask("查预约"))
     }
 
@@ -86,12 +86,12 @@ class BenefitTest {
     fun profileChangeUpdatesSessionOnly() = runTest {
         val g = graph()
         val before = g.sessionManager.current!!
-        assertTrue(g.updateProfile(nickname = "  ") is AppResult.Failure)
-        assertTrue(g.updateProfile(nickname = "超".repeat(17)) is AppResult.Failure)
+        assertTrue(g.user.updateProfile(nickname = "  ") is AppResult.Failure)
+        assertTrue(g.user.updateProfile(nickname = "超".repeat(17)) is AppResult.Failure)
         assertEquals(before, g.sessionManager.current)
-        g.updateProfile(avatar = "https://x/a.png")
+        g.user.updateProfile(avatar = "https://x/a.png")
         assertEquals(before.user.nickname, g.sessionManager.current!!.user.nickname)
-        g.updateProfile(nickname = " 小路 ")
+        g.user.updateProfile(nickname = " 小路 ")
         // 令牌、id、手机号都不变
         assertEquals(before.copy(user = before.user.copy(nickname = "小路", avatar = "https://x/a.png")), g.sessionManager.current)
     }
@@ -143,7 +143,7 @@ class BenefitTest {
 
     @Test
     fun drivingReportTotals() = runTest {
-        val r = graph().drivingReportRepository.report("VIN", ReportPeriod.WEEK).getOrNull()!!
+        val r = graph().car.drivingReportRepository.report("VIN", ReportPeriod.WEEK).getOrNull()!!
         assertEquals(7, r.buckets.size)
         assertEquals(r.energyKwh / r.distanceKm * 100, r.consumption!!, 0.001)
         assertNull(DrivingReport().consumption, "没开过车时不能除以 0")

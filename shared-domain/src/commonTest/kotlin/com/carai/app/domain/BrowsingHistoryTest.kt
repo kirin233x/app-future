@@ -18,36 +18,36 @@ class BrowsingHistoryTest {
 
     @Test
     fun newestFirstWithoutDuplicates() = runTest {
-        val post = g.communityRepository.post("recommend-1").getOrNull()!!
-        val product = g.mallRepository.product("p1").getOrNull()!!
-        g.browsing.record(post)
-        g.browsing.record(product)
-        g.browsing.record(post)
-        g.browsing.record(post.copy(id = "own", mine = true))
-        assertEquals(listOf(ViewedKind.POST to post.id, ViewedKind.PRODUCT to product.id), g.browsing.items.value.map { it.kind to it.id })
+        val post = g.community.communityRepository.post("recommend-1").getOrNull()!!
+        val product = g.mall.mallRepository.product("p1").getOrNull()!!
+        g.user.browsing.record(post)
+        g.user.browsing.record(product)
+        g.user.browsing.record(post)
+        g.user.browsing.record(post.copy(id = "own", mine = true))
+        assertEquals(listOf(ViewedKind.POST to post.id, ViewedKind.PRODUCT to product.id), g.user.browsing.items.value.map { it.kind to it.id })
         // 重新打开 App 后还在
-        assertEquals(g.browsing.items.value, BrowsingHistory(core.kv(), core.clock, g.sessionManager).items.value)
-        g.browsing.remove(g.browsing.items.value.first())
-        assertEquals(listOf(product.id), g.browsing.items.value.map { it.id })
-        g.browsing.clear()
-        assertTrue(g.browsing.items.value.isEmpty())
+        assertEquals(g.user.browsing.items.value, BrowsingHistory(core.kv(), core.clock, g.sessionManager).items.value)
+        g.user.browsing.remove(g.user.browsing.items.value.first())
+        assertEquals(listOf(product.id), g.user.browsing.items.value.map { it.id })
+        g.user.browsing.clear()
+        assertTrue(g.user.browsing.items.value.isEmpty())
     }
 
     @Test
     fun keepsOnlyTheLatest() = runTest {
-        val product = g.mallRepository.product("p1").getOrNull()!!
-        repeat(BrowsingHistory.MAX + 5) { g.browsing.record(product.copy(id = "x$it")) }
-        assertEquals(BrowsingHistory.MAX, g.browsing.items.value.size)
-        assertEquals("x${BrowsingHistory.MAX + 4}", g.browsing.items.value.first().id)
+        val product = g.mall.mallRepository.product("p1").getOrNull()!!
+        repeat(BrowsingHistory.MAX + 5) { g.user.browsing.record(product.copy(id = "x$it")) }
+        assertEquals(BrowsingHistory.MAX, g.user.browsing.items.value.size)
+        assertEquals("x${BrowsingHistory.MAX + 4}", g.user.browsing.items.value.first().id)
     }
 
     @Test
     fun accountsDoNotSeeEachOther() = runTest {
-        g.browsing.record(g.mallRepository.product("p1").getOrNull()!!)
+        g.user.browsing.record(g.mall.mallRepository.product("p1").getOrNull()!!)
         g.login("13812345678", MockApi.MOCK_SMS_CODE)
-        assertTrue(g.browsing.items.value.isEmpty())
-        g.browsing.record(g.mallRepository.product("p2").getOrNull()!!)
+        assertTrue(g.user.browsing.items.value.isEmpty())
+        g.user.browsing.record(g.mall.mallRepository.product("p2").getOrNull()!!)
         g.logout()
-        assertEquals(listOf("p1"), g.browsing.items.value.map { it.id })
+        assertEquals(listOf("p1"), g.user.browsing.items.value.map { it.id })
     }
 }

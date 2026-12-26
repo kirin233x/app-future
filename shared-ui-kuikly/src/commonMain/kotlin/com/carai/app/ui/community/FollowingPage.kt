@@ -36,7 +36,7 @@ internal class FollowingPage : AppPage() {
     @Composable
     override fun Content() {
         val scope = rememberSafeScope()
-        val list = remember { Paginator<AuthorProfile>(scope, keyOf = { it.author.id }) { cursor, size -> graph.authorRepository.following(cursor, size) } }
+        val list = remember { Paginator<AuthorProfile>(scope, keyOf = { it.author.id }) { cursor, size -> graph.community.authorRepository.following(cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
         LaunchedEffect(Unit) {
             graph.core.events.events<AuthorFollowChanged>().collect { e -> list.updateItem({ it.author.id == e.authorId }) { it.copy(followed = e.followed) } }

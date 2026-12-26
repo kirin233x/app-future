@@ -52,7 +52,7 @@ internal class CouponsPage : AppPage() {
     @Composable
     private fun CouponList(status: CouponStatus) {
         val scope = rememberSafeScope()
-        val list = remember { Paginator<Coupon>(scope, keyOf = { it.id }) { cursor, size -> graph.benefitRepository.coupons(status, cursor, size) } }
+        val list = remember { Paginator<Coupon>(scope, keyOf = { it.id }) { cursor, size -> graph.mall.benefitRepository.coupons(status, cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
         PagingList(list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "没有优惠券") { CouponRow(it) }
     }

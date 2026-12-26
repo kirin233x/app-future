@@ -38,16 +38,16 @@ class UnreadByTypeTest {
         val open = assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand("打开互动消息")).calls.single()
         assertEquals(mapOf("category" to "interaction"), assertIs<AssistantReply.Open>(g.assistant[open.name]!!.execute(open)).params)
 
-        g.notificationSettings.setMode(listOf(MessageType.COMMENT), ReceiveMode.BLOCK)
+        g.message.notificationSettings.setMode(listOf(MessageType.COMMENT), ReceiveMode.BLOCK)
         ask("有没有人评论我").let { assertTrue("不接收" in it, it) }
         // 附上的按钮说出来要真能恢复，每一类都要听得懂
         MessageType.entries.filterNot { it.locked }.forEach { type ->
-            g.notificationSettings.setMode(listOf(type), ReceiveMode.BLOCK)
+            g.message.notificationSettings.setMode(listOf(type), ReceiveMode.BLOCK)
             val blocked = g.assistant["message_unread"]!!.execute(FunctionCall("message_unread", mapOf("category" to type.keywords.first())))
             val say = assertIs<AssistantReply.Text>(blocked).suggestions.first()
             val call = assertIs<LocalPlan.Run>(g.assistantUnderstanding.understand(say), say).calls.single()
             g.assistant[call.name]!!.execute(call)
-            assertEquals(ReceiveMode.NOTIFY, g.notificationSettings.prefs.value.modeOf(type), say)
+            assertEquals(ReceiveMode.NOTIFY, g.message.notificationSettings.prefs.value.modeOf(type), say)
         }
 
         // 问的不是消息，或者是别的功能

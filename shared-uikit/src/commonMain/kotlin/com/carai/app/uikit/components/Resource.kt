@@ -43,7 +43,7 @@ class Resource<T> internal constructor() {
 /**
  * 加载单个对象（列表用 Paginator）。[keys] 变化时清空并重新加载，离开页面自动取消。
  * ```
- * val product = rememberResource(id) { graph.mallRepository.product(id) }
+ * val product = rememberResource(id) { graph.mall.mallRepository.product(id) }
  * StateView(product.loadState, onRetry = product::reload) { ProductDetail(product.value!!) }
  * ```
  */

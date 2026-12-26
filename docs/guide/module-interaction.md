@@ -70,7 +70,8 @@ when (val fit = p.fitFor(garage.current)) {
    interface MallApi { suspend fun usableCouponCount(): AppResult<Int> }
    ```
 3. 在提供方自己的包里写实现（`mall/MallApiImpl.kt`），把内部的类型转成接口里的类型。
-4. 在 `AppGraph` 的「模块对外接口」一节加一行，**写明接口类型**：`val mallApi: MallApi by lazy { MallApiImpl(benefitRepository) }`
+4. 在提供方的 `MallGraph` 里 `val api: MallApi by lazy { MallApiImpl(benefitRepository) }`，再到 `AppGraph` 的「模块对外接口」一节加一行，**写明接口类型**：`val mallApi: MallApi get() = mall.api`。
+   使用方的 domain 代码要用它：在使用方 `XxxGraph` 的构造函数加参数 `mallApi: MallApi`，`AppGraph` 创建时传入。两个模块互相要对方的接口时，构造函数里改收 `() -> XxxApi`，否则启动会死循环；先想想是不是边界划错了
 5. 在 `ModuleContractTest` 加一条测试，更新上面「现有接口」的表。
 
 界面插槽同理：在 `ui/contract/ModuleViews.kt` 声明，在 `ui/runtime/ModuleAssembly.kt` 装上实现。
@@ -88,7 +89,8 @@ when (val fit = p.fitFor(garage.current)) {
 - 一个包就是一个模块，`domain/xxx` 和 `ui/xxx` 同名算同一个。**新业务不用登记，自动隔离。**
 - 几个包属于同一块业务时合成一组（`GROUPS`），组内可以互相用：爱车 = vehicle + charging + scene + sentry + ota + trip + report；精选 = mall + order + benefit；我的 = user + feedback。
 - 公共能力（登录态、协议、上传、`ui/common`……）谁都能用，但它们不能反过来引用业务模块。
-- 除了 import，`graph.vehicles` 这样从容器里直接拿别的模块的东西也会被拦下。
+- 每个模块的东西登记在自己的 `XxxGraph` 里。`AppGraph` 里出现业务的 Repository / UseCase，或模块漏加进 `modules`，都会被拦下；业务代码也不能拿整个 `AppGraph`。
+- 除了 import，`graph.vehicles`、`graph.mall` 这样从容器里直接拿别的模块的东西也会被拦下。
 
 报错时**不要**把包加进 `GROUPS` 或 `BASE` 来绕过：那等于把两个模块合成一个，要先问用户。
 
@@ -99,4 +101,4 @@ when (val fit = p.fitFor(garage.current)) {
 | 社区里 `import …ui.mall.ProductCard` | `ModuleViews.favoriteProducts`，或跳转到精选的页面 |
 | 为了传当前车，每次换车发一个事件 | `carApi.garage`，订阅的一刻就有值 |
 | 两个模块各存一份当前车，互相同步 | 数据只在爱车里，别人通过接口读 |
-| 在 `ui/common` 里调 `graph.orderRepository` | 公共代码不认识业务：做成参数传进来，或走接口 |
+| 在 `ui/common` 里调 `graph.mall.orderRepository` | 公共代码不认识业务：做成参数传进来，或走接口 |

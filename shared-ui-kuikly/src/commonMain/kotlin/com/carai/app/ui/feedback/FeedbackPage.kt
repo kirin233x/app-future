@@ -82,7 +82,7 @@ internal class FeedbackPage : AppPage() {
             scope.launch {
                 submitting = true
                 val request = FeedbackRequest(type ?: FeedbackType.guess(content), content, photos.urls, contact, if (diagnostics) deviceDetails() else emptyMap())
-                graph.submitFeedback(request).onSuccess {
+                graph.user.submitFeedback(request).onSuccess {
                     submitted = true
                     drafts.remove(FeedbackDraft.KEY)
                     if (overlay.confirm("已收到，谢谢你", "处理进度会通过消息告诉你", confirmText = "查看进度", cancelText = "好的")) Router.replace(Pages.FEEDBACK_HISTORY) else Router.back()

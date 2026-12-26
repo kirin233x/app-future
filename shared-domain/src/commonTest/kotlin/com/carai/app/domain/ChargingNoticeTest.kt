@@ -34,9 +34,9 @@ class ChargingNoticeTest {
         assertEquals(charging.vin to status.batteryPercent, status.vin to shown()?.progress)
         assertTrue("${status.batteryPercent}%" in shown()!!.title)
 
-        g.notificationSettings.setMode(listOf(MessageType.VEHICLE_REMINDER), ReceiveMode.BLOCK)
+        g.message.notificationSettings.setMode(listOf(MessageType.VEHICLE_REMINDER), ReceiveMode.BLOCK)
         assertNull(shown(), "关闭用车提醒后收起")
-        g.notificationSettings.setMode(listOf(MessageType.VEHICLE_REMINDER), ReceiveMode.NOTIFY)
+        g.message.notificationSettings.setMode(listOf(MessageType.VEHICLE_REMINDER), ReceiveMode.NOTIFY)
         assertTrue(shown() != null)
         g.sessionManager.logout()
         assertNull(shown(), "登出后收起")

@@ -42,7 +42,7 @@ internal class FeedbackHistoryPage : AppPage() {
     override fun Content() {
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
-        val list = remember { Paginator<Feedback>(scope, keyOf = { it.id }) { cursor, size -> graph.feedbackRepository.history(cursor, size) } }
+        val list = remember { Paginator<Feedback>(scope, keyOf = { it.id }) { cursor, size -> graph.user.feedbackRepository.history(cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("我的反馈", topInset)

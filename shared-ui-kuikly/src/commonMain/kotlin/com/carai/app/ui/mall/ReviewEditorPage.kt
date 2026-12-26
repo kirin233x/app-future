@@ -54,7 +54,7 @@ internal class ReviewEditorPage : AppPage() {
         val id = params.optString("id")
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
-        val order = rememberResource(id) { graph.orderRepository.order(id) }
+        val order = rememberResource(id) { graph.mall.orderRepository.order(id) }
         var rating by remember { mutableStateOf(0) }
         var content by remember { mutableStateOf("") }
         var anonymous by remember { mutableStateOf(false) }
@@ -68,7 +68,7 @@ internal class ReviewEditorPage : AppPage() {
             }
             scope.launch {
                 submitting = true
-                graph.submitReview(o, CreateReviewRequest(rating, content, photos.urls, anonymous))
+                graph.mall.submitReview(o, CreateReviewRequest(rating, content, photos.urls, anonymous))
                     .onSuccess { overlay.toast("评价已发布"); Router.back() }.onFailure { overlay.toast(it.userMessage) }
                 submitting = false
             }

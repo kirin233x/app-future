@@ -36,26 +36,26 @@ class OrderTest {
     @Test
     fun retryDoesNotCreateSecondOrder() = runTest {
         val g = graph()
-        val first = g.createOrder(request).getOrNull()!!
+        val first = g.mall.createOrder(request).getOrNull()!!
         assertEquals(first.unitCents * 2, first.totalCents)
-        assertEquals(first.id, g.createOrder(request).getOrNull()!!.id)
-        assertEquals(listOf(first.id), g.orderRepository.list(OrderStatus.UNPAID, null, 20).getOrNull()!!.items.map { it.id })
+        assertEquals(first.id, g.mall.createOrder(request).getOrNull()!!.id)
+        assertEquals(listOf(first.id), g.mall.orderRepository.list(OrderStatus.UNPAID, null, 20).getOrNull()!!.items.map { it.id })
     }
 
     @Test
     fun finishedOrderCanBeReviewedOnce() = runTest {
         val g = graph()
-        val done = g.orderRepository.list(OrderStatus.DONE, null, 20).getOrNull()!!.items.first()
-        val shipped = g.orderRepository.list(OrderStatus.SHIPPED, null, 20).getOrNull()!!.items.first()
-        val before = g.mallRepository.product(done.productId).getOrNull()!!
+        val done = g.mall.orderRepository.list(OrderStatus.DONE, null, 20).getOrNull()!!.items.first()
+        val shipped = g.mall.orderRepository.list(OrderStatus.SHIPPED, null, 20).getOrNull()!!.items.first()
+        val before = g.mall.mallRepository.product(done.productId).getOrNull()!!
         val review = CreateReviewRequest(5, " 很好用 ", anonymous = true)
-        assertIs<AppResult.Failure>(g.submitReview(done, review.copy(rating = 0)))
-        assertIs<AppResult.Failure>(g.submitReview(shipped, review))
-        assertTrue(g.submitReview(done, review).getOrNull()!!.reviewed)
+        assertIs<AppResult.Failure>(g.mall.submitReview(done, review.copy(rating = 0)))
+        assertIs<AppResult.Failure>(g.mall.submitReview(shipped, review))
+        assertTrue(g.mall.submitReview(done, review).getOrNull()!!.reviewed)
         // 页面数据过期时由服务端拒绝
-        assertIs<AppResult.Failure>(g.submitReview(done, review))
-        assertEquals(before.reviewCount + 1, g.mallRepository.product(done.productId).getOrNull()!!.reviewCount)
-        val first = g.reviewRepository.reviews(done.productId, null, 20).getOrNull()!!.items.first()
+        assertIs<AppResult.Failure>(g.mall.submitReview(done, review))
+        assertEquals(before.reviewCount + 1, g.mall.mallRepository.product(done.productId).getOrNull()!!.reviewCount)
+        val first = g.mall.reviewRepository.reviews(done.productId, null, 20).getOrNull()!!.items.first()
         assertEquals("很好用", first.content)
         assertEquals("", first.author.id)
     }
@@ -63,22 +63,22 @@ class OrderTest {
     @Test
     fun receivedOrderBecomesReviewable() = runTest {
         val g = graph()
-        val shipped = g.orderRepository.list(OrderStatus.SHIPPED, null, 20).getOrNull()!!.items.first()
-        val events = g.orderRepository.shipping(shipped.id).getOrNull()!!.events
+        val shipped = g.mall.orderRepository.list(OrderStatus.SHIPPED, null, 20).getOrNull()!!.items.first()
+        val events = g.mall.orderRepository.shipping(shipped.id).getOrNull()!!.events
         assertEquals(events.sortedByDescending { it.timeMillis }, events)
-        val done = g.confirmReceipt(shipped).getOrNull()!!
+        val done = g.mall.confirmReceipt(shipped).getOrNull()!!
         assertTrue(done.reviewable)
         // 重复点击、数据过期都不会再改状态
-        assertIs<AppResult.Failure>(g.confirmReceipt(done))
-        assertIs<AppResult.Failure>(g.confirmReceipt(shipped))
-        val unpaid = g.createOrder(request).getOrNull()!!
-        assertIs<AppResult.Failure>(g.orderRepository.shipping(unpaid.id))
+        assertIs<AppResult.Failure>(g.mall.confirmReceipt(done))
+        assertIs<AppResult.Failure>(g.mall.confirmReceipt(shipped))
+        val unpaid = g.mall.createOrder(request).getOrNull()!!
+        assertIs<AppResult.Failure>(g.mall.orderRepository.shipping(unpaid.id))
     }
 
     @Test
     fun blockedUsersReviewsAreHidden() = runTest {
         val g = graph()
-        suspend fun reviews() = g.reviewRepository.reviews("p3", null, 50).getOrNull()!!.items
+        suspend fun reviews() = g.mall.reviewRepository.reviews("p3", null, 50).getOrNull()!!.items
         val author = reviews().first { it.author.id.isNotEmpty() }.author
         g.messageApi.block(author)
         assertTrue(reviews().isNotEmpty())
@@ -89,20 +89,20 @@ class OrderTest {
     fun invalidRecipientIsRejected() = runTest {
         val g = graph()
         val bad = listOf(request.copy(recipient = Recipient("", "13800000001", "深圳市南山区")), request.copy(recipient = request.recipient.copy(phone = "123")), request.copy(count = 0))
-        bad.forEach { assertIs<AppResult.Failure>(g.createOrder(it)) }
-        assertTrue(g.orderRepository.list(OrderStatus.UNPAID, null, 20).getOrNull()!!.items.isEmpty())
+        bad.forEach { assertIs<AppResult.Failure>(g.mall.createOrder(it)) }
+        assertTrue(g.mall.orderRepository.list(OrderStatus.UNPAID, null, 20).getOrNull()!!.items.isEmpty())
     }
 
     @Test
     fun onlyUnpaidOrderCanBeCancelled() = runTest {
         val g = graph()
-        val o = g.createOrder(request).getOrNull()!!
-        val cancelled = g.cancelOrder(o).getOrNull()!!
+        val o = g.mall.createOrder(request).getOrNull()!!
+        val cancelled = g.mall.cancelOrder(o).getOrNull()!!
         assertEquals(OrderStatus.CANCELLED, cancelled.status)
-        assertIs<AppResult.Failure>(g.cancelOrder(cancelled))
+        assertIs<AppResult.Failure>(g.mall.cancelOrder(cancelled))
         // 页面数据过期时由服务端拒绝
-        assertIs<AppResult.Failure>(g.cancelOrder(o))
-        assertEquals(OrderStatus.CANCELLED, g.orderRepository.order(o.id).getOrNull()!!.status)
+        assertIs<AppResult.Failure>(g.mall.cancelOrder(o))
+        assertEquals(OrderStatus.CANCELLED, g.mall.orderRepository.order(o.id).getOrNull()!!.status)
     }
 
     @Test
@@ -110,38 +110,38 @@ class OrderTest {
         val g = graph()
         val request = request.copy(count = 4)
         // 两件没到这张券的门槛
-        assertFalse(g.orderRepository.coupons("p1", 2).getOrNull()!!.any { it.coupon.id == "c1" })
-        suspend fun ids() = g.orderRepository.coupons("p1", 4).getOrNull()!!.map { it.coupon.id }
-        val best = g.orderRepository.coupons("p1", 4).getOrNull()!!.first()
+        assertFalse(g.mall.orderRepository.coupons("p1", 2).getOrNull()!!.any { it.coupon.id == "c1" })
+        suspend fun ids() = g.mall.orderRepository.coupons("p1", 4).getOrNull()!!.map { it.coupon.id }
+        val best = g.mall.orderRepository.coupons("p1", 4).getOrNull()!!.first()
         assertEquals("c1", best.coupon.id)
-        val o = g.createOrder(request.copy(couponId = "c1")).getOrNull()!!
+        val o = g.mall.createOrder(request.copy(couponId = "c1")).getOrNull()!!
         assertEquals(o.unitCents * 4 - best.discountCents, o.totalCents)
         assertFalse("c1" in ids())
-        assertEquals(2, g.userRepository.assets().getOrNull()!!.coupons)
+        assertEquals(2, g.user.userRepository.assets().getOrNull()!!.coupons)
         // 同一张券不能再下一单；重试同一个请求仍返回原订单
-        assertIs<AppResult.Failure>(g.createOrder(request.copy(requestId = "r2", couponId = "c1")))
-        assertEquals(o.id, g.createOrder(request.copy(couponId = "c1")).getOrNull()!!.id)
-        g.cancelOrder(o)
+        assertIs<AppResult.Failure>(g.mall.createOrder(request.copy(requestId = "r2", couponId = "c1")))
+        assertEquals(o.id, g.mall.createOrder(request.copy(couponId = "c1")).getOrNull()!!.id)
+        g.mall.cancelOrder(o)
         assertTrue("c1" in ids())
     }
 
     @Test
     fun onlyOneDefaultAddress() = runTest {
         val g = graph()
-        assertIs<AppResult.Failure>(g.saveAddress(Address(recipient = Recipient("李四"))))
-        val added = g.saveAddress(Address(recipient = request.recipient, isDefault = true)).getOrNull()!!
-        val list = g.addressRepository.list().getOrNull()!!
+        assertIs<AppResult.Failure>(g.mall.saveAddress(Address(recipient = Recipient("李四"))))
+        val added = g.mall.saveAddress(Address(recipient = request.recipient, isDefault = true)).getOrNull()!!
+        val list = g.mall.addressRepository.list().getOrNull()!!
         assertEquals(added.id, list.first().id)
         assertEquals(1, list.count { it.isDefault })
         // 删掉默认地址后，剩下的顶上
-        g.addressRepository.delete(added.id)
-        assertTrue(g.addressRepository.list().getOrNull()!!.single().isDefault)
+        g.mall.addressRepository.delete(added.id)
+        assertTrue(g.mall.addressRepository.list().getOrNull()!!.single().isDefault)
     }
 
     @Test
     fun assistantFindsLatestOrder() = runTest {
         val g = graph()
-        val o = g.createOrder(request).getOrNull()!!
+        val o = g.mall.createOrder(request).getOrNull()!!
         val f = g.assistant.matchExample("我的订单到哪了？")!!
         val reply = f.execute(FunctionCall(f.name))
         assertTrue(o.title in reply.text && "待付款" in reply.text, reply.text)
@@ -157,7 +157,7 @@ class OrderTest {
             return g.assistant[call.name]!!.execute(call).text
         }
         assertEquals("没有待付款的订单", ask("待付款的订单"))
-        val o = g.createOrder(request).getOrNull()!!
+        val o = g.mall.createOrder(request).getOrNull()!!
         listOf("待付款的订单", "我有没有没付款的订单", "还有几个未支付的订单").forEach { assertEquals("待付款的订单有 1 个：「${o.title}」× ${o.count}", ask(it), it) }
         assertTrue(ask("待收货的订单有哪些").startsWith("待收货的订单有 1 个"))
         assertTrue(ask("我的订单到哪了").startsWith("最近一笔订单"))
@@ -178,10 +178,10 @@ class OrderTest {
         val f = g.assistant["order_shipping"]!!
         val card = assertIs<AssistantReply.Card>(f.execute(FunctionCall(f.name)))
         assertTrue("派送" in card.text, card.text)
-        val events = g.orderRepository.shipping(g.orderRepository.list(OrderStatus.SHIPPED, null, 1).getOrNull()!!.items.first().id).getOrNull()!!.events
+        val events = g.mall.orderRepository.shipping(g.mall.orderRepository.list(OrderStatus.SHIPPED, null, 1).getOrNull()!!.items.first().id).getOrNull()!!.events
         val shown = card.data["events"]!!.jsonArray.map { it.jsonObject["text"]!!.jsonPrimitive.content }
         assertEquals(events.take(4).map { it.text }, shown, "新的在前")
-        g.confirmReceipt(g.orderRepository.list(OrderStatus.SHIPPED, null, 1).getOrNull()!!.items.first())
+        g.mall.confirmReceipt(g.mall.orderRepository.list(OrderStatus.SHIPPED, null, 1).getOrNull()!!.items.first())
         assertEquals("没有正在配送的订单", f.execute(FunctionCall(f.name)).text)
     }
 

@@ -34,7 +34,7 @@ python3 tools/check/arch.py      # 这次改动的数据；从某个提交算起
 | 6 | **有没有重复**？ | 两个模块各写一份一样的组件、格式化、请求逻辑 | 两处以上真正相同才提到公共层；只有一处用的不要提前抽 |
 | 7 | **有没有多余的层**？ | UseCase 只转调一次 Repository；接口只有一个实现又没有测试替身 | 删掉这一层 |
 | 8 | **复杂页面拆开了吗**？ | `arch.py` 提示状态和操作太多 | 按 [viewmodel.md](../../../docs/guide/viewmodel.md) 加 ViewModel |
-| 9 | **删掉这个业务要改几处**？ | 除了自己的目录，还要改别的业务模块 | 只应该改组装的地方：`AppGraph`、`Pages`、`AppRoutes`、`ModuleAssembly`、`MainPage` |
+| 9 | **删掉这个业务要改几处**？ | 除了自己的目录，还要改别的业务模块 | 只应该改组装的地方：`AppGraph`（两行：创建模块、`modules` 清单）、`Pages`、`AppRoutes`、`ModuleAssembly`、`MainPage` |
 | 10 | **能单独测试吗**？ | 逻辑要打开页面才能验证 | 逻辑放 domain，用 `AppGraph(CoreGraph.forTest(), AppConfig())` 单测 |
 
 第 9 条最能说明边界清不清楚，拿不准时就用它判断。

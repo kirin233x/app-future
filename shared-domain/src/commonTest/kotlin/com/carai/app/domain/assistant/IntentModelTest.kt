@@ -109,12 +109,12 @@ class IntentModelTest {
         mapOf("打开免打扰" to 480, "静音两小时" to 120, "免打扰半小时" to 30, "帮我静音一个半小时。" to 90, "静音 30 分钟" to 30, "1小时内别打扰我" to 60, "十分钟内不要打扰我" to 10).forEach { (text, minutes) ->
             val call = assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single()
             assertIs<AssistantReply.Text>(g.assistant[call.name]!!.execute(call), text)
-            assertEquals(clock.nowMillis() + minutes * 60_000L, g.notificationSettings.prefs.value.mutedUntil, text)
+            assertEquals(clock.nowMillis() + minutes * 60_000L, g.message.notificationSettings.prefs.value.mutedUntil, text)
         }
         // 听不清或太久时不改设置
-        val before = g.notificationSettings.prefs.value
+        val before = g.message.notificationSettings.prefs.value
         listOf("静音好几小时", "静音NaN小时", "静音100小时", "静音0分钟").forEach { assertTrue(assertIs<LocalPlan.Unsure>(understand.understand(it), it).problem != null, it) }
-        assertEquals(before, g.notificationSettings.prefs.value)
+        assertEquals(before, g.message.notificationSettings.prefs.value)
     }
 
     @Test
@@ -129,18 +129,18 @@ class IntentModelTest {
         val g = AppGraph(CoreGraph.forTest(clock = clock), AppConfig())
         val understand = LocalUnderstanding(g.assistant, model)
         listOf("免打扰到明早七点", "今晚静音到早上七点", "明早7点之前别打扰我").forEach { text ->
-            g.notificationSettings.muteFor(0)
+            g.message.notificationSettings.muteFor(0)
             val call = assertIs<LocalPlan.Run>(understand.understand(text), text).calls.single()
             assertTrue("到明天 07:00" in assertIs<AssistantReply.Text>(g.assistant[call.name]!!.execute(call), text).text)
-            assertEquals(LocalDateTime(2026, 3, 5, 7, 0).toInstant(DateTimes.timeZone()).toEpochMilliseconds(), g.notificationSettings.prefs.value.mutedUntil, text)
+            assertEquals(LocalDateTime(2026, 3, 5, 7, 0).toInstant(DateTimes.timeZone()).toEpochMilliseconds(), g.message.notificationSettings.prefs.value.mutedUntil, text)
         }
         // 设置页的「到早上 7:00」与助手一致
-        g.notificationSettings.muteFor(0)
-        assertEquals(null, g.notificationSettings.mutedUntilText())
-        g.notificationSettings.muteUntilClock(7 * 60)
-        assertEquals("明天 07:00", g.notificationSettings.mutedUntilText())
-        g.notificationSettings.muteUntilClock(23 * 60)
-        assertEquals("今天 23:00", g.notificationSettings.mutedUntilText())
+        g.message.notificationSettings.muteFor(0)
+        assertEquals(null, g.message.notificationSettings.mutedUntilText())
+        g.message.notificationSettings.muteUntilClock(7 * 60)
+        assertEquals("明天 07:00", g.message.notificationSettings.mutedUntilText())
+        g.message.notificationSettings.muteUntilClock(23 * 60)
+        assertEquals("今天 23:00", g.message.notificationSettings.mutedUntilText())
     }
 
     @Test
@@ -259,7 +259,7 @@ class IntentModelTest {
             override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
         }
         val s = AssistantSession(g.assistant, LocalUnderstanding(g.assistant, model), { null }, host, g.core.clock)
-        fun quiet() = g.notificationSettings.prefs.value.quietHours
+        fun quiet() = g.message.notificationSettings.prefs.value.quietHours
         s.send("每天晚上十点到早上七点免打扰")
         assertEquals(QuietHours(true, 22 * 60, 7 * 60), quiet(), s.messages.value.last().toString())
         s.send("关闭免打扰")
@@ -321,7 +321,7 @@ class IntentModelTest {
         }
         // 只说了明天，不能改成每天
         s.send("明天八点到十点免打扰")
-        assertEquals(false, g.notificationSettings.prefs.value.quietHours.enabled)
+        assertEquals(false, g.message.notificationSettings.prefs.value.quietHours.enabled)
     }
 
     @Test
@@ -386,7 +386,7 @@ class IntentModelTest {
         }
         val s = AssistantSession(g.assistant, LocalUnderstanding(g.assistant, model), { null }, host, g.core.clock)
         fun last() = s.messages.value.last() as AssistantMessage.Reply
-        val prefs = g.notificationSettings.prefs.value
+        val prefs = g.message.notificationSettings.prefs.value
         s.send("撤销")
         assertTrue("没有可以撤销" in last().text)
 
@@ -395,23 +395,23 @@ class IntentModelTest {
         // 中间查了别的，不影响撤销
         s.send("看看车况")
         s.send("撤销")
-        assertEquals(prefs, g.notificationSettings.prefs.value)
+        assertEquals(prefs, g.message.notificationSettings.prefs.value)
         s.send("撤销")
         assertTrue("没有可以撤销" in last().text, "只能撤销一次")
 
         val charge = g.vehicles.chargeSettings().getOrNull()
         s.send("每天晚上十点到早上六点充电，打开免打扰")
-        assertTrue(g.notificationSettings.prefs.value.mutedUntil > 0)
+        assertTrue(g.message.notificationSettings.prefs.value.mutedUntil > 0)
         s.send("改回来")
         assertEquals(charge, g.vehicles.chargeSettings().getOrNull(), "一句话里改的几处一起恢复")
-        assertEquals(prefs, g.notificationSettings.prefs.value)
+        assertEquals(prefs, g.message.notificationSettings.prefs.value)
 
         // 后来在设置页改过，不能盖掉
         s.send("屏蔽活动消息")
-        g.notificationSettings.update { it.copy(showPreview = false) }
-        val edited = g.notificationSettings.prefs.value
+        g.message.notificationSettings.update { it.copy(showPreview = false) }
+        val edited = g.message.notificationSettings.prefs.value
         s.send("撤销")
-        assertEquals(edited, g.notificationSettings.prefs.value)
+        assertEquals(edited, g.message.notificationSettings.prefs.value)
         assertTrue(last().failed)
 
         // 打开空调不是设置，不能撤销到更早的那次
@@ -435,19 +435,19 @@ class IntentModelTest {
         assertEquals(false, "系统通知" in say("收不到通知").text)
 
         say("关闭所有通知")
-        assertEquals(false, g.notificationSettings.prefs.value.enabled)
+        assertEquals(false, g.message.notificationSettings.prefs.value.enabled)
         say("免打扰到明早七点")
         say("屏蔽点赞和评论")
-        g.notificationSettings.block(MessageSender("u1", "路人"))
+        g.message.notificationSettings.block(MessageSender("u1", "路人"))
         val text = say("通知怎么没声音").text
         listOf("推送关着", "临时静音到明天 07:00", "不接收：赞和收藏、评论和 @", "屏蔽了 1 个人").forEach { assertTrue(it in text, "$it 不在：$text") }
         say("打开推送")
-        assertEquals(true, g.notificationSettings.prefs.value.enabled)
+        assertEquals(true, g.message.notificationSettings.prefs.value.enabled)
 
-        val before = g.notificationSettings.prefs.value
+        val before = g.message.notificationSettings.prefs.value
         assertTrue("不能关闭" in say("关闭安全告警").text)
         assertTrue(understand.understand("屏蔽除了安全告警以外的消息") !is LocalPlan.Run)
-        assertEquals(before, g.notificationSettings.prefs.value)
+        assertEquals(before, g.message.notificationSettings.prefs.value)
     }
 
     @Test

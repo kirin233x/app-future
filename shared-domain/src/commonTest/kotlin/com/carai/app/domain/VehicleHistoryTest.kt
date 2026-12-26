@@ -46,13 +46,13 @@ class VehicleHistoryTest {
         val g = ownerGraph()
         val vin = g.vehicles.garage.value.current!!.vin
         val month = YearMonth.of(DateTimes.today(clock = g.clock)).plus(-1)
-        suspend fun home() = g.chargingHistoryRepository.month(vin, month).getOrNull()!!.records.filter { it.place == ChargePlace.HOME }.sumOf { it.costCents }
+        suspend fun home() = g.car.chargingHistoryRepository.month(vin, month).getOrNull()!!.records.filter { it.place == ChargePlace.HOME }.sumOf { it.costCents }
         val before = home()
         assertTrue(before > 0)
-        g.chargingHistoryRepository.savePrices(vin, ChargingPrices(homeCentsPerKwh = 120))
+        g.car.chargingHistoryRepository.savePrices(vin, ChargingPrices(homeCentsPerKwh = 120))
         assertEquals(before * 2, home())
-        assertIs<AppError.Validation>(g.chargingHistoryRepository.savePrices(vin, ChargingPrices(fuelLitersPer100Km = 0.0)).errorOrNull())
-        assertIs<AppError.Validation>(g.chargingHistoryRepository.savePrices(vin, ChargingPrices(homeCentsPerKwh = -1)).errorOrNull())
+        assertIs<AppError.Validation>(g.car.chargingHistoryRepository.savePrices(vin, ChargingPrices(fuelLitersPer100Km = 0.0)).errorOrNull())
+        assertIs<AppError.Validation>(g.car.chargingHistoryRepository.savePrices(vin, ChargingPrices(homeCentsPerKwh = -1)).errorOrNull())
     }
 
     @Test
@@ -72,14 +72,14 @@ class VehicleHistoryTest {
     fun tripsCanBePagedAndDeleted() = runTest {
         val g = ownerGraph()
         val vin = g.vehicles.garage.value.current!!.vin
-        val first = g.tripRepository.trips(vin, null, 20).getOrNull()!!
+        val first = g.car.tripRepository.trips(vin, null, 20).getOrNull()!!
         assertEquals(20, first.items.size)
         assertTrue(first.items.zipWithNext().all { (a, b) -> a.startedAtMillis > b.startedAtMillis })
         val trip = first.items.first()
-        assertEquals(trip, g.tripRepository.trip(vin, trip.id).getOrNull())
-        g.tripRepository.delete(vin, trip.id)
-        assertTrue(g.tripRepository.trip(vin, trip.id).errorOrNull() != null)
-        assertTrue(g.tripRepository.trips("OTHER", null, 20).getOrNull()!!.items.isEmpty())
+        assertEquals(trip, g.car.tripRepository.trip(vin, trip.id).getOrNull())
+        g.car.tripRepository.delete(vin, trip.id)
+        assertTrue(g.car.tripRepository.trip(vin, trip.id).errorOrNull() != null)
+        assertTrue(g.car.tripRepository.trips("OTHER", null, 20).getOrNull()!!.items.isEmpty())
     }
 
     @Test

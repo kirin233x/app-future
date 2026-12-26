@@ -156,16 +156,16 @@ class CarAppTest {
     @Test
     fun feedPagingAndLikeEvent() = runTest {
         val g = graph()
-        val p1 = g.communityRepository.feed(FeedChannel.RECOMMEND, null, 20).getOrNull()!!
+        val p1 = g.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 20).getOrNull()!!
         assertEquals(20, p1.items.size)
-        val last = g.communityRepository.feed(FeedChannel.RECOMMEND, "40", 20).getOrNull()!!
+        val last = g.community.communityRepository.feed(FeedChannel.RECOMMEND, "40", 20).getOrNull()!!
         assertEquals(5, last.items.size)
         assertNull(last.nextKey)
-        assertNotNull(g.toggleLike(p1.items[0]).errorOrNull(), "未登录不能点赞")
+        assertNotNull(g.community.toggleLike(p1.items[0]).errorOrNull(), "未登录不能点赞")
         g.signIn()
         val events = mutableListOf<PostChanged>()
         val job = launch(start = CoroutineStart.UNDISPATCHED) { g.core.events.events<PostChanged>().collect { events += it } }
-        val liked = g.toggleLike(p1.items[1]).getOrNull()!!
+        val liked = g.community.toggleLike(p1.items[1]).getOrNull()!!
         assertTrue(liked.liked)
         assertEquals(p1.items[1].likes + 1, liked.likes)
         testScheduler.advanceUntilIdle()
@@ -177,29 +177,29 @@ class CarAppTest {
     fun bookingCanBeCancelledOnce() = runTest {
         val g = graph()
         g.login("13812345678", MockApi.MOCK_SMS_CODE)
-        val store = g.serviceRepository.stores("深圳市").getOrNull()!!.first()
+        val store = g.service.serviceRepository.stores("深圳市").getOrNull()!!.first()
         val date = DateTimes.today(clock = g.clock).plus(2, DateTimeUnit.DAY)
-        val b = g.createBooking(BookingType.TEST_DRIVE, store, date, null).getOrNull()!!
-        suspend fun first() = g.serviceRepository.bookings(null, 20).getOrNull()!!.items.first()
+        val b = g.service.createBooking(BookingType.TEST_DRIVE, store, date, null).getOrNull()!!
+        suspend fun first() = g.service.serviceRepository.bookings(null, 20).getOrNull()!!.items.first()
         assertEquals(b, first())
         assertTrue(b.cancellable)
-        assertEquals(false, g.serviceRepository.cancelBooking(b.id).getOrNull()!!.cancellable)
+        assertEquals(false, g.service.serviceRepository.cancelBooking(b.id).getOrNull()!!.cancellable)
         assertEquals("已取消", first().status)
-        assertIs<AppError.Business>(g.serviceRepository.cancelBooking(b.id).errorOrNull())
+        assertIs<AppError.Business>(g.service.serviceRepository.cancelBooking(b.id).errorOrNull())
     }
 
     @Test
     fun favoriteProductsNewestFirst() = runTest {
         val g = graph()
-        suspend fun product(id: String) = g.mallRepository.product(id).getOrNull()!!
-        suspend fun mine() = g.mallRepository.favorites(null, 20).getOrNull()!!.items.map { it.id }
-        assertIs<AppError.Unauthorized>(g.toggleProductFavorite(product("p1")).errorOrNull())
+        suspend fun product(id: String) = g.mall.mallRepository.product(id).getOrNull()!!
+        suspend fun mine() = g.mall.mallRepository.favorites(null, 20).getOrNull()!!.items.map { it.id }
+        assertIs<AppError.Unauthorized>(g.mall.toggleProductFavorite(product("p1")).errorOrNull())
         g.signIn()
-        g.toggleProductFavorite(product("p1"))
-        g.toggleProductFavorite(product("p2"))
+        g.mall.toggleProductFavorite(product("p1"))
+        g.mall.toggleProductFavorite(product("p2"))
         assertEquals(listOf("p2", "p1"), mine())
         assertTrue(product("p1").favorited)
-        g.toggleProductFavorite(product("p1"))
+        g.mall.toggleProductFavorite(product("p1"))
         assertEquals(listOf("p2"), mine())
     }
 
@@ -352,31 +352,31 @@ class CarAppTest {
     fun bookingCanBeRescheduled() = runTest {
         val g = graph()
         g.signIn()
-        val b = g.serviceRepository.bookings(null, 20).getOrNull()!!.items.first { it.cancellable }
+        val b = g.service.serviceRepository.bookings(null, 20).getOrNull()!!.items.first { it.cancellable }
         val today = DateTimes.today(clock = g.clock)
-        assertIs<AppError.Validation>(g.rescheduleBooking(b, today).errorOrNull())
-        val moved = g.rescheduleBooking(b, today.plus(10, DateTimeUnit.DAY)).getOrNull()!!
+        assertIs<AppError.Validation>(g.service.rescheduleBooking(b, today).errorOrNull())
+        val moved = g.service.rescheduleBooking(b, today.plus(10, DateTimeUnit.DAY)).getOrNull()!!
         assertEquals(b.id to DateTimes.format(today.plus(10, DateTimeUnit.DAY)), moved.id to moved.date)
         assertEquals("待确认", moved.status)
         // 已取消的不能再改
-        g.serviceRepository.cancelBooking(b.id)
-        assertIs<AppError.Business>(g.rescheduleBooking(moved, today.plus(12, DateTimeUnit.DAY)).errorOrNull())
+        g.service.serviceRepository.cancelBooking(b.id)
+        assertIs<AppError.Business>(g.service.rescheduleBooking(moved, today.plus(12, DateTimeUnit.DAY)).errorOrNull())
     }
 
     @Test
     fun mallAndBooking() = runTest {
         val g = graph()
-        assertTrue(g.mallRepository.home().first().getOrNull()!!.banners.isNotEmpty())
-        val charge = g.mallRepository.products("charge", null, 20).getOrNull()!!
+        assertTrue(g.mall.mallRepository.home().first().getOrNull()!!.banners.isNotEmpty())
+        val charge = g.mall.mallRepository.products("charge", null, 20).getOrNull()!!
         assertTrue(charge.items.isNotEmpty() && charge.items.all { it.categoryId == "charge" })
-        assertEquals("p3", g.mallRepository.product("p3").getOrNull()?.id)
+        assertEquals("p3", g.mall.mallRepository.product("p3").getOrNull()?.id)
 
         g.signIn()
-        val store = g.serviceRepository.stores("深圳市").getOrNull()!!.first()
+        val store = g.service.serviceRepository.stores("深圳市").getOrNull()!!.first()
         val today = DateTimes.today(clock = g.clock)
         val tomorrow = today.plus(1, DateTimeUnit.DAY)
-        assertIs<AppError.Validation>(g.createBooking(BookingType.TEST_DRIVE, store, today, null).errorOrNull())
-        assertIs<AppError.Validation>(g.createBooking(BookingType.MAINTENANCE, store, tomorrow, null).errorOrNull())
-        assertEquals(store.name, g.createBooking(BookingType.TEST_DRIVE, store, tomorrow, null).getOrNull()?.storeName)
+        assertIs<AppError.Validation>(g.service.createBooking(BookingType.TEST_DRIVE, store, today, null).errorOrNull())
+        assertIs<AppError.Validation>(g.service.createBooking(BookingType.MAINTENANCE, store, tomorrow, null).errorOrNull())
+        assertEquals(store.name, g.service.createBooking(BookingType.TEST_DRIVE, store, tomorrow, null).getOrNull()?.storeName)
     }
 }

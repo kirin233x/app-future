@@ -123,11 +123,11 @@ internal class InfraDemoPage : AppPage() {
         val online by core.network.online.collectAsState()
         val type by core.network.type.collectAsState()
         val tasks by core.offline.tasks.collectAsState()
-        val stale by graph.communityRepository.feedStaleSince.collectAsState()
+        val stale by graph.community.communityRepository.feedStaleSince.collectAsState()
         var post by remember { mutableStateOf<Post?>(null) }
         fun load() {
             scope.launch {
-                when (val r = graph.communityRepository.feed(FeedChannel.RECOMMEND, null, 5)) {
+                when (val r = graph.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 5)) {
                     is AppResult.Success -> post = r.value.items.firstOrNull()
                     is AppResult.Failure -> overlay.toast(r.error.userMessage)
                 }
@@ -141,7 +141,7 @@ internal class InfraDemoPage : AppPage() {
             AppDivider()
             ListItem(p.content.take(14), (if (p.liked) "♥ " else "♡ ") + p.likes, showArrow = false, onClick = {
                 scope.launch {
-                    when (val r = graph.toggleLike(p)) {
+                    when (val r = graph.community.toggleLike(p)) {
                         is AppResult.Success -> post = r.value
                         is AppResult.Failure -> overlay.toast(r.error.userMessage)
                     }

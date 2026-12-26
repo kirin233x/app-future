@@ -46,7 +46,7 @@ class ModuleContractTest {
         val g = graph()
         g.messageApi.block(Author("a9", "某人"))
         assertEquals(setOf("a9"), g.messageApi.blocked.first())
-        assertTrue(g.notificationSettings.prefs.value.isBlocked("a9"))
+        assertTrue(g.message.notificationSettings.prefs.value.isBlocked("a9"))
         g.messageApi.unblock("a9")
         assertTrue(g.messageApi.blockedNow.isEmpty())
     }

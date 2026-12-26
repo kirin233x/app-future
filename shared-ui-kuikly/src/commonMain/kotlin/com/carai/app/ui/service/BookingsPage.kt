@@ -47,19 +47,19 @@ internal class BookingsPage : AppPage() {
     override fun Content() {
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
-        val list = remember { Paginator<Booking>(scope, keyOf = { it.id }) { cursor, size -> graph.serviceRepository.bookings(cursor, size) } }
+        val list = remember { Paginator<Booking>(scope, keyOf = { it.id }) { cursor, size -> graph.service.serviceRepository.bookings(cursor, size) } }
         var moving by remember { mutableStateOf<Booking?>(null) }
         LaunchedEffect(Unit) { list.refresh() }
 
         fun cancel(b: Booking) = scope.launch {
             if (!overlay.confirm("取消预约？", "${b.storeName}\n${b.date}", confirmText = "取消预约", cancelText = "再想想", destructive = true)) return@launch
-            overlay.withLoading { graph.serviceRepository.cancelBooking(b.id) }
+            overlay.withLoading { graph.service.serviceRepository.cancelBooking(b.id) }
                 .onSuccess { new -> list.updateItem({ it.id == new.id }) { new }; overlay.toast("已取消") }
                 // 多半是状态变了，拉一次最新的
                 .onFailure { overlay.toast(it.userMessage); list.refresh() }
         }
         fun move(b: Booking, date: LocalDate) = scope.launch {
-            overlay.withLoading { graph.rescheduleBooking(b, date) }
+            overlay.withLoading { graph.service.rescheduleBooking(b, date) }
                 .onSuccess { new -> if (new != b) { list.updateItem({ it.id == new.id }) { new }; overlay.toast("已改到 ${new.date}，等门店确认") } }
                 .onFailure { overlay.toast(it.userMessage); list.refresh() }
         }

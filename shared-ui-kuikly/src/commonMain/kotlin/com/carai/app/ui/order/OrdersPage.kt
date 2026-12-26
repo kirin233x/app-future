@@ -55,7 +55,7 @@ internal class OrdersPage : AppPage() {
     @Composable
     private fun OrderList(status: OrderStatus?) {
         val scope = rememberSafeScope()
-        val list = remember { Paginator<Order>(scope, keyOf = { it.id }) { cursor, size -> graph.orderRepository.list(status, cursor, size) } }
+        val list = remember { Paginator<Order>(scope, keyOf = { it.id }) { cursor, size -> graph.mall.orderRepository.list(status, cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
         // 状态变化会让订单换页签，直接重新拉取
         LaunchedEffect(Unit) { graph.core.events.events<OrderChanged>().collect { list.refresh() } }

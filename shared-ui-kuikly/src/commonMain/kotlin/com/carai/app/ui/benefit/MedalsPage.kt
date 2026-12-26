@@ -37,7 +37,7 @@ import com.tencent.kuikly.core.annotations.Page
 internal class MedalsPage : AppPage() {
     @Composable
     override fun Content() {
-        val medals = rememberResource(Unit) { graph.benefitRepository.medals() }
+        val medals = rememberResource(Unit) { graph.mall.benefitRepository.medals() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("车主勋章", topInset)
             StateView(medals.loadState, onRetry = medals::reload) {

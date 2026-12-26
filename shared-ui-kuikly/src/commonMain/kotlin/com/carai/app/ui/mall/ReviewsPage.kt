@@ -45,7 +45,7 @@ internal class ReviewsPage : AppPage() {
         val id = params.optString("id")
         val scope = rememberSafeScope()
         val moderation = rememberModeration(graph)
-        val list = remember { Paginator<Review>(scope, keyOf = { it.id }) { cursor, size -> graph.reviewRepository.reviews(id, cursor, size) } }
+        val list = remember { Paginator<Review>(scope, keyOf = { it.id }) { cursor, size -> graph.mall.reviewRepository.reviews(id, cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
         LaunchedEffect(Unit) { graph.core.events.events<AuthorBlocked>().collect { list.refresh() } }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
