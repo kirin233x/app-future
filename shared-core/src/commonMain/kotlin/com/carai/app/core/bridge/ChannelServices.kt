@@ -1,5 +1,6 @@
 package com.carai.app.core.bridge
 
+import com.carai.app.core.storage.StorageService
 import com.carai.app.core.bridge.NativeModuleNames as M
 import com.carai.app.core.biometric.BiometricAvailability
 import com.carai.app.core.biometric.BiometricOutcome
@@ -103,6 +104,7 @@ class ChannelPlatformServices(
     override val codeScanner: CodeScanner = NativeCodeScanner(channel),
     override val socketEngine: SocketEngine = NativeSocketEngine(channel),
     override val sqlEngine: SqlEngine = NativeSqlEngine(channel),
+    override val storageService: StorageService = NativeStorageService(channel),
     override val crashSink: CrashSink? = NativeCrashSink(channel),
 ) : PlatformServices
 

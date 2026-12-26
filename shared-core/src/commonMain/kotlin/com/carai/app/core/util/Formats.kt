@@ -33,6 +33,13 @@ object Formats {
         else -> "${(meters / 1000).roundToLong()}km"
     }
 
+    /** 文件大小：0 → "0 KB"，1_536 → "1.5 KB"，5_242_880 → "5 MB"。按 1024 进位 */
+    fun fileSize(bytes: Long): String {
+        var value = bytes.coerceAtLeast(0) / 1024.0
+        val unit = listOf("KB", "MB", "GB").first { u -> (value < 1024 || u == "GB").also { if (!it) value /= 1024 } }
+        return "${trimZero(value.format(if (value < 100) 1 else 0))} $unit"
+    }
+
     /** 百分比：0.856 → "86%"（[decimals] 位小数） */
     fun percent(ratio: Double, decimals: Int = 0): String = "${trimZero((ratio * 100).format(decimals))}%"
 

@@ -25,6 +25,7 @@ import com.carai.app.android.module.KRPushModule
 import com.carai.app.android.module.KRScanModule
 import com.carai.app.android.module.KRSocketModule
 import com.carai.app.android.module.KRDatabaseModule
+import com.carai.app.android.module.KRStorageModule
 import com.carai.app.host.AppHost
 import com.carai.app.host.NativeHost
 import com.tencent.kuikly.core.render.android.export.KuiklyRenderBaseModule
@@ -126,6 +127,7 @@ object AndroidNativeHost : NativeHost {
         KRScanModule.MODULE_NAME to ::KRScanModule,
         KRSocketModule.MODULE_NAME to ::KRSocketModule,
         KRDatabaseModule.MODULE_NAME to ::KRDatabaseModule,
+        KRStorageModule.MODULE_NAME to ::KRStorageModule,
     )
     private val instances = java.util.concurrent.ConcurrentHashMap<String, KuiklyRenderBaseModule>()
 

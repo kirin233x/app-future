@@ -51,8 +51,9 @@ object NativeModuleNames {
     const val SCAN = "KRScanModule"
     const val SOCKET = "KRSocketModule"
     const val DATABASE = "KRDatabaseModule"
+    const val STORAGE = "KRStorageModule"
 
-    val all = listOf(KV, HTTP, FILE, TRACKER, PERMISSION, LOCATION, CRYPTO, SYSTEM, MEDIA, BIOMETRIC, SECURE, PUSH, SCAN, SOCKET, DATABASE)
+    val all = listOf(KV, HTTP, FILE, TRACKER, PERMISSION, LOCATION, CRYPTO, SYSTEM, MEDIA, BIOMETRIC, SECURE, PUSH, SCAN, SOCKET, DATABASE, STORAGE)
 }
 
 /** 构造参数 JSON：值为 null 的键会被省略 */

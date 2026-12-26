@@ -1,5 +1,7 @@
 package com.carai.app.core
 
+import com.carai.app.core.storage.FakeStorageService
+import com.carai.app.core.storage.StorageService
 import com.carai.app.core.lifecycle.AppLifecycle
 import com.carai.app.core.crypto.CipherService
 import com.carai.app.core.crypto.Crypto
@@ -39,6 +41,7 @@ import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.storage.KeyValueStoreFactory
 import com.carai.app.core.storage.KvIds
+import com.carai.app.core.storage.StorageManager
 import com.carai.app.core.theme.ThemeManager
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.ServerClock
@@ -103,6 +106,7 @@ import kotlinx.serialization.json.Json
  * | [media] | 选图 / 拍照（已压缩） |
  * | [biometric] | 指纹 / 面容验证 |
  * | [cache] | 对象缓存（TTL、LRU、按用户隔离、离线兜底） |
+ * | [storage] | 存储空间统计与清理 |
  * | [events] | 页面间事件 |
  * | [lifecycle] | App 前后台 |
  * | [secure] | 系统级安全存储（Keystore / Keychain / 关键资产） |
@@ -215,6 +219,9 @@ class CoreGraph(private val platform: PlatformServices) {
     /** 业务数据缓存（KvIds.CACHE） */
     val cache: CacheStore by lazy { CacheStore(kv(KvIds.CACHE), clock, json) { currentUserId() } }
 
+    /** 存储空间：按分类统计、清理 */
+    val storage: StorageManager by lazy { StorageManager(platform.storageService, files, cache, fileLog) }
+
     val events: EventBus = EventBus()
 
     /** App 前后台状态 */
@@ -281,6 +288,7 @@ class CoreGraph(private val platform: PlatformServices) {
             codeScanner: CodeScanner = FakeCodeScanner(),
             socketEngine: SocketEngine = FakeSocketEngine(),
             sqlEngine: SqlEngine = FakeSqlEngine(),
+            storageService: StorageService = FakeStorageService(),
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
@@ -302,6 +310,7 @@ class CoreGraph(private val platform: PlatformServices) {
             override val codeScanner = codeScanner
             override val socketEngine = socketEngine
             override val sqlEngine = sqlEngine
+            override val storageService = storageService
         })
     }
 }

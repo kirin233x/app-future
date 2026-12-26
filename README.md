@@ -22,7 +22,7 @@ shared-domain/      业务域（纯 Kotlin）：AppGraph + 每个业务模块的
 shared-uikit/       Kuikly 底座：Kuikly 通道（bridge/）、BasePage、路由门面、深浅色主题、通用组件
 shared-ui-kuikly/   页面：主 Tab、工具箱（每项能力的演示）、调试面板、登录、GenUI
 shared-umbrella/    伞形导出模块：iOS shared.framework / 鸿蒙 libshared.so；宿主入口 AppHost
-androidApp/ iosApp/ ohosApp/   三端宿主：15 个原生 KR*Module + 宿主通道 + 页面栈与 Deep Link + 配置注入 + 原生页面示例
+androidApp/ iosApp/ ohosApp/   三端宿主：原生 KR*Module + 宿主通道 + 页面栈与 Deep Link + 配置注入 + 原生页面示例
 ```
 
 | 能力 | 共享层入口 | Android | iOS | 鸿蒙 |

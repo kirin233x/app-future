@@ -1,5 +1,6 @@
 package com.carai.app.android
 
+import com.carai.app.android.module.KRStorageModule
 import com.carai.app.android.host.FoldObserver
 import android.graphics.Color
 import android.os.Bundle
@@ -86,6 +87,7 @@ open class KuiklyRenderActivity : RouteActivity() {
                 kuiklyRenderExport.moduleExport(KRScanModule.MODULE_NAME) { KRScanModule() }
                 kuiklyRenderExport.moduleExport(KRSocketModule.MODULE_NAME) { KRSocketModule() }
                 kuiklyRenderExport.moduleExport(KRDatabaseModule.MODULE_NAME) { KRDatabaseModule() }
+                kuiklyRenderExport.moduleExport(KRStorageModule.MODULE_NAME) { KRStorageModule() }
             }
 
             /** 注册原生 View：名字必须与共享层 viewName() 一致（docs/modules/native-view.md） */

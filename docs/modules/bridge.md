@@ -210,6 +210,14 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 失败 `{ok:false, code:"sql", message}`；`db` 只能用字母、数字、下划线、横线；同一个库按到达顺序串行执行。详见 [database](database.md)。
 
+## KRStorageModule（异步单次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| usage | `{dirs:[绝对路径]}` | `{ok:true, image, web, dirs:[和参数一一对应], app, free, total}`，单位字节；`app` 是 App 的全部数据（不含安装包），`free` / `total` 是手机空间 |
+| clean | `{dirs:[], olderThanMs, image: bool, web: bool}` | `{ok:true}`：清空目录里的内容、保留目录；`olderThanMs` 大于 0 时只删这么久没改过的 |
+
+失败 `{ok:false, code:"io", message}`。遍历目录必须在后台线程。详见 [storage](storage.md)。
+
 ## 崩溃文件
 原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：
 `{source: android|ios|ohos|kuikly, kind: FATAL|NON_FATAL|ANR, type, message, stack, time(毫秒)}`。

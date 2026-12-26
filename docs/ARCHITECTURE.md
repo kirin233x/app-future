@@ -20,7 +20,7 @@
 │ net  storage  log  mask  env  tracker  router  permission  location        │
 │ crypto  json  theme  region  time  util  result  platform(SPI)  CoreGraph  │
 │ secure  notify  scan  db  config  update  perf  media  cache  offline …     │
-│ bridge  NativeChannel 协议实现（15 个原生 Module）+ NativeApi（原生页面接口）  │
+│ bridge  NativeChannel 协议实现（原生 Module）+ NativeApi（原生页面接口）        │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ 三端宿主  androidApp / iosApp / ohosApp                                      │
 │ Kuikly 容器 + 原生 Module 实现（OkHttp / Alamofire / 鸿蒙 http、MMKV、定位…）   │
@@ -98,7 +98,7 @@
 | 地理 / 导航 | `Geo`、`MapNavigation` | — | 纯 Kotlin + `system.openUrl` | [location](modules/location.md) |
 | 工具 | 节流 / 防抖 / 日期 / 校验 / 格式化（`Formats`）/ 轮询（`poll`） | — | 纯 Kotlin | [util](modules/util.md) |
 | 组件 | TabBar / 日期 / 城市 / Toast / Dialog / Loading / ActionSheet；Banner / 宫格 / Tab 翻页 / 分页列表 / 控车按钮 / 电量环 / 标签 / 价格 / 九宫格… | — | Kuikly Compose | [components](modules/components.md) |
-| 桥接协议 | 15 个原生 Module 的方法与参数 | — | — | [bridge](modules/bridge.md) |
+| 桥接协议 | 每个原生 Module 的方法与参数 | — | — | [bridge](modules/bridge.md) |
 | 原生页面接口 | `AppHost.call / subscribe`（JSON） | — | 三端原生页面调用 | [native-api](modules/native-api.md) |
 
 ## 4. 依赖容器：CoreGraph、AppGraph 与各模块的 XxxGraph

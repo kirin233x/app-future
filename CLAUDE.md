@@ -37,7 +37,7 @@ Kuikly（Kotlin Multiplatform）跨端 App：一份 Kotlin 代码跑在 **Androi
 shared-core/        能力层（纯 Kotlin，不依赖 Kuikly）：每个能力 = SPI 接口 + 门面 + Fake；CoreGraph 容器
    ↑                  net storage log mask env tracker permission location crypto router theme json region time util
    ↑                  paging cache event media biometric secure notify scan db config update perf recent window lifecycle
-   ↑                  bridge：NativeChannel 协议实现（15 个原生 Module）+ NativeApi（原生页面 JSON 接口）
+   ↑                  bridge：NativeChannel 协议实现（原生 Module）+ NativeApi（原生页面 JSON 接口）
    ├──────────────┐
 shared-domain/    shared-uikit/      domain：业务（Model/Repository/UseCase/ViewModel、每个模块的 XxxGraph、AppGraph、登录态、环境列表、host/NativeEndpoints、GenUI 引擎）
    ↑              ↑                  uikit：Kuikly 底座（bridge/ Kuikly 通道 + 通道路由、BasePage、Kit、Router、主题、通用组件）
@@ -46,7 +46,7 @@ shared-ui-kuikly/   页面（AppPage、主 Tab、工具箱演示、调试面板�
    ↑
 shared-umbrella/    伞形模块：KSP 主模块，打包成 iOS shared.framework / 鸿蒙 libshared.so；只有宿主入口 host/AppHost（+ 鸿蒙 N-API 导出）
    ↑
-androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 15 个原生 KR*Module + 宿主通道（NativeHost）+ 原生 SDK 初始化 + AppHost.start + 路由适配
+androidApp/ iosApp/ ohosApp/   三端宿主：Kuikly 容器 + 原生 KR*Module + 宿主通道（NativeHost）+ 原生 SDK 初始化 + AppHost.start + 路由适配
 ```
 
 **硬性规则**
@@ -103,7 +103,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 能力 | 入口 | 文档 |
 |---|---|---|
 | 网络 | `graph.apiClient`（`HttpClient`）：`get/post/put/delete<T>`、`requestJson/requestText/requestRaw`、`upload`、`download`（`resume = true` 断点续传）、`sse`（流式），返回 `AppResult<T>`；接口缓存：请求带 `headers = HttpCache.STORE` 才存，用 `cached<T>` 主动读；某个域名的 AK / 签名 / 自签名证书登记在 `domain/env/ApiHosts.kt`；拦截器链；`ApiEnvelope.unwrap()`；三端 OkHttp / Alamofire / NetworkKit http | [network](docs/modules/network.md) |
-| 存储 | `core.kv(KvIds.X)`（MMKV，`by kv.boolean("k")` 委托、`getObject/putObject`）；`core.files`（`Paths`） | [storage](docs/modules/storage.md) |
+| 存储 | `core.kv(KvIds.X)`（MMKV，`by kv.boolean("k")` 委托、`getObject/putObject`）；`core.files`（`Paths`）；临时文件放 `CacheDirs` 登记的目录；占用统计与清理 `core.storage` | [storage](docs/modules/storage.md) |
 | 日志 | `Logger("Tag")`，自动脱敏；INFO 以上写文件 `core.fileLog`，意见反馈时经用户同意附带上传 | [log](docs/modules/log.md) |
 | 脱敏 | `Masker.phone/idCard/vin/plate/...`；哪些字段怎么脱敏在 `MaskField.DEFAULTS` 加一行 | [mask](docs/modules/mask.md) |
 | 环境 | `graph.env`：`current: StateFlow`、`switchTo(id)`（现网 / 镜像 / 预发布，仅 debug 包可切，切换后登出） | [env](docs/modules/env.md) |
@@ -143,7 +143,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 网页 / H5 | `Router.openWeb(url, scene = WebScenes.X.id)`，嵌入用 `WebContainer`；给网页加方法写 `WebModule` 登记到本模块 `XxxGraph.webModules`，**不在打开时传回调**；域名权限在 `WebSites` | [web](docs/modules/web.md) |
 | 助手 | 业务模块写 `XxxSkill` 登记到本模块 `XxxGraph.skills`；会影响人身或财产的功能必须 `FunctionRisk.HIGH`；可打开的页面加在 `ui/assistant/AssistantSkills.kt` | [assistant](docs/modules/assistant.md) |
 | 消息 / 通知设置 | `graph.message.messages`（未读数）、`graph.message.notificationSettings`；新消息类型加在 `MessageType` | [business](docs/modules/business.md) |
-| 原生协议 | 15 个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
+| 原生协议 | 每个 KR*Module 的方法 / 参数 / 返回 | [bridge](docs/modules/bridge.md) |
 | 原生页面 | `AppHost.call(api, json)` / `subscribe(topic)`；Android 可直接用 `AppRuntime.graph`；接口登记在 `NativeEndpoints` | [native-api](docs/modules/native-api.md)、[native-page](docs/guide/native-page.md) |
 | 测试 | `CoreGraph.forTest()`、`MockHttpEngine`、`InMemoryKeyValueStore`、`FixedClock`、`FakeNativeChannel`、各能力 `Fake*` | |
 

@@ -17,6 +17,7 @@ object Pages {
     const val LOGIN = "login"
     const val AGREEMENT = "agreement"            // id=协议 id；view=1 只读
     const val SETTINGS = "settings"
+    const val STORAGE = "storage"                // 存储空间
     const val POST_DETAIL = "post_detail"        // id
     const val PRODUCT_DETAIL = "product_detail"  // id
     const val ORDER_CONFIRM = "order_confirm"    // id=商品 id；spec、count
@@ -116,6 +117,7 @@ object AppRoutes {
             RouteMeta(Pages.AGREEMENT, "协议", skipGlobalRequirements = true, launchMode = LaunchMode.SINGLE_TOP),
             RouteMeta(Pages.NOT_FOUND, "页面不存在", skipGlobalRequirements = true, launchMode = LaunchMode.SINGLE_TOP),
             RouteMeta(Pages.SETTINGS, "设置"),
+            RouteMeta(Pages.STORAGE, "存储空间"),
             RouteMeta(Pages.POST_DETAIL, "帖子详情", exported = true, links = listOf("/post/:id")),
             RouteMeta(Pages.PRODUCT_DETAIL, "商品详情", exported = true, links = listOf("/product/:id")),
             RouteMeta(Pages.ORDER_CONFIRM, "确认订单", requires = setOf(LoginRequired)),

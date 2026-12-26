@@ -162,6 +162,7 @@ interface PlatformServices {
     val codeScanner: com.carai.app.core.scan.CodeScanner
     val socketEngine: com.carai.app.core.net.socket.SocketEngine
     val sqlEngine: com.carai.app.core.db.SqlEngine
+    val storageService: com.carai.app.core.storage.StorageService
     /** 崩溃上报的原生出口（Bugly / Sentry 等 SDK 适配器）；null = 没有 */
     val crashSink: com.carai.app.core.crash.CrashSink? get() = null
 }

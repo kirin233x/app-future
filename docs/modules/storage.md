@@ -34,13 +34,32 @@
 | 成员 | 说明 |
 |---|---|
 | `cacheDir` / `filesDir` | 缓存目录（可被系统清理）/ 持久目录 |
-| `exists(path)` / `size(path)`（不存在 -1） | |
+| `exists(path)` / `size(path)`（文件字节数，不存在 -1；目录的大小用下面的 `core.storage`） | |
 | `readText(path): String?` | 不存在返回 null |
 | `writeText(path, text, append = false): Boolean` | 自动创建父目录 |
 | `move(from, to): Boolean` | 移动或改名，覆盖已有文件 |
 | `delete(path)`（目录递归）/ `list(dir)` / `mkdirs(path)` | |
 
 `Paths.join(a, b)` / `Paths.fileName` / `Paths.parent` / `Paths.extension`：路径工具。
+
+### 占用统计与清理 `graph.core.storage`
+| 方法 | 说明 |
+|---|---|
+| `usage(): AppResult<StorageUsage>` | 按 `StorageKind` 分类的字节数、手机剩余和总空间；目录在后台线程遍历 |
+| `clear(kinds)` | 清理选中的分类 |
+| `cleanOldTempFiles()` | 删 3 天前的临时文件，启动后空闲时自动执行 |
+
+| 分类 | 内容 |
+|---|---|
+| `IMAGE` | 图片库的磁盘缓存：Android Glide、iOS SDWebImage、鸿蒙系统图片组件 |
+| `WEB` | 网页缓存；不清 Cookie 和网页本地存储，网页登录不会退出 |
+| `DATA` | `core.cache`，按字符数估算 |
+| `TEMP` | `CacheDirs` 里的目录：选图、拍照、下载 |
+| `LOG` | `core.fileLog` |
+| `OTHER` | 其余全部，不能清理 |
+
+新功能要写临时文件时，在 `CacheDirs` 加一个目录名并写到 `Paths.join(files.cacheDir, CacheDirs.XXX)`，统计和自动清理就都有了。
+用户入口：设置 → 存储空间（`StoragePage`）。大小显示用 `Formats.fileSize(bytes)`。
 
 ### 草稿与最近使用 `core.recent`
 | 入口 | 说明 |
@@ -68,6 +87,9 @@ val text = files.readText(path)
 |---|---|---|---|
 | KV | `KRKVModule.kt`（MMKV） | `KRKVModule.m`（MMKV） | `KRKVModule.ets`（@tencent/mmkv） |
 | 文件 | `KRFileModule.kt`（java.io） | `KRFileModule.m`（NSFileManager） | `KRFileModule.ets`（fileIo） |
+| 占用统计 | `KRStorageModule.kt` | `KRStorageModule.m` | `KRStorageModule.ets` |
+
+鸿蒙的图片组件没有提供缓存大小和清理的接口，按缓存目录里的文件统计，**规则没有在真机上核对过**。
 
 MMKV 在宿主启动时初始化：`MainApplication` / `AppDelegate` / `EntryAbility`。
 

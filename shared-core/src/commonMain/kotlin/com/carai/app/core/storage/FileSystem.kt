@@ -25,7 +25,7 @@ interface FileSystem {
     /** 移动或改名，目标已存在时覆盖；成功返回 true */
     fun move(from: String, to: String): Boolean
 
-    /** 文件字节数；不存在返回 -1；目录返回目录内文件总大小 */
+    /** 文件字节数；不存在返回 -1。目录的大小用 `core.storage` 统计（在后台线程算） */
     fun size(path: String): Long
 
     /** 目录下的文件名（不含路径）；目录不存在返回空 */

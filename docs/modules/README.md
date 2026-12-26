@@ -5,7 +5,7 @@
 | 模块 | 包 / 位置 | 文档 |
 |---|---|---|
 | 网络（GET / POST / 上传 / 断点续传 / 流式 / 证书） | `core.net` + `core.bridge` | [network.md](network.md) |
-| 存储（MMKV / 文件） | `core.storage` | [storage.md](storage.md) |
+| 存储（MMKV / 文件 / 占用统计与清理） | `core.storage` | [storage.md](storage.md) |
 | 日志 | `core.log` | [log.md](log.md) |
 | 脱敏 | `core.mask` | [mask.md](mask.md) |
 | 环境管理（现网 / 镜像 / 预发布） | `core.env` + `domain.env` | [env.md](env.md) |
@@ -35,7 +35,7 @@
 | 数据库 | `core.db` | [database.md](database.md) |
 | 远程配置 / 功能开关 / 版本升级 | `core.config` `core.update` + `domain.config` | [config.md](config.md) |
 | 性能监控 | `core.perf` | [perf.md](perf.md) |
-| 原生桥接协议（15 个 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
+| 原生桥接协议（全部 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
 | 原生视图（视频 / 内嵌网页） | `uikit.components.media` + 三端宿主 | [native-view.md](native-view.md) |
 | 原生页面接口（原生页面调共享逻辑） | `core.bridge.NativeApi` + `domain.host` + `AppHost` | [native-api.md](native-api.md) |
 

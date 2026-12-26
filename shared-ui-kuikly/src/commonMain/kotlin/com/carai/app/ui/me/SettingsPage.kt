@@ -109,7 +109,7 @@ internal class SettingsPage : AppPage() {
                         // 没有配置大模型时，助手只用本机模型，这个开关没有意义
                         if (graph.config.llm.isValid) ListItem(i18n("me_cloud_assistant"), icon = AppIcons.SPARKLE, subtitle = i18n("me_cloud_assistant_hint"), showArrow = false, trailing = { AppSwitch(cloudAssistant, graph.settings::setCloudAssistant) })
                         ListItem(i18n("me_system_permissions"), icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
-                        ListItem(i18n("me_clear_cache"), icon = AppIcons.DELETE, onClick = { graph.core.cache.clear(); overlay.toastSuccess(i18n("me_cache_cleared")) })
+                        ListItem(i18n("me_storage"), icon = AppIcons.DATABASE, onClick = { Router.push(Pages.STORAGE) })
                         ListItem(i18n("me_version"), if (update == UpdateState.UpToDate) graph.core.device.appVersion.ifEmpty { "-" } else i18n("me_new_version", updateInfo.latest), icon = AppIcons.INFO, onClick = {
                             if (update == UpdateState.UpToDate) overlay.toast(i18n("me_up_to_date")) else scope.launch { showUpdate(graph, overlay, update) }
                         })

@@ -14,6 +14,7 @@ import { KRPushModule } from './modules/KRPushModule';
 import { KRScanModule } from './modules/KRScanModule';
 import { KRSocketModule } from './modules/KRSocketModule';
 import { KRDatabaseModule } from './modules/KRDatabaseModule';
+import { KRStorageModule } from './modules/KRStorageModule';
 import { KRAppWebView } from './views/KRAppWebView';
 
 /** 注册自定义 View / Module。Module 名必须与共享层 Module.moduleName() 一致 */
@@ -46,6 +47,7 @@ export class KuiklyViewDelegate extends IKuiklyViewDelegate {
     map.set(KRScanModule.MODULE_NAME, () => new KRScanModule());
     map.set(KRSocketModule.MODULE_NAME, () => new KRSocketModule());
     map.set(KRDatabaseModule.MODULE_NAME, () => new KRDatabaseModule());
+    map.set(KRStorageModule.MODULE_NAME, () => new KRStorageModule());
     return map;
   }
 }

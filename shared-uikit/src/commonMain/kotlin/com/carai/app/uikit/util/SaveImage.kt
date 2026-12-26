@@ -3,6 +3,7 @@ package com.carai.app.uikit.util
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.storage.CacheDirs
 import com.carai.app.core.storage.Paths
 import com.carai.app.core.util.Ids
 
@@ -10,7 +11,7 @@ import com.carai.app.core.util.Ids
 suspend fun CoreGraph.saveImageToAlbum(url: String): AppResult<Unit> {
     if (!url.startsWith("http")) return media.saveToAlbum(url.removePrefix("file://"))
     val ext = Paths.extension(url.substringBefore('?')).lowercase().takeIf { it in IMAGE_EXTENSIONS } ?: "jpg"
-    val target = Paths.join(files.cacheDir, "download", "${Ids.short()}.$ext")
+    val target = Paths.join(files.cacheDir, CacheDirs.DOWNLOAD, "${Ids.short()}.$ext")
     return when (val r = httpClient(HttpConfig()).download(url, target)) {
         is AppResult.Success -> try { media.saveToAlbum(r.value) } finally { files.delete(target) }
         is AppResult.Failure -> r
