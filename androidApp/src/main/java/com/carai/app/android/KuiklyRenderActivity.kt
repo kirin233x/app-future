@@ -1,5 +1,6 @@
 package com.carai.app.android
 
+import com.carai.app.android.module.KRWidgetModule
 import com.carai.app.android.module.KRDeviceKeyModule
 import com.carai.app.android.module.KRShareModule
 import com.carai.app.android.module.KRAudioModule
@@ -90,6 +91,7 @@ open class KuiklyRenderActivity : RouteActivity() {
                 kuiklyRenderExport.moduleExport(KRScanModule.MODULE_NAME) { KRScanModule() }
                 kuiklyRenderExport.moduleExport(KRSocketModule.MODULE_NAME) { KRSocketModule() }
                 kuiklyRenderExport.moduleExport(KRDatabaseModule.MODULE_NAME) { KRDatabaseModule() }
+                kuiklyRenderExport.moduleExport(KRWidgetModule.MODULE_NAME) { KRWidgetModule() }
                 kuiklyRenderExport.moduleExport(KRDeviceKeyModule.MODULE_NAME) { KRDeviceKeyModule() }
                 kuiklyRenderExport.moduleExport(KRShareModule.MODULE_NAME) { KRShareModule() }
                 kuiklyRenderExport.moduleExport(KRAudioModule.MODULE_NAME) { KRAudioModule() }

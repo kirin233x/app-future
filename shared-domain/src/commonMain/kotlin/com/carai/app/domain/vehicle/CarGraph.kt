@@ -37,6 +37,9 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     /** 车库 / 车况 / 控车指令的唯一数据源，页面里用 `graph.vehicles` */
     val vehicles by lazy { VehicleManager(RemoteVehicleRepository(ctx.apiClient), ctx.session, core.cache, core.kv(KvIds.SETTINGS)) }
 
+    /** 桌面小组件「车况」 */
+    val widget by lazy { VehicleWidget(vehicles, ctx.session, core.homeWidgets, core.i18n.language, core.clock) }
+
     val sceneRepository: SceneRepository by lazy { RemoteSceneRepository(ctx.apiClient) }
 
     /** 当前车的用车场景 */
@@ -64,5 +67,6 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
 
     override val startupTasks get() = listOf(
         StartupTask("car_charging_notice", StartupStage.AFTER_PAGE) { scope -> scope.launch { ChargingNotice(vehicles, messageApi, core.notifications, core.clock).run() } },
+        StartupTask("car_widget", StartupStage.AFTER_PAGE) { scope -> scope.launch { widget.run() } },
     )
 }

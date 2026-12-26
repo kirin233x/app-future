@@ -123,6 +123,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 生物识别 | `core.biometric.authenticate("原因")`（控车敏感操作前） | [biometric](docs/modules/biometric.md) |
 | 敏感操作验证 | `rememberVerify(graph)(SensitiveAction.X)` 拿到凭证，请求带 `ticket.headers`；指纹签名，用不了时自动改短信 | [verify](docs/modules/verify.md) |
 | 开屏 / 首页弹窗 | `graph.promotions`，后台下发、控制次数和时间；单独弹一张图用 `overlay.imagePopup(url)` | [promotion](docs/modules/promotion.md) |
+| 桌面小组件 | `core.homeWidgets.update(id, HomeWidgetContent(..))`，三端原生显示；车况小组件由 `VehicleWidget` 更新 | [widget](docs/modules/widget.md) |
 | 安全存储 | `core.secure`：令牌、密钥（KV 不放敏感数据） | [secure](docs/modules/secure.md) |
 | 通知 / 推送 | `core.notifications.show(..)` / `requestPermission()`；推送 SDK 接 `KRPushModule` | [notify](docs/modules/notify.md) |
 | 扫码 | 页面用 `rememberScanner(graph)`；只取结果用 `core.scanner.scan()` | [scan](docs/modules/scan.md) |

@@ -15,6 +15,7 @@ import com.carai.app.core.router.RouteTransition
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.theme.ThemeMode
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.session.Session
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -90,6 +91,9 @@ object NativeEndpoints {
             val entries = (p.raw["entries"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
             router.onHostStack(p.int("ack"), entries.map { RouteEntry(it["id"].asString().orEmpty(), it["page"].asString().orEmpty()) })
         }
+
+        // ---- 桌面小组件：系统在后台要求刷新时调用（先 launch("widget")）。没同意隐私协议不联网
+        api.register("widget.refresh") { if (graph.agreements.isAccepted(Agreements.PRIVACY)) graph.car.widget.refresh() }
 
         // ---- KV（与 Kuikly 页面共用 MMKV 实例）
         api.register("kv.get") { p -> core.kv(p.strOrNull("id") ?: KvIds.DEFAULT).getString(p.str("key")) }

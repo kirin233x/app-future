@@ -1,5 +1,10 @@
 {
   "color": [
-    { "name": "start_window_background", "value": "#F3F5F9" }
+    { "name": "start_window_background", "value": "#F3F5F9" },
+    { "name": "widget_background", "value": "#FFFFFF" },
+    { "name": "widget_text", "value": "#14161A" },
+    { "name": "widget_text_secondary", "value": "#7A808C" },
+    { "name": "widget_track", "value": "#E4E8F0" },
+    { "name": "widget_brand", "value": "#2F6BFF" }
   ]
 }

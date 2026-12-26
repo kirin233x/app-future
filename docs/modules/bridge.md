@@ -249,6 +249,13 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 失败 `{ok:false, code: cancelled\|failed\|locked\|not_available\|key_lost\|error, message}`；`key_lost` 表示密钥不存在或因指纹变化作废。私钥必须在系统安全硬件里，每次签名都要验证。详见 [verify](verify.md)。
 
+## KRWidgetModule（只发不收）
+| 方法 | 参数 |
+|---|---|
+| update | `{id, title, value, unit, progress, progressText, status, footer, hint, link}`：保存内容并刷新桌面上的小组件；没添加时只保存 |
+
+`id` 是小组件名（现在只有 `vehicle`）；`progress` 是 0–100，-1 不显示；`title` 为空时只居中显示 `hint`；`link` 是点击打开的链接。文字已按当前语言拼好，原生不做判断。见 [widget](widget.md)。
+
 ## 崩溃文件
 原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：
 `{source: android|ios|ohos|kuikly, kind: FATAL|NON_FATAL|ANR, type, message, stack, time(毫秒)}`。

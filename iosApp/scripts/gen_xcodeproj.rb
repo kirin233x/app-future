@@ -1,5 +1,6 @@
 # 重新生成 iosApp.xcodeproj（新增 / 删除 .m / .swift 文件后运行，避免手改 pbxproj）
 #   gem install xcodeproj && ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
+# 两个 target：iosApp（App）和 CarWidget（桌面小组件，只有 iosApp/CarWidget 下的 Swift，不依赖任何 pod）。
 # 规则：iosApp/iosApp 下所有 .m / .swift 进编译，.h / .plist 作为引用，Assets.xcassets 进资源；子目录（如 Modules/）自动建组。
 require 'xcodeproj'
 
@@ -49,7 +50,35 @@ target.build_configurations.each do |c|
   s['SWIFT_OBJC_INTERFACE_HEADER_NAME'] = 'iosApp-Swift.h'
   s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks']
   s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
+  s['CODE_SIGN_ENTITLEMENTS'] = 'iosApp/iosApp.entitlements'
 end
+
+# 桌面小组件
+widget = proj.new_target(:app_extension, 'CarWidget', :ios, '15.0', nil, :swift)
+widget_group = proj.main_group.new_group('CarWidget', 'CarWidget')
+Dir.glob(File.join(root, 'CarWidget', '*')).sort.each do |f|
+  ref = widget_group.new_reference(File.basename(f))
+  widget.add_file_references([ref]) if f.end_with?('.swift')
+end
+widget.build_configurations.each do |c|
+  s = c.build_settings
+  s['INFOPLIST_FILE'] = 'CarWidget/Info.plist'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.carai.app.widget' # 必须以 App 的 id 开头
+  s['PRODUCT_NAME'] = '$(TARGET_NAME)'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+  s['TARGETED_DEVICE_FAMILY'] = '1,2'
+  s['CODE_SIGN_STYLE'] = 'Automatic'
+  s['CODE_SIGN_ENTITLEMENTS'] = 'CarWidget/CarWidget.entitlements'
+  s['SWIFT_VERSION'] = '5.0'
+  s['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
+  s['SKIP_INSTALL'] = 'YES'
+  s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
+end
+target.add_dependency(widget)
+# 要排在下面的脚本之前，否则 Xcode 会报「Cycle inside iosApp」
+embed = target.new_copy_files_build_phase('Embed App Extensions')
+embed.symbol_dst_subfolder_spec = :plug_ins
+embed.add_file_reference(widget.product_reference).settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 
 phase = target.new_shell_script_build_phase('Copy AppConfig.plist (optional)')
 phase.shell_script = <<~SH

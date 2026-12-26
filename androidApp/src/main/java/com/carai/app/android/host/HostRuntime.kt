@@ -25,6 +25,7 @@ import com.carai.app.android.module.KRPushModule
 import com.carai.app.android.module.KRScanModule
 import com.carai.app.android.module.KRSocketModule
 import com.carai.app.android.module.KRDatabaseModule
+import com.carai.app.android.module.KRWidgetModule
 import com.carai.app.android.module.KRDeviceKeyModule
 import com.carai.app.android.module.KRShareModule
 import com.carai.app.android.module.KRAudioModule
@@ -134,6 +135,7 @@ object AndroidNativeHost : NativeHost {
         KRScanModule.MODULE_NAME to ::KRScanModule,
         KRSocketModule.MODULE_NAME to ::KRSocketModule,
         KRDatabaseModule.MODULE_NAME to ::KRDatabaseModule,
+        KRWidgetModule.MODULE_NAME to ::KRWidgetModule,
         KRDeviceKeyModule.MODULE_NAME to ::KRDeviceKeyModule,
         KRShareModule.MODULE_NAME to ::KRShareModule,
         KRAudioModule.MODULE_NAME to ::KRAudioModule,

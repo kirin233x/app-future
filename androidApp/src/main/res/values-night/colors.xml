@@ -1,4 +1,8 @@
 <resources>
     <color name="window_background">#FF0F1115</color>
     <color name="brand">#FF4D82FF</color>
+    <color name="widget_background">#FF1A1D24</color>
+    <color name="widget_text">#FFF2F4F8</color>
+    <color name="widget_text_secondary">#FF9AA1AE</color>
+    <color name="widget_track">#FF2C313B</color>
 </resources>

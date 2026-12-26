@@ -108,6 +108,19 @@
             android:exported="false"
             android:theme="@style/TransparentProxy" />
 
+        <!-- 桌面小组件「车况」，见 docs/modules/widget.md -->
+        <receiver
+            android:name=".widget.VehicleWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_vehicle">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_vehicle" />
+        </receiver>
+
         <!-- 拍照输出文件（KRMediaModule） -->
         <provider
             android:name="androidx.core.content.FileProvider"

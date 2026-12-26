@@ -45,10 +45,18 @@ export default class EntryAbility extends UIAbility {
       PageStack.openLink(want.uri, push ? 'push' : 'link');
       return;
     }
-    // 长按桌面图标的菜单（shortcuts_config.json）
-    const shortcut = want.parameters?.['link'];
-    if (typeof shortcut === 'string' && shortcut.length > 0) {
-      PageStack.openLink(shortcut, 'link');
+    // 长按桌面图标的菜单（shortcuts_config.json）直接带 link；桌面小组件带的是 params，一段 JSON
+    const link = want.parameters?.['link'] ?? EntryAbility.widgetLink(want);
+    if (typeof link === 'string' && link.length > 0) {
+      PageStack.openLink(link, 'link');
+    }
+  }
+
+  private static widgetLink(want: Want): string {
+    try {
+      return (JSON.parse(want.parameters?.['params'] as string) as Record<string, string>)['link'] ?? '';
+    } catch (e) {
+      return '';
     }
   }
 

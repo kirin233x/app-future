@@ -19,7 +19,7 @@
 |---|---|---|
 | `normal` | Android 第一个界面创建时（`HostRuntime`）、iOS `SceneDelegate`、鸿蒙 `EntryAbility.onCreate` | 已接 |
 | `push` | 推送 SDK 的后台消息回调里 | 接推送 SDK 时加，见 [notify](notify.md) |
-| `widget` | 小组件刷新时 | 还没有小组件 |
+| `widget` | Android 小组件定时刷新时（`VehicleWidgetProvider`）；iOS、鸿蒙的小组件不启动 App | 已接，见 [widget](widget.md) |
 | `bluetooth` | 系统因为蓝牙连接拉起 App 的回调里（Android 前台服务 / iOS `launchOptions` 里有蓝牙恢复标识） | 还没做蓝牙钥匙，做的时候在这里调 |
 
 ## 阶段

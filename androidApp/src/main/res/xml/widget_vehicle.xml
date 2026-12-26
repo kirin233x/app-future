@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 默认 2×2，可以拉宽。updatePeriodMillis 低于 30 分钟系统会按 30 分钟算 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_vehicle_desc"
+    android:initialLayout="@layout/widget_status"
+    android:minWidth="130dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="130dp"
+    android:minResizeHeight="110dp"
+    android:previewLayout="@layout/widget_status"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    tools:targetApi="s" />

@@ -24,7 +24,7 @@
 | 蓝牙 / UWB 钥匙、召唤、远程泊车 | 要车企协议和安全认证 |
 | 远程看车内外实时画面 | 要视频服务，且涉及车内人员隐私；事件里的录像已支持播放 |
 | 换电、家庭能源、充电桩管理 | 与硬件绑定，等有对应产品 |
-| 桌面小组件、灵动岛、实况窗的界面 | 各端要单独的原生工程（iOS 要新的扩展目标，鸿蒙实况窗要申请权限），等产品定样式 |
+| 灵动岛、实况窗的界面 | 各端要单独的原生开发（鸿蒙实况窗要申请权限），等产品定样式。桌面小组件已有，见 [widget](../modules/widget.md) |
 
 ## 3. 依据
 1. [MacRumors：充电实时活动](https://www.macrumors.com/2025/05/28/tesla-supercharging-live-activities/)、[MacRumors：快捷指令](https://www.macrumors.com/2023/08/21/tesla-app-update-adds-apple-shortcuts-actions/)

@@ -1,5 +1,7 @@
 package com.carai.app.core
 
+import com.carai.app.core.widget.FakeHomeWidgetService
+import com.carai.app.core.widget.HomeWidgetService
 import com.carai.app.core.biometric.FakeDeviceKeyService
 import com.carai.app.core.biometric.DeviceKeyService
 import com.carai.app.core.share.FakeShareService
@@ -210,6 +212,8 @@ class CoreGraph(private val platform: PlatformServices) {
     val biometric: BiometricAuth by lazy { BiometricAuth(platform.biometricService) }
     /** 设备密钥，业务用 domain 的 `graph.verifier` */
     val deviceKeys: DeviceKeyService get() = platform.deviceKeyService
+    /** 桌面小组件，见 docs/modules/widget.md */
+    val homeWidgets: HomeWidgetService get() = platform.homeWidgetService
 
     /** 登录令牌等敏感小数据 */
     val secure: SecureStore by lazy { InstallAwareSecureStore(platform.secureStore, kv(KvIds.SECURE_MARK)) }
@@ -313,6 +317,7 @@ class CoreGraph(private val platform: PlatformServices) {
             audioEngine: AudioEngine = FakeAudioEngine(),
             shareService: ShareService = FakeShareService(),
             deviceKeyService: DeviceKeyService = FakeDeviceKeyService(),
+            homeWidgetService: HomeWidgetService = FakeHomeWidgetService(),
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
@@ -334,6 +339,7 @@ class CoreGraph(private val platform: PlatformServices) {
             override val codeScanner = codeScanner
             override val socketEngine = socketEngine
             override val sqlEngine = sqlEngine
+            override val homeWidgetService = homeWidgetService
             override val deviceKeyService = deviceKeyService
             override val shareService = shareService
             override val audioEngine = audioEngine

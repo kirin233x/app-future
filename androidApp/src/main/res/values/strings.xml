@@ -8,4 +8,7 @@
     <string name="scan_close">关闭</string>
     <string name="scan_torch_on">打开手电</string>
     <string name="scan_torch_off">关闭手电</string>
+    <string name="widget_vehicle">车况</string>
+    <string name="widget_vehicle_desc">续航、电量和车锁状态</string>
+    <string name="widget_empty">打开 App 查看车况</string>
 </resources>

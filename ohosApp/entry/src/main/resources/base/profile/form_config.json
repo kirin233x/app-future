@@ -1,0 +1,18 @@
+{
+  "forms": [
+    {
+      "name": "vehicle",
+      "displayName": "$string:widget_vehicle",
+      "description": "$string:widget_vehicle_desc",
+      "src": "./ets/widget/VehicleCard.ets",
+      "uiSyntax": "arkts",
+      "window": { "designWidth": 720, "autoDesignWidth": true },
+      "colorMode": "auto",
+      "isDynamic": true,
+      "isDefault": true,
+      "updateEnabled": false,
+      "defaultDimension": "2*2",
+      "supportDimensions": ["2*2", "2*4"]
+    }
+  ]
+}

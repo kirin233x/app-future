@@ -42,6 +42,7 @@
 | `router.toMain` | `{tab?}` | — 清掉主页之上的页面并切 Tab |
 | `router.openUrl` | `{url, source?}` | 是否处理（bool）。`source`: link\|push\|h5\|scan，缺省为 App 内部；外部得到的链接必须传 |
 | `router.sync` | `{ack, entries}` | — 宿主页面栈专用，业务不要调用（见 [bridge](bridge.md#页面栈协议)） |
+| `widget.refresh` | — | — 拉一次车况并更新桌面小组件，见 [widget](widget.md) |
 | `kv.get` | `{key, id?}` | 字符串或 `null`（`id` 缺省为 `KvIds.DEFAULT`） |
 | `kv.put` | `{key, value, id?}` | — |
 | `kv.remove` | `{key, id?}` | — |

@@ -69,6 +69,18 @@
           }
         ]
       }
+    ],
+    // 桌面小组件（服务卡片），见 docs/modules/widget.md
+    "extensionAbilities": [
+      {
+        "name": "WidgetAbility",
+        "srcEntry": "./ets/widget/WidgetAbility.ets",
+        "type": "form",
+        "exported": false,
+        "label": "$string:widget_vehicle",
+        "description": "$string:widget_vehicle_desc",
+        "metadata": [{ "name": "ohos.extension.form", "resource": "$profile:form_config" }]
+      }
     ]
   }
 }
