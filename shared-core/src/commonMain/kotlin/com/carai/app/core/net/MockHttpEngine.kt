@@ -55,6 +55,13 @@ class MockHttpEngine(private val latencyMs: Long = 0) : HttpEngine {
             cb(TransferProgress(total / 2, total))
             cb(TransferProgress(total, total))
         }
+        val sink = request.sink
+        if (sink?.onChunk != null && response.isSuccessful) {
+            sink.onHeaders(response.headers)
+            // 故意切得很碎，汉字也会被切开
+            response.body.toList().chunked(7).forEach { sink.onChunk.invoke(it.toByteArray()) }
+            return HttpResponse(response.status, response.headers, ByteArray(0))
+        }
         if (request.isDownload) {
             return HttpResponse(response.status, response.headers, ByteArray(0), savedPath = request.downloadTo)
         }

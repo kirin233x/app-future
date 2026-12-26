@@ -20,7 +20,9 @@ import okio.buffer
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.io.InterruptedIOException
+import java.io.RandomAccessFile
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLHandshakeException
@@ -28,8 +30,8 @@ import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * 网络 Module（OkHttp）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）：
- * - request：{id, method, url, headers, timeout, bodyBase64?, multipart?, downloadTo?, progress, tls?}
- *   回调多次：progress / complete / error
+ * - request：{id, method, url, headers, timeout, bodyBase64?, multipart?, downloadTo?, progress, tls?, appendFrom?, stream}
+ *   回调多次：headers / chunk / progress / complete / error
  * - cancel：{id}
  */
 class KRHttpModule : KuiklyRenderBaseModule() {
@@ -48,6 +50,7 @@ class KRHttpModule : KuiklyRenderBaseModule() {
         val timeout = args.optLong("timeout", 30)
         val wantProgress = args.optBoolean("progress")
         val downloadTo = args.optString("downloadTo").ifEmpty { null }
+        val appendFrom = if (args.has("appendFrom")) args.optLong("appendFrom") else null
         val method = args.optString("method", "GET").uppercase()
 
         fun emit(event: String, vararg pairs: Pair<String, Any?>) = ModuleSupport.reply(callback, JSONObject().apply {
@@ -95,25 +98,14 @@ class KRHttpModule : KuiklyRenderBaseModule() {
                     try {
                         if (downloadTo != null && r.isSuccessful) {
                             val file = File(downloadTo).apply { parentFile?.mkdirs() }
-                            val total = r.body?.contentLength() ?: -1L
-                            var read = 0L
-                            var lastEmit = 0L
-                            r.body?.byteStream()?.use { input ->
-                                file.outputStream().use { out ->
-                                    val buf = ByteArray(16 * 1024)
-                                    while (true) {
-                                        val n = input.read(buf)
-                                        if (n < 0) break
-                                        out.write(buf, 0, n)
-                                        read += n
-                                        if (wantProgress && (read - lastEmit > 64 * 1024 || read == total)) {
-                                            lastEmit = read
-                                            emit("progress", "bytes" to read, "total" to total)
-                                        }
-                                    }
-                                }
-                            }
+                            val start = if (appendFrom == null) 0 else resumeOffset(r, file, appendFrom)
+                            if (appendFrom != null) emit("headers", "headers" to headers)
+                            save(r, file, start) { read, total -> if (wantProgress) emit("progress", "bytes" to read, "total" to total) }
                             emit("complete", "status" to r.code, "headers" to headers, "bodyBase64" to "", "savedPath" to file.absolutePath)
+                        } else if (args.optBoolean("stream") && r.isSuccessful) {
+                            emit("headers", "headers" to headers)
+                            r.body?.byteStream()?.forEachChunk { buf, n -> emit("chunk", "bodyBase64" to Base64.encodeToString(buf, 0, n, Base64.NO_WRAP)) }
+                            emit("complete", "status" to r.code, "headers" to headers, "bodyBase64" to "")
                         } else {
                             val bytes = r.body?.bytes() ?: ByteArray(0)
                             emit("complete", "status" to r.code, "headers" to headers, "bodyBase64" to Base64.encodeToString(bytes, Base64.NO_WRAP))
@@ -124,6 +116,42 @@ class KRHttpModule : KuiklyRenderBaseModule() {
                 }
             }
         })
+    }
+
+    /** 服务端按要求的位置返回时接着写，返回完整内容时从头写 */
+    private fun resumeOffset(r: Response, file: File, appendFrom: Long): Long {
+        if (r.code != 206) return 0
+        val start = r.header("Content-Range")?.removePrefix("bytes ")?.substringBefore('-')?.toLongOrNull()
+        if (start != appendFrom || file.length() < appendFrom) throw IOException("续传位置不一致：$start / $appendFrom")
+        return start
+    }
+
+    private fun save(r: Response, file: File, start: Long, onProgress: (Long, Long) -> Unit) {
+        val length = r.body?.contentLength() ?: -1L
+        val total = if (length < 0) -1 else start + length
+        var read = start
+        var lastEmit = start
+        RandomAccessFile(file, "rw").use { out ->
+            out.setLength(start)
+            out.seek(start)
+            r.body?.byteStream()?.forEachChunk { buf, n ->
+                out.write(buf, 0, n)
+                read += n
+                if (read - lastEmit > 64 * 1024 || read == total) {
+                    lastEmit = read
+                    onProgress(read, total)
+                }
+            }
+        }
+    }
+
+    private fun InputStream.forEachChunk(block: (ByteArray, Int) -> Unit) = use { input ->
+        val buf = ByteArray(16 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            block(buf, n)
+        }
     }
 
     /** gzip 由 OkHttp 自己加并解压；手写了这个请求头，OkHttp 就不解压了 */

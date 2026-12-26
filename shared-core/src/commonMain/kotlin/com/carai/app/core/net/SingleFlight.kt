@@ -54,7 +54,7 @@ class DedupeInterceptor : Interceptor {
 
     override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
         val r = chain.request
-        if (r.method != HttpMethod.GET || r.downloadTo != null || r.onProgress != null) return chain.proceed(r)
+        if (r.method != HttpMethod.GET || r.downloadTo != null || r.onProgress != null || r.sink != null) return chain.proceed(r)
         return flights.run("${r.url}\n${r.headers}") { chain.proceed(r) }
     }
 }

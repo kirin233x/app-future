@@ -21,6 +21,11 @@ class KRFileModule : KuiklyRenderBaseModule() {
                     "1"
                 }
                 "delete" -> if (file.deleteRecursively()) "1" else "0"
+                "move" -> {
+                    val to = File(args.optString("to"))
+                    to.parentFile?.mkdirs()
+                    if (file.renameTo(to)) "1" else "0"
+                }
                 "size" -> if (file.exists()) file.length().toString() else "-1"
                 "list" -> JSONArray((file.list() ?: emptyArray()).sorted()).toString()
                 "mkdirs" -> if (file.isDirectory || file.mkdirs()) "1" else "0"

@@ -37,6 +37,7 @@
 | `exists(path)` / `size(path)`（不存在 -1） | |
 | `readText(path): String?` | 不存在返回 null |
 | `writeText(path, text, append = false): Boolean` | 自动创建父目录 |
+| `move(from, to): Boolean` | 移动或改名，覆盖已有文件 |
 | `delete(path)`（目录递归）/ `list(dir)` / `mkdirs(path)` | |
 
 `Paths.join(a, b)` / `Paths.fileName` / `Paths.parent` / `Paths.extension`：路径工具。

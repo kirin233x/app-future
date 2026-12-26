@@ -171,7 +171,11 @@ class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
             "downloadTo" to request.downloadTo,
             "progress" to (request.onProgress != null),
             "tls" to request.tls?.let { mapOf("certificates" to it.certificates, "pins" to it.pins, "skipVerify" to it.skipVerify) },
+            "appendFrom" to request.sink?.appendFrom,
+            "stream" to (request.sink?.onChunk != null),
         )
+        // 流式：鸿蒙要到结束才知道状态码，留下开头一段，非 2xx 时当作响应体
+        var head = ByteArray(0)
         val release = channel.call(M.HTTP, "request", params) { raw ->
             val e = NativeResult(parseNativeObject(raw))
             when (e.str("event")) {
@@ -179,11 +183,22 @@ class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
                     request.onProgress?.invoke(TransferProgress(e.long("bytes"), e.long("total", -1)))
                     false
                 }
+                "headers" -> {
+                    if (cont.isActive) request.sink?.onHeaders?.invoke((e["headers"] as? JsonObject)?.stringMap().orEmpty())
+                    false
+                }
+                "chunk" -> {
+                    val bytes = Codec.base64Decode(e.str("bodyBase64"))
+                    if (head.size < STREAM_HEAD_BYTES) head += bytes
+                    if (cont.isActive) request.sink?.onChunk?.invoke(bytes)
+                    false
+                }
                 "complete" -> {
                     if (cont.isActive) {
+                        val status = e.long("status").toInt()
                         val headers = (e["headers"] as? JsonObject)?.stringMap() ?: emptyMap()
-                        val body = e.str("bodyBase64").let { if (it.isEmpty()) ByteArray(0) else Codec.base64Decode(it) }
-                        cont.resume(HttpResponse(e.long("status").toInt(), headers, body, e.str("savedPath").ifBlank { null }))
+                        val body = e.str("bodyBase64").let { if (it.isNotEmpty()) Codec.base64Decode(it) else if (status in 200..299) ByteArray(0) else head }
+                        cont.resume(HttpResponse(status, headers, body, e.str("savedPath").ifBlank { null }))
                     }
                     true
                 }
@@ -198,6 +213,8 @@ class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
             runCatching { channel.post(M.HTTP, "cancel", nativeArgs("id" to request.id)) }
         }
     }
+
+    private companion object { const val STREAM_HEAD_BYTES = 4_096 }
 }
 
 private fun NativeResult.toNetworkException(): NetworkException {
@@ -217,6 +234,7 @@ class NativeFileSystem(private val channel: NativeChannel) : FileSystem {
     override fun writeText(path: String, text: String, append: Boolean) =
         call("writeText", "path" to path, "text" to text, "append" to append) == "1"
     override fun delete(path: String) = call("delete", "path" to path) == "1"
+    override fun move(from: String, to: String) = call("move", "path" to from, "to" to to) == "1"
     override fun size(path: String) = call("size", "path" to path).toLongOrNull() ?: -1L
     override fun list(dir: String): List<String> =
         runCatching { AppJson.parseToJsonElement(call("list", "path" to dir)).contentList() }.getOrDefault(emptyList())

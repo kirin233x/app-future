@@ -25,7 +25,8 @@
 | `suspend fun send(method, path, query, headers, body: ByteArray?, contentType, multipart, downloadTo, timeoutSeconds, onProgress): AppResult<HttpResponse>` | 最底层，不解析 body |
 | `suspend fun upload(path, parts: List<MultipartPart>, headers, timeoutSeconds = 120, onProgress): AppResult<HttpResponse>` | multipart/form-data 上传 |
 | `suspend inline fun <reified T> uploadFor(path, parts, headers, onProgress): AppResult<T>` | 上传并解析响应 |
-| `suspend fun download(url, savePath, headers, timeoutSeconds = 300, onProgress): AppResult<String>` | 下载到文件，返回路径；url 可为完整 URL |
+| `suspend fun download(url, savePath, headers, timeoutSeconds = 300, resume = false, onProgress): AppResult<String>` | 下载到文件，返回路径；url 可为完整 URL；`resume = true` 断点续传 |
+| `suspend fun sse(method, path, query, headers, body, timeoutSeconds = 300) { SseEvent -> }: AppResult<Unit>` | 流式响应，每来一条回调一次 |
 | `fun newClient(config, extraInterceptors)` | 复用引擎派生新客户端 |
 | `fun <T> decode(response, deserializer): AppResult<T>` | 手动解析 |
 
@@ -123,6 +124,23 @@ openssl s_client -connect pay.x.com:443 -servername pay.x.com </dev/null | opens
 - **打进 App 的 SK 能被反编译拿到**，只能拦住随手调接口的人；真正的权限要靠登录令牌。权限大的密钥（云服务主账号等）放服务端。
 - 服务端重定向到别的域名时，系统网络库会把自定义请求头一起带过去；需要签名的接口不要跨域名重定向。
 - 证书配置只对 HTTP 请求生效，网页（WebView）、图片加载、WebSocket 仍用系统校验。
+
+### 断点续传
+```kotlin
+client.download(url, path, resume = true) { p -> progress = p.fraction }
+```
+- 断网、超时会自动接着下，连续 3 次没有进展才返回失败；取消协程就是暂停，下次用同样的参数调用从断开处继续，杀进程后也可以。
+- 下载中写在 `path.part`，完成后才改名成 `path`，不会留下半个文件；放弃下载时自己删掉 `path.part` 和 `path.part.meta`。
+- 服务端要支持 `Range`，并返回 `ETag` 或 `Last-Modified`；不支持时从头下。文件在服务端变了也会从头下。
+- 只在 App 运行时下载，不是系统的后台下载。安装包这类文件，下完自己校验 SHA-256。
+
+### 流式响应（SSE）
+```kotlin
+graph.apiClient.sse(HttpMethod.POST, "/chat", body = jsonBody(req)) { e -> text += e.data }
+```
+- 挂起到服务端结束；取消协程就断开。中途断开返回失败，已经回调的内容不撤回，也不自动重试。
+- `timeoutSeconds` 是整个连接的上限，不是两条之间的间隔。要一直连着收消息用[长连接](socket.md)。
+- 大模型对话用 `LlmClient.chat(messages, tools) { 目前的全部文字 -> }`，助手已经这样显示。
 
 ### 压缩
 普通请求默认带 `Accept-Encoding: gzip`，三端自动解压，拿到的就是原文。下载默认 `identity`：压缩后没有总长度，进度条没法显示；文件本来也压不动。需要时在 `headers` 里自己写。

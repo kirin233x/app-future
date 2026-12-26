@@ -5,6 +5,8 @@ import { ModuleSupport } from './ModuleSupport';
 
 interface FileArgs {
   path?: string;
+  /** move 的目标 */
+  to?: string;
   text?: string;
   append?: boolean;
 }
@@ -34,6 +36,8 @@ export class KRFileModule extends KuiklyRenderBaseModule {
           return this.writeText(path, args.text ?? '', args.append === true);
         case 'delete':
           return this.remove(path);
+        case 'move':
+          return this.move(path, args.to ?? '');
         case 'size':
           return fs.accessSync(path) ? String(fs.statSync(path).size) : '-1';
         case 'list':
@@ -60,6 +64,16 @@ export class KRFileModule extends KuiklyRenderBaseModule {
     const file = fs.openSync(path, mode);
     fs.writeSync(file.fd, text);
     fs.closeSync(file);
+    return '1';
+  }
+
+  private move(from: string, to: string): string {
+    const dir = to.substring(0, to.lastIndexOf('/'));
+    if (dir.length > 0 && !fs.accessSync(dir)) {
+      fs.mkdirSync(dir, true);
+    }
+    // 0：目标已存在时覆盖
+    fs.moveFileSync(from, to, 0);
     return '1';
   }
 

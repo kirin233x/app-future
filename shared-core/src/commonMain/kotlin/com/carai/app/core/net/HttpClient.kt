@@ -31,6 +31,7 @@ data class HttpConfig(
  * val resp: AppResult<LoginResp> = http.post("/auth/login", jsonBody(LoginReq(phone, code)))
  * ```
  * 返回形式：对象 [get] / [request]、JSON 树 [requestJson]、文本 [requestText]、原始响应 [requestRaw]。
+ * 流式响应：[sse]。
  * 上传 / 下载：[upload] / [download]，同样经过拦截器链（鉴权头、日志对它们同样生效）。
  * 所有方法都是 suspend；在 Kuikly 页面里从 Compose 的协程作用域（LaunchedEffect / rememberCoroutineScope）调用，
  * 回调会回到 Kuikly 线程，可以直接更新 State。
@@ -42,12 +43,14 @@ class HttpClient(
     val json: Json = AppJson,
     /** 最里层的拦截器，在 [interceptors] 之后：看到的就是真正发出去的请求（日志） */
     private val networkInterceptors: List<Interceptor> = emptyList(),
+    /** 断点续传用，由 CoreGraph 传入 */
+    private val downloader: ResumableDownloader? = null,
 ) {
     /** 生成共享同一引擎的新客户端（换 baseUrl / 追加拦截器） */
     fun newClient(
         config: HttpConfig = this.config,
         extraInterceptors: List<Interceptor> = emptyList(),
-    ): HttpClient = HttpClient(engine, config, interceptors + extraInterceptors, json, networkInterceptors)
+    ): HttpClient = HttpClient(engine, config, interceptors + extraInterceptors, json, networkInterceptors, downloader)
 
     private val httpCache: HttpCacheInterceptor? = interceptors.filterIsInstance<HttpCacheInterceptor>().firstOrNull()
 
@@ -67,6 +70,7 @@ class HttpClient(
         downloadTo: String? = null,
         timeoutSeconds: Int = config.timeoutSeconds,
         onProgress: ((TransferProgress) -> Unit)? = null,
+        sink: BodySink? = null,
     ): AppResult<HttpResponse> {
         require(httpCache != null || headers.keys.none { it.equals(HttpCache.HEADER, ignoreCase = true) }) { "这个客户端没有配置 HttpCacheInterceptor" }
         val allHeaders = LinkedHashMap(config.defaultHeaders)
@@ -83,6 +87,7 @@ class HttpClient(
             multipart = multipart,
             downloadTo = downloadTo,
             onProgress = onProgress,
+            sink = sink,
         )
         return try {
             val response = execute(request)
@@ -189,19 +194,54 @@ class HttpClient(
     /**
      * 下载文件到 [savePath]（父目录自动创建，已存在会覆盖），成功返回文件路径。
      * [url] 可以是完整 URL（CDN）或相对 baseUrl 的路径。
+     *
+     * @param resume 断点续传，大文件用：取消、断网、杀进程后再次调用同样的参数会接着下，见 [ResumableDownloader]
      */
     suspend fun download(
         url: String,
         savePath: String,
         headers: Map<String, String> = emptyMap(),
         timeoutSeconds: Int = maxOf(config.timeoutSeconds, 300),
+        resume: Boolean = false,
         onProgress: ((TransferProgress) -> Unit)? = null,
-    ): AppResult<String> = when (val r = send(
-        HttpMethod.GET, url, headers = headers, downloadTo = savePath,
-        timeoutSeconds = timeoutSeconds, onProgress = onProgress,
-    )) {
-        is AppResult.Failure -> r
-        is AppResult.Success -> AppResult.Success(r.value.savedPath ?: savePath)
+    ): AppResult<String> {
+        if (resume) {
+            val downloader = requireNotNull(downloader) { "断点续传要用 core.httpClient(..) 创建的客户端" }
+            return downloader.download(Url.build(config.resolveBaseUrl(), url), savePath) { range, part, offset, onHeaders ->
+                send(HttpMethod.GET, url, headers = headers + range, downloadTo = part, timeoutSeconds = timeoutSeconds, onProgress = onProgress, sink = BodySink(offset, onHeaders))
+            }
+        }
+        return send(HttpMethod.GET, url, headers = headers, downloadTo = savePath, timeoutSeconds = timeoutSeconds, onProgress = onProgress)
+            .map { it.savedPath ?: savePath }
+    }
+
+    /**
+     * 流式响应（SSE）：服务端每推来一条就回调一次 [onEvent]，挂起到服务端结束；取消协程就断开。
+     * ```
+     * http.sse(HttpMethod.POST, "/chat", body = jsonBody(req)) { e -> text += e.data }
+     * ```
+     * 中途断开返回失败，已经回调过的内容不会撤回，也不会自动重试。
+     */
+    suspend fun sse(
+        method: HttpMethod,
+        path: String,
+        query: Map<String, Any?> = emptyMap(),
+        headers: Map<String, String> = emptyMap(),
+        body: JsonElement? = null,
+        timeoutSeconds: Int = maxOf(config.timeoutSeconds, 300),
+        onEvent: (SseEvent) -> Unit,
+    ): AppResult<Unit> {
+        val parser = SseParser(onEvent)
+        // 在原生回调里执行，异常不能直接抛出去（会闪退），等请求结束再抛给调用方
+        var failure: Throwable? = null
+        fun guarded(block: () -> Unit) {
+            if (failure == null) runCatching(block).onFailure { failure = it }
+        }
+        val bytes = body?.let { json.encodeToString(JsonElement.serializer(), it).encodeToByteArray() }
+        return send(
+            method, path, query, mapOf("Accept" to "text/event-stream") + headers, bytes, if (bytes != null) JSON_CONTENT_TYPE else null,
+            timeoutSeconds = timeoutSeconds, sink = BodySink(onHeaders = { parser.reset() }, onChunk = { guarded { parser.feed(it) } }),
+        ).map { guarded(parser::finish) }.also { failure?.let { throw it } }
     }
 
     fun <T> decode(response: HttpResponse, deserializer: DeserializationStrategy<T>): AppResult<T> =

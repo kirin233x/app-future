@@ -59,6 +59,7 @@ import com.carai.app.core.crash.CrashSink
 import com.carai.app.core.crash.CrashTrackerProvider
 import com.carai.app.core.i18n.I18n
 import com.carai.app.core.net.NetworkMonitor
+import com.carai.app.core.net.ResumableDownloader
 import com.carai.app.core.net.socket.FakeSocketEngine
 import com.carai.app.core.net.socket.SocketEngine
 import com.carai.app.core.db.Database
@@ -146,13 +147,15 @@ class CoreGraph(private val platform: PlatformServices) {
     /** 请求日志打印什么，由 AppGraph 按包类型和调试面板的开关提供 */
     var httpLogOptions: () -> HttpLogOptions = { HttpLogOptions(LogLevel.INFO, headers = false, body = false) }
 
+    private val downloader by lazy { ResumableDownloader(files) }
+
     /** 创建 HTTP 客户端；拦截器顺序即执行顺序（外层在前），最里层固定是域名规则和日志 */
     fun httpClient(
         config: HttpConfig,
         interceptors: List<Interceptor> = emptyList(),
         engine: HttpEngine = httpEngine,
         logOptions: () -> HttpLogOptions = { httpLogOptions() },
-    ): HttpClient = HttpClient(engine, config, interceptors, json, listOf(HostRulesInterceptor(hosts), LoggingInterceptor(logOptions)))
+    ): HttpClient = HttpClient(engine, config, interceptors, json, listOf(HostRulesInterceptor(hosts), LoggingInterceptor(logOptions)), downloader)
 
     val router: AppRouter by lazy {
         AppRouter(platform.navigator, clock).also { r ->

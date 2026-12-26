@@ -5,6 +5,7 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { ModuleSupport } from './ModuleSupport';
 import { AppGlobal } from '../AppGlobal';
+import { DownloadFile } from './DownloadFile';
 
 interface MultipartArg {
   name: string;
@@ -33,6 +34,10 @@ interface RequestArgs {
   downloadTo?: string;
   progress?: boolean;
   tls?: TlsArg;
+  /** 断点续传：从这个位置接着写 */
+  appendFrom?: number;
+  /** 流式响应：分段回传 */
+  stream?: boolean;
 }
 
 interface HttpEvent {
@@ -51,7 +56,7 @@ interface HttpEvent {
  * 网络 Module（鸿蒙 @kit.NetworkKit http）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）：
  * - request：普通请求 request()；上传 multiFormDataList + dataSendProgress；下载 requestInStream 流式写文件
  * - cancel：destroy 对应请求
- * syncMode = false：运行在 UI 线程，结果通过回调（可多次：progress / complete / error）
+ * syncMode = false：运行在 UI 线程，结果通过回调（可多次：headers / chunk / progress / complete / error）
  */
 export class KRHttpModule extends KuiklyRenderBaseModule {
   static readonly MODULE_NAME = 'KRHttpModule';
@@ -62,6 +67,8 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
   private static certFiles: Map<string, string> = new Map();
   private requests: Map<string, http.HttpRequest> = new Map();
   private cancelled: Set<string> = new Set();
+  /** 正在写的下载文件，取消时关掉 */
+  private files: Map<string, DownloadFile> = new Map();
 
   syncMode(): boolean {
     return false;
@@ -87,6 +94,8 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
       this.cancelled.add(id);
       this.requests.delete(id);
       req.destroy();
+      this.files.get(id)?.close();
+      this.files.delete(id);
     }
   }
 
@@ -174,7 +183,11 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
     }
 
     if (args.downloadTo) {
-      this.download(id, httpRequest, url, options, args.downloadTo, wantProgress, emit, onError);
+      this.download(args, args.downloadTo, httpRequest, options, emit, onError);
+      return;
+    }
+    if (args.stream === true) {
+      this.stream(id, httpRequest, url, options, emit, onError);
       return;
     }
 
@@ -233,48 +246,78 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
     }
   }
 
-  private download(id: string, httpRequest: http.HttpRequest, url: string, options: http.HttpRequestOptions,
-    savePath: string, wantProgress: boolean, emit: (e: HttpEvent) => void, onError: (err: BusinessError) => void): void {
-    let file: fs.File | null = null;
+  /** 流式响应：分段回传。系统要到结束才给状态码，非 2xx 的内容也会分段回传，由共享层识别 */
+  private stream(id: string, httpRequest: http.HttpRequest, url: string, options: http.HttpRequestOptions,
+    emit: (e: HttpEvent) => void, onError: (err: BusinessError) => void): void {
     let responseHeaders: Object = new Object();
+    httpRequest.on('headersReceive', (header: Object) => {
+      responseHeaders = header;
+      const e: HttpEvent = { event: 'headers', headers: header };
+      emit(e);
+    });
+    httpRequest.on('dataReceive', (data: ArrayBuffer) => {
+      const e: HttpEvent = { event: 'chunk', bodyBase64: new util.Base64Helper().encodeToStringSync(new Uint8Array(data)) };
+      emit(e);
+    });
+    httpRequest.requestInStream(url, options).then((code: number) => {
+      this.requests.delete(id);
+      httpRequest.destroy();
+      const e: HttpEvent = { event: 'complete', status: code, headers: responseHeaders, bodyBase64: '' };
+      emit(e);
+    }).catch((err: BusinessError) => {
+      httpRequest.destroy();
+      onError(err);
+    });
+  }
+
+  private download(args: RequestArgs, savePath: string, httpRequest: http.HttpRequest, options: http.HttpRequestOptions,
+    emit: (e: HttpEvent) => void, onError: (err: BusinessError) => void): void {
+    const id = args.id ?? '';
+    const appendFrom = args.appendFrom ?? 0;
+    let responseHeaders: Object = new Object();
+    let file: DownloadFile;
     try {
-      const dir = savePath.substring(0, savePath.lastIndexOf('/'));
-      if (dir.length > 0 && !fs.accessSync(dir)) {
-        fs.mkdirSync(dir, true);
-      }
-      file = fs.openSync(savePath, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+      file = new DownloadFile(savePath);
     } catch (e) {
+      this.requests.delete(id);
+      httpRequest.destroy();
       const ev: HttpEvent = { event: 'error', code: 'io', message: `无法写入 ${savePath}` };
       emit(ev);
       return;
     }
-    const fd = file.fd;
+    this.files.set(id, file);
     httpRequest.on('headersReceive', (header: Object) => {
       responseHeaders = header;
+      file.start(header, appendFrom);
+      if (args.appendFrom !== undefined) {
+        const e: HttpEvent = { event: 'headers', headers: header };
+        emit(e);
+      }
     });
     httpRequest.on('dataReceive', (data: ArrayBuffer) => {
-      fs.writeSync(fd, data);
+      file.write(data);
     });
-    if (wantProgress) {
+    if (args.progress === true) {
       httpRequest.on('dataReceiveProgress', (info: http.DataReceiveProgressInfo) => {
-        const e: HttpEvent = { event: 'progress', bytes: info.receiveSize, total: info.totalSize };
+        const e: HttpEvent = { event: 'progress', bytes: file.base + info.receiveSize, total: info.totalSize > 0 ? file.base + info.totalSize : -1 };
         emit(e);
       });
     }
-    const closeFile = () => {
-      if (file) {
-        fs.closeSync(file);
-        file = null;
-      }
-    };
-    httpRequest.requestInStream(url, options).then((code: number) => {
+    httpRequest.requestInStream(args.url ?? '', options).then((code: number) => {
       this.requests.delete(id);
-      closeFile();
+      this.files.delete(id);
+      file.close();
       httpRequest.destroy();
+      if (file.error.length > 0) {
+        const ev: HttpEvent = { event: 'error', code: 'io', message: file.error };
+        emit(ev);
+        return;
+      }
       const e: HttpEvent = { event: 'complete', status: code, headers: responseHeaders, bodyBase64: '', savedPath: savePath };
       emit(e);
     }).catch((err: BusinessError) => {
-      closeFile();
+      this.files.delete(id);
+      file.close();
       httpRequest.destroy();
       onError(err);
     });

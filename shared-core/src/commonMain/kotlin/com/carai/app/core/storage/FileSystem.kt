@@ -22,6 +22,9 @@ interface FileSystem {
     /** 删除文件或目录（目录递归删除） */
     fun delete(path: String): Boolean
 
+    /** 移动或改名，目标已存在时覆盖；成功返回 true */
+    fun move(from: String, to: String): Boolean
+
     /** 文件字节数；不存在返回 -1；目录返回目录内文件总大小 */
     fun size(path: String): Long
 
@@ -59,6 +62,10 @@ class InMemoryFileSystem(
         val keys = files.keys.filter { it == path || it.startsWith("$path/") }
         keys.forEach { files.remove(it) }
         return keys.isNotEmpty()
+    }
+    override fun move(from: String, to: String): Boolean {
+        files[to] = files.remove(from) ?: return false
+        return true
     }
     override fun size(path: String): Long {
         files[path]?.let { return it.encodeToByteArray().size.toLong() }

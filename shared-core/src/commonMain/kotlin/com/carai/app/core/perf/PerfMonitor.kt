@@ -75,8 +75,8 @@ class PerfMonitor(private val clock: AppClock, private val report: (name: String
 class PerfHttpInterceptor(private val perf: PerfMonitor, private val clock: AppClock, private val slowMs: Long = 3_000) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
         val r = chain.request
-        // 上传下载的耗时取决于文件大小
-        if (r.multipart != null || r.downloadTo != null) return chain.proceed(r)
+        // 上传下载、流式响应的耗时取决于内容多少
+        if (r.multipart != null || r.downloadTo != null || r.sink != null) return chain.proceed(r)
         val start = clock.nowMillis()
         val response = chain.proceed(r)
         val cost = clock.nowMillis() - start

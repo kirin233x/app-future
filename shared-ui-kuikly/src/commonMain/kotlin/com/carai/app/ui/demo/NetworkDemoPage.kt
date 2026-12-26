@@ -101,6 +101,20 @@ internal class NetworkDemoPage : AppPage() {
                             .show { "已保存：$it\n大小：${graph.core.files.size(it)} 字节" }
                     }
                 }
+                AppButton("断点续传（下载中退出，再点会接着下）", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
+                    run {
+                        val save = Paths.join(graph.core.files.cacheDir, "resume_demo.bin")
+                        httpbin.download("https://httpbin.org/range/102400?duration=10", save, resume = true, onProgress = { progress = "下载 ${it.bytes / 1024}KB / ${it.total / 1024}KB" })
+                            .show { "已保存：$it\n大小：${graph.core.files.size(it)} 字节" }
+                    }
+                }
+                AppButton("流式响应（SSE）", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
+                    run {
+                        var count = 0
+                        httpbin.sse(HttpMethod.GET, "https://postman-echo.com/server-events/5") { e -> out = "第 ${++count} 条：${e.data}" }
+                            .show { "服务端结束，共 $count 条" }
+                    }
+                }
                 if (progress.isNotEmpty()) InfoRow("进度", progress)
             }
             section("业务接口（AppGraph.apiClient，Mock 时走 MockApi）") {

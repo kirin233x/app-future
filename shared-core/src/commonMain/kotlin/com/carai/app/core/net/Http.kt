@@ -32,6 +32,16 @@ class MultipartPart private constructor(
     }
 }
 
+/** 边收边处理响应体，由 [HttpClient.sse] 和断点续传下载填写，不要手写 */
+class BodySink(
+    /** 下载：接着写 [HttpRequest.downloadTo] 的位置；服务端没有按这个位置返回时从头写。null = 普通下载 */
+    val appendFrom: Long? = null,
+    /** 即将收到响应体时回调；非 2xx 不回调（鸿蒙拿不到状态码，都会回调） */
+    val onHeaders: (Map<String, String>) -> Unit = {},
+    /** 不为空时响应体分段交给它，[HttpResponse.body] 为空；非 2xx 的内容仍在 body 里 */
+    val onChunk: ((ByteArray) -> Unit)? = null,
+)
+
 /**
  * 一次 HTTP 请求。三种形态共用同一条拦截器链：
  * - 普通请求：[body]
@@ -53,6 +63,7 @@ class HttpRequest(
     val id: String = Ids.short(),
     /** 证书配置，由 [HostRulesInterceptor] 按域名填入，不要手写 */
     val tls: TlsTrust? = null,
+    val sink: BodySink? = null,
 ) {
     /** 重试、换令牌后重发时 [id] 不变，用次数区分；[newBuilder] 出来的请求共用同一个计数 */
     private class SendCounter(var value: Int = 0)
@@ -78,13 +89,14 @@ class HttpRequest(
         fun header(name: String, value: String) = apply { headers[name] = value }
         fun removeHeader(name: String) = apply { headers.remove(name) }
         fun url(value: String) = apply { url = value }
-        fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds, src.multipart, src.downloadTo, src.onProgress, src.id, tls)
+        fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds, src.multipart, src.downloadTo, src.onProgress, src.id, tls, src.sink)
             .also { it.sends = src.sends }
     }
 
     override fun toString(): String = "$method $url" + when {
         isUpload -> " [upload ${multipart!!.size} parts]"
         isDownload -> " [download → $downloadTo]"
+        sink != null -> " [stream]"
         else -> ""
     }
 

@@ -43,6 +43,15 @@ static NSString *PathOf(NSDictionary *args) { return KRStr(KRArgs(args)[@"path"]
     return [[NSFileManager defaultManager] removeItemAtPath:PathOf(args) error:nil] ? @"1" : @"0";
 }
 
+- (id)move:(NSDictionary *)args {
+    NSString *to = KRStr(KRArgs(args)[@"to"]);
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if (![fm fileExistsAtPath:PathOf(args)]) return @"0";
+    [fm createDirectoryAtPath:[to stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:nil];
+    [fm removeItemAtPath:to error:nil];
+    return [fm moveItemAtPath:PathOf(args) toPath:to error:nil] ? @"1" : @"0";
+}
+
 - (id)size:(NSDictionary *)args {
     NSDictionary *attr = [[NSFileManager defaultManager] attributesOfItemAtPath:PathOf(args) error:nil];
     return attr ? [@([attr fileSize]) stringValue] : @"-1";

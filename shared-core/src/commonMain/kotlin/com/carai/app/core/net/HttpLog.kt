@@ -54,7 +54,7 @@ class LoggingInterceptor(private val options: () -> HttpLogOptions) : Intercepto
             throw e
         }
         val cost = start.elapsedNow().inWholeMilliseconds
-        print(o) { mask -> responseLines(key, action, response, cost, o, mask) }
+        print(o) { mask -> responseLines(key, action, response, cost, req.sink?.onChunk != null, o, mask) }
         return response
     }
 
@@ -72,8 +72,8 @@ class LoggingInterceptor(private val options: () -> HttpLogOptions) : Intercepto
         }
     }
 
-    private fun responseLines(key: String, action: String, res: HttpResponse, costMs: Long, o: HttpLogOptions, mask: Boolean) = buildList {
-        add("<-- [$key] ${res.status} $action (${costMs}ms, ${res.savedPath?.let { "saved $it" } ?: "${res.body.size}B"})")
+    private fun responseLines(key: String, action: String, res: HttpResponse, costMs: Long, stream: Boolean, o: HttpLogOptions, mask: Boolean) = buildList {
+        add("<-- [$key] ${res.status} $action (${costMs}ms, ${res.savedPath?.let { "saved $it" } ?: "${res.body.size}B"}${if (stream) ", stream" else ""})")
         if (o.headers) addHeaders(key, res.headers, mask)
         if (o.body) addBody(key, res.body, contentType(res.headers), o, mask)
     }

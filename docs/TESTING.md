@@ -43,8 +43,9 @@ python3 tools/check/rules.py
 |---|---|
 | `ModuleContractTest` | 模块对外接口（`domain/contract`）和模块自己的数据一致；商品是否适配当前车 |
 | `HttpCacheTest` | 带请求头才存、请求不返回缓存、主动读、按用户和语言隔离、不该存的不存；对象 / JSON / 文本 / 原始响应 |
+| `DownloadAndStreamTest` `ServerClockTest` | 断线续传、杀进程后续传、内容变了重下、没有进展放弃；SSE 跨包解析、错误内容不当成事件；时间校准后重签重发一次 |
 | `HostRulesTest` `ApiHostsTest` | 域名匹配（含伪造域名）、签名、重试重新签名、证书配置传到原生、gzip 默认值 |
-| `KRHttpModuleTest` `HttpTlsTest`（androidApp） | 真实连接：gzip 解压、上传、下载；自签名证书、公钥固定、额外证书不对其他域名生效；跳过校验只影响打开它的请求 |
+| `KRHttpModuleTest` `HttpTlsTest`（androidApp） | 真实连接：gzip 解压、上传、下载、续传、流式；自签名证书、公钥固定、额外证书不对其他域名生效；跳过校验只影响打开它的请求 |
 | `HttpLogTest` | 请求 key、逐行脱敏、关闭脱敏只影响控制台、正式包强制脱敏、字段规则表 |
 | `NetTest` `SerializationTest` | URL、请求头、错误归一化、重试；服务端字段类型不符、缺失、坏元素 |
 | `OfflineTest` | 缓存淘汰、用户隔离、请求合并、离线队列顺序与重启恢复 |

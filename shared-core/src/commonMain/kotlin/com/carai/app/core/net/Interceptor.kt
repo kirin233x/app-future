@@ -53,8 +53,8 @@ class RetryInterceptor(
 ) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
         val req = chain.request
-        // 上传不重试（文件可能很大）；下载是 GET，可以重试
-        val retryable = !req.isUpload && (req.method == HttpMethod.GET || retryPost || IDEMPOTENCY_KEY_HEADER in req.headers)
+        // 上传不重试（文件可能很大）；流式响应可能已经用掉一部分，断点续传自己会接着下
+        val retryable = !req.isUpload && req.sink == null && (req.method == HttpMethod.GET || retryPost || IDEMPOTENCY_KEY_HEADER in req.headers)
         var attempt = 0
         while (true) {
             try {

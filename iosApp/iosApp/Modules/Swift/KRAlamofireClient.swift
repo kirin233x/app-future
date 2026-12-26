@@ -2,7 +2,7 @@ import Alamofire
 import Foundation
 
 /// KRHttpModule 的网络实现（Alamofire）。ObjC 的 KRHttpModule 负责参数 / 回调，这里只管请求。
-/// 事件以 JSON 字符串回传：progress / complete / error（协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt））。
+/// 事件以 JSON 字符串回传：headers / chunk / progress / complete / error（协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt））。
 @objcMembers
 final class KRAlamofireClient: NSObject {
     static let shared = KRAlamofireClient()
@@ -81,6 +81,39 @@ final class KRAlamofireClient: NSObject {
                     emit(["event": "complete", "status": r.statusCode, "headers": headerDict(r), "bodyBase64": (resp.data ?? Data()).base64EncodedString()])
                 } else { fail(resp.error, "上传失败") }
             }
+        } else if (params["stream"] as? NSNumber)?.boolValue == true || params["appendFrom"] is NSNumber {
+            // 流式响应、断点续传
+            let sink = KRStreamSink(savePath: params["downloadTo"] as? String, appendFrom: (params["appendFrom"] as? NSNumber)?.int64Value ?? 0, wantProgress: wantProgress, emit: emit)
+            var urlRequest = URLRequest(url: url)
+            urlRequest.method = method
+            urlRequest.headers = headers
+            urlRequest.timeoutInterval = timeout
+            if let b64 = params["bodyBase64"] as? String { urlRequest.httpBody = Data(base64Encoded: b64) }
+            let stream = session.streamRequest(urlRequest)
+            var writeError: Error?
+            func write(_ action: () throws -> Void) {
+                if writeError != nil { return }
+                do { try action() } catch { writeError = error }
+            }
+            stream.responseStream(on: DispatchQueue(label: "kr.http.stream")) { [unowned stream] output in
+                switch output.event {
+                case let .stream(result):
+                    if case let .success(data) = result { write { try sink.receive(data, response: stream.response, headers: headerDict(stream.response)) } }
+                    if writeError != nil { output.cancel() }
+                case let .complete(completion):
+                    self.remove(id)
+                    if let r = completion.response, completion.error == nil, (200...299).contains(r.statusCode) { write { try sink.start(r, headers: headerDict(r)) } }
+                    sink.close()
+                    if let e = writeError {
+                        emit(["event": "error", "code": "io", "message": e.localizedDescription])
+                    } else if let r = completion.response, completion.error == nil {
+                        var done: [String: Any] = ["event": "complete", "status": r.statusCode, "headers": headerDict(r), "bodyBase64": sink.errorBody.base64EncodedString()]
+                        done["savedPath"] = params["downloadTo"]
+                        emit(done)
+                    } else { fail(completion.error, "请求中断") }
+                }
+            }
+            req = stream
         } else if let savePath = params["downloadTo"] as? String, !savePath.isEmpty {
             // 下载：直接写到目标文件
             let dest: DownloadRequest.Destination = { _, _ in

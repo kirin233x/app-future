@@ -46,12 +46,15 @@
 ## KRHttpModule
 | 方法 | 方式 | 参数 |
 |---|---|---|
-| request | 异步多次 | `{id, method, url, headers:{}, timeout(秒), bodyBase64?, multipart?:[{name, value} | {name, filePath, fileName, contentType}], downloadTo?, progress:bool, tls?:{certificates:[PEM], pins:["sha256/…"], skipVerify:bool}}` |
+| request | 异步多次 | `{id, method, url, headers:{}, timeout(秒), bodyBase64?, multipart?:[{name, value} | {name, filePath, fileName, contentType}], downloadTo?, progress:bool, tls?:{certificates:[PEM], pins:["sha256/…"], skipVerify:bool}, appendFrom?, stream:bool}` |
 | cancel | 只发不收 | `{id}` |
 
 事件：`{event:"progress", bytes, total}`（total 未知 -1）· `{event:"complete", status, headers:{}, bodyBase64, savedPath?}` · `{event:"error", code: timeout|cancelled|network|io|invalid|tls, message}`。
 multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、不回传）。HTTP 4xx/5xx 也是 complete（由共享层判断）。
 `tls` 只对这次请求的域名生效：在系统信任之外再信任 `certificates`，并要求公钥在 `pins` 里；域名和有效期照常检查，不通过返回 `code: "tls"`。`skipVerify` 为 true 时不校验证书和域名，共享层只在调试包传，三端正式包也要忽略它或照常校验。
+`stream` 为 true（流式响应）：先发 `{event:"headers", headers}`，每收到一段发 `{event:"chunk", bodyBase64}`，结束时 complete 的 bodyBase64 为空。
+有 `appendFrom`（断点续传，和 downloadTo 一起用）：响应是 206 且 `Content-Range` 从这个位置开始就接着写，是 200 就清空重写，位置不一致返回 error；写之前发 headers 事件；失败、取消时**保留已写的内容**。
+两者遇到非 2xx：不发 headers / chunk、不写文件，内容放在 complete 的 bodyBase64。鸿蒙要到结束才知道状态码，会照常发送和写入，由共享层丢弃。
 请求头里的 `Accept-Encoding: gzip` 由原生网络库自动解压，`bodyBase64` 是解压后的内容。
 
 ## KRFileModule（同步）
@@ -62,6 +65,7 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 | readText | `{path}` | 文本（不存在 ""） |
 | writeText | `{path, text, append}` | "1"/"0"，自动建父目录 |
 | delete | `{path}` | "1"/"0"，目录递归 |
+| move | `{path, to}` | "1"/"0"，覆盖已有文件，自动建父目录 |
 | size | `{path}` | 字节数，不存在 "-1" |
 | list | `{path}` | JSON 数组（文件名，已排序） |
 | mkdirs | `{path}` | "1"/"0" |
