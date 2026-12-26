@@ -100,7 +100,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 
 | 能力 | 入口 | 文档 |
 |---|---|---|
-| 网络 | `graph.apiClient`（`HttpClient`）：`get/post/put/delete<T>`、`upload`、`download`，返回 `AppResult<T>`；某个域名的 AK / 签名 / 自签名证书登记在 `domain/env/ApiHosts.kt`；拦截器链；`ApiEnvelope.unwrap()`；三端 OkHttp / Alamofire / NetworkKit http | [network](docs/modules/network.md) |
+| 网络 | `graph.apiClient`（`HttpClient`）：`get/post/put/delete<T>`、`requestJson/requestText/requestRaw`、`upload`、`download`，返回 `AppResult<T>`；接口缓存用 `load<T>` / `cached<T>` / `cache = HttpCache(..)`；某个域名的 AK / 签名 / 自签名证书登记在 `domain/env/ApiHosts.kt`；拦截器链；`ApiEnvelope.unwrap()`；三端 OkHttp / Alamofire / NetworkKit http | [network](docs/modules/network.md) |
 | 存储 | `core.kv(KvIds.X)`（MMKV，`by kv.boolean("k")` 委托、`getObject/putObject`）；`core.files`（`Paths`） | [storage](docs/modules/storage.md) |
 | 日志 | `Logger("Tag")`，自动脱敏；`core.memoryLog` 供调试面板 | [log](docs/modules/log.md) |
 | 脱敏 | `Masker.phone/idCard/vin/plate/...`；哪些字段怎么脱敏在 `MaskField.DEFAULTS` 加一行 | [mask](docs/modules/mask.md) |

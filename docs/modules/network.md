@@ -16,11 +16,13 @@
 ### HttpClient
 | 方法 | 说明 |
 |---|---|
-| `suspend inline fun <reified T> get(path, query = {}, headers = {}): AppResult<T>` | GET 并把 JSON 解析成 T |
-| `suspend inline fun <reified T> post(path, body: JsonElement?, headers = {}): AppResult<T>` | POST JSON |
-| `put / delete` | 同上 |
-| `suspend fun <T> request(method, path, deserializer, query, headers, body): AppResult<T>` | 通用请求 |
-| `suspend fun requestText(method, path, query, headers, body): AppResult<String>` | 返回原始文本 |
+| `get<T>(path, query, headers, cache)` / `post<T>(path, body, query, headers)` / `put<T>` / `delete<T>` | 解析成对象 |
+| `request(method, path, deserializer, query, headers, body, cache): AppResult<T>` | 解析成对象（手动给 serializer） |
+| `requestJson(method, path, ..): AppResult<JsonElement>` | JSON 树，结构不固定时用：`json.path("a.b[0]").asString()` |
+| `requestText(method, path, ..): AppResult<String>` | 文本，不解析 |
+| `requestRaw(method, path, ..): AppResult<HttpResponse>` | 原始响应：`status`、`headers`、`body`（字节） |
+| `load<T>(path, query, headers, cache): Flow<AppResult<Cached<T>>>` | 先缓存、再网络，见「接口缓存」 |
+| `cached<T>(path, query): Cached<T>?` / `removeCached(path)` | 直接读 / 删缓存 |
 | `suspend fun send(method, path, query, headers, body: ByteArray?, contentType, multipart, downloadTo, timeoutSeconds, onProgress): AppResult<HttpResponse>` | 最底层，不解析 body |
 | `suspend fun upload(path, parts: List<MultipartPart>, headers, timeoutSeconds = 120, onProgress): AppResult<HttpResponse>` | multipart/form-data 上传 |
 | `suspend inline fun <reified T> uploadFor(path, parts, headers, onProgress): AppResult<T>` | 上传并解析响应 |
@@ -34,7 +36,8 @@
 | `HttpConfig(baseUrl, baseUrlProvider, defaultHeaders, timeoutSeconds)` | `baseUrlProvider` 每次请求求值，用于环境切换 |
 | `MultipartPart.field(name, value)` / `MultipartPart.file(name, filePath, fileName, contentType)` | 上传的表单字段 / 文件（原生直接读文件，不经过 Kotlin 内存） |
 | `TransferProgress(bytes, total)` / `.fraction` | 进度，total 未知为 -1 |
-| `HttpRequest` / `HttpResponse(status, headers, body, savedPath)` | 引擎层请求 / 响应 |
+| `HttpCache(policy, maxAgeMs = 5 分钟)` | 这次请求怎么用缓存 |
+| `HttpRequest` / `HttpResponse(status, headers, body, savedPath, cache)` | 引擎层请求 / 响应 |
 | `ApiEnvelope<T>` + `unwrap()` | 处理 `{code, message, data}` 结构 |
 
 ### 拦截器 `Interceptor`
@@ -42,6 +45,7 @@
 |---|---|
 | `HeadersInterceptor { map }` | 动态公共头 |
 | `AuthInterceptor(..)`（domain） | 注入 `Authorization`，401 统一换令牌后重发，见「令牌刷新」；只发给业务域名 |
+| `HttpCacheInterceptor(store, varyBy)` | 接口缓存；放在最前面 |
 | `HostRulesInterceptor`（自动） | 按域名加请求头、证书，见「按域名配置」 |
 | `LoggingInterceptor { HttpLogOptions(..) }` | 请求日志，见「请求日志」；`core.httpClient` 已自动加在最里层，不用自己加 |
 | `RetryInterceptor(maxRetries = 2, initialDelayMs = 300, retryPost = false)` | 传输异常与 5xx 指数退避 + 随机抖动重试；只重试 GET 和带 `Idempotency-Key`（`IDEMPOTENCY_KEY_HEADER`）的写请求，上传不重试 |
@@ -61,11 +65,28 @@
     [k3FaT9x] header Content-Type: application/json
     [k3FaT9x] body: {"code":0,...}
 ```
-- 标签是 `Http`。重试、换令牌后重发是 `[k3FaT9x#2]`，搜 `k3FaT9x` 能看到所有次。结尾有三种：状态码、`FAILED`、`CANCELLED`。
+- 标签是 `Http`。重试、换令牌后重发是 `[k3FaT9x#2]`，搜 `k3FaT9x` 能看到所有次。结尾有三种：状态码、`FAILED`、`CANCELLED`；命中缓存只有一行 `<-- [key] CACHE`。
 - 长内容分成多行 `body` / `body+1`…，超过 `maxBodyChars`（8000）截断；图片、音视频、文件只打印大小。
 - 所有 `core.httpClient(..)` 创建的客户端都自动打日志；大模型客户端不打内容（对话里可能有个人信息）。
 - 开关：调试面板「网络日志」（`graph.httpLog`）：请求头、内容、是否脱敏，重启后保持。**正式包固定只打印请求行和结果行，必须脱敏。**
 - 脱敏规则见 [mask.md](mask.md)。关闭脱敏只影响本机控制台。
+
+### 接口缓存
+GET 请求带上 `cache` 参数，响应就存进 MMKV（`graph.apiClient` 已配置好）。**不带就不缓存。**
+| 场景 | 写法 |
+|---|---|
+| 打开就有内容，再刷新（首页、车况） | `load<ApiEnvelope<Home>>("/home").unwrapData().collect { r -> r.onSuccess { home = it.value }.onFailure { overlay.toast(it.userMessage) } }` |
+| 第一帧就显示上次的内容 | `remember { graph.apiClient.cached<ApiEnvelope<Home>>("/home")?.value?.data }`（同步，不发请求） |
+| 一段时间内不重复请求（配置、字典） | `get<ApiEnvelope<X>>("/config", cache = HttpCache(CachePolicy.CACHE_FIRST, maxAgeMs = 3_600_000))` |
+| 在线要新的，断网有得看 | `get<..>("/orders", cache = HttpCache(CachePolicy.NETWORK_FIRST))` |
+| 只要缓存 | `CachePolicy.CACHE_ONLY`，没有缓存返回 `AppError.Network` |
+| 提交修改后让旧缓存失效 | `removeCached("/orders")`（这个路径开头的都删） |
+
+- `Cached(value, fromCache, savedAtMillis, stale)`；`requestRaw` 的结果看 `response.cache`（非空 = 来自缓存）。
+- 按 URL、参数、登录用户、语言分开存；登出、切换环境时清空。总量有上限，超出淘汰最久没用的。
+- 不会存：非 2xx、业务码不为 0、`Cache-Control: no-store`、图片等非文本、超过 500KB。
+- **MMKV 是明文**：带令牌、证件号的接口不要缓存。
+- 用这个还是 [`core.cache`](cache.md)：缓存「一个接口的原样响应」用这里；要存加工过的数据、多个接口合并的结果、或自己控制版本，用 `core.cache`。底层是同一份存储。
 
 ### 按域名配置：AK / 签名、自签名证书
 都登记在 `domain/env/ApiHosts.kt` 的 `rules`，对所有客户端生效，**业务代码不用管**：

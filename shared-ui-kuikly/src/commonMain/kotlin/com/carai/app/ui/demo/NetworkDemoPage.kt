@@ -7,13 +7,16 @@ import androidx.compose.runtime.remember
 import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
 import com.carai.app.core.json.PrettyJson
+import com.carai.app.core.json.asBoolean
 import com.carai.app.core.json.parseJsonOrNull
+import com.carai.app.core.json.path
 import com.carai.app.core.json.toJsonElement
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.MultipartPart
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.storage.Paths
+import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Ids
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
@@ -24,6 +27,7 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 
 /** 网络演示：原生网络栈（OkHttp / Alamofire / 鸿蒙 http）+ Mock 业务接口 */
 @Page(Pages.DEMO_NETWORK)
@@ -49,7 +53,7 @@ internal class NetworkDemoPage : AppPage() {
             is AppResult.Failure -> "失败：${error.userMessage}"
         }
 
-        fun pretty(text: String) = parseJsonOrNull(text)?.let { PrettyJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), it) }?.take(600) ?: text.take(600)
+        fun pretty(text: String) = parseJsonOrNull(text)?.let { PrettyJson.encodeToString(JsonElement.serializer(), it) }?.take(600) ?: text.take(600)
 
         DemoScaffold("网络", topInset, bottomInset) {
             section("说明") {
@@ -64,6 +68,17 @@ internal class NetworkDemoPage : AppPage() {
                     run {
                         httpbin.requestText(HttpMethod.POST, "/post", body = mapOf("vin" to "LSVAB1234", "cmd" to "unlock").toJsonElement())
                             .show(::pretty)
+                    }
+                }
+                AppButton("gzip（响应自动解压）", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
+                    run { httpbin.requestJson(HttpMethod.GET, "/gzip").show { "服务端压缩：${it.path("gzipped").asBoolean()}\n" + pretty(it.toString()) } }
+                }
+                AppButton("自签名证书（应当被拒绝）", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
+                    run {
+                        when (val r = httpbin.requestRaw(HttpMethod.GET, "https://self-signed.badssl.com/")) {
+                            is AppResult.Success -> "异常：没有登记证书却连上了（${r.value.status}）"
+                            is AppResult.Failure -> "已拒绝：${r.error.message}\n登记证书后可访问，见 domain/env/ApiHosts.kt"
+                        }
                     }
                 }
                 AppButton("上传文件（multipart）", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
@@ -91,6 +106,22 @@ internal class NetworkDemoPage : AppPage() {
                 AppButton("GET /app/echo", Modifier.fillMaxWidth(), loading = busy) {
                     run { graph.apiClient.requestText(HttpMethod.GET, "/app/echo", mapOf("t" to Ids.short())).show { it.take(300) } }
                 }
+            }
+            section("接口缓存（存在 MMKV，断网也能显示）") {
+                AppButton("先缓存、再网络", Modifier.fillMaxWidth(), loading = busy) {
+                    scope.launch {
+                        busy = true
+                        out = ""
+                        graph.apiClient.load("/app/echo", JsonElement.serializer()).collect { r ->
+                            out += r.show { (if (it.fromCache) "【缓存 ${DateTimes.formatMillis(it.savedAtMillis, "HH:mm:ss")}】" else "【网络】") + it.value.toString().take(200) } + "\n\n"
+                        }
+                        busy = false
+                    }
+                }
+                AppButton("只读缓存（不发请求）", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
+                    out = graph.apiClient.cached("/app/echo", JsonElement.serializer())?.value?.toString()?.take(300) ?: "没有缓存，先点上面的按钮"
+                }
+                AppButton("删除缓存", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { graph.apiClient.removeCached("/app/echo"); out = "已删除" }
             }
             section("结果") { Output(out) }
         }

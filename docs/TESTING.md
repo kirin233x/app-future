@@ -42,6 +42,7 @@ python3 tools/check/rules.py
 | 测试类 | 覆盖 |
 |---|---|
 | `ModuleContractTest` | 模块对外接口（`domain/contract`）和模块自己的数据一致；商品是否适配当前车 |
+| `HttpCacheTest` | 接口缓存的各种策略、按用户和语言隔离、不该存的不存、断网兜底；对象 / JSON / 文本 / 原始响应 |
 | `HostRulesTest` `ApiHostsTest` | 域名匹配（含伪造域名）、签名、重试重新签名、证书配置传到原生、gzip 默认值 |
 | `KRHttpModuleTest` `HttpTlsTest`（androidApp） | 真实连接：gzip 解压、上传、下载；自签名证书、公钥固定、额外证书不对其他域名生效 |
 | `HttpLogTest` | 请求 key、逐行脱敏、关闭脱敏只影响控制台、正式包强制脱敏、字段规则表 |
