@@ -103,7 +103,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 网络 | `graph.apiClient`（`HttpClient`）：`get/post/put/delete<T>`、`upload`、`download`，返回 `AppResult<T>`；拦截器链；`ApiEnvelope.unwrap()`；三端 OkHttp / Alamofire / NetworkKit http | [network](docs/modules/network.md) |
 | 存储 | `core.kv(KvIds.X)`（MMKV，`by kv.boolean("k")` 委托、`getObject/putObject`）；`core.files`（`Paths`） | [storage](docs/modules/storage.md) |
 | 日志 | `Logger("Tag")`，自动脱敏；`core.memoryLog` 供调试面板 | [log](docs/modules/log.md) |
-| 脱敏 | `Masker.phone/idCard/vin/plate/...`、`maskText`、`maskJson` | [mask](docs/modules/mask.md) |
+| 脱敏 | `Masker.phone/idCard/vin/plate/...`；哪些字段怎么脱敏在 `MaskField.DEFAULTS` 加一行 | [mask](docs/modules/mask.md) |
 | 环境 | `graph.env`：`current: StateFlow`、`switchTo(id)`（现网 / 镜像 / 预发布，仅 debug 包可切，切换后登出） | [env](docs/modules/env.md) |
 | 埋点 | `core.tracker.track/click/exposure`，原生 `TrackerAdapter` 接 SDK；页面 PV 由 BasePage 自动上报 | [tracker](docs/modules/tracker.md) |
 | 权限 | `core.permissions.require(Permission.CAMERA)` | [permission](docs/modules/permission.md) |

@@ -10,12 +10,15 @@ import com.carai.app.core.location.LocationProvider
 import com.carai.app.core.location.LocationService
 import com.carai.app.core.log.ConsoleLogSink
 import com.carai.app.core.log.Log
+import com.carai.app.core.log.LogLevel
 import com.carai.app.core.log.LogSink
 import com.carai.app.core.log.MemoryLogSink
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpEngine
+import com.carai.app.core.net.HttpLogOptions
 import com.carai.app.core.net.Interceptor
+import com.carai.app.core.net.LoggingInterceptor
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.permission.FakePermissionService
 import com.carai.app.core.permission.PermissionManager
@@ -131,9 +134,16 @@ class CoreGraph(private val platform: PlatformServices) {
     fun kv(id: String = KvIds.DEFAULT): KeyValueStore =
         kvCache[id] ?: platform.kvFactory.open(id).also { kvCache = kvCache + (id to it) }
 
-    /** 创建 HTTP 客户端；拦截器顺序即执行顺序（外层在前） */
-    fun httpClient(config: HttpConfig, interceptors: List<Interceptor> = emptyList()): HttpClient =
-        HttpClient(httpEngine, config, interceptors, json)
+    /** 请求日志打印什么，由 AppGraph 按包类型和调试面板的开关提供 */
+    var httpLogOptions: () -> HttpLogOptions = { HttpLogOptions(LogLevel.INFO, headers = false, body = false) }
+
+    /** 创建 HTTP 客户端；拦截器顺序即执行顺序（外层在前），日志在最里层 */
+    fun httpClient(
+        config: HttpConfig,
+        interceptors: List<Interceptor> = emptyList(),
+        engine: HttpEngine = httpEngine,
+        logOptions: () -> HttpLogOptions = { httpLogOptions() },
+    ): HttpClient = HttpClient(engine, config, interceptors, json, listOf(LoggingInterceptor(logOptions)))
 
     val router: AppRouter by lazy {
         AppRouter(platform.navigator, clock).also { r ->
@@ -142,7 +152,7 @@ class CoreGraph(private val platform: PlatformServices) {
     }
 
     val tracker: Tracker by lazy {
-        Tracker(clock, listOfNotNull(platform.trackerProvider, CrashTrackerProvider { crash }, if (Log.isLoggable(com.carai.app.core.log.LogLevel.DEBUG)) LogTrackerProvider() else null))
+        Tracker(clock, listOfNotNull(platform.trackerProvider, CrashTrackerProvider { crash }, if (Log.isLoggable(LogLevel.DEBUG)) LogTrackerProvider() else null))
     }
 
     val permissions: PermissionManager by lazy { PermissionManager(platform.permissionService) }

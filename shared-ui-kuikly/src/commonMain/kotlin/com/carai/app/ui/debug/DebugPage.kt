@@ -32,7 +32,7 @@ import com.tencent.kuikly.core.annotations.Page
 import kotlinx.datetime.Instant
 import kotlinx.coroutines.launch
 
-/** 调试面板（仅调试包入口可见）：环境切换 / 内存日志 / 埋点事件 / 崩溃记录 */
+/** 调试面板（仅调试包入口可见）：环境切换 / 网络日志 / 内存日志 / 埋点事件 / 崩溃记录 */
 @Page(Pages.DEBUG)
 internal class DebugPage : AppPage() {
     @Composable
@@ -70,6 +70,7 @@ internal class DebugPage : AppPage() {
                     }, onClick = { graph.remoteConfig.override(key.name, null) })
                 }
             }
+            section("网络日志") { NetworkSection(graph) { out = it } }
             section("通知联调") { MessageSection(graph) }
             section("助手联调") { AssistantSection(graph) }
             section("卡片联调") { CardSection(graph) }

@@ -1,9 +1,5 @@
 package com.carai.app.core.net
 
-import kotlinx.coroutines.CancellationException
-import com.carai.app.core.log.Log
-import com.carai.app.core.log.LogLevel
-import com.carai.app.core.mask.Masker
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
@@ -39,46 +35,6 @@ class HeadersInterceptor(private val provider: () -> Map<String, String>) : Inte
         val builder = chain.request.newBuilder()
         provider().forEach { (k, v) -> if (!chain.request.headers.containsKey(k)) builder.header(k, v) }
         return chain.proceed(builder.build())
-    }
-}
-
-/** 请求日志。默认不打印 header（可能含 token），body 截断并自动脱敏（见 Masker）。 */
-class LoggingInterceptor(
-    private val level: LogLevel = LogLevel.DEBUG,
-    private val logBody: Boolean = true,
-    private val maxBodyChars: Int = 1000,
-) : Interceptor {
-    override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
-        val req = chain.request
-        Log.log(level, TAG, "--> $req" + bodyPreview(req.body))
-        val response = try {
-            chain.proceed(req)
-        } catch (e: CancellationException) {
-            throw e // 离开页面取消请求不是失败
-        } catch (e: Throwable) {
-            // 警告级日志线上也会输出，查询参数可能有坐标等个人信息，不带上
-            Log.w(TAG, "<-- FAILED ${req.method} ${req.url.substringBefore('?')}: ${e::class.simpleName}")
-            Log.log(level, TAG, "<-- FAILED $req: ${e.message}")
-            throw e
-        }
-        Log.log(level, TAG, "<-- ${response.status} $req" + bodyPreview(response.body))
-        return response
-    }
-
-    private fun bodyPreview(body: ByteArray?): String {
-        if (!logBody || body == null || body.isEmpty()) return ""
-        val text = Masker.maskText(maskJsonFields(body.decodeToString()))
-        return "\n" + if (text.length > maxBodyChars) text.take(maxBodyChars) + "…(${text.length} chars)" else text
-    }
-
-    private fun maskJsonFields(text: String): String {
-        val t = text.trimStart()
-        if (!t.startsWith("{") && !t.startsWith("[")) return text
-        return runCatching { Masker.maskJson(com.carai.app.core.json.AppJson.parseToJsonElement(text)).toString() }.getOrDefault(text)
-    }
-
-    private companion object {
-        const val TAG = "Http"
     }
 }
 
@@ -121,9 +77,9 @@ object Backoff {
 }
 
 /** 调试用：[NetworkMonitor.simulateOffline] 打开后所有请求按断网失败（Mock 引擎不走真实网络，只能这样验证离线表现） */
-class OfflineSimulator(private val monitor: NetworkMonitor) : Interceptor {
-    override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
+class OfflineSimulator(private val monitor: NetworkMonitor, private val engine: HttpEngine) : HttpEngine {
+    override suspend fun execute(request: HttpRequest): HttpResponse {
         if (monitor.simulated) throw NetworkException("simulated offline")
-        return chain.proceed(chain.request)
+        return engine.execute(request)
     }
 }

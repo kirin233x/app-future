@@ -52,6 +52,14 @@ class HttpRequest(
     /** 请求 ID：日志关联、取消原生请求用 */
     val id: String = Ids.short(),
 ) {
+    /** 重试、换令牌后重发时 [id] 不变，用次数区分；[newBuilder] 出来的请求共用同一个计数 */
+    private class SendCounter(var value: Int = 0)
+
+    private var sends = SendCounter()
+
+    /** 每次真正发出前调用，返回 `id` 或 `id#2`、`id#3`…，日志里唯一 */
+    internal fun nextSendKey(): String = (++sends.value).let { if (it == 1) id else "$id#$it" }
+
     val isUpload: Boolean get() = multipart != null
     val isDownload: Boolean get() = downloadTo != null
 
@@ -68,6 +76,7 @@ class HttpRequest(
         fun removeHeader(name: String) = apply { headers.remove(name) }
         fun url(value: String) = apply { url = value }
         fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds, src.multipart, src.downloadTo, src.onProgress, src.id)
+            .also { it.sends = src.sends }
     }
 
     override fun toString(): String = "$method $url" + when {

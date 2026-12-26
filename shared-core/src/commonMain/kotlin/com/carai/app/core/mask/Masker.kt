@@ -1,27 +1,26 @@
 package com.carai.app.core.mask
 
+import com.carai.app.core.json.parseJsonOrNull
+import com.carai.app.core.net.Url
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.concurrent.Volatile
 
 /**
  * 脱敏模块。三类用法：
  * 1. 展示脱敏：`Masker.phone("13812345678")` → `138****5678`
  * 2. 日志脱敏：`Masker.maskText(任意文本)` 自动识别手机号 / 身份证 / 银行卡 / 邮箱（Log 默认开启）
- * 3. 结构化脱敏：`Masker.maskJson(json)` / `maskHeaders(headers)` 按字段名脱敏 token、password 等
- *
- * 规则可通过 [sensitiveKeys] 扩展；所有方法都是纯函数、线程安全。
+ * 3. 按字段脱敏：`maskJson` / `maskHeaders` / `maskQuery`，哪些字段、什么规则见 [MaskField.DEFAULTS]
  */
 object Masker {
     const val MASK = '*'
 
-    /** 按字段名脱敏（大小写不敏感，包含匹配：如 accessToken 命中 token） */
-    var sensitiveKeys: Set<String> = setOf(
-        "password", "passwd", "pwd", "token", "secret", "authorization", "cookie",
-        "apikey", "api_key", "idcard", "id_card", "bankcard", "cvv",
-    )
+    /** 字段规则表，见 [MaskField.DEFAULTS]；启动时可以追加 */
+    @Volatile
+    var fields: List<MaskField> = MaskField.DEFAULTS
 
     /** 保留首 [keepStart]、尾 [keepEnd] 位，其余替换为 * */
     fun mask(value: String, keepStart: Int, keepEnd: Int, maskChar: Char = MASK): String {
@@ -76,20 +75,56 @@ object Masker {
         return out
     }
 
-    fun isSensitiveKey(key: String): Boolean {
-        val k = key.lowercase()
-        return sensitiveKeys.any { k.contains(it) }
+    // ---------- 按字段名 ----------
+
+    /** 字段对应的规则，null = 不需要脱敏 */
+    fun ruleFor(key: String): MaskRule? {
+        val k = MaskField.normalize(key)
+        return fields.firstOrNull { it.matches(k) }?.rule
     }
 
-    /** 字段名命中 [sensitiveKeys] 的值整体替换为 ***；其余字符串值走 [maskText] */
-    fun maskJson(element: JsonElement): JsonElement = when (element) {
+    fun isSensitiveKey(key: String): Boolean = ruleFor(key) != null
+
+    /** 单个字段：命中规则表按规则，否则走 [maskText] */
+    fun maskField(key: String, value: String): String = ruleFor(key)?.mask(value) ?: maskText(value)
+
+    /**
+     * 递归脱敏：对象、数组逐层处理，字符串里套的 JSON 也会展开。
+     * 命中规则的字段值是对象或数组时：[MaskRule.HIDE] 整体替换，其他规则作用到里面的每个值。
+     */
+    fun maskJson(element: JsonElement): JsonElement = maskJson(element, null)
+
+    private fun maskJson(element: JsonElement, inherited: MaskRule?): JsonElement = when (element) {
+        is JsonNull -> element
         is JsonObject -> JsonObject(element.mapValues { (k, v) ->
-            if (isSensitiveKey(k) && v !is JsonNull) JsonPrimitive("***") else maskJson(v)
+            val rule = ruleFor(k) ?: inherited
+            if (rule === MaskRule.HIDE && v !is JsonNull) JsonPrimitive(rule.mask("")) else maskJson(v, rule)
         })
-        is JsonArray -> JsonArray(element.map { maskJson(it) })
-        is JsonPrimitive -> if (element.isString) JsonPrimitive(maskText(element.content)) else element
+        is JsonArray -> JsonArray(element.map { maskJson(it, inherited) })
+        is JsonPrimitive -> when {
+            inherited != null -> JsonPrimitive(inherited.mask(element.content))
+            element.isString -> JsonPrimitive(maskContent(element.content))
+            else -> element
+        }
     }
 
-    fun maskHeaders(headers: Map<String, String>): Map<String, String> =
-        headers.mapValues { (k, v) -> if (isSensitiveKey(k)) "***" else v }
+    /** 一段内容：是 JSON 就递归脱敏，否则按文本处理 */
+    fun maskContent(text: String): String {
+        val t = text.trimStart()
+        val json = if (t.startsWith("{") || t.startsWith("[")) parseJsonOrNull(text) else null
+        return if (json is JsonObject || json is JsonArray) maskJson(json).toString() else maskText(text)
+    }
+
+    /** `a=1&token=x` 形式的查询参数或表单 */
+    fun maskQuery(query: String): String = query.split('&').joinToString("&") { pair ->
+        val key = pair.substringBefore('=')
+        if ('=' in pair) "$key=${maskField(Url.decode(key), Url.decode(pair.substringAfter('=')))}" else maskText(pair)
+    }
+
+    fun maskUrl(url: String): String =
+        maskText(url.substringBefore('?')) + if ('?' in url) "?" + maskQuery(url.substringAfter('?')) else ""
+
+    fun maskHeaders(headers: Map<String, String>): Map<String, String> = headers.mapValues { (k, v) ->
+        ruleFor(k)?.mask(v) ?: if ("://" in v) maskUrl(v) else maskText(v)
+    }
 }

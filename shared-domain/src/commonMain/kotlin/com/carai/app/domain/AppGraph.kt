@@ -20,7 +20,6 @@ import com.carai.app.core.CoreGraph
 import com.carai.app.core.env.EnvIds
 import com.carai.app.core.env.EnvironmentManager
 import com.carai.app.core.storage.KvIds
-import com.carai.app.core.log.LogLevel
 import com.carai.app.core.crash.CrashHttpInterceptor
 import com.carai.app.core.crash.HttpCrashUploader
 import com.carai.app.core.net.DedupeInterceptor
@@ -29,7 +28,7 @@ import com.carai.app.core.net.OfflineSimulator
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpConfig
-import com.carai.app.core.net.LoggingInterceptor
+import com.carai.app.core.net.HttpLogSettings
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.net.RetryInterceptor
 import com.carai.app.core.net.ApiEnvelope
@@ -190,6 +189,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         // 合规：确认用户已同意隐私协议之前不采集埋点，见 onAppStart
         core.tracker.enabled = false
         core.currentUserId = { sessionManager.current?.user?.id }
+        core.httpLogOptions = { httpLog.options() }
     }
 
     // ---- 全局状态 ----
@@ -218,7 +218,10 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- 网络 ----
     private val apiEngine: HttpEngine by lazy { if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300), core.clock) else core.httpEngine }
 
-    /** 业务接口客户端：公共头 → 登录态（自动换令牌）→ 并发去重 → 耗时 → 崩溃轨迹 → 日志 → 重试 */
+    /** 请求日志开关（调试面板里改） */
+    val httpLog by lazy { HttpLogSettings(core.kv(KvIds.SETTINGS), config.debug) }
+
+    /** 业务接口客户端：公共头 → 登录态（自动换令牌）→ 并发去重 → 耗时 → 崩溃轨迹 → 重试 → 日志 */
     val apiClient: HttpClient by lazy {
         val refresher = TokenRefresher(sessionManager) { authRepository.refresh(it) }
         apiClient(AuthInterceptor(sessionManager, core.clock, refresher))
@@ -227,26 +230,22 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     /** 不带登录态：换令牌用 */
     private val plainClient: HttpClient by lazy { apiClient(null) }
 
-    private fun apiClient(auth: AuthInterceptor?): HttpClient =
-        HttpClient(
-            engine = apiEngine,
-            config = HttpConfig(baseUrlProvider = { env.current.value.apiBaseUrl }),
-            interceptors = listOfNotNull(
-                HeadersInterceptor { commonHeaders() },
-                auth,
-                DedupeInterceptor(),
-                PerfHttpInterceptor(core.perf, core.clock),
-                CrashHttpInterceptor(core.crash),
-                LoggingInterceptor(if (config.debug) LogLevel.DEBUG else LogLevel.INFO, logBody = config.debug),
-                RetryInterceptor(),
-                if (config.debug) OfflineSimulator(core.network) else null,
-            ),
-            json = core.json,
-        )
+    private fun apiClient(auth: AuthInterceptor?): HttpClient = core.httpClient(
+        config = HttpConfig(baseUrlProvider = { env.current.value.apiBaseUrl }),
+        interceptors = listOfNotNull(
+            HeadersInterceptor { commonHeaders() },
+            auth,
+            DedupeInterceptor(),
+            PerfHttpInterceptor(core.perf, core.clock),
+            CrashHttpInterceptor(core.crash),
+            RetryInterceptor(),
+        ),
+        engine = if (config.debug) OfflineSimulator(core.network, apiEngine) else apiEngine,
+    )
 
-    /** 大模型客户端：绝对 URL、长超时、不打 body（含 API Key 的请求不记录完整内容） */
+    /** 大模型客户端：绝对 URL、长超时；对话内容不打日志 */
     val llmClient: HttpClient by lazy {
-        core.httpClient(HttpConfig(timeoutSeconds = 90), listOf(LoggingInterceptor(LogLevel.INFO, logBody = false)))
+        core.httpClient(HttpConfig(timeoutSeconds = 90), logOptions = { httpLog.options().copy(body = false) })
     }
 
     // ---- 远程配置、升级、推送、长连接 ----

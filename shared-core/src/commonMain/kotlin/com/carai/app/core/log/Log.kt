@@ -10,6 +10,9 @@ enum class LogLevel(val priority: Int, val label: String) {
 
 /** 日志输出端。各端宿主通过 Kuikly KLog 接到原生日志（Android Logcat / iOS NSLog / 鸿蒙 hilog）。 */
 fun interface LogSink {
+    /** true = 日志会留存或离开手机（内存日志随反馈上传、崩溃轨迹），永远只给脱敏后的内容 */
+    val retained: Boolean get() = false
+
     fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?)
 }
 
@@ -42,12 +45,13 @@ object Log {
 
     fun isLoggable(level: LogLevel): Boolean = level.priority >= minLevel.priority
 
-    fun log(level: LogLevel, tag: String, message: String, throwable: Throwable? = null) {
+    /** [raw] 未脱敏的原文，只给本机控制台；不传就都用 [message] */
+    fun log(level: LogLevel, tag: String, message: String, throwable: Throwable? = null, raw: String? = null) {
         if (!isLoggable(level)) return
         val text = if (maskSensitive) Masker.maskText(message) else message
         for (sink in sinks) {
             try {
-                sink.log(level, tag, text, throwable)
+                sink.log(level, tag, if (raw != null && !sink.retained) raw else text, throwable)
             } catch (_: Throwable) {
                 // 日志不能影响业务
             }
@@ -82,6 +86,8 @@ data class LogEntry(val timeMillis: Long, val level: LogLevel, val tag: String, 
  * CoreGraph 默认挂一个，通过 `core.memoryLog.entries()` 读取。
  */
 class MemoryLogSink(private val capacity: Int = 500, private val minLevel: LogLevel = LogLevel.DEBUG) : LogSink {
+    override val retained: Boolean get() = true
+
     // 写时复制：Kuikly 线程与宿主主线程都会写日志
     private var buffer: List<LogEntry> = emptyList()
 

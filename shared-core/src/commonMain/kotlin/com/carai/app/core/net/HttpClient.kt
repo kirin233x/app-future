@@ -36,16 +36,18 @@ class HttpClient(
     val config: HttpConfig = HttpConfig(),
     private val interceptors: List<Interceptor> = emptyList(),
     val json: Json = AppJson,
+    /** 最里层的拦截器，在 [interceptors] 之后：看到的就是真正发出去的请求（日志） */
+    private val networkInterceptors: List<Interceptor> = emptyList(),
 ) {
     /** 生成共享同一引擎的新客户端（换 baseUrl / 追加拦截器） */
     fun newClient(
         config: HttpConfig = this.config,
         extraInterceptors: List<Interceptor> = emptyList(),
-    ): HttpClient = HttpClient(engine, config, interceptors + extraInterceptors, json)
+    ): HttpClient = HttpClient(engine, config, interceptors + extraInterceptors, json, networkInterceptors)
 
     /** 最底层：经过拦截器链发送原始请求。传输失败抛 NetworkException。 */
     suspend fun execute(request: HttpRequest): HttpResponse =
-        RealChain(interceptors, 0, request, engine).proceed(request)
+        RealChain(interceptors + networkInterceptors, 0, request, engine).proceed(request)
 
     /** 发送请求并把结果归一化为 AppResult<HttpResponse>（不解析 body） */
     suspend fun send(

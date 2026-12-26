@@ -42,12 +42,29 @@
 |---|---|
 | `HeadersInterceptor { map }` | 动态公共头 |
 | `AuthInterceptor(session)`（domain） | 注入 `Authorization`，401 自动登出 |
-| `LoggingInterceptor(level, logBody, maxBodyChars)` | 日志，body 自动脱敏 |
+| `LoggingInterceptor { HttpLogOptions(..) }` | 请求日志，见「请求日志」；`core.httpClient` 已自动加在最里层，不用自己加 |
 | `RetryInterceptor(maxRetries = 2, initialDelayMs = 300, retryPost = false)` | 传输异常与 5xx 指数退避 + 随机抖动重试；只重试 GET 和带 `Idempotency-Key`（`IDEMPOTENCY_KEY_HEADER`）的写请求，上传不重试 |
 | `DedupeInterceptor()` | 相同的 GET 同时发出时只请求一次；下载、带进度的请求除外 |
 | `CrashHttpInterceptor(crash)` | 请求记进崩溃轨迹（只有方法、路径、状态码） |
 
 自定义：`class SignInterceptor : Interceptor { override suspend fun intercept(chain) = chain.proceed(chain.request.newBuilder().header("X-Sign", sign()).build()) }`
+
+### 请求日志
+每次发送有唯一的 key，**每一行都带着它**：在 Logcat / Xcode / 调试面板里搜这个 key，就是这个请求从开始到结束的全部内容。
+```
+--> [k3FaT9x] POST https://api.x.com/v1/login
+    [k3FaT9x] query: from=home
+    [k3FaT9x] header Authorization: ***
+    [k3FaT9x] body: {"phone":"138****5678"}
+<-- [k3FaT9x] 200 POST https://api.x.com/v1/login (132ms, 256B)
+    [k3FaT9x] header Content-Type: application/json
+    [k3FaT9x] body: {"code":0,...}
+```
+- 标签是 `Http`。重试、换令牌后重发是 `[k3FaT9x#2]`，搜 `k3FaT9x` 能看到所有次。结尾有三种：状态码、`FAILED`、`CANCELLED`。
+- 长内容分成多行 `body` / `body+1`…，超过 `maxBodyChars`（8000）截断；图片、音视频、文件只打印大小。
+- 所有 `core.httpClient(..)` 创建的客户端都自动打日志；大模型客户端不打内容（对话里可能有个人信息）。
+- 开关：调试面板「网络日志」（`graph.httpLog`）：请求头、内容、是否脱敏，重启后保持。**正式包固定只打印请求行和结果行，必须脱敏。**
+- 脱敏规则见 [mask.md](mask.md)。关闭脱敏只影响本机控制台。
 
 ### 错误
 所有方法不抛业务异常，返回 `AppResult`。失败时 `AppError`：`Network`（断网 / 超时）、`Http(status, body)`、`Business(code, msg)`、`Unauthorized`、`Parse`。UI 展示用 `error.userMessage`。
