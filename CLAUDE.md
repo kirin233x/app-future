@@ -115,6 +115,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 主题 | `core.theme`：`setMode(ThemeMode.DARK)` / `setSkin(id)`（主题包在 `AppSkins`）/ `setFontSize(..)`；UI 用 `AppColors` / `AppFonts` / `AppDimens` / `AppMotion`，行高写 `20.sp * AppFonts.scale` | [theme](docs/modules/theme.md) |
 | JSON | `AppJson`、`jsonBody(obj)`、`JsonExt`（`path("a.b[0]")`、`asString/asInt` 安全取值） | [json](docs/modules/json.md) |
 | 桌面快捷方式 / 进度通知 | `core.system.setShortcuts` / `pinShortcut`（内容在 `DesktopShortcuts`）；`LocalNotification(progress = 62, channel = NotifyChannel.PROGRESS)` | [util](docs/modules/util.md)、[notify](docs/modules/notify.md) |
+| 设备信息 | `core.device`：机型、品牌、版本、构建号、渠道、`deviceId`（安装级）、`userAgent` | [util](docs/modules/util.md) |
 | 系统 | `core.system`：`dial` / `share` / `vibrate(HapticType)` / `openUrl` / `canOpenUrl` / `networkType()` / 剪贴板 / 状态栏 | [bridge](docs/modules/bridge.md) |
 | 图片选择 | `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径 | [media](docs/modules/media.md) |
 | 生物识别 | `core.biometric.authenticate("原因")`（控车敏感操作前） | [biometric](docs/modules/biometric.md) |

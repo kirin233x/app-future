@@ -28,6 +28,8 @@ android {
         buildConfigField("String", "API_ACCESS_KEY", "\"${llmProp("app.apiAccessKey")}\"")
         buildConfigField("String", "API_SECRET_KEY", "\"${llmProp("app.apiSecretKey")}\"")
         buildConfigField("boolean", "USE_MOCK_API", llmProp("app.useMockApi").ifBlank { "true" })
+        // 渠道：打包时 -Papp.channel=xiaomi
+        buildConfigField("String", "CHANNEL", "\"${providers.gradleProperty("app.channel").getOrElse("official")}\"")
         buildConfigField("String", "LLM_BASE_URL", "\"${llmProp("llm.baseUrl")}\"")
         buildConfigField("String", "LLM_API_KEY", "\"${llmProp("llm.apiKey")}\"")
         buildConfigField("String", "LLM_MODEL", "\"${llmProp("llm.model")}\"")

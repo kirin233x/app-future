@@ -87,6 +87,10 @@ internal class DeviceDemoPage : AppPage() {
             section("系统") {
                 InfoRow("平台", core.device.platformName + " " + core.device.osVersion)
                 InfoRow("机型", core.device.deviceModel.ifBlank { "-" })
+                InfoRow("品牌 / 渠道", "${core.device.brand.ifBlank { "-" }} / ${core.device.channel.ifBlank { "-" }}")
+                InfoRow("构建号", core.device.versionCode.toString())
+                InfoRow("安装标识", core.device.deviceId)
+                InfoRow("User-Agent", core.device.userAgent)
                 InfoRow("系统深色", if (core.device.systemDarkMode) "是" else "否")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppButton("复制设备信息", Modifier.weight(1f), variant = ButtonVariant.Secondary) {

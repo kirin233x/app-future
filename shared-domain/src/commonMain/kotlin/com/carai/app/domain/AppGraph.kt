@@ -329,7 +329,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         trackingReady = true
         val d = core.device
         core.tracker.putCommonParams(
-            mapOf("platform" to d.platformName, "os" to d.osVersion, "app_version" to d.appVersion, "env" to env.current.value.id),
+            mapOf("platform" to d.platformName, "os" to d.osVersion, "app_version" to d.appVersion, "build" to d.versionCode, "channel" to d.channel, "device_id" to d.deviceId, "env" to env.current.value.id),
         )
         core.tracker.setUserId(sessionManager.current?.user?.id)
         sessionManager.addListener { core.tracker.setUserId(it?.user?.id) }
@@ -343,12 +343,17 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     private fun commonHeaders(): Map<String, String> {
         val d = core.device
-        return mapOf(
-            "X-Platform" to d.platformName,
-            "X-OS-Version" to d.osVersion,
-            "X-App-Version" to d.appVersion,
-            "Accept-Language" to core.i18n.acceptLanguage,
-        )
+        return buildMap {
+            put("User-Agent", d.userAgent)
+            put("X-Platform", d.platformName)
+            put("X-OS-Version", d.osVersion)
+            put("X-App-Version", d.appVersion)
+            put("X-App-Build", d.versionCode.toString())
+            put("X-Channel", d.channel)
+            put("Accept-Language", core.i18n.acceptLanguage)
+            // 设备标识属于个人信息，同意隐私协议后才带
+            if (agreements.isAccepted(Agreements.PRIVACY)) put("X-Device-Id", d.deviceId)
+        }
     }
 }
 

@@ -216,7 +216,7 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 进程没有退出的异常（Kuikly 页面），写完再调 `AppHost.call("crash.import")` 立即导入。`filesDir` 必须与 `KRFileModule.filesDir` 相同。脱敏、合并、上报都在共享层，原生只管写。
 
 ## 宿主 → 共享层：配置
-- 宿主打开每个 Kuikly 页面时注入 pageData：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`isDarkMode`、`language`（系统语言，BCP-47）、`fontScale`（系统字号倍率）、`llmBaseUrl`、`llmApiKey`、`llmModel`。
+- 宿主打开每个 Kuikly 页面时注入 pageData：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`versionCode`、`brand`、`channel`、`isDarkMode`、`language`（系统语言，BCP-47）、`fontScale`（系统字号倍率）、`llmBaseUrl`、`llmApiKey`、`llmModel`。
 - App 启动时 `AppHost.start(host, configJson)` 的配置是同一套键，再加 `platform`、`osVersion`、`appVersion`、`screenWidth`、`screenHeight`、`processStartMs`（进程启动时刻，统计冷启动）（Android `HostRuntime.globalConfig`、iOS `AppPageData.runtimeConfigJSON`、鸿蒙 `AppPageData.runtimeConfig`）。
 - 新增全局配置：三端宿主 + `AppRuntime.appConfigFrom` + `AppConfig` 一起改。
 

@@ -44,6 +44,13 @@ export function withGlobalConfig(context: Context, pageData: KRRecord | null): K
   // 不传的话共享层按调试包处理：正式包也能切环境、跳过证书校验
   data['debug'] = String(context.applicationInfo.debug);
   data['deviceModel'] = `${deviceInfo.manufacture} ${deviceInfo.productModel}`;
+  data['brand'] = deviceInfo.brand;
+  data['channel'] = 'appgallery';
+  try {
+    data['versionCode'] = String(bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionCode);
+  } catch (e) {
+    data['versionCode'] = '0';
+  }
   // 系统深色 / 语言 / 字号的初始值；之后的变化由 KRSystemModule.observe 推送
   const system = SystemObserver.configState();
   data['isDarkMode'] = system.dark ?? '0';

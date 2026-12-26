@@ -58,7 +58,7 @@ object AppRuntime {
     /**
      * 宿主启动入口（主线程调用）。
      * [config] 是 JSON 字符串，键与 Kuikly pageData 一致：
-     * `platform`(android|ios|ohos)、`osVersion`、`appVersion`、`deviceModel`、`screenWidth`、`screenHeight`、`isDarkMode`、
+     * `platform`(android|ios|ohos)、`osVersion`、`appVersion`、`deviceModel`、`versionCode`、`brand`、`channel`、`screenWidth`、`screenHeight`、`isDarkMode`、
      * `language`（BCP-47）、`fontScale`（系统字号倍率）、
      * `processStartMs`（进程启动时刻，毫秒；统计冷启动耗时，可不传）、
      * `apiBaseUrl`、`apiAccessKey`、`apiSecretKey`、`useMockApi`、`debug`、`llmBaseUrl`、`llmApiKey`、`llmModel`
@@ -122,6 +122,9 @@ object AppRuntime {
         systemDarkMode = c["isDarkMode"].isTrue(),
         systemLanguage = c["language"].orEmpty(),
         systemFontScale = c["fontScale"]?.toFloatOrNull() ?: 1f,
+        versionCode = c["versionCode"]?.toLongOrNull() ?: 0,
+        brand = c["brand"].orEmpty(),
+        channel = c["channel"].orEmpty(),
     )
 
     /** 宿主配置 → AppConfig（Kuikly pageData 与宿主启动配置共用同一套键） */

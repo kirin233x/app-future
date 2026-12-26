@@ -36,7 +36,7 @@ object NativeEndpoints {
             val d = core.device
             mapOf(
                 "platform" to d.platformName, "osVersion" to d.osVersion, "appVersion" to d.appVersion,
-                "deviceModel" to d.deviceModel, "debug" to graph.config.debug,
+                "deviceModel" to d.deviceModel, "versionCode" to d.versionCode, "brand" to d.brand, "channel" to d.channel, "debug" to graph.config.debug,
                 "apis" to api.apis.sorted(), "topics" to api.topicNames.sorted(),
             )
         }

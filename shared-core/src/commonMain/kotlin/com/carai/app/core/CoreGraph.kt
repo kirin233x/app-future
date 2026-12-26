@@ -79,6 +79,7 @@ import com.carai.app.core.secure.InMemorySecureStore
 import com.carai.app.core.secure.InstallAwareSecureStore
 import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.offline.OfflineQueue
+import com.carai.app.core.util.Ids
 import kotlinx.serialization.json.Json
 
 /**
@@ -119,7 +120,8 @@ class CoreGraph(private val platform: PlatformServices) {
 
     /** 服务器时间：签名、活动倒计时用；手机时间不准也对得上 */
     val serverClock: ServerClock by lazy { ServerClock(clock) }
-    val device: DeviceInfo get() = platform.deviceInfo
+    /** 设备与安装包信息。第一次读取时生成安装级的 deviceId，存在随卸载消失的 KV 里 */
+    val device: DeviceInfo by lazy { platform.deviceInfo.copy(deviceId = installId()) }
     val httpEngine: HttpEngine get() = platform.httpEngine
     val files: FileSystem get() = platform.fileSystem
     val system: SystemService get() = platform.systemService
@@ -140,6 +142,11 @@ class CoreGraph(private val platform: PlatformServices) {
     /** 打开（并缓存）KV 存储实例 */
     fun kv(id: String = KvIds.DEFAULT): KeyValueStore =
         kvCache[id] ?: platform.kvFactory.open(id).also { kvCache = kvCache + (id to it) }
+
+    private fun installId(): String {
+        val store = kv(KvIds.DEFAULT)
+        return store.getString(KEY_INSTALL_ID) ?: Ids.uuid().also { store.putString(KEY_INSTALL_ID, it) }
+    }
 
     /** 按域名的请求头（AK / 签名）和证书，启动时登记，对下面创建的所有客户端生效 */
     val hosts = HostRules()
@@ -226,6 +233,7 @@ class CoreGraph(private val platform: PlatformServices) {
                 "os" to device.osVersion,
                 "model" to device.deviceModel,
                 "app_version" to device.appVersion,
+                "build" to device.versionCode.toString(),
                 "language" to i18n.language.value.tag,
                 "network" to network.type.value.id,
             )
@@ -245,6 +253,8 @@ class CoreGraph(private val platform: PlatformServices) {
     }
 
     companion object {
+        private const val KEY_INSTALL_ID = "install_id"
+
         /** 单测 / 预览用：内存 KV、Mock 网络、假权限 / 定位 */
         fun forTest(
             httpEngine: HttpEngine = MockHttpEngine(),

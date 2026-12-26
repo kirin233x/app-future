@@ -31,6 +31,14 @@ data class DeviceInfo(
     val systemLanguage: String = "",
     /** 宿主启动时的系统字号倍率 */
     val systemFontScale: Float = 1f,
+    /** 构建号（Android versionCode、iOS CFBundleVersion、鸿蒙 versionCode）：同一个版本号打多次包时用它区分 */
+    val versionCode: Long = 0,
+    /** 手机品牌，如 Xiaomi、Apple、HUAWEI */
+    val brand: String = "",
+    /** 安装包渠道，如 appstore、xiaomi；空 = 没有配置 */
+    val channel: String = "",
+    /** 安装级标识：App 自己生成的随机串，卸载重装后会变，不含任何硬件信息。由 CoreGraph 填充 */
+    val deviceId: String = "",
 ) {
     val platformName: String
         get() = when (platform) {
@@ -38,6 +46,13 @@ data class DeviceInfo(
             PlatformType.IOS -> "iOS"
             PlatformType.OHOS -> "HarmonyOS"
             PlatformType.UNKNOWN -> "Unknown"
+        }
+
+    /** 请求头 User-Agent：`CarAI/0.1.0 (Android 14; Xiaomi 14; build 1; xiaomi)`。只含 ASCII，否则部分网络库会报错 */
+    val userAgent: String
+        get() {
+            val details = listOf("$platformName $osVersion".trim(), deviceModel, "build $versionCode", channel).filter { it.isNotBlank() }
+            return "CarAI/${appVersion.ifBlank { "0" }} (${details.joinToString("; ")})".filter { it in ' '..'~' }
         }
 }
 

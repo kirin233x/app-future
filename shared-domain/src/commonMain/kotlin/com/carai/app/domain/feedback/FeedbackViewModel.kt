@@ -67,7 +67,7 @@ class FeedbackViewModel(
     }
 
     private fun deviceDetails() = mapOf(
-        "platform" to device.platformName, "os" to device.osVersion, "app" to device.appVersion, "model" to device.deviceModel, "env" to env.current.value.id,
+        "platform" to device.platformName, "os" to device.osVersion, "app" to "${device.appVersion} (${device.versionCode})", "channel" to device.channel, "device_id" to device.deviceId, "model" to device.deviceModel, "env" to env.current.value.id,
     )
 
     private companion object { const val SAVE_DELAY_MS = 800L }

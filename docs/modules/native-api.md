@@ -19,7 +19,7 @@
 ## 接口
 | 接口 | 参数 | data |
 |---|---|---|
-| `app.info` | — | `{platform, osVersion, appVersion, deviceModel, debug, apis[], topics[]}` |
+| `app.info` | — | `{platform, osVersion, appVersion, deviceModel, versionCode, brand, channel, debug, apis[], topics[]}` |
 | `session.get` | — | 会话或 `null`（见下） |
 | `auth.sendCode` | `{phone}` | — |
 | `auth.login` | `{phone, code}` | 会话 |

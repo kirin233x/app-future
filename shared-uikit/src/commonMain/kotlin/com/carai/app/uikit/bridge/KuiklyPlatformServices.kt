@@ -54,4 +54,7 @@ fun PageData.toDeviceInfo(): DeviceInfo = DeviceInfo(
     systemDarkMode = params.optString("isDarkMode").let { it == "1" || it == "true" },
     systemLanguage = params.optString("language"),
     systemFontScale = params.optString("fontScale").toFloatOrNull() ?: 1f,
+    versionCode = params.optString("versionCode").toLongOrNull() ?: 0,
+    brand = params.optString("brand"),
+    channel = params.optString("channel"),
 )

@@ -23,6 +23,17 @@ Box(Modifier.throttleClick(1000) { sendCommand() })
 
 快捷方式按外部链接处理：只能打开 `exported = true` 的页面。要执行操作的（如用车场景）打开页面后必须先让用户确认，因为别的 App 也能打开同样的链接。
 
+## 设备与安装包信息 `core.device`
+| 字段 | 说明 |
+|---|---|
+| `platform` / `osVersion` / `deviceModel` / `brand` | 平台、系统版本、机型、品牌 |
+| `appVersion` / `versionCode` | 版本号、构建号 |
+| `channel` | 安装包渠道。Android 打包时传 `-Papp.channel=xiaomi`，默认 `official`；iOS 固定 `appstore`，鸿蒙固定 `appgallery` |
+| `deviceId` | 安装级标识：App 自己生成的随机串，卸载重装后会变，不含硬件信息 |
+| `userAgent` | `CarAI/0.1.0 (Android 14; Xiaomi 14; build 1; xiaomi)` |
+
+业务接口（`graph.apiClient`）自动带 `User-Agent`、`X-App-Build`、`X-Channel`；`X-Device-Id` 等用户同意隐私协议后才带。隐私协议里要写明收集安装标识。
+
 ## 结果类型 `core.result`
 | API | 说明 |
 |---|---|

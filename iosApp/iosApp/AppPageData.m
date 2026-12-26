@@ -47,6 +47,9 @@ static NSString *ProcessStartMs(void) {
     data[@"debug"] = @"false";
 #endif
     data[@"deviceModel"] = DeviceModel();
+    data[@"versionCode"] = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"0";
+    data[@"brand"] = @"Apple";
+    data[@"channel"] = @"appstore";
     // 系统深色 / 语言 / 字号的初始值；之后的变化由 KRSystemModule.observe 推送
     NSDictionary *system = [KRSystemObserver configState];
     data[@"isDarkMode"] = system[@"dark"];
