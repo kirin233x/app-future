@@ -30,7 +30,7 @@ class VehicleGraph(private val ctx: ModuleContext) : ModuleGraph() {
 val vehicle by lazy { VehicleGraph(ctx) }
 private val modules: List<ModuleGraph> by lazy { listOf(…, vehicle) }
 ```
-`ctx` 里只有公共依赖（`core`、`apiClient`、`session`）。要用别的业务模块，在构造函数里写明它的接口，例如 `class CommunityGraph(ctx, messageApi: MessageApi, browsingApi: BrowsingApi)`，看构造函数就知道这个模块依赖了谁。
+`ctx` 里只有公共依赖（`core`、`apiClient`、`session`、`env`）。要用别的业务模块，在构造函数里写明它的接口，例如 `class CommunityGraph(ctx, messageApi: MessageApi, browsingApi: BrowsingApi)`，看构造函数就知道这个模块依赖了谁。
 
 要接入公共设施时，覆盖对应的成员，`AppGraph` 会自动接上：
 

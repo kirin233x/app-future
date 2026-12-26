@@ -51,6 +51,8 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     val saveShare get() = SaveShareUseCase(vehicleShareRepository, ctx.session, core.clock)
     val acceptInvite get() = AcceptInviteUseCase(vehicleShareRepository, vehicles)
 
+    fun garageViewModel(scope: CoroutineScope) = GarageViewModel(scope, vehicles, vehicleShareRepository, acceptInvite)
+
     override val skills get() = listOf(
         VehicleSkill(vehicles), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles),
         DrivingReportSkill(drivingReportRepository, vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),

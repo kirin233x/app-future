@@ -5,8 +5,10 @@ import com.carai.app.domain.common.ModuleGraph
 import com.carai.app.domain.contract.BrowsingApi
 import com.carai.app.domain.feedback.FeedbackRepository
 import com.carai.app.domain.feedback.FeedbackSkill
+import com.carai.app.domain.feedback.FeedbackViewModel
 import com.carai.app.domain.feedback.RemoteFeedbackRepository
 import com.carai.app.domain.feedback.SubmitFeedbackUseCase
+import kotlinx.coroutines.CoroutineScope
 
 /** 我的：个人资料、积分、浏览记录、意见反馈 */
 class UserGraph(private val ctx: ModuleContext) : ModuleGraph() {
@@ -22,6 +24,9 @@ class UserGraph(private val ctx: ModuleContext) : ModuleGraph() {
 
     val updateProfile get() = UpdateProfileUseCase(userRepository, ctx.session)
     val submitFeedback get() = SubmitFeedbackUseCase(feedbackRepository)
+
+    /** [given]：预填的内容，没有就传空串 */
+    fun feedbackViewModel(given: String, scope: CoroutineScope) = FeedbackViewModel(given, scope, core.drafts, submitFeedback, core.device, ctx.env)
 
     override val skills get() = listOf(FeedbackSkill(), PointsSkill(userRepository))
 }

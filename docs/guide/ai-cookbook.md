@@ -26,7 +26,8 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | 分页列表 | `shared-ui-kuikly/.../ui/demo/PagingDemoPage.kt` |
 | 瀑布流 + 分类 Tab + 点赞 | `ui/community/CommunityTab.kt` |
 | 详情 + 底部按钮 | `ui/mall/ProductDetailPage.kt` |
-| 表单 + 选择器 + 提交 | `ui/service/BookingPage.kt` |
+| 表单 + 选择器 + 提交 | `ui/service/BookingPage.kt` + `domain/service/BookingViewModel.kt` |
+| 表单 + 传图 + 自动存草稿 | `ui/feedback/FeedbackPage.kt` + `domain/feedback/FeedbackViewModel.kt` |
 | 表单有没保存的内容时，返回前先确认 | `rememberLeaveGuard`（`ui/common/LeaveGuard.kt`），用法见 `ui/order/AddressesPage.kt` |
 | 操作多、状态多（3 个以上提交，或 6 个以上状态） | `ui/community/PostDetailPage.kt` + `domain/community/PostDetailViewModel.kt`，规则见 [viewmodel.md](viewmodel.md) |
 | 带校验的表单 + 登录回跳 | `ui/pages/LoginPage.kt` |
@@ -105,6 +106,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | 跳转前 `if (loggedIn) push else 登录页` | 路由表写 `requires = setOf(LoginRequired)`；按钮用 `if (Router.ensure(LoginRequired)) { }` | 登录后自动回到原来的操作 |
 | 在 `Content()` 里直接发请求或跳转 | 放进 `LaunchedEffect(key) { }` 或点击回调 | 每次重组都会执行 |
 | `LaunchedEffect(Unit) { load(id) }`，而 id 会变 | `LaunchedEffect(id) { load(id) }` | id 变了不会重新加载 |
+| `AppTextField(state.text, vm::setText)`，字存在 ViewModel 的 `StateFlow` 里 | 页面 `var text by remember { mutableStateOf("") }`，提交时传给 ViewModel | 旧文字可能写回输入框，打断中文输入 |
 | `items(list) { }` | `items(list, key = { it.id }) { }` | 数据变化时错位、闪烁 |
 | `Column` 里 `forEach` 几十条以上 | `LazyColumn` / `PagingList` | 一次全创建，卡顿 |
 | `animateDpAsState` 改高度、宽度、边距 | 只动位移 / 缩放 / 透明度，见 [motion](motion.md) | 逐帧重新布局，卡顿 |

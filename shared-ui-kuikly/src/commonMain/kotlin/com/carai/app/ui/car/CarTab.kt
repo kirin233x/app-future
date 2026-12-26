@@ -130,7 +130,7 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
             scope.launch {
                 when (overlay.actionSheet(listOf(SheetAction("管理车辆", icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) "归还车辆" else "解绑车辆", icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
                     0 -> Router.push(Pages.GARAGE)
-                    1 -> unbindVehicle(graph, overlay, current)
+                    1 -> unbindVehicle(overlay, current, graph.vehicles::unbind)
                 }
             }
         }

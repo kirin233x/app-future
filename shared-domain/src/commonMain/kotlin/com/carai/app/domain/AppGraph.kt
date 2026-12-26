@@ -206,10 +206,10 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     // ---- 业务模块 ----
     // 模块之间不能直接引用，要用别的模块就把它的对外接口传进构造函数（docs/guide/module-interaction.md）
-    private val ctx by lazy { ModuleContext(core, apiClient, sessionManager) }
+    private val ctx by lazy { ModuleContext(core, apiClient, sessionManager, env) }
     val message by lazy { MessageGraph(ctx) }
     val car by lazy { CarGraph(ctx, messageApi) }
-    val service by lazy { ServiceGraph(ctx) }
+    val service by lazy { ServiceGraph(ctx, carApi) }
     val community by lazy { CommunityGraph(ctx, messageApi, browsingApi) }
     val user by lazy { UserGraph(ctx) }
     val mall by lazy { MallGraph(ctx, messageApi) }

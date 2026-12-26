@@ -26,7 +26,14 @@ graph.apiClient
 
 ## 怎么写
 
-样板：`domain/community/PostDetailViewModel.kt`、`ui/community/PostDetailPage.kt`、`PostDetailViewModelTest.kt`。
+按页面类型选一个最像的照着写，页面、ViewModel、单测各一个文件：
+
+| 类型 | ViewModel | 页面 |
+|---|---|---|
+| 详情 + 评论列表 + 事件同步 | `domain/community/PostDetailViewModel.kt` | `ui/community/PostDetailPage.kt` |
+| 表单：选择器 + 提交，用到别的模块的数据 | `domain/service/BookingViewModel.kt` | `ui/service/BookingPage.kt` |
+| 表单：长文字 + 草稿自动保存 | `domain/feedback/FeedbackViewModel.kt` | `ui/feedback/FeedbackPage.kt` |
+| 操作全局状态（车库） | `domain/vehicle/GarageViewModel.kt` | `ui/car/GaragePage.kt` |
 
 1. **ViewModel 放在 domain 对应的模块里** ✓，纯 Kotlin，不认识 Compose。页面改用原生写时也能用。
 ```kotlin
@@ -54,5 +61,8 @@ overlay.withLoading { vm.delete() }.onFailure { overlay.toast(it.userMessage) }
 - 弹提示、确认框、跳转、`Router.ensure` 都在页面里，ViewModel 不碰。
 - 一份数据只有一个更新入口。样板里帖子只在收到 `PostChanged` 时更新，不在每个操作里各改一次。
 - 不写 ViewModel 基类，也不用官方的 `androidx.lifecycle.ViewModel`：这里只需要一个会自动取消的协程作用域。
-- 只影响显示的状态（弹层开没开、图片翻到第几张、输入框里的字）留在页面里。
-- 现有的简单页面不用改；以后改到它、又变复杂了，再加。
+- 只影响显示的状态（弹层开没开、图片翻到第几张）留在页面里。
+- **输入框里的字用页面的 `mutableStateOf` 显示**，不要绑到 ViewModel 的 `StateFlow` 上：绕一圈回来的可能是旧文字，写回输入框会打断中文输入。提交时当参数传（`vm.submit(remark)`）；要自动存草稿时，每次变化同时告诉 ViewModel（`FeedbackPage` 的 `edit`）。
+- 全局数据（车库、登录态）直接转发原来的 `StateFlow`（`val garage = vehicles.garage`），不要在 ViewModel 里另存一份。
+- 提交用 `submitting` 防重复，`try / finally` 里复位，页面传给 `AppButton(loading = …)`。
+- 能一眼看完的简单页面不加；页面变复杂、到了上面的标准再加。

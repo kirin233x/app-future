@@ -68,7 +68,7 @@ def heavy_pages(files):
         if f.startswith(UI) and module_of(f)[0] == 'module' or f.startswith(UI + 'pages/'):
             s = read(f)
             states, writes = len(re.findall(r'\bmutableStateOf\b', re.sub(r'^import .*', '', s, flags=re.M))), len(re.findall(r'\bwithLoading \{|\bsubmitting = true', s))
-            if 'rememberViewModel(' not in s and (states >= STATES or writes >= WRITES):
+            if not re.search(r'\brememberViewModel\b', s) and (states >= STATES or writes >= WRITES):
                 yield f'{f}：{states} 个状态，{writes} 个提交操作'
 
 

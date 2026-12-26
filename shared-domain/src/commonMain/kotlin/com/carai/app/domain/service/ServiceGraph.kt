@@ -2,15 +2,19 @@ package com.carai.app.domain.service
 
 import com.carai.app.domain.common.ModuleContext
 import com.carai.app.domain.common.ModuleGraph
+import com.carai.app.domain.contract.CarApi
+import kotlinx.coroutines.CoroutineScope
 
 /** 服务：门店、充电站、预约 */
-class ServiceGraph(private val ctx: ModuleContext) : ModuleGraph() {
+class ServiceGraph(private val ctx: ModuleContext, private val carApi: CarApi) : ModuleGraph() {
     private val core = ctx.core
 
     val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(ctx.apiClient) }
 
     val createBooking get() = CreateBookingUseCase(serviceRepository, core.clock)
     val rescheduleBooking get() = RescheduleBookingUseCase(serviceRepository, core.clock)
+
+    fun bookingViewModel(type: BookingType, scope: CoroutineScope) = BookingViewModel(type, scope, serviceRepository, carApi, createBooking)
 
     override val skills get() = listOf(ServiceSkill(serviceRepository, core.location, core.system))
 }

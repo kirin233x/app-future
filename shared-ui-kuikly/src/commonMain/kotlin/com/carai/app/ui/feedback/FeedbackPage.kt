@@ -2,7 +2,7 @@ package com.carai.app.ui.feedback
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.feedback.FeedbackDraft
-import com.carai.app.domain.feedback.FeedbackRequest
 import com.carai.app.domain.feedback.FeedbackType
 import com.carai.app.domain.feedback.SubmitFeedbackUseCase
 import com.carai.app.domain.upload.UploadScene
@@ -34,6 +33,7 @@ import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.util.rememberViewModel
 import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -53,26 +53,17 @@ internal class FeedbackPage : AppPage() {
     override fun Content() {
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
-        val drafts = graph.core.drafts
-        val draft = remember {
-            val given = params.optString("content")
-            val saved = drafts.load(FeedbackDraft.KEY, FeedbackDraft.serializer()) ?: FeedbackDraft()
-            if (given.isEmpty()) saved else saved.plus(given)
-        }
-        var type by remember { mutableStateOf(draft.type) }
-        var content by remember { mutableStateOf(draft.content) }
-        var contact by remember { mutableStateOf(draft.contact) }
-        var diagnostics by remember { mutableStateOf(true) }
-        var submitting by remember { mutableStateOf(false) }
-        var submitted by remember { mutableStateOf(false) }
+        val vm = rememberViewModel { graph.user.feedbackViewModel(params.optString("content"), it) }
+        val submitting by vm.submitting.collectAsState()
+        var draft by remember(vm) { mutableStateOf(vm.draft) }
+        var withDevice by remember { mutableStateOf(true) }
         val photos = rememberUploaderState(SubmitFeedbackUseCase.MAX_IMAGES) { path, progress -> graph.uploadRepository.image(path, UploadScene.FEEDBACK, progress) }
+        DisposableEffect(vm) { onDispose { vm.saveDraft() } }
 
-        fun save() {
-            if (submitted) return
-            if (content.isBlank()) drafts.remove(FeedbackDraft.KEY) else drafts.save(FeedbackDraft.KEY, FeedbackDraft(type, content, contact), FeedbackDraft.serializer())
+        fun edit(new: FeedbackDraft) {
+            draft = new
+            vm.edit(new)
         }
-        LaunchedEffect(type, content, contact) { kotlinx.coroutines.delay(DRAFT_DELAY_MS); save() }
-        DisposableEffect(Unit) { onDispose { save() } }
 
         fun submit() {
             when {
@@ -80,14 +71,9 @@ internal class FeedbackPage : AppPage() {
                 photos.hasFailed -> return overlay.toast("有图片上传失败，请重试或删除")
             }
             scope.launch {
-                submitting = true
-                val request = FeedbackRequest(type ?: FeedbackType.guess(content), content, photos.urls, contact, if (diagnostics) deviceDetails() else emptyMap())
-                graph.user.submitFeedback(request).onSuccess {
-                    submitted = true
-                    drafts.remove(FeedbackDraft.KEY)
+                vm.submit(photos.urls, withDevice).onSuccess {
                     if (overlay.confirm("已收到，谢谢你", "处理进度会通过消息告诉你", confirmText = "查看进度", cancelText = "好的")) Router.replace(Pages.FEEDBACK_HISTORY) else Router.back()
                 }.onFailure { overlay.toast(it.userMessage) }
-                submitting = false
             }
         }
 
@@ -96,33 +82,27 @@ internal class FeedbackPage : AppPage() {
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "type") {
                     AppCard("问题类型") {
-                        ChipGroup(FeedbackType.entries.map { it.title }, setOfNotNull(type?.ordinal), { s -> type = s.firstOrNull()?.let { FeedbackType.entries[it] } })
+                        ChipGroup(FeedbackType.entries.map { it.title }, setOfNotNull(draft.type?.ordinal), { s -> edit(draft.copy(type = s.firstOrNull()?.let { FeedbackType.entries[it] })) })
                     }
                 }
                 item(key = "content") {
                     AppCard("描述") {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AppTextArea(content, { content = it }, "发生了什么？在哪个页面、做了什么操作时出现的？", maxLength = SubmitFeedbackUseCase.MAX_LENGTH, minHeight = 120.dp)
+                            AppTextArea(draft.content, { edit(draft.copy(content = it)) }, "发生了什么？在哪个页面、做了什么操作时出现的？", maxLength = SubmitFeedbackUseCase.MAX_LENGTH, minHeight = 120.dp)
                             Uploader(photos, onPreview = { overlay.previewImages(photos.items.map { p -> p.preview }, it) }) { scope.launch { photos.add(pickPhotos(graph, overlay, photos.remaining)) } }
                         }
                     }
                 }
                 item(key = "contact") {
-                    AppCard("联系方式") { AppTextField(contact, { contact = it }, "选填，手机号或微信", maxLength = 40) }
+                    AppCard("联系方式") { AppTextField(draft.contact, { edit(draft.copy(contact = it)) }, "选填，手机号或微信", maxLength = 40) }
                 }
                 item(key = "diagnostics") {
-                    CellGroup { SwitchItem("附带设备信息", diagnostics, { diagnostics = it }, description = "手机型号、系统和 App 版本，帮助我们更快定位问题") }
+                    CellGroup { SwitchItem("附带设备信息", withDevice, { withDevice = it }, description = "手机型号、系统和 App 版本，帮助我们更快定位问题") }
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton("提交", Modifier.fillMaxWidth(), loading = submitting, enabled = content.isNotBlank()) { submit() }
+                AppButton("提交", Modifier.fillMaxWidth(), loading = submitting, enabled = draft.content.isNotBlank()) { submit() }
             }
         }
     }
-
-    private fun deviceDetails(): Map<String, String> = graph.core.device.let {
-        mapOf("platform" to it.platformName, "os" to it.osVersion, "app" to it.appVersion, "model" to it.deviceModel, "env" to graph.env.current.value.id)
-    }
-
-    private companion object { const val DRAFT_DELAY_MS = 800L }
 }
