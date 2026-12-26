@@ -240,6 +240,15 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 渠道 id 见共享层 `ShareChannel`。`im`、`copy_link`、`save_image` 在共享层处理，不会传到原生。详见 [share](share.md)。
 
+## KRDeviceKeyModule（异步单次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| create | `{alias}` | `{ok:true, publicKey}`：X.509 SubjectPublicKeyInfo 的 Base64；同名的会被替换 |
+| sign | `{alias, data, reason}` | 弹出指纹 / 面容验证后 `{ok:true, signature}`：SHA256withECDSA，DER 的 Base64 |
+| remove | `{alias}` | 不回调 |
+
+失败 `{ok:false, code: cancelled\|failed\|locked\|not_available\|key_lost\|error, message}`；`key_lost` 表示密钥不存在或因指纹变化作废。私钥必须在系统安全硬件里，每次签名都要验证。详见 [verify](verify.md)。
+
 ## 崩溃文件
 原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：
 `{source: android|ios|ohos|kuikly, kind: FATAL|NON_FATAL|ANR, type, message, stack, time(毫秒)}`。

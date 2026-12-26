@@ -9,15 +9,21 @@ import com.carai.app.core.crypto.Digest
 import com.carai.app.core.mask.Masker
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
+import com.carai.app.domain.router.LoginRequired
+import com.carai.app.domain.verify.SensitiveAction
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.rememberVerify
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.AppTextField
 import com.carai.app.uikit.components.InfoRow
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.util.rememberSafeScope
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
 
 /** 测试用 RSA-2048 公钥（仅演示加密调用，私钥不在 App 内） */
 private const val DEMO_RSA_PUBLIC_KEY = """-----BEGIN PUBLIC KEY-----
@@ -30,12 +36,13 @@ SWzmx0I3lsQrGOEAI+IGeqpgxDLQlLGUAROa1khQU44zJx1PNDOECzuFUXkRTJ9a
 5QIDAQAB
 -----END PUBLIC KEY-----"""
 
-/** 安全演示：脱敏 / 摘要（纯 Kotlin）/ AES / RSA（原生） */
+/** 安全演示：脱敏 / 摘要（纯 Kotlin）/ AES / RSA（原生）/ 敏感操作验证 */
 @Page(Pages.DEMO_SECURITY)
 internal class SecurityDemoPage : AppPage() {
     @Composable
     override fun Content() {
         val crypto = graph.core.crypto
+        val scope = rememberSafeScope()
         var text by remember { mutableStateOf("手机13812345678 身份证440301199001011234") }
         var out by remember { mutableStateOf("") }
         val key = remember { crypto.generateAesKey() }
@@ -72,6 +79,12 @@ internal class SecurityDemoPage : AppPage() {
                 }
                 AppButton("16 字节随机数", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     out = com.carai.app.core.util.Codec.hex(crypto.randomBytes(16))
+                }
+            }
+            section("敏感操作验证（指纹签名，用不了时改短信）") {
+                val verify = rememberVerify(graph)
+                AppButton("验证后授权用车", Modifier.fillMaxWidth()) {
+                    if (Router.ensure(LoginRequired)) scope.launch { out = verify(SensitiveAction.SHARE_VEHICLE)?.let { "凭证：${it.value}" } ?: "没有通过" }
                 }
             }
             section("结果") { Output(out) }

@@ -72,6 +72,8 @@ import com.carai.app.domain.upload.UploadRepository
 import com.carai.app.domain.user.UserGraph
 import com.carai.app.domain.vehicle.CarGraph
 import com.carai.app.domain.vehicle.VehicleManager
+import com.carai.app.domain.verify.RemoteVerifyRepository
+import com.carai.app.domain.verify.SensitiveVerifier
 import com.carai.app.domain.web.AccountWebModule
 import com.carai.app.domain.web.AppWebModule
 import com.carai.app.domain.web.BasicWebModule
@@ -81,7 +83,9 @@ import com.carai.app.domain.web.RemoteWebTicketRepository
 import com.carai.app.domain.web.WebTicketRepository
 import com.carai.app.domain.web.createWebApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
 
 /** App 级配置：由宿主（pageData / BuildConfig / plist / rawfile）传入 */
@@ -198,6 +202,12 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
     val uploadRepository: UploadRepository by lazy { RemoteUploadRepository(apiClient) }
+
+    /** 敏感操作前验证本人（指纹签名或短信），页面里用 `rememberVerify(graph)`，见 docs/modules/verify.md */
+    val verifier by lazy {
+        val user = sessionManager.state.map { it?.user?.id }.distinctUntilChanged()
+        SensitiveVerifier(RemoteVerifyRepository(apiClient), core.deviceKeys, core.secure, { core.device.deviceModel }, user) { sessionManager.current?.user?.id }
+    }
 
     // ---- 业务模块 ----
     // 模块之间不能直接引用，要用别的模块就把它的对外接口传进构造函数（docs/guide/module-interaction.md）

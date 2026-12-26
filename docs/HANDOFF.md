@@ -80,6 +80,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 后端接口 | 全部是 Mock，路径与字段是自拟的，清单见 [business](modules/business.md) |
 | 网页域名规则 | `shared-domain/.../web/AppWeb.kt` 的 `WebSites`，也可用远程配置下发（[web](modules/web.md)） |
 | 网页免登录 | 后端要提供 `POST /auth/web-ticket`（[web](modules/web.md)） |
+| 敏感操作验证 | 后端按 [verify](modules/verify.md) 提供接口并核对签名；目前只有 Mock，业务接口还没有要求凭证 |
 | 通知屏蔽 | 推送要由服务端按用户的通知设置过滤，App 只能过滤前台消息（[business](modules/business.md)） |
 | 举报处理 | `POST /reports` 只负责提交；审核后台和 24 小时内处理的流程要由运营和后端提供（App Store 对用户内容的要求） |
 | 隐私协议要写明 | 安装标识 `deviceId`（同意后随接口发送，不含硬件信息）、本机保存浏览记录（`domain/user/BrowsingHistory.kt`）、助手把原话和查询结果发给云端大模型（[assistant](modules/assistant.md)）、评价和帖子图片会上传 |

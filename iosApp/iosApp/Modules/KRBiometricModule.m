@@ -15,6 +15,16 @@ static NSString *BiometryType(LAContext *ctx) {
     return @"none";
 }
 
++ (NSString *)codeOf:(NSError *)error {
+    switch (error.code) {
+        case LAErrorUserCancel: case LAErrorSystemCancel: case LAErrorAppCancel: case LAErrorUserFallback: return @"cancelled";
+        case LAErrorAuthenticationFailed: return @"failed";
+        case LAErrorBiometryLockout: return @"locked";
+        case LAErrorBiometryNotAvailable: case LAErrorBiometryNotEnrolled: return @"not_available";
+        default: return @"error";
+    }
+}
+
 - (id)availability:(NSDictionary *)args {
     LAContext *ctx = [LAContext new];
     NSError *error = nil;
@@ -48,15 +58,7 @@ static NSString *BiometryType(LAContext *ctx) {
     }
     [ctx evaluatePolicy:LAPolicyDeviceOwnerAuthenticationWithBiometrics localizedReason:reason reply:^(BOOL success, NSError *err) {
         if (success) { KRReply(cb, KROk(nil)); return; }
-        NSString *code;
-        switch (err.code) {
-            case LAErrorUserCancel: case LAErrorSystemCancel: case LAErrorAppCancel: case LAErrorUserFallback: code = @"cancelled"; break;
-            case LAErrorAuthenticationFailed: code = @"failed"; break;
-            case LAErrorBiometryLockout: code = @"locked"; break;
-            case LAErrorBiometryNotAvailable: case LAErrorBiometryNotEnrolled: code = @"not_available"; break;
-            default: code = @"error"; break;
-        }
-        KRReply(cb, KRFail(code, err.localizedDescription ?: @""));
+        KRReply(cb, KRFail([KRBiometricModule codeOf:err], err.localizedDescription ?: @""));
     }];
     return nil;
 }

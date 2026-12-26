@@ -14,7 +14,9 @@ import com.carai.app.core.theme.ThemeMode
 import com.carai.app.core.update.UpdateState
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.config.Flags
+import com.carai.app.domain.verify.SensitiveAction
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.rememberVerify
 import com.carai.app.ui.common.showUpdate
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -70,6 +72,8 @@ internal class SettingsPage : AppPage() {
         val updateInfo = remember { graph.remoteConfig[Flags.UPDATE] }
         val update = remember { graph.updates.check(updateInfo) }
         val cloudAssistant by graph.settings.cloudAssistant.collectAsState()
+        val fastVerify by graph.verifier.enabled.collectAsState(false)
+        val verify = rememberVerify(graph)
         var notify by remember { mutableStateOf(false) }
         // 从系统设置返回后重新读取
         val foreground by graph.core.lifecycle.foreground.collectAsState()
@@ -120,6 +124,14 @@ internal class SettingsPage : AppPage() {
                         Agreements.all.forEach { a ->
                             ListItem(a.title, icon = AppIcons.FILE, onClick = { Router.push(Pages.AGREEMENT, mapOf("id" to a.id, "view" to 1)) })
                         }
+                        if (session != null) ListItem(i18n("me_fast_verify"), icon = AppIcons.FINGERPRINT, subtitle = i18n("me_fast_verify_hint"), showArrow = false, trailing = {
+                            AppSwitch(fastVerify, { on ->
+                                scope.launch {
+                                    if (on) verify(SensitiveAction.ENABLE_BIOMETRIC)
+                                    else { graph.verifier.disable(); overlay.toast(i18n("me_fast_verify_off")) }
+                                }
+                            })
+                        })
                         ListItem(i18n("me_withdraw_privacy_consent"), icon = AppIcons.SHIELD, onClick = {
                             scope.launch {
                                 if (overlay.confirm(i18n("me_confirm_withdraw"), i18n("me_revoke_privacy_hint"), confirmText = i18n("me_withdraw"), cancelText = i18n("ui_cancel"), destructive = true)) {

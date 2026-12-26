@@ -1,7 +1,7 @@
 # 生物识别 `core.biometric`
 
 ## 职责
-指纹 / 面容验证：控车敏感操作（解锁、开后备箱、远程启动）、支付、查看数字钥匙前的二次确认。只做本地身份确认，不涉及密钥；需要防重放的场景由服务端下发 challenge，再配合 `core.crypto` 签名（后续扩展）。
+指纹 / 面容验证：控车敏感操作（解锁、开后备箱、远程启动）、支付、查看数字钥匙前的二次确认。只做本地身份确认；需要服务端确认是本人时用 [敏感操作验证](verify.md)。
 
 ## 入口
 `core.biometric: BiometricAuth`（SPI `BiometricService`，实现 `NativeBiometricService` → `KRBiometricModule`）

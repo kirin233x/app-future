@@ -26,6 +26,7 @@ import com.carai.app.domain.api.mock.installShare
 import com.carai.app.domain.api.mock.installSoftware
 import com.carai.app.domain.api.mock.installTrip
 import com.carai.app.domain.api.mock.installVehicle
+import com.carai.app.domain.api.mock.installVerify
 import kotlinx.serialization.serializer
 
 /**
@@ -37,6 +38,7 @@ object MockApi {
 
     fun install(engine: MockHttpEngine, clock: AppClock): MockHttpEngine = engine.apply {
         installAuth()
+        installVerify()
         val cars = installVehicle(clock)
         installShare(clock, cars.vehicles)
         installScene(cars)

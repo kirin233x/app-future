@@ -1,5 +1,6 @@
 package com.carai.app.core.bridge
 
+import com.carai.app.core.biometric.DeviceKeyService
 import com.carai.app.core.share.ShareService
 import com.carai.app.core.audio.AudioEngine
 import com.carai.app.core.storage.StorageService
@@ -103,6 +104,7 @@ class ChannelPlatformServices(
     override val storageService: StorageService = NativeStorageService(channel),
     override val audioEngine: AudioEngine = NativeAudioEngine(channel),
     override val shareService: ShareService = NativeShareService(channel),
+    override val deviceKeyService: DeviceKeyService = NativeDeviceKeyService(channel),
     override val crashSink: CrashSink? = NativeCrashSink(channel),
 ) : PlatformServices
 

@@ -46,13 +46,7 @@ class KRBiometricModule : KuiklyRenderBaseModule() {
             // 单次不匹配系统会让用户重试，不回调结果
             override fun onAuthenticationFailed() = Unit
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                val code = when (errorCode) {
-                    BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON, BiometricPrompt.ERROR_CANCELED -> "cancelled"
-                    BiometricPrompt.ERROR_LOCKOUT, BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> "locked"
-                    BiometricPrompt.ERROR_NO_BIOMETRICS, BiometricPrompt.ERROR_HW_NOT_PRESENT, BiometricPrompt.ERROR_HW_UNAVAILABLE -> "not_available"
-                    else -> "error"
-                }
-                done(ModuleSupport.fail(code, errString.toString()))
+                done(ModuleSupport.fail(errorCode(errorCode), errString.toString()))
             }
         })
         val info = BiometricPrompt.PromptInfo.Builder()
@@ -65,5 +59,13 @@ class KRBiometricModule : KuiklyRenderBaseModule() {
 
     companion object {
         const val MODULE_NAME = "KRBiometricModule"
+
+        /** 系统错误码 → 协议里的 code，和 KRDeviceKeyModule 共用 */
+        fun errorCode(error: Int) = when (error) {
+            BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON, BiometricPrompt.ERROR_CANCELED -> "cancelled"
+            BiometricPrompt.ERROR_LOCKOUT, BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> "locked"
+            BiometricPrompt.ERROR_NO_BIOMETRICS, BiometricPrompt.ERROR_HW_NOT_PRESENT, BiometricPrompt.ERROR_HW_UNAVAILABLE -> "not_available"
+            else -> "error"
+        }
     }
 }

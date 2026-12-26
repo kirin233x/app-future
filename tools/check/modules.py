@@ -16,7 +16,7 @@ GROUPS = {
 }
 # 公共能力：谁都能用；它们不能反过来依赖业务模块
 BASE = {
-    'domain': {'contract', 'common', 'session', 'auth', 'agreement', 'config', 'env', 'router', 'upload', 'settings', 'assistant', 'genui', 'web'},
+    'domain': {'contract', 'common', 'session', 'auth', 'agreement', 'config', 'env', 'router', 'upload', 'settings', 'assistant', 'genui', 'web', 'verify'},
     'ui': {'base', 'common', 'contract', 'router', 'genui'},
 }
 # 组装的地方：可以引用所有模块，但业务模块不能引用它们

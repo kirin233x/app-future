@@ -59,8 +59,9 @@ object NativeModuleNames {
     const val STORAGE = "KRStorageModule"
     const val AUDIO = "KRAudioModule"
     const val SHARE = "KRShareModule"
+    const val DEVICE_KEY = "KRDeviceKeyModule"
 
-    val all = listOf(KV, HTTP, FILE, TRACKER, PERMISSION, LOCATION, CRYPTO, SYSTEM, MEDIA, BIOMETRIC, SECURE, PUSH, SCAN, SOCKET, DATABASE, STORAGE, AUDIO, SHARE)
+    val all = listOf(KV, HTTP, FILE, TRACKER, PERMISSION, LOCATION, CRYPTO, SYSTEM, MEDIA, BIOMETRIC, SECURE, PUSH, SCAN, SOCKET, DATABASE, STORAGE, AUDIO, SHARE, DEVICE_KEY)
 }
 
 /** 构造参数 JSON：值为 null 的键会被省略 */

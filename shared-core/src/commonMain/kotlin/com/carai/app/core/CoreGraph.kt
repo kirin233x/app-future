@@ -1,5 +1,7 @@
 package com.carai.app.core
 
+import com.carai.app.core.biometric.FakeDeviceKeyService
+import com.carai.app.core.biometric.DeviceKeyService
 import com.carai.app.core.share.FakeShareService
 import com.carai.app.core.share.ShareManager
 import com.carai.app.core.share.ShareService
@@ -206,6 +208,8 @@ class CoreGraph(private val platform: PlatformServices) {
     val recorder: AudioRecorder by lazy { AudioRecorder(platform.audioEngine, player, permissions, files) }
 
     val biometric: BiometricAuth by lazy { BiometricAuth(platform.biometricService) }
+    /** 设备密钥，业务用 domain 的 `graph.verifier` */
+    val deviceKeys: DeviceKeyService get() = platform.deviceKeyService
 
     /** 登录令牌等敏感小数据 */
     val secure: SecureStore by lazy { InstallAwareSecureStore(platform.secureStore, kv(KvIds.SECURE_MARK)) }
@@ -308,6 +312,7 @@ class CoreGraph(private val platform: PlatformServices) {
             storageService: StorageService = FakeStorageService(),
             audioEngine: AudioEngine = FakeAudioEngine(),
             shareService: ShareService = FakeShareService(),
+            deviceKeyService: DeviceKeyService = FakeDeviceKeyService(),
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
@@ -329,6 +334,7 @@ class CoreGraph(private val platform: PlatformServices) {
             override val codeScanner = codeScanner
             override val socketEngine = socketEngine
             override val sqlEngine = sqlEngine
+            override val deviceKeyService = deviceKeyService
             override val shareService = shareService
             override val audioEngine = audioEngine
             override val storageService = storageService
