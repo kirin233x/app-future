@@ -18,7 +18,7 @@
 - [x] 5 录音 / 播放 `core/audio`、`pickVideos`
 - [x] 6 分享 `core/share` + 海报
 - [x] 7 敏感操作验证（挑战码 + 签名）
-- [ ] 8 开屏广告、开屏弹窗
+- [x] 8 开屏广告、开屏弹窗
 - [ ] 9 桌面小组件
 - [ ] 11 鸿蒙问题（用户 12-26 追加，前面的任务做完后修，在第 10 项之前做）：
   1. 编译报错 `Bytecode HAR [@kuikly-open/render] not supported when useNormalizedOHMUrl is not true`

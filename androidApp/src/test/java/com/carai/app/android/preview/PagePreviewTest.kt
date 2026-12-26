@@ -49,6 +49,10 @@ import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowLog
 import java.io.File
 import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /** 在 JVM 上渲染真实的 Kuikly 页面并截图，不需要手机 / 模拟器。用法见 docs/guide/page-preview.md 与 scripts/preview.sh */
 @RunWith(RobolectricTestRunner::class)
@@ -93,6 +97,8 @@ class PagePreviewTest {
         KuiklyRenderAdapterManager.krImageAdapter = PlaceholderImages
         KuiklyRenderAdapterManager.krVideoViewAdapter = PlaceholderVideos
         val graph = AppRuntime.graph
+        // 活动弹窗会挡住主页，预览时不弹；要看弹窗用 component_demo?id=image_popup
+        CoroutineScope(Dispatchers.Unconfined).launch { graph.promotions.popup.filterNotNull().collect(graph.promotions::onPopupShown) }
         if (System.getProperty("preview.guest") != "1") {
             graph.agreements.accept(Agreements.PRIVACY)
             graph.sessionManager.login(Session("preview", user = User("u1", "预览用户", "13800138000")))

@@ -438,6 +438,8 @@ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag
 | **水印** `Watermark` | 平铺在内容上层，不影响点击。 | `watermark` |
 | **分享面板** `overlay.share` | 只显示能用的渠道；带「生成海报」，海报可以保存或分享出去。 | `share` |
 | **分享海报** `SharePoster` | 图片 + 标题 + 二维码；任何一块界面都能用 snapshotTarget 存成图片。 | `share_poster` |
+| **开屏页** `SplashScreen` | 全屏图片加倒计时，随时可以跳过。首页已接好，内容由后台下发，见 promotion.md。 | `splash_screen` |
+| **活动弹窗** `overlay.imagePopup` | 一张竖图加关闭按钮，和确认框排队弹出。 | `image_popup` |
 
 <details><summary>示例代码</summary>
 
@@ -532,6 +534,12 @@ scope.launch { overlay.share(ShareContent.Image(path)) }
 val snapshot = rememberSnapshotState()
 SharePoster(link, Modifier.snapshotTarget(snapshot))
 snapshot.capture(core).onSuccess { path -> overlay.share(ShareContent.Image(path)) }
+
+// 开屏页
+SplashScreen(localImageUrl(path), onFinish = { splash = null }, onOpen = { openLink(link) })
+
+// 活动弹窗
+if (overlay.imagePopup(imageUrl)) openLink(link)
 ```
 </details>
 

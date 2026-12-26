@@ -60,6 +60,8 @@ import com.carai.app.domain.genui.agent.LlmClient
 import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.mall.MallGraph
 import com.carai.app.domain.message.MessageGraph
+import com.carai.app.domain.promotion.PromotionCenter
+import com.carai.app.domain.promotion.RemotePromotionRepository
 import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.router.installAppRules
 import com.carai.app.domain.service.ServiceGraph
@@ -207,6 +209,12 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val verifier by lazy {
         val user = sessionManager.state.map { it?.user?.id }.distinctUntilChanged()
         SensitiveVerifier(RemoteVerifyRepository(apiClient), core.deviceKeys, core.secure, { core.device.deviceModel }, user) { sessionManager.current?.user?.id }
+    }
+
+    /** 开屏广告和首页弹窗，见 docs/modules/promotion.md */
+    val promotions by lazy {
+        val files = core.httpClient(HttpConfig())
+        PromotionCenter(RemotePromotionRepository(apiClient), core.kv(KvIds.DEFAULT), core.files, core.serverClock) { url, path -> files.download(url, path) }
     }
 
     // ---- 业务模块 ----

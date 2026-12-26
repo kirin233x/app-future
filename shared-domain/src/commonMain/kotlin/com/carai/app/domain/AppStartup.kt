@@ -25,6 +25,7 @@ internal fun AppGraph.commonStartupTasks(): List<StartupTask> = listOf(
         core.lifecycle.onReturn { scope.launch { remoteConfig.refresh(minIntervalMs = 30 * 60_000L) } }
         remoteConfig.refresh()
     },
+    StartupTask("promotions", StartupStage.AFTER_PAGE, needsPrivacy = true) { promotions.refresh() },
     StartupTask("push", StartupStage.AFTER_PAGE, setOf(LaunchReason.NORMAL, LaunchReason.PUSH), needsPrivacy = true) { scope ->
         scope.launch { PushRegistrar(core.notifications, sessionManager, apiClient).run() }
     },
@@ -33,5 +34,6 @@ internal fun AppGraph.commonStartupTasks(): List<StartupTask> = listOf(
         socket.start(scope)
     },
     StartupTask("web_engine", StartupStage.IDLE, needsPrivacy = true) { core.system.initSdk(NativeSdks.WEB_ENGINE) },
+    StartupTask("splash_images", StartupStage.IDLE, after = setOf("promotions"), needsPrivacy = true) { promotions.prepareSplashImages() },
     StartupTask("clean_temp_files", StartupStage.IDLE) { core.storage.cleanOldTempFiles() },
 )

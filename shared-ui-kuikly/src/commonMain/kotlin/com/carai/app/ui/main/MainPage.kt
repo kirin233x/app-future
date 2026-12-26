@@ -3,6 +3,7 @@ package com.carai.app.ui.main
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
@@ -57,7 +58,12 @@ internal class MainPage : AppPage() {
             PrivacyGate(graph, topInset, bottomInset)
             return
         }
-        UpdatePrompt(graph)
+        // 带着目标 Tab 进来的（外部链接、快捷方式）不展示开屏，直接到用户要去的地方
+        var splash by remember { mutableStateOf(if (params.optString("tab").isEmpty()) graph.promotions.takeSplash() else null) }
+        if (splash == null) {
+            UpdatePrompt(graph)
+            HomePopup(graph)
+        }
         val initial = params.optString("tab").takeIf { key -> mainTabs.any { it.key == key } } ?: "car"
         val insets = MainInsets(topInset, TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset, LocalWindowInfo.current.navPlacement))
         val items = mainTabs.map { TabItem(it.key, it.title(), it.icon, badge = it.badge(graph)) }
@@ -69,5 +75,6 @@ internal class MainPage : AppPage() {
         ) { key ->
             mainTabs.first { it.key == key }.content(graph, insets)
         }
+        splash?.let { HomeSplash(graph, it, topInset, bottomInset) { splash = null } }
     }
 }

@@ -28,6 +28,7 @@
 | 事件总线（跨页面通知） | `core.event` | [event.md](event.md) |
 | 图片和视频选择（相册 / 拍摄 / 压缩） | `core.media` | [media.md](media.md) |
 | 敏感操作验证（指纹签名 / 短信）、设备密钥 | `domain.verify` + `core.deviceKeys` | [verify.md](verify.md) |
+| 开屏广告、首页弹窗 | `domain.promotion` | [promotion.md](promotion.md) |
 | 分享面板、分享渠道、海报 | `core.share` + `uikit.components.share` | [share.md](share.md) |
 | 录音与播放 | `core.audio` | [audio.md](audio.md) |
 | 生物识别（指纹 / 面容） | `core.biometric` | [biometric.md](biometric.md) |

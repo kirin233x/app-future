@@ -78,7 +78,7 @@ class AppStartupTest {
         assertTrue(requests.isEmpty(), "首页画出来之前不联网")
         graph.core.startup.onPageShown()
         settle()
-        assertTrue(listOf("remote_config", "push", "realtime", "message_unread", "car_charging_notice", "web_engine", "clean_temp_files").all { it in done }, "$done")
+        assertTrue(listOf("remote_config", "push", "realtime", "message_unread", "car_charging_notice", "web_engine", "promotions", "splash_images", "clean_temp_files").all { it in done }, "$done")
         assertEquals(1, graph.settings.launchCount)
         assertEquals(listOf("web_engine"), system.initializedSdks)
     }
