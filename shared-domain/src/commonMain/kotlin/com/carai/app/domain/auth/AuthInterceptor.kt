@@ -57,14 +57,17 @@ class TokenRefresher(
 
 /**
  * 给业务请求注入 `Authorization: Bearer <token>`。令牌快过期时先换新；服务端返回 401 时换新后重发一次，换不了才登出。
+ *
+ * @param accepts 哪些地址可以带令牌：用业务客户端下载 CDN 文件、请求第三方地址时，不能把登录令牌发给对方
  */
 class AuthInterceptor(
     private val sessions: SessionManager,
     private val clock: AppClock,
     private val refresher: TokenRefresher? = null,
+    private val accepts: (url: String) -> Boolean = { true },
 ) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
-        if (chain.request.headers["Authorization"] != null) return chain.proceed(chain.request)
+        if (chain.request.headers["Authorization"] != null || !accepts(chain.request.url)) return chain.proceed(chain.request)
         var session = sessions.current ?: return chain.proceed(chain.request)
         if (session.needsRefresh(clock.nowMillis())) session = renew(session) ?: return chain.proceed(chain.request)
 

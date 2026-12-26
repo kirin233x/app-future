@@ -112,6 +112,57 @@ class SessionSecurityTest {
         assertEquals("r2", s.current?.refreshToken)
     }
 
+    /** 401 分批到达：有的在换新期间，有的换完很久才收到旧令牌的 401，都不能再触发一次换新 */
+    @Test
+    fun stragglers401NeverRefreshAgain() = runTest {
+        val s = manager().apply { login(session()) }
+        var refreshed = 0
+        val engine = MockHttpEngine().on(null, "/") { req ->
+            val stale = req.headers["Authorization"] == "Bearer a1"
+            // 第 n 个请求 n*50ms 后才返回：换新在 50~150ms 之间进行
+            if (stale) delay(req.url.substringAfterLast('p').toLong() * 50)
+            if (stale) MockHttpEngine.json(401, "{}") else MockHttpEngine.json(200, "\"ok\"")
+        }
+        val refresher = TokenRefresher(s) { refreshed++; delay(100); AppResult.Success(SessionTokens("a2", "r2", now + 3_600_000)) }
+        val client = HttpClient(engine, HttpConfig(), listOf(AuthInterceptor(s, clock, refresher)))
+        val results = (1..50).map { i -> async { client.get<String>("https://x/p$i") } }.awaitAll()
+        assertTrue(results.all { it is AppResult.Success })
+        assertEquals(1, refreshed)
+    }
+
+    @Test
+    fun closingThePageThatStartedTheRefreshDoesNotBreakOthers() = runTest {
+        val s = manager().apply { login(session()) }
+        val b = Backend(s, clock) { delay(100); AppResult.Success(SessionTokens("a2", "r2", now + 3_600_000)) }
+        val first = launch { b.client.get<String>("https://x/p1") }
+        runCurrent()
+        val other = async { b.client.get<String>("https://x/p2") }
+        runCurrent()
+        first.cancel()
+        assertIs<AppResult.Success<String>>(other.await())
+        assertEquals(1, b.refreshed)
+    }
+
+    @Test
+    fun rejectedRefreshIsTriedOnceForAllRequests() = runTest {
+        val s = manager().apply { login(session()) }
+        val b = Backend(s, clock) { delay(100); AppResult.Failure(AppError.Business(40101, "expired")) }
+        val results = List(10) { i -> async { b.client.get<String>("https://x/p$i") } }.awaitAll()
+        assertTrue(results.all { it.errorOrNull() is AppError.Unauthorized })
+        assertEquals(1, b.refreshed)
+        assertFalse(s.isLoggedIn)
+    }
+
+    @Test
+    fun tokenOnlyGoesToBusinessHost() = runTest {
+        val s = manager().apply { login(session()) }
+        val engine = MockHttpEngine().on(null, "/") { MockHttpEngine.json(401, "{}") }
+        val client = HttpClient(engine, HttpConfig(), listOf(AuthInterceptor(s, clock) { it.startsWith("https://api.x/") }))
+        client.download("https://cdn.x/a.png", "/tmp/a")
+        assertNull(engine.requests.single().headers["Authorization"])
+        assertTrue(s.isLoggedIn)
+    }
+
     @Test
     fun refreshesBeforeSendingWhenAboutToExpire() = runTest {
         val s = manager().apply { login(session(ttl = 1_000)) }
