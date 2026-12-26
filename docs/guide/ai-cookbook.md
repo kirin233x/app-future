@@ -87,8 +87,8 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 |---|---|---|
 | `import androidx.compose.ui.Modifier` ✓ | `import com.tencent.kuikly.compose.ui.Modifier` | 只有 `androidx.compose.runtime.*` 用官方包 |
 | `Text(s, color = Color.Black, fontSize = 16.sp)` ✓ | `BodyText(s)` / `TitleText(s)` / `HintText(s)`（`ui/common/Texts.kt`） | 深色模式和字号设置会失效 |
-| `Text("我的订单")` ✓ | `Text(tr("我的订单", "My orders"))` | 英文下会显示中文，见 [i18n](../modules/i18n.md) |
-| 顶层 `val tabs = listOf(tr(..))`、`remember { tr(..) }` ✓ | `val tabs get() = listOf(tr(..))` | 切换语言后还是旧的 |
+| `Text("我的订单")` ✓ | 在 `OrderTexts.kt` 定义，页面写 `Text(OrderTexts.myOrders)` | 不能翻译，见 [i18n](../modules/i18n.md) |
+| 顶层 `val tabs = listOf(OrderTexts.x)`、`remember { OrderTexts.x }` ✓ | `val tabs get() = listOf(OrderTexts.x)` | 切换语言后还是旧的 |
 | `material3` 的 `Button` / `Card` / `TextField` ✓ | `AppButton` / `AppCard` / `AppTextField` | 样式统一 |
 | `Dialog` / `ModalBottomSheet` ✓ | `LocalOverlay.current` 的 `toast` / `confirm` / `actionSheet` / `withLoading` | 系统弹窗会盖住提示、没有退场动画 |
 | `if (show) XxxSheet()` | `XxxSheet(visible = show, ...)` | 前者没有消失动画 |

@@ -32,7 +32,6 @@ import com.carai.app.uikit.components.SegmentedControl
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.i18n.AppFormats
 import com.carai.app.uikit.i18n.UiStrings
-import com.carai.app.uikit.i18n.current
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -64,7 +63,7 @@ import kotlinx.coroutines.launch
 internal class InfraDemoPage : AppPage() {
     @Composable
     override fun Content() {
-        DemoScaffold(InfraTexts.current().title, topInset, bottomInset) {
+        DemoScaffold(InfraTexts.title, topInset, bottomInset) {
             section("主题 / Theme") { ThemeDemo() }
             section("国际化 / I18n") { I18nDemo() }
             section("离线 / Offline") { OfflineDemo() }
@@ -78,7 +77,7 @@ internal class InfraDemoPage : AppPage() {
         val theme = graph.core.theme
         val skin by theme.skin.collectAsState()
         val font by theme.fontSize.collectAsState()
-        val s = InfraTexts.current()
+        val s = InfraTexts
         Row(Modifier.fillMaxWidth()) {
             AppSkins.all.forEach { item ->
                 val selected = AppSkins.of(skin) === item
@@ -89,7 +88,7 @@ internal class InfraDemoPage : AppPage() {
                     Box(Modifier.size(44.dp).border(2.dp, if (selected) AppColors.brand else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                         Box(Modifier.size(32.dp).background(item.preview, CircleShape))
                     }
-                    Text(item.name.current(), maxLines = 1, style = TextStyle(fontSize = AppFonts.tiny, color = if (selected) AppColors.brand else AppColors.textSecondary))
+                    Text(item.name.value, maxLines = 1, style = TextStyle(fontSize = AppFonts.tiny, color = if (selected) AppColors.brand else AppColors.textSecondary))
                 }
             }
         }
@@ -101,7 +100,7 @@ internal class InfraDemoPage : AppPage() {
     private fun I18nDemo() {
         val i18n = graph.core.i18n
         val selected by i18n.selected.collectAsState()
-        val s = InfraTexts.current()
+        val s = InfraTexts
         val f = AppFormats.current
         val options = listOf<AppLanguage?>(null) + AppLanguage.entries
         SegmentedControl(options.map { it?.nativeName ?: s.system }, options.indexOf(selected), Modifier.fillMaxWidth()) { i18n.select(options[it]) }
@@ -119,7 +118,7 @@ internal class InfraDemoPage : AppPage() {
         val core = graph.core
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope("infra_demo")
-        val s = InfraTexts.current()
+        val s = InfraTexts
         val online by core.network.online.collectAsState()
         val type by core.network.type.collectAsState()
         val tasks by core.offline.tasks.collectAsState()
@@ -169,9 +168,9 @@ internal class InfraDemoPage : AppPage() {
         val core = graph.core
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope("infra_demo")
-        val s = InfraTexts.current()
+        val s = InfraTexts
         val records by core.crash.records.collectAsState()
-        val copied = UiStrings.current.copied
+        val copied = UiStrings.copied
         InfoRow(s.records, s.items(records.size))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
             AppButton(s.report, Modifier.weight(1f), variant = ButtonVariant.Secondary) {

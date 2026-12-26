@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.community.CreatePostUseCase
@@ -13,6 +12,7 @@ import com.carai.app.domain.community.PostDraft
 import com.carai.app.domain.community.PostDraftSession
 import com.carai.app.domain.upload.UploadScene
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.pickPhotos
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -65,7 +65,7 @@ internal class PostEditorPage : AppPage() {
                     if (draft.isEmpty) drafts.drop()
                     return@launch Router.back()
                 }
-                when (overlay.actionSheet(listOf(SheetAction(if (drafts.savingReplaces) tr("保存草稿（替换上一篇）", "Save draft (replaces the previous one)") else tr("保存草稿", "Save draft")), SheetAction(tr("不保存", "Don't save"), destructive = true)), tr("要保留写了一半的内容吗？", "Keep what you've written?"))) {
+                when (overlay.actionSheet(listOf(SheetAction(if (drafts.savingReplaces) CommunityTexts.replaceDraft else CommunityTexts.saveDraft), SheetAction(CommunityTexts.dontSave, destructive = true)), CommunityTexts.confirmKeepDraft)) {
                     0 -> drafts.save(draft)
                     1 -> drafts.drop()
                     else -> return@launch
@@ -76,14 +76,14 @@ internal class PostEditorPage : AppPage() {
 
         fun publish() {
             when {
-                photos.isUploading -> return overlay.toast(tr("图片还在上传，请稍等", "Images are still uploading. Please wait."))
-                photos.hasFailed -> return overlay.toast(tr("有图片上传失败，请重试或删除", "Some images failed to upload. Retry or remove them."))
+                photos.isUploading -> return overlay.toast(CommonTexts.imagesUploading)
+                photos.hasFailed -> return overlay.toast(CommonTexts.imagesFailed)
             }
             scope.launch {
                 submitting = true
                 graph.community.createPost(PostDraft(content, photos.urls, topic)).onSuccess {
                     drafts.drop()
-                    overlay.toastSuccess(tr("已发布", "Posted"))
+                    overlay.toastSuccess(CommunityTexts.posted)
                     // 从助手进来时，发布后看到帖子；从社区进来时回到列表顶部
                     if (given.isNotEmpty()) Router.replace(Pages.POST_DETAIL, mapOf("id" to it.id)) else Router.back()
                 }.onFailure { overlay.toast(it.userMessage) }
@@ -93,20 +93,20 @@ internal class PostEditorPage : AppPage() {
 
         BackHandler { leave() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("发动态", "New post"), topInset, onBack = { leave() }) {
-                AppButton(tr("发布", "Post"), size = ButtonSize.Small, loading = submitting, enabled = content.isNotBlank() || photos.items.isNotEmpty()) { publish() }
+            AppTopBar(CommunityTexts.newPostTitle, topInset, onBack = { leave() }) {
+                AppButton(CommonTexts.post, size = ButtonSize.Small, loading = submitting, enabled = content.isNotBlank() || photos.items.isNotEmpty()) { publish() }
             }
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "content") {
                     AppCard {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AppTextArea(content, { content = it }, tr("分享你的用车故事", "Share your story"), maxLength = CreatePostUseCase.MAX_LENGTH, minHeight = 160.dp, maxHeight = 320.dp)
+                            AppTextArea(content, { content = it }, CommunityTexts.shareYourStory, maxLength = CreatePostUseCase.MAX_LENGTH, minHeight = 160.dp, maxHeight = 320.dp)
                             Uploader(photos, columns = 3, onPreview = { overlay.previewImages(photos.items.map { p -> p.preview }, it) }) { scope.launch { photos.add(pickPhotos(graph, overlay, photos.remaining)) } }
                         }
                     }
                 }
                 item(key = "topic") {
-                    AppCard(tr("添加话题", "Add topic")) {
+                    AppCard(CommunityTexts.addTopic) {
                         ChipGroup(topics, setOf(topics.indexOf(topic)), { s -> topic = s.firstOrNull()?.let(topics::get).orEmpty() })
                     }
                 }

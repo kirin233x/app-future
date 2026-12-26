@@ -1,16 +1,17 @@
 package com.carai.app.domain.report
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.LocalText
+import com.carai.app.core.i18n.text
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
 import com.carai.app.core.result.AppResult
 import kotlinx.serialization.Serializable
 
-enum class ReportPeriod(val id: String, internal val zh: String, private val en: String) {
-    WEEK("week", "近 7 天", "Last 7 days"), MONTH("month", "近 30 天", "Last 30 days");
+enum class ReportPeriod(val id: String, internal val text: LocalText) {
+    WEEK("week", text(zh = "近 7 天", en = "Last 7 days")), MONTH("month", text(zh = "近 30 天", en = "Last 30 days"));
 
-    val title: String get() = tr(zh, en)
+    val title: String get() = text.value
 }
 
 /** 一天（近 7 天）或一段日期（近 30 天）的用量，[label] 直接用作横轴文字 */

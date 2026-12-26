@@ -82,7 +82,7 @@ fun <T> PagingList(
     key: ((T) -> Any)? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     verticalSpacing: Dp = 0.dp,
-    emptyText: String = UiStrings.current.empty,
+    emptyText: String = UiStrings.empty,
     emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 3,
     header: (LazyListScope.() -> Unit)? = null,
@@ -132,7 +132,7 @@ fun <T> PagingStaggeredGrid(
     key: ((T) -> Any)? = null,
     contentPadding: PaddingValues = PaddingValues(8.dp),
     spacing: Dp = 8.dp,
-    emptyText: String = UiStrings.current.empty,
+    emptyText: String = UiStrings.empty,
     emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 4,
     header: (@Composable () -> Unit)? = null,
@@ -185,7 +185,7 @@ fun RefreshIndicator(progress: Float, refreshing: Boolean, modifier: Modifier = 
             val stroke = 2.dp.toPx()
             drawArc(color.copy(alpha = 0.3f + 0.7f * progress), -90f, 320f * progress, false, Offset(stroke / 2, stroke / 2), Size(size.width - stroke, size.height - stroke), style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        Text(if (refreshing) UiStrings.current.refreshing else if (progress >= 1f) UiStrings.current.releaseToRefresh else UiStrings.current.pullToRefresh, color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
+        Text(if (refreshing) UiStrings.refreshing else if (progress >= 1f) UiStrings.releaseToRefresh else UiStrings.pullToRefresh, color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
     }
 }
 
@@ -194,11 +194,11 @@ fun RefreshIndicator(progress: Float, refreshing: Boolean, modifier: Modifier = 
 fun LoadMoreFooter(state: PagingState<*>, onRetry: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(AppDimens.touchTarget + AppDimens.space1), contentAlignment = Alignment.Center) {
         when (state.append) {
-            AppendStatus.LOADING -> FooterRow { LoadingSpinner(size = 16.dp, color = AppColors.textSecondary, strokeWidth = 2.dp); FooterText(UiStrings.current.loading) }
+            AppendStatus.LOADING -> FooterRow { LoadingSpinner(size = 16.dp, color = AppColors.textSecondary, strokeWidth = 2.dp); FooterText(UiStrings.loading) }
             AppendStatus.ERROR -> Box(Modifier.throttleClick(onClick = onRetry).fillMaxHeight().padding(horizontal = AppDimens.space4), contentAlignment = Alignment.Center) {
-                FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText(UiStrings.current.loadFailedTapToRetry, AppColors.brand) }
+                FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText(UiStrings.loadFailedTapToRetry, AppColors.brand) }
             }
-            AppendStatus.END -> AppDivider(Modifier.width(180.dp), text = UiStrings.current.noMore)
+            AppendStatus.END -> AppDivider(Modifier.width(180.dp), text = UiStrings.noMore)
             AppendStatus.IDLE -> Unit
         }
     }

@@ -1,21 +1,22 @@
 package com.carai.app.core.permission
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.LocalText
+import com.carai.app.core.i18n.text
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 
 /** 跨端统一的权限枚举；id 是三端原生模块使用的协议值 */
-enum class Permission(val id: String, private val zh: String, private val en: String) {
-    CAMERA("camera", "相机", "Camera"),
-    MICROPHONE("microphone", "麦克风", "Microphone"),
+enum class Permission(val id: String, private val text: LocalText) {
+    CAMERA("camera", text(zh = "相机", en = "Camera")),
+    MICROPHONE("microphone", text(zh = "麦克风", en = "Microphone")),
     /** 使用期间定位（前台） */
-    LOCATION("location", "位置", "Location"),
+    LOCATION("location", text(zh = "位置", en = "Location")),
     /** 相册读取。鸿蒙使用系统 Picker 无需授权，始终返回 GRANTED */
-    PHOTOS("photos", "相册", "Photos"),
-    NOTIFICATIONS("notifications", "通知", "Notifications"),
+    PHOTOS("photos", text(zh = "相册", en = "Photos")),
+    NOTIFICATIONS("notifications", text(zh = "通知", en = "Notifications")),
     ;
 
-    val label: String get() = tr(zh, en)
+    val label: String get() = text.value
 
 
     companion object {

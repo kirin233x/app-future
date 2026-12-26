@@ -30,18 +30,18 @@ import com.tencent.kuikly.compose.ui.text.style.TextAlign
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 异常 / 空页面的类型：决定默认图标与文案 */
-enum class ExceptionType(internal val icon: IconData, private val titleOf: (UiStrings) -> String, private val descriptionOf: (UiStrings) -> String) {
-    EMPTY(AppIcons.EMPTY, { it.empty }, { "" }),
-    NO_RESULT(AppIcons.SEARCH, { it.noResult }, { it.noResultHint }),
-    ERROR(AppIcons.ALERT, { it.loadFailed }, { it.errorHint }),
-    NO_NETWORK(AppIcons.NO_NETWORK, { it.noNetwork }, { it.noNetworkHint }),
-    NO_PERMISSION(AppIcons.LOCK, { it.noPermission }, { it.noPermissionHint }),
-    NO_LOCATION(AppIcons.LOCATION, { it.noLocation }, { it.noLocationHint }),
-    MAINTENANCE(AppIcons.WRENCH, { it.maintenance }, { it.maintenanceHint }),
+enum class ExceptionType(internal val icon: IconData, private val titleOf: () -> String, private val descriptionOf: () -> String) {
+    EMPTY(AppIcons.EMPTY, { UiStrings.empty }, { "" }),
+    NO_RESULT(AppIcons.SEARCH, { UiStrings.noResult }, { UiStrings.noResultHint }),
+    ERROR(AppIcons.ALERT, { UiStrings.loadFailed }, { UiStrings.errorHint }),
+    NO_NETWORK(AppIcons.NO_NETWORK, { UiStrings.noNetwork }, { UiStrings.noNetworkHint }),
+    NO_PERMISSION(AppIcons.LOCK, { UiStrings.noPermission }, { UiStrings.noPermissionHint }),
+    NO_LOCATION(AppIcons.LOCATION, { UiStrings.noLocation }, { UiStrings.noLocationHint }),
+    MAINTENANCE(AppIcons.WRENCH, { UiStrings.maintenance }, { UiStrings.maintenanceHint }),
     ;
 
-    internal val title: String get() = titleOf(UiStrings.now)
-    internal val description: String get() = descriptionOf(UiStrings.now)
+    internal val title: String get() = titleOf()
+    internal val description: String get() = descriptionOf()
 }
 
 /**

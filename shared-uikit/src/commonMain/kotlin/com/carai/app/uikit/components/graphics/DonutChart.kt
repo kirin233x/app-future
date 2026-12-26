@@ -70,8 +70,8 @@ fun DonutChart(
     size: Dp = 144.dp,
     thickness: Dp = 18.dp,
     unit: String = "",
-    centerLabel: String = UiStrings.current.total,
-    emptyText: String = UiStrings.current.noData,
+    centerLabel: String = UiStrings.total,
+    emptyText: String = UiStrings.noData,
 ) {
     val items = remember(slices) { fold(slices.filter { it.value > 0 }) }
     val total = items.sumOf { it.value }
@@ -146,7 +146,7 @@ fun DonutChart(
     }
 }
 
-private val OTHER: String get() = UiStrings.now.other
+private val OTHER: String get() = UiStrings.other
 
 private fun fold(slices: List<ChartSlice>): List<ChartSlice> {
     if (slices.size <= MAX_SLICES) return slices

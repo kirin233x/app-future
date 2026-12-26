@@ -48,13 +48,13 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
     }
 
     private fun reply(r: DrivingReport, period: ReportPeriod): AssistantReply {
-        val consumption = r.consumption ?: return AssistantReply.Text("${period.zh}没有行驶记录")
-        val text = "${period.zh}开了 ${Formats.number(r.distanceKm, 1)} 公里，百公里 ${Formats.number(consumption, 1)} 度电"
+        val consumption = r.consumption ?: return AssistantReply.Text("${period.text.zh}没有行驶记录")
+        val text = "${period.text.zh}开了 ${Formats.number(r.distanceKm, 1)} 公里，百公里 ${Formats.number(consumption, 1)} 度电"
         return AssistantReply.Card(text, DATA_KEY, r.toData(consumption, period), card(period))
     }
 
     private fun DrivingReport.toData(consumption: Double, period: ReportPeriod): JsonObject = buildJsonObject {
-        put("period", period.zh)
+        put("period", period.text.zh)
         put("chart_title", if (period == ReportPeriod.WEEK) "每天里程" else "里程变化")
         put("distance", "${Formats.number(distanceKm, 1)} 公里")
         put("consumption", "${Formats.number(consumption, 1)} 度 / 百公里")

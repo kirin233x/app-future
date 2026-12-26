@@ -1,6 +1,6 @@
 package com.carai.app.core.util
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.CoreTexts
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import kotlinx.coroutines.delay
@@ -26,7 +26,7 @@ suspend fun <T> poll(
     intervalMs: Long,
     timeoutMs: Long,
     initialDelayMs: Long = 0,
-    timeoutMessage: String = tr("操作超时，请稍后查看结果", "Timed out. Check the result later."),
+    timeoutMessage: String = CoreTexts.timedOut,
     step: suspend (attempt: Int) -> PollStep<T>,
 ): AppResult<T> {
     val result = withTimeoutOrNull(timeoutMs) {

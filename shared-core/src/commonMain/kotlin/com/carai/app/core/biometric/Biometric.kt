@@ -1,6 +1,6 @@
 package com.carai.app.core.biometric
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.CoreTexts
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 
@@ -54,10 +54,10 @@ class BiometricAuth(private val service: BiometricService) {
         return when (outcome.code) {
             "ok" -> AppResult.Success(Unit)
             "cancelled" -> AppResult.Failure(AppError.Cancelled())
-            "failed" -> AppResult.Failure(AppError.Platform("biometric_failed", tr("验证未通过", "Verification failed")))
-            "locked" -> AppResult.Failure(AppError.Platform("biometric_locked", tr("验证失败次数过多，请稍后再试", "Too many failed attempts. Try again later.")))
-            "not_available" -> AppResult.Failure(AppError.Platform("biometric_unavailable", tr("设备未开启指纹或面容", "Fingerprint or face unlock isn't set up on this device")))
-            else -> AppResult.Failure(AppError.Platform("biometric_error", outcome.message.ifBlank { tr("验证失败", "Verification failed") }))
+            "failed" -> AppResult.Failure(AppError.Platform("biometric_failed", CoreTexts.notVerified))
+            "locked" -> AppResult.Failure(AppError.Platform("biometric_locked", CoreTexts.tooManyAttempts))
+            "not_available" -> AppResult.Failure(AppError.Platform("biometric_unavailable", CoreTexts.biometricNotSetUp))
+            else -> AppResult.Failure(AppError.Platform("biometric_error", outcome.message.ifBlank { CoreTexts.verificationFailed }))
         }
     }
 }

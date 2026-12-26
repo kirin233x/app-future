@@ -30,7 +30,7 @@ fun BarChart(
     height: Dp = 200.dp,
     stacked: Boolean = false,
     unit: String = "",
-    emptyText: String = UiStrings.current.noData,
+    emptyText: String = UiStrings.noData,
 ) {
     val scale = remember(series, labels.size, stacked) {
         ChartScale.of(

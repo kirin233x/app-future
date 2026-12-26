@@ -1,6 +1,6 @@
 package com.carai.app.ui.service
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.uikit.window.readablePadding
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ListItem
@@ -38,7 +38,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
     val home = rememberResource { graph.service.serviceRepository.home() }
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        AppTopBar(tr("服务", "Service"), insets.top, showBack = false)
+        AppTopBar(CommonTexts.service, insets.top, showBack = false)
         StateView(home.loadState, onRetry = home::reload) {
             val h = home.value ?: return@StateView
             val list = rememberLazyListState()
@@ -56,11 +56,11 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
                     }
                 }
                 if (h.hotline.isNotEmpty()) item {
-                    CellGroup(tr("客服与救援", "Support and rescue")) {
-                        ListItem(tr("道路救援", "Roadside assistance"), icon = AppIcons.RESCUE, iconTint = AppColors.danger, subtitle = tr("24 小时，事故与抛锚均可呼叫", "24/7 for accidents and breakdowns"), trailing = {
-                            AppButton(tr("呼叫", "Call"), variant = ButtonVariant.Danger, size = ButtonSize.Small, icon = AppIcons.PHONE, pill = true) { graph.core.system.dial(h.hotline) }
+                    CellGroup(ServiceTexts.supportAndRescue) {
+                        ListItem(ServiceTexts.roadsideAssistance, icon = AppIcons.RESCUE, iconTint = AppColors.danger, subtitle = ServiceTexts.rescueHint, trailing = {
+                            AppButton(ServiceTexts.call, variant = ButtonVariant.Danger, size = ButtonSize.Small, icon = AppIcons.PHONE, pill = true) { graph.core.system.dial(h.hotline) }
                         }, showArrow = false)
-                        ListItem(tr("在线客服", "Online support"), h.hotline, icon = AppIcons.HEADSET, onClick = { graph.core.system.dial(h.hotline) })
+                        ListItem(ServiceTexts.onlineSupport, h.hotline, icon = AppIcons.HEADSET, onClick = { graph.core.system.dial(h.hotline) })
                     }
                 }
             }

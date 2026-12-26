@@ -49,9 +49,9 @@ fun PickerSheet(
     AppBottomSheet(visible, onDismiss) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                HeaderButton(UiStrings.current.cancel, AppColors.textSecondary, FontWeight.Normal, true, onDismiss)
+                HeaderButton(UiStrings.cancel, AppColors.textSecondary, FontWeight.Normal, true, onDismiss)
                 Text(title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = textStyle(AppFonts.subtitle, AppColors.textPrimary, FontWeight.Bold, TextAlign.Center))
-                HeaderButton(UiStrings.current.ok, AppColors.brand, FontWeight.Medium, confirmEnabled, onConfirm)
+                HeaderButton(UiStrings.ok, AppColors.brand, FontWeight.Medium, confirmEnabled, onConfirm)
             }
             content()
             Box(Modifier.height(AppDimens.space3))
@@ -88,7 +88,7 @@ fun TextPickerSheet(
     options: List<String>,
     selectedIndex: Int,
     onDismiss: () -> Unit,
-    title: String = UiStrings.current.choose,
+    title: String = UiStrings.choose,
     onConfirm: (Int) -> Unit,
 ) {
     MultiTextPickerSheet(visible, listOf(options), listOf(selectedIndex), onDismiss, title) { onConfirm(it.first()) }
@@ -101,7 +101,7 @@ fun MultiTextPickerSheet(
     columns: List<List<String>>,
     selected: List<Int>,
     onDismiss: () -> Unit,
-    title: String = UiStrings.current.choose,
+    title: String = UiStrings.choose,
     onConfirm: (List<Int>) -> Unit,
 ) {
     var picked by remember(rememberOpenCount(visible)) { mutableStateOf(columns.indices.map { (selected.getOrNull(it) ?: 0).coerceAtLeast(0) }) }
@@ -128,7 +128,7 @@ fun CascadePickerSheet(
     visible: Boolean,
     options: List<PickerNode>,
     onDismiss: () -> Unit,
-    title: String = UiStrings.current.choose,
+    title: String = UiStrings.choose,
     initial: List<String> = emptyList(),
     levels: Int = 2,
     onConfirm: (List<PickerNode>) -> Unit,
@@ -171,7 +171,7 @@ private fun columnsOf(options: List<PickerNode>, path: List<Int>, levels: Int): 
 fun CityPickerSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
-    title: String = UiStrings.current.pickCity,
+    title: String = UiStrings.pickCity,
     initial: List<String> = emptyList(),
     levels: Int = 2,
     source: RegionDataSource = BuiltinRegions,

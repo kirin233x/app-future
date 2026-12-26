@@ -125,7 +125,7 @@ fun AppWebView(
     // 入口地址本身就不能就地打开时（如直接传了 http 或白名单外的地址），给出明确的错误，不留白屏
     val allowed = html != null || rules.classify(url) == WebAction.LOAD
     LaunchedEffect(url, allowed) {
-        if (!allowed) { state.loading = false; state.error = WebError(WEB_NOT_ALLOWED, UiStrings.now.unsupportedLink, url) }
+        if (!allowed) { state.loading = false; state.error = WebError(WEB_NOT_ALLOWED, UiStrings.unsupportedLink, url) }
     }
     DisposableEffect(state) { onDispose { state.view = null } }
     if (!allowed) { Box(modifier); return }

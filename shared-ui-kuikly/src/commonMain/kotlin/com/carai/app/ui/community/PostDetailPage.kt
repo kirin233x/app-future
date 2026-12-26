@@ -1,6 +1,6 @@
 package com.carai.app.ui.community
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.rememberModeration
 import com.carai.app.uikit.theme.AppDimens
 import com.tencent.kuikly.compose.ui.Alignment
@@ -78,36 +78,36 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
 
     fun write(replyTo: Comment? = null) {
         if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
-            val title = replyTo?.let { tr("回复 ${it.author.name}", "Reply to ${it.author.name}") } ?: tr("写评论", "Write a comment")
-            val text = overlay.prompt(PromptSpec(title, initial = vm.draft(replyTo), placeholder = tr("友善的评论会让人心情变好", "A kind comment can make someone's day"), maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = tr("发布", "Post"))) ?: return@launch
+            val title = replyTo?.let { CommunityTexts.replyTo(it.author.name) } ?: CommunityTexts.writeComment
+            val text = overlay.prompt(PromptSpec(title, initial = vm.draft(replyTo), placeholder = CommunityTexts.commentHint, maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = CommonTexts.post)) ?: return@launch
             overlay.withLoading { vm.comment(text, replyTo) }.onFailure { overlay.toast(it.userMessage) }
         }
     }
 
     fun delete(c: Comment) = scope.launch {
-        if (!overlay.confirm(tr("删除这条评论？", "Delete this comment?"), confirmText = tr("删除", "Delete"), destructive = true)) return@launch
-        overlay.withLoading { vm.delete(c) }.onSuccess { overlay.toast(tr("已删除", "Deleted")) }.onFailure { overlay.toast(it.userMessage) }
+        if (!overlay.confirm(CommunityTexts.confirmDeleteComment, confirmText = CommonTexts.delete, destructive = true)) return@launch
+        overlay.withLoading { vm.delete(c) }.onSuccess { overlay.toast(CommunityTexts.deleted) }.onFailure { overlay.toast(it.userMessage) }
     }
 
     val moderation = rememberModeration(graph)
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        AppTopBar(tr("帖子详情", "Post"), topInset, showBack = showBack) {
+        AppTopBar(CommunityTexts.post, topInset, showBack = showBack) {
             val p = state.post ?: return@AppTopBar
             Row {
-                if (p.mine) AppIconButton(AppIcons.DELETE, tr("删除", "Delete")) {
+                if (p.mine) AppIconButton(AppIcons.DELETE, CommonTexts.delete) {
                     scope.launch {
-                        if (!overlay.confirm(tr("删除这条动态？", "Delete this post?"), tr("删除后不能恢复", "This can't be undone"), confirmText = tr("删除", "Delete"))) return@launch
-                        overlay.withLoading { vm.delete() }.onSuccess { overlay.toast(tr("已删除", "Deleted")) }.onFailure { overlay.toast(it.userMessage) }
+                        if (!overlay.confirm(CommunityTexts.confirmDeletePost, CommunityTexts.cannotUndo, confirmText = CommonTexts.delete)) return@launch
+                        overlay.withLoading { vm.delete() }.onSuccess { overlay.toast(CommunityTexts.deleted) }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
-                AppIconButton(AppIcons.STAR, if (p.favorited) tr("取消收藏", "Unsave") else tr("收藏", "Save"), tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
+                AppIconButton(AppIcons.STAR, if (p.favorited) CommonTexts.unsave else CommonTexts.favorite, tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
                     if (Router.ensure(LoginRequired)) scope.launch {
-                        vm.favorite().onSuccess { overlay.toast(if (it.favorited) tr("已收藏", "Saved to favorites") else tr("已取消收藏", "Removed from favorites")) }.onFailure { overlay.toast(it.userMessage) }
+                        vm.favorite().onSuccess { overlay.toast(if (it.favorited) CommonTexts.savedToFavorites else CommonTexts.removedFromFavorites) }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
-                AppIconButton(AppIcons.SHARE, tr("分享", "Share")) { graph.core.system.share(p.content, AppRoutes.shareUrl("/post/${p.id}"), tr("CarAI 社区", "CarAI Community")) }
-                if (!p.mine) AppIconButton(AppIcons.MORE, tr("更多", "More")) { moderation(ReportTarget.POST, id, p.author) }
+                AppIconButton(AppIcons.SHARE, CommonTexts.share) { graph.core.system.share(p.content, AppRoutes.shareUrl("/post/${p.id}"), CommunityTexts.shareTitle) }
+                if (!p.mine) AppIconButton(AppIcons.MORE, CommonTexts.more) { moderation(ReportTarget.POST, id, p.author) }
             }
         }
         Box(Modifier.weight(1f)) {
@@ -118,7 +118,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                     key = { it.id },
                     contentPadding = readablePadding(top = 12.dp, bottom = 12.dp),
                     verticalSpacing = 12.dp,
-                    emptyText = tr("还没有评论", "No comments yet"),
+                    emptyText = CommunityTexts.noComments,
                     header = {
                         item(key = "post") {
                             AppCard {
@@ -129,7 +129,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                                 })
                             }
                         }
-                        item(key = "comments_title") { TitleText(tr("评论 ${Formats.count(p.comments)}", "Comments ${Formats.count(p.comments)}")) }
+                        item(key = "comments_title") { TitleText(CommunityTexts.commentCount(Formats.count(p.comments))) }
                     },
                 ) { c -> CommentRow(c, graph, onReply = { write(c) }, onDelete = { delete(c) }) { moderation(ReportTarget.COMMENT, c.id, c.author) } }
             }
@@ -144,12 +144,12 @@ private fun CommentRow(comment: Comment, graph: AppGraph, onReply: () -> Unit, o
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Avatar(comment.author.avatar, comment.author.name, size = 30.dp)
         Column(Modifier.weight(1f).throttleClick(onClick = onReply), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HintText(comment.author.name + comment.replyTo?.let { tr(" 回复 ${it.name}", " replied to ${it.name}") }.orEmpty())
+            HintText(comment.author.name + comment.replyTo?.let { CommunityTexts.repliedTo(it.name) }.orEmpty())
             BodyText(comment.content)
-            HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()) + tr(" · 回复", " · Reply"))
+            HintText(DateTimes.relative(DateTimes.fromMillis(comment.createdAtMillis), graph.clock.now()) + CommunityTexts.replySuffix)
         }
-        if (comment.mine) AppIconButton(AppIcons.DELETE, tr("删除", "Delete"), size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onDelete)
-        else AppIconButton(AppIcons.MORE, tr("更多", "More"), size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
+        if (comment.mine) AppIconButton(AppIcons.DELETE, CommonTexts.delete, size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onDelete)
+        else AppIconButton(AppIcons.MORE, CommonTexts.more, size = ButtonSize.Small, tint = AppColors.textSecondary, onClick = onMore)
     }
 }
 
@@ -161,6 +161,6 @@ private fun CommentEntry(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
     ) {
         AppIcon(AppIcons.EDIT, size = AppDimens.iconS, tint = AppColors.textSecondary)
-        HintText(tr("说点什么…", "Say something…"))
+        HintText(CommunityTexts.saySomething)
     }
 }

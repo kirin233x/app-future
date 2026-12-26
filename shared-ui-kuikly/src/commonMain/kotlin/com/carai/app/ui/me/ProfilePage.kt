@@ -3,7 +3,6 @@ package com.carai.app.ui.me
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.mask.Masker
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -13,6 +12,7 @@ import com.carai.app.domain.session.User
 import com.carai.app.domain.upload.UploadScene
 import com.carai.app.domain.user.UpdateProfileUseCase
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.pickPhotos
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppTopBar
@@ -44,27 +44,27 @@ internal class ProfilePage : AppPage() {
         val user = session?.user
 
         fun save(block: suspend () -> AppResult<User>) = scope.launch {
-            overlay.withLoading { block() }.onSuccess { overlay.toast(tr("已保存", "Saved")) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { block() }.onSuccess { overlay.toast(CommonTexts.saved) }.onFailure { overlay.toast(it.userMessage) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("个人资料", "Profile"), topInset)
+            AppTopBar(MeTexts.profile, topInset)
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 16.dp, bottom = (bottomInset + 16).dp)) {
                 item {
                     CellGroup {
-                        ListItem(tr("头像", "Photo"), trailing = { Avatar(user?.avatar, user?.nickname.orEmpty()) }, onClick = {
+                        ListItem(MeTexts.photo, trailing = { Avatar(user?.avatar, user?.nickname.orEmpty()) }, onClick = {
                             scope.launch {
                                 val path = pickPhotos(graph, overlay, maxCount = 1).firstOrNull() ?: return@launch
                                 save { graph.uploadRepository.image(path, UploadScene.AVATAR).flatMap { graph.user.updateProfile(avatar = it) } }
                             }
                         })
-                        ListItem(tr("昵称", "Nickname"), user?.nickname.orEmpty(), onClick = {
+                        ListItem(MeTexts.nickname, user?.nickname.orEmpty(), onClick = {
                             scope.launch {
-                                val spec = PromptSpec(tr("修改昵称", "Edit nickname"), initial = user?.nickname.orEmpty(), maxLength = UpdateProfileUseCase.MAX_NICKNAME, validate = UpdateProfileUseCase::nicknameError)
+                                val spec = PromptSpec(MeTexts.editNickname, initial = user?.nickname.orEmpty(), maxLength = UpdateProfileUseCase.MAX_NICKNAME, validate = UpdateProfileUseCase::nicknameError)
                                 overlay.prompt(spec)?.let { save { graph.user.updateProfile(nickname = it) } }
                             }
                         })
-                        ListItem(tr("手机号", "Phone"), user?.phone?.let(Masker::phone).orEmpty(), showArrow = false)
-                        ListItem(tr("用户 ID", "User ID"), user?.id.orEmpty(), showArrow = false)
+                        ListItem(CommonTexts.phone, user?.phone?.let(Masker::phone).orEmpty(), showArrow = false)
+                        ListItem(MeTexts.userId, user?.id.orEmpty(), showArrow = false)
                     }
                 }
             }

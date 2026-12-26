@@ -86,7 +86,7 @@ class OverlayController {
     val isLoading: Boolean get() = manualLoading != null || scopedLoadings.isNotEmpty()
 
     /** 遮罩 Loading，期间拦截操作。能用 [withLoading] 就用它，不会漏关 */
-    fun showLoading(text: String = UiStrings.now.loading) {
+    fun showLoading(text: String = UiStrings.loading) {
         loadingResult = null
         manualLoading = text
     }
@@ -102,7 +102,7 @@ class OverlayController {
     internal fun clearLoadingResult() { loadingResult = null }
 
     /** 包裹一段耗时操作，自动显示 / 隐藏 Loading；可以并发，全部结束才消失 */
-    suspend fun <T> withLoading(text: String = UiStrings.now.loading, block: suspend () -> T): T {
+    suspend fun <T> withLoading(text: String = UiStrings.loading, block: suspend () -> T): T {
         val token = ScopedLoading(text)
         loadingResult = null
         scopedLoadings.add(token)
@@ -121,8 +121,8 @@ class OverlayController {
     suspend fun confirm(
         title: String,
         message: String = "",
-        confirmText: String = UiStrings.now.ok,
-        cancelText: String? = UiStrings.now.cancel,
+        confirmText: String = UiStrings.ok,
+        cancelText: String? = UiStrings.cancel,
         destructive: Boolean = false,
     ): Boolean {
         val spec = ConfirmSpec(title, message, confirmText, cancelText, destructive)
@@ -133,7 +133,7 @@ class OverlayController {
     suspend fun prompt(spec: PromptSpec): String? =
         requests.await(null) { r, visible, onHidden -> PromptRequestDialog(spec, visible, r::answer, onHidden) }
 
-    suspend fun prompt(title: String, initial: String = "", placeholder: String = UiStrings.now.enter): String? =
+    suspend fun prompt(title: String, initial: String = "", placeholder: String = UiStrings.enter): String? =
         prompt(PromptSpec(title, initial = initial, placeholder = placeholder))
 
     /** 底部操作菜单，挂起直到选择；返回选中的下标，取消返回 null */
@@ -217,7 +217,7 @@ private fun rememberImageMenu(urls: List<String>): (Int) -> Unit {
     val scope = rememberSafeScope("image_preview")
     return { index ->
         scope.launch {
-            val ui = UiStrings.now
+            val ui = UiStrings
             if (overlay.actionSheet(listOf(SheetAction(ui.saveToAlbum))) == null) return@launch
             when (val r = overlay.withLoading { Kit.core.saveImageToAlbum(urls[index]) }) {
                 is AppResult.Success -> overlay.toastSuccess(ui.savedToAlbum)

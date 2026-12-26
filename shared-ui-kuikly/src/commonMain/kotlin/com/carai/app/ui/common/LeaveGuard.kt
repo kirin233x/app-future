@@ -3,7 +3,6 @@ package com.carai.app.ui.common
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.util.rememberSafeScope
@@ -22,7 +21,7 @@ internal fun rememberLeaveGuard(dirty: Boolean): () -> Unit {
     val unsaved by rememberUpdatedState(dirty)
     val leave: () -> Unit = {
         scope.launch {
-            if (!unsaved || overlay.confirm(tr("放弃修改？", "Discard changes?"), tr("改过的内容还没有保存", "Your changes haven't been saved"), confirmText = tr("放弃", "Discard"), cancelText = tr("继续编辑", "Keep editing"), destructive = true)) Router.back()
+            if (!unsaved || overlay.confirm(CommonTexts.confirmDiscard, CommonTexts.unsavedChanges, confirmText = CommonTexts.discard, cancelText = CommonTexts.keepEditing, destructive = true)) Router.back()
         }
     }
     BackHandler(leave)

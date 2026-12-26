@@ -1,7 +1,6 @@
 package com.carai.app.ui.assistant
 
 import androidx.compose.runtime.Composable
-import com.carai.app.core.i18n.tr
 import com.carai.app.domain.assistant.AppSkill
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.FunctionRisk
@@ -34,6 +33,6 @@ internal fun AbilityList(groups: List<Pair<SkillGroup, List<AssistantFunction>>>
                 }
             }
         }
-        item(key = "note") { HintText(tr("带盾牌的操作，执行前会先请你确认并验证身份", "Actions with a shield ask you to confirm and verify your identity first")) }
+        item(key = "note") { HintText(AssistantTexts.riskHint) }
     }
 }

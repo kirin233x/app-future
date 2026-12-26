@@ -1,6 +1,5 @@
 package com.carai.app.ui.car
 
-import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import androidx.compose.runtime.Composable
@@ -52,11 +51,11 @@ internal class ControlSpec(
     val isOn: (VehicleStatus) -> Boolean = { false },
 )
 
-private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) tr("已上锁", "Locked") else tr("已解锁", "Unlocked") }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked })
-private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) tr("空调 ${Formats.temperature(it.acTargetCelsius)}", "Climate ${Formats.temperature(it.acTargetCelsius)}") else tr("空调", "Climate") }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn })
-private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) tr("车窗已开", "Windows open") else tr("车窗", "Windows") }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen })
-private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) tr("后备箱已开", "Trunk open") else tr("后备箱", "Trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen })
-private val find = ControlSpec(AppIcons.HORN, { tr("寻车", "Find") }, ControlCommand.FIND)
+private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) CarTexts.locked else CarTexts.unlocked }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked })
+private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) CarTexts.climateAt(Formats.temperature(it.acTargetCelsius)) else CarTexts.climate }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn })
+private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) CarTexts.windowsOpen else CarTexts.windows }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen })
+private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) CarTexts.trunkOpen else CarTexts.trunk }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen })
+private val find = ControlSpec(AppIcons.HORN, { CarTexts.find }, ControlCommand.FIND)
 
 /** 爱车首页的快捷按钮 / 控车页的全部按钮 */
 internal val quickControls = listOf(lock, ac, window, trunk)
@@ -95,7 +94,7 @@ internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
     if (modes.isEmpty()) return
     val running by graph.vehicles.running.collectAsState()
     val control = rememberVehicleControl(graph)
-    CellGroup(tr("车辆模式", "Vehicle modes")) {
+    CellGroup(CarTexts.vehicleModes) {
         modes.forEach { f ->
             SwitchItem(f.label, status.isOn(f), { on -> control(if (on) f.on else f.off, null) }, description = f.description, loading = f.on in running || f.off in running)
         }
@@ -137,8 +136,8 @@ internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, 
                 scope.launch {
                     val warning = command.warning
                     if (warning != null) {
-                        if (!overlay.confirm(tr("确认${command.label}？", "${command.label}?"), warning)) return@launch
-                        val auth = graph.core.biometric.authenticateIfEnrolled(tr("验证身份以${command.label}", "Verify your identity: ${command.label}"))
+                        if (!overlay.confirm(CarTexts.confirmCommand(command.label), warning)) return@launch
+                        val auth = graph.core.biometric.authenticateIfEnrolled(CarTexts.verifyForCommand(command.label))
                         if (auth is AppResult.Failure) {
                             if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
                             return@launch
@@ -146,7 +145,7 @@ internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, 
                     }
                     graph.core.tracker.click("vehicle_control", mapOf("command" to command.name.lowercase()))
                     graph.vehicles.control(command, temperature)
-                        .onSuccess { overlay.toast(tr("${command.label}成功", "${command.label}: done")) }
+                        .onSuccess { overlay.toast(CarTexts.commandDone(command.label)) }
                         .onFailure { overlay.toast(it.userMessage) }
                 }
             }

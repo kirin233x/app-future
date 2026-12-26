@@ -54,7 +54,7 @@ fun RadarChart(
     series: List<ChartSeries>,
     modifier: Modifier = Modifier,
     size: Dp = 240.dp,
-    emptyText: String = UiStrings.current.noData,
+    emptyText: String = UiStrings.noData,
 ) {
     if (axes.size < 3 || series.all { s -> s.values.all { it == null } }) {
         ChartEmpty(emptyText, modifier.fillMaxWidth().height(size))
@@ -135,7 +135,7 @@ fun RadarChart(
         }
         val i = selected
         ChartLegend(
-            shown.map { s -> if (i == null) s.name else "${s.name} ${axes[i].label} ${s.values.getOrNull(i)?.let(::formatValue) ?: UiStrings.now.noValue}" },
+            shown.map { s -> if (i == null) s.name else "${s.name} ${axes[i].label} ${s.values.getOrNull(i)?.let(::formatValue) ?: UiStrings.noValue}" },
             colors,
         )
     }

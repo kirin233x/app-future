@@ -33,7 +33,7 @@ fun DatePickerSheet(
     visible: Boolean,
     initial: LocalDate,
     onDismiss: () -> Unit,
-    title: String = UiStrings.current.pickDate,
+    title: String = UiStrings.pickDate,
     min: LocalDate = LocalDate(1950, 1, 1),
     max: LocalDate = LocalDate(2050, 12, 31),
     onConfirm: (LocalDate) -> Unit,
@@ -44,7 +44,7 @@ fun DatePickerSheet(
 
 @Composable
 private fun RowScope.DateWheels(date: LocalDate, onChange: (LocalDate) -> Unit, min: LocalDate, max: LocalDate) {
-    val s = UiStrings.current
+    val s = UiStrings
     val years = min.year..max.year
     val months = (if (date.year == min.year) min.monthNumber else 1)..(if (date.year == max.year) max.monthNumber else 12)
     val days = (if (YearMonth.of(date) == YearMonth.of(min)) min.dayOfMonth else 1)..(if (YearMonth.of(date) == YearMonth.of(max)) max.dayOfMonth else YearMonth.of(date).days)
@@ -66,7 +66,7 @@ fun TimePickerSheet(
     visible: Boolean,
     initial: LocalTime,
     onDismiss: () -> Unit,
-    title: String = UiStrings.current.pickTime,
+    title: String = UiStrings.pickTime,
     minuteStep: Int = 1,
     min: LocalTime = LocalTime(0, 0),
     max: LocalTime = LocalTime(23, 59),
@@ -78,7 +78,7 @@ fun TimePickerSheet(
 
 @Composable
 private fun RowScope.TimeWheels(time: LocalTime, onChange: (LocalTime) -> Unit, step: Int, min: LocalTime, max: LocalTime) {
-    val s = UiStrings.current
+    val s = UiStrings
     val hours = (min.hour..max.hour).filter { minutesOf(it, step, min, max).isNotEmpty() }
     val minutes = minutesOf(time.hour, step, min, max)
     WheelPicker(hours.map { s.hour(two(it)) }, hours.indexOf(time.hour), { i -> onChange(LocalTime(hours[i], time.minute).snap(step, min, max)) }, Modifier.weight(1f), loop = hours.size == 24, highlight = false)
@@ -108,7 +108,7 @@ fun DateTimePickerSheet(
     min: LocalDateTime,
     max: LocalDateTime,
     onDismiss: () -> Unit,
-    title: String = UiStrings.current.pickTime,
+    title: String = UiStrings.pickTime,
     minuteStep: Int = 1,
     onConfirm: (LocalDateTime) -> Unit,
 ) {
@@ -118,7 +118,7 @@ fun DateTimePickerSheet(
     val dates = remember(min.date, max.date) { List((min.date.daysUntil(max.date) + 1).coerceAtLeast(1)) { min.date.plus(it, DateTimeUnit.DAY) } }
     PickerSheet(visible, title, onDismiss, { onConfirm(value) }) {
         WheelRow {
-            WheelPicker(UiStrings.current.let { s -> remember(dates, s) { dates.map(s::monthDay) } }, dates.indexOf(value.date), { value = of(dates[it], value.time) }, Modifier.weight(1.7f), highlight = false)
+            WheelPicker(UiStrings.let { s -> remember(dates, s) { dates.map(s::monthDay) } }, dates.indexOf(value.date), { value = of(dates[it], value.time) }, Modifier.weight(1.7f), highlight = false)
             val (a, b) = range(value.date)
             TimeWheels(value.time, { value = LocalDateTime(value.date, it) }, minuteStep, a, b)
         }

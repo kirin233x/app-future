@@ -1,97 +1,37 @@
 package com.carai.app.ui.demo
 
-import com.carai.app.core.i18n.StringTable
 import com.carai.app.core.i18n.plural
+import com.carai.app.core.i18n.text
 import com.carai.app.core.theme.FontSizeMode
 
-internal interface InfraStrings {
-    val title: String
-    fun fontSize(mode: FontSizeMode): String
-    val fontScale: String
-    val system: String
-    val date: String
-    val relative: String
-    val count: String
-    val plural: String
-    fun items(n: Int): String
-    val header: String
-    val server: String
-    val fallback: String
-    val simulateOffline: String
-    val network: String
-    val queue: String
-    val loadFeed: String
-    val cache: String
-    val records: String
-    val report: String
-    val throwInScope: String
-    val recorded: String
-    val crashPage: String
-    val openDebug: String
-}
-
-internal val InfraTexts = StringTable<InfraStrings>(zhHans = InfraZh, en = InfraEn)
-
-private object InfraZh : InfraStrings {
-    override val title = "横切能力"
-    override fun fontSize(mode: FontSizeMode) = when (mode) {
-        FontSizeMode.SYSTEM -> "系统"
-        FontSizeMode.SMALL -> "小"
-        FontSizeMode.STANDARD -> "标准"
-        FontSizeMode.LARGE -> "大"
-        FontSizeMode.XLARGE -> "特大"
-    }
-    override val fontScale = "当前字号倍率"
-    override val system = "跟随系统"
-    override val date = "日期"
-    override val relative = "相对时间"
-    override val count = "数字"
-    override val plural = "数量"
-    override fun items(n: Int) = "$n 条"
-    override val header = "请求语言"
-    override val server = "服务端文案"
-    override val fallback = "未下发，显示本地兜底"
-    override val simulateOffline = "模拟断网"
-    override val network = "网络类型"
-    override val queue = "待提交操作"
-    override val loadFeed = "加载社区首页（离线时读缓存）"
-    override val cache = "缓存占用"
-    override val records = "本地记录"
-    override val report = "手动上报"
-    override val throwInScope = "协程异常"
-    override val recorded = "已记录"
-    override val crashPage = "让页面崩溃（看错误页）"
-    override val openDebug = "在调试面板查看"
-}
-
-private object InfraEn : InfraStrings {
-    override val title = "Core services"
-    override fun fontSize(mode: FontSizeMode) = when (mode) {
-        FontSizeMode.SYSTEM -> "Auto"
-        FontSizeMode.SMALL -> "S"
-        FontSizeMode.STANDARD -> "M"
-        FontSizeMode.LARGE -> "L"
-        FontSizeMode.XLARGE -> "XL"
-    }
-    override val fontScale = "Text scale"
-    override val system = "System"
-    override val date = "Date"
-    override val relative = "Relative time"
-    override val count = "Numbers"
-    override val plural = "Plurals"
-    override fun items(n: Int) = plural(n, "1 item", "$n items")
-    override val header = "Sent as"
-    override val server = "Server text"
-    override val fallback = "Not set, using fallback"
-    override val simulateOffline = "Simulate offline"
-    override val network = "Network"
-    override val queue = "Pending changes"
-    override val loadFeed = "Load feed (cached offline)"
-    override val cache = "Cache"
-    override val records = "Saved records"
-    override val report = "Report"
-    override val throwInScope = "Throw in scope"
-    override val recorded = "Recorded"
-    override val crashPage = "Crash this page"
-    override val openDebug = "Open debug panel"
+internal object InfraTexts {
+    val title by text(zh = "横切能力", en = "Core services")
+    fun fontSize(mode: FontSizeMode): String = when (mode) {
+        FontSizeMode.SYSTEM -> text(zh = "系统", en = "Auto")
+        FontSizeMode.SMALL -> text(zh = "小", en = "S")
+        FontSizeMode.STANDARD -> text(zh = "标准", en = "M")
+        FontSizeMode.LARGE -> text(zh = "大", en = "L")
+        FontSizeMode.XLARGE -> text(zh = "特大", en = "XL")
+    }.value
+    val fontScale by text(zh = "当前字号倍率", en = "Text scale")
+    val system by text(zh = "跟随系统", en = "System")
+    val date by text(zh = "日期", en = "Date")
+    val relative by text(zh = "相对时间", en = "Relative time")
+    val count by text(zh = "数字", en = "Numbers")
+    val plural by text(zh = "数量", en = "Plurals")
+    fun items(n: Int) = text(zh = "$n 条", en = plural(n, "1 item", "$n items")).value
+    val header by text(zh = "请求语言", en = "Sent as")
+    val server by text(zh = "服务端文案", en = "Server text")
+    val fallback by text(zh = "未下发，显示本地兜底", en = "Not set, using fallback")
+    val simulateOffline by text(zh = "模拟断网", en = "Simulate offline")
+    val network by text(zh = "网络类型", en = "Network")
+    val queue by text(zh = "待提交操作", en = "Pending changes")
+    val loadFeed by text(zh = "加载社区首页（离线时读缓存）", en = "Load feed (cached offline)")
+    val cache by text(zh = "缓存占用", en = "Cache")
+    val records by text(zh = "本地记录", en = "Saved records")
+    val report by text(zh = "手动上报", en = "Report")
+    val throwInScope by text(zh = "协程异常", en = "Throw in scope")
+    val recorded by text(zh = "已记录", en = "Recorded")
+    val crashPage by text(zh = "让页面崩溃（看错误页）", en = "Crash this page")
+    val openDebug by text(zh = "在调试面板查看", en = "Open debug panel")
 }

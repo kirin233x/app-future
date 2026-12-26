@@ -1,6 +1,6 @@
 package com.carai.app.domain.api.mock
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.text
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.time.AppClock
@@ -27,22 +27,22 @@ import kotlinx.datetime.plus
 internal fun MockHttpEngine.installService(clock: AppClock) {
     route(HttpMethod.GET, "/service/home") {
         ok(ServiceHome(
-            notice = tr("节假日充电高峰，建议错峰出行", "Chargers are busy over the holidays. Consider off-peak hours."), hotline = "4000000000",
+            notice = text("节假日充电高峰，建议错峰出行", "Chargers are busy over the holidays. Consider off-peak hours.").value, hotline = "4000000000",
             groups = listOf(
-                ServiceGroup(tr("用车服务", "Driving"), listOf(
-                    ServiceEntry("charging", tr("充电地图", "Charging"), "charging_station", link = "carai://charging_stations"),
-                    ServiceEntry("maintenance", tr("维保预约", "Maintenance"), "wrench", link = "carai://booking?type=maintenance"),
-                    ServiceEntry("test_drive", tr("预约试驾", "Test drive"), "steering", badge = tr("新", "New"), link = "carai://booking?type=test_drive"),
-                    ServiceEntry("bookings", tr("我的预约", "My bookings"), "calendar", link = "carai://bookings"),
-                    ServiceEntry("control", tr("车辆控制", "Controls"), "lock", link = "carai://vehicle_control"),
-                    ServiceEntry("ai", tr("AI 助手", "AI Assistant"), "sparkle", link = "carai://assistant"),
-                    ServiceEntry("etc", tr("ETC 办理", "ETC"), "road"),
+                ServiceGroup(text("用车服务", "Driving").value, listOf(
+                    ServiceEntry("charging", text("充电地图", "Charging").value, "charging_station", link = "carai://charging_stations"),
+                    ServiceEntry("maintenance", text("维保预约", "Maintenance").value, "wrench", link = "carai://booking?type=maintenance"),
+                    ServiceEntry("test_drive", text("预约试驾", "Test drive").value, "steering", badge = text("新", "New").value, link = "carai://booking?type=test_drive"),
+                    ServiceEntry("bookings", text("我的预约", "My bookings").value, "calendar", link = "carai://bookings"),
+                    ServiceEntry("control", text("车辆控制", "Controls").value, "lock", link = "carai://vehicle_control"),
+                    ServiceEntry("ai", text("AI 助手", "AI Assistant").value, "sparkle", link = "carai://assistant"),
+                    ServiceEntry("etc", text("ETC 办理", "ETC").value, "road"),
                 )),
-                ServiceGroup(tr("车主权益", "Benefits"), listOf(
-                    ServiceEntry("report", tr("行车报告", "Report"), "chart_line", link = "carai://driving_report"),
-                    ServiceEntry("invoice", tr("开具发票", "Invoices"), "file"),
-                    ServiceEntry("rights", tr("权益中心", "Coupons"), "crown", link = "carai://coupons"),
-                    ServiceEntry("key", tr("数字钥匙", "Digital key"), "key"),
+                ServiceGroup(text("车主权益", "Benefits").value, listOf(
+                    ServiceEntry("report", text("行车报告", "Report").value, "chart_line", link = "carai://driving_report"),
+                    ServiceEntry("invoice", text("开具发票", "Invoices").value, "file"),
+                    ServiceEntry("rights", text("权益中心", "Coupons").value, "crown", link = "carai://coupons"),
+                    ServiceEntry("key", text("数字钥匙", "Digital key").value, "key"),
                 )),
             ),
         ))

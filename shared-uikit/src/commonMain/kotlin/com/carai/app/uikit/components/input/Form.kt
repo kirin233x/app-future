@@ -201,7 +201,7 @@ fun FormTextItem(
 fun FormPickerItem(
     label: String,
     value: String,
-    placeholder: String = UiStrings.current.choose,
+    placeholder: String = UiStrings.choose,
     field: FormField<*>? = null,
     modifier: Modifier = Modifier,
     helper: String? = null,

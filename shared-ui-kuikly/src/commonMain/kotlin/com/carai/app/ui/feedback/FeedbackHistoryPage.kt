@@ -3,7 +3,6 @@ package com.carai.app.ui.feedback
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.feedback.Feedback
@@ -46,8 +45,8 @@ internal class FeedbackHistoryPage : AppPage() {
         val list = remember { Paginator<Feedback>(scope, keyOf = { it.id }) { cursor, size -> graph.user.feedbackRepository.history(cursor, size) } }
         LaunchedEffect(Unit) { list.refresh() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("我的反馈", "My feedback"), topInset)
-            PagingList(list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = tr("还没有提交过反馈", "No feedback yet")) { f ->
+            AppTopBar(FeedbackTexts.myFeedback, topInset)
+            PagingList(list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = FeedbackTexts.noFeedback) { f ->
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -60,7 +59,7 @@ internal class FeedbackHistoryPage : AppPage() {
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.subtleBg).padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            HintText(tr("官方回复", "Official reply"))
+                            HintText(FeedbackTexts.officialReply)
                             BodyText(f.reply)
                         }
                     }

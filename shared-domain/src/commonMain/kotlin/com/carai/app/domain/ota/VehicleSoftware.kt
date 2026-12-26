@@ -1,6 +1,5 @@
 package com.carai.app.domain.ota
 
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -65,7 +64,7 @@ class RemoteVehicleSoftwareRepository(private val http: HttpClient, private val 
     override suspend fun download(vin: String, version: String) =
         http.post<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software/download", jsonBody(InstallRequest(version))).unwrap()
     override suspend fun install(vin: String, version: String, atMillis: Long): AppResult<VehicleSoftware> =
-        if (atMillis != 0L && atMillis <= clock.nowMillis()) AppResult.Failure(AppError.Validation(tr("安装时间要晚于现在", "Install time must be in the future")))
+        if (atMillis != 0L && atMillis <= clock.nowMillis()) AppResult.Failure(AppError.Validation(OtaTexts.installTimePast))
         else http.post<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software/install", jsonBody(InstallRequest(version, atMillis))).unwrap()
     override suspend fun cancelSchedule(vin: String) = http.delete<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software/schedule").unwrap()
     override suspend fun setAutoInstall(vin: String, enabled: Boolean) =

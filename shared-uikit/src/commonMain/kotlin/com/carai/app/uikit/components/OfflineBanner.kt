@@ -28,7 +28,7 @@ import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 fun OfflineBanner(staleSince: Long? = null, modifier: Modifier = Modifier) {
     val online by Kit.core.network.online.collectAsState()
     if (online && staleSince == null) return
-    val s = UiStrings.current
+    val s = UiStrings
     val since = staleSince?.let { AppFormats.current.relative(DateTimes.fromMillis(it), Kit.core.clock.now()) }
     val text = when {
         since == null -> s.offline

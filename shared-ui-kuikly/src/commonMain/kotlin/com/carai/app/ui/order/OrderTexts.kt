@@ -1,0 +1,52 @@
+package com.carai.app.ui.order
+
+import com.carai.app.core.i18n.text
+
+internal object OrderTexts {
+    val chooseAddress by text(zh = "选择收货地址", en = "Choose an address")
+    val noAddresses by text(zh = "还没有收货地址", en = "No addresses yet")
+    val addAddress by text(zh = "新增地址", en = "Add address")
+    val defaultLabel by text(zh = "默认", en = "Default")
+    val editAddress by text(zh = "编辑地址", en = "Edit address")
+    val name by text(zh = "姓名", en = "Name")
+    val addressHint by text(zh = "省市区、街道、门牌号", en = "Province, city, street and number")
+    val setAsDefault by text(zh = "设为默认地址", en = "Set as default")
+    val deleteAddress by text(zh = "删除地址", en = "Delete address")
+    val confirmDeleteAddress by text(zh = "删除这个地址？", en = "Delete this address?")
+    val confirmOrder by text(zh = "确认订单", en = "Confirm order")
+    val addressLoadFailed by text(zh = "地址加载失败，点击重试", en = "Couldn't load addresses. Tap to retry.")
+    val addDeliveryAddress by text(zh = "添加收货地址", en = "Add a delivery address")
+    val loadFailedTapToRetry by text(zh = "加载失败，点击重试", en = "Couldn't load. Tap to retry.")
+    val loading by text(zh = "查询中", en = "Loading")
+    val noneAvailable by text(zh = "暂无可用", en = "None available")
+    val notUsed by text(zh = "不使用", en = "Not used")
+    val noCoupon by text(zh = "不使用优惠券", en = "Don't use a coupon")
+    val chooseCoupon by text(zh = "选择优惠券", en = "Choose a coupon")
+    val total by text(zh = "合计", en = "Total")
+    val placeOrder by text(zh = "提交订单", en = "Place order")
+    val orderDetails by text(zh = "订单详情", en = "Order details")
+    val cancelOrder by text(zh = "取消订单", en = "Cancel order")
+    val confirmCancelOrder by text(zh = "取消订单？", en = "Cancel this order?")
+    val cancelOrderHint by text(zh = "取消后需要重新下单", en = "You'd need to order again")
+    val keepOrder by text(zh = "再想想", en = "Keep order")
+    val pay by text(zh = "去支付", en = "Pay")
+    val paymentUnavailable by text(zh = "支付功能尚未接入", en = "Payment isn't available yet")
+    val confirmReceipt by text(zh = "确认收货", en = "Confirm receipt")
+    val confirmReceiptTitle by text(zh = "确认已收到商品？", en = "Have you received the items?")
+    val confirmReceiptHint by text(zh = "请检查商品没有问题后再确认", en = "Please check that everything is fine first")
+    val receiptConfirmed by text(zh = "已确认收货", en = "Receipt confirmed")
+    val buyAgain by text(zh = "再次购买", en = "Buy again")
+    val trackPackage by text(zh = "查看物流", en = "Track package")
+    val orderNumber by text(zh = "订单编号", en = "Order number")
+    val copied by text(zh = "已复制", en = "Copied")
+    val orderedAt by text(zh = "下单时间", en = "Ordered at")
+    val noOrders by text(zh = "暂无订单", en = "No orders")
+    fun orderId(id: String) = text(zh = "订单 $id", en = "Order $id").value
+    fun discounted(amount: String) = text(zh = "已减 $amount  合计", en = "$amount off  Total").value
+    fun plusPoints(points: Long) = text(zh = " + $points 积分", en = " + $points points").value
+    val shipping by text(zh = "物流信息", en = "Shipping")
+    val carrier by text(zh = "物流公司", en = "Carrier")
+    val trackingNumber by text(zh = "运单号", en = "Tracking number")
+    val tracking by text(zh = "物流动态", en = "Tracking")
+    val noTrackingYet by text(zh = "刚发货，还没有物流动态", en = "Just shipped. No tracking updates yet.")
+}

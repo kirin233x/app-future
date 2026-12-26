@@ -7,10 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.AssistantSession
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppBottomSheet
 import com.carai.app.uikit.components.AppIconButton
@@ -60,10 +60,10 @@ internal class AssistantPage : AppPage() {
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(
-                tr("助手", "Assistant"), topInset,
+                CommonTexts.assistant, topInset,
                 actions = listOf(
-                    TopBarAction(tr("能做什么", "What it can do"), AppIcons.QUESTION) { showAbilities = true },
-                    TopBarAction(tr("清空对话", "Clear chat"), AppIcons.DELETE) { session.clear() },
+                    TopBarAction(AssistantTexts.whatItCanDo, AppIcons.QUESTION) { showAbilities = true },
+                    TopBarAction(AssistantTexts.clearChat, AppIcons.DELETE) { session.clear() },
                 ),
             )
             LazyColumn(
@@ -76,7 +76,7 @@ internal class AssistantPage : AppPage() {
             }
             InputBar(busy, remember { params.optString("q").take(MAX_INPUT) }, say)
         }
-        AppBottomSheet(showAbilities, { showAbilities = false }, title = tr("我能帮你做这些", "Here is what I can do"), bottomInset = bottomInset) {
+        AppBottomSheet(showAbilities, { showAbilities = false }, title = AssistantTexts.abilitiesTitle, bottomInset = bottomInset) {
             AbilityList(remember { graph.assistant.grouped }) { showAbilities = false; say(it) }
         }
     }
@@ -105,8 +105,8 @@ internal class AssistantPage : AppPage() {
             Modifier.fillMaxWidth().background(AppColors.cardBg).padding(bottom = bottomInset.dp).padding(readablePadding(top = AppDimens.space2, bottom = AppDimens.space2)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
-            AppTextField(text, { text = it }, tr("说说你想做什么", "Ask in Chinese (English coming later)"), Modifier.weight(1f), maxLength = MAX_INPUT, imeAction = ImeAction.Send, onImeAction = { send() })
-            AppIconButton(AppIcons.NAVIGATE, tr("发送", "Send"), tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
+            AppTextField(text, { text = it }, AssistantTexts.inputHint, Modifier.weight(1f), maxLength = MAX_INPUT, imeAction = ImeAction.Send, onImeAction = { send() })
+            AppIconButton(AppIcons.NAVIGATE, AssistantTexts.send, tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
         }
     }
 

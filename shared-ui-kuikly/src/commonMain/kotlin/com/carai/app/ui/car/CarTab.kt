@@ -7,13 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.mask.Masker
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.GarageState
 import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
@@ -86,11 +86,11 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
         Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.brandSoft, AppColors.pageBg))))
         Column(Modifier.fillMaxSize().padding(top = insets.top.dp)) {
             when {
-                session == null -> LoginPrompt(tr("登录并绑定车辆后，可远程查看车况与控车", "Sign in and add your vehicle to check its status and control it remotely"))
+                session == null -> LoginPrompt(CarTexts.loginHint)
                 !garage.loaded -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = { attempt++ }, loading = { DashboardSkeleton() }) {}
-                current == null -> EmptyView(tr("还没有绑定车辆", "No vehicle yet"), icon = AppIcons.CAR) {
-                    AppButton(tr("绑定车辆", "Add vehicle"), Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
-                    AppButton(tr("别人授权给我的车", "Vehicles shared with me"), variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
+                current == null -> EmptyView(CarTexts.noVehicle, icon = AppIcons.CAR) {
+                    AppButton(CarTexts.addVehicle, Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
+                    AppButton(CarTexts.sharedWithMe, variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
                 }
                 else -> {
                     VehicleHeader(graph, garage, current)
@@ -111,7 +111,7 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
             Modifier.weight(1f).throttleClick {
                 scope.launch {
                     val cars = garage.vehicles.map { SheetAction(it.name, icon = AppIcons.CAR, description = it.model, selected = it.vin == current.vin) }
-                    val i = overlay.actionSheet(cars + SheetAction(tr("绑定新车辆", "Add a vehicle"), icon = AppIcons.ADD), tr("切换车辆", "Switch vehicle")) ?: return@launch
+                    val i = overlay.actionSheet(cars + SheetAction(CarTexts.addNewVehicle, icon = AppIcons.ADD), CarTexts.switchVehicle) ?: return@launch
                     garage.vehicles.getOrNull(i)?.let { graph.vehicles.select(it.vin) } ?: Router.push(Pages.BIND_VEHICLE)
                 }
             },
@@ -126,10 +126,10 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary),
             )
         }
-        AppIconButton(AppIcons.SPARKLE, tr("助手", "Assistant")) { Router.push(Pages.ASSISTANT) }
-        AppIconButton(AppIcons.MORE, tr("更多", "More")) {
+        AppIconButton(AppIcons.SPARKLE, CommonTexts.assistant) { Router.push(Pages.ASSISTANT) }
+        AppIconButton(AppIcons.MORE, CommonTexts.more) {
             scope.launch {
-                when (overlay.actionSheet(listOf(SheetAction(tr("管理车辆", "Manage vehicles"), icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) tr("归还车辆", "Return vehicle") else tr("解绑车辆", "Remove vehicle"), icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
+                when (overlay.actionSheet(listOf(SheetAction(CarTexts.manageVehicles, icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) CarTexts.returnVehicle else CarTexts.removeVehicle, icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
                     0 -> Router.push(Pages.GARAGE)
                     1 -> unbindVehicle(overlay, current, graph.vehicles::unbind)
                 }

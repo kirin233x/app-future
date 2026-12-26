@@ -89,7 +89,7 @@ fun SignaturePad(
     height: Dp = 180.dp,
     strokeWidth: Dp = 3.dp,
     color: Color = AppColors.textPrimary,
-    placeholder: String = UiStrings.current.signHere,
+    placeholder: String = UiStrings.signHere,
 ) {
     Box(
         modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.subtleBg)

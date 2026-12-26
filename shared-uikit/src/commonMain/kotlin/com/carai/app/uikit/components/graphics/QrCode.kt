@@ -61,7 +61,7 @@ fun QrCode(
     val matrix = remember(content, level) { QrEncoder.encode(content, level) }
     Box(modifier.size(size).clip(RoundedCornerShape(AppDimens.radiusSmall)).background(Color.White), contentAlignment = Alignment.Center) {
         if (matrix == null) {
-            Text(UiStrings.current.qrTooLong, style = TextStyle(fontSize = AppFonts.tiny, color = CODE_DARK))
+            Text(UiStrings.qrTooLong, style = TextStyle(fontSize = AppFonts.tiny, color = CODE_DARK))
             return@Box
         }
         val runs = remember(matrix) { matrix.runs() }
@@ -102,7 +102,7 @@ fun BarCode(content: String, modifier: Modifier = Modifier, height: Dp = 64.dp, 
         verticalArrangement = Arrangement.spacedBy(AppDimens.space2),
     ) {
         if (widths == null) {
-            Text(UiStrings.current.barcodeUnsupported, style = TextStyle(fontSize = AppFonts.tiny, color = CODE_DARK))
+            Text(UiStrings.barcodeUnsupported, style = TextStyle(fontSize = AppFonts.tiny, color = CODE_DARK))
             return@Column
         }
         Canvas(Modifier.fillMaxWidth().height(height)) {

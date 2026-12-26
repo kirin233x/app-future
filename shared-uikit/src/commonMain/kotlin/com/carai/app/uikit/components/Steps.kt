@@ -144,7 +144,7 @@ fun StepNavigator(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
     canNext: Boolean = true,
-    finishText: String = UiStrings.current.done,
+    finishText: String = UiStrings.done,
     content: @Composable (step: Int) -> Unit,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
@@ -162,8 +162,8 @@ fun StepNavigator(
         }
         Box(Modifier.fillMaxWidth().graphicsLayer { alpha = enter.value; translationX = direction * (1f - enter.value) * 40.dp.toPx() }) { content(current) }
         Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-            if (current > 0) AppButton(UiStrings.current.previous, Modifier.weight(1f), variant = ButtonVariant.Secondary) { onStep(current - 1) }
-            AppButton(if (current >= items.lastIndex) finishText else UiStrings.current.next, Modifier.weight(1f), enabled = canNext) { if (current >= items.lastIndex) onFinish() else onStep(current + 1) }
+            if (current > 0) AppButton(UiStrings.previous, Modifier.weight(1f), variant = ButtonVariant.Secondary) { onStep(current - 1) }
+            AppButton(if (current >= items.lastIndex) finishText else UiStrings.next, Modifier.weight(1f), enabled = canNext) { if (current >= items.lastIndex) onFinish() else onStep(current + 1) }
         }
     }
 }

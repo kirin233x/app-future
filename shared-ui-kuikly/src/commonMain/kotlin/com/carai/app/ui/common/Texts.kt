@@ -1,6 +1,5 @@
 package com.carai.app.ui.common
 
-import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import com.carai.app.ui.router.Pages
@@ -34,6 +33,6 @@ internal fun HintText(text: String, modifier: Modifier = Modifier, maxLines: Int
 @Composable
 internal fun LoginPrompt(text: String, modifier: Modifier = Modifier) {
     EmptyView(text, modifier, icon = AppIcons.CAR) {
-        AppButton(tr("登录 / 注册", "Sign in / Sign up"), Modifier.width(160.dp)) { Router.push(Pages.LOGIN) }
+        AppButton(CommonTexts.signInSignUp, Modifier.width(160.dp)) { Router.push(Pages.LOGIN) }
     }
 }

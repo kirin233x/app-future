@@ -80,7 +80,7 @@ fun ActionButton(
 fun CountdownButton(
     modifier: Modifier = Modifier,
     seconds: Int = 60,
-    text: String = UiStrings.current.getCode,
+    text: String = UiStrings.getCode,
     enabled: Boolean = true,
     onClick: suspend () -> Boolean,
 ) {
@@ -104,7 +104,7 @@ fun CountdownButton(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            when { sending -> UiStrings.current.sending; remaining > 0 -> UiStrings.current.resendIn(remaining); else -> text },
+            when { sending -> UiStrings.sending; remaining > 0 -> UiStrings.resendIn(remaining); else -> text },
             maxLines = 1,
             style = textStyle(AppFonts.caption, if (active) AppColors.brand else AppColors.textSecondary, FontWeight.Medium),
         )

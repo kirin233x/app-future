@@ -153,7 +153,7 @@ fun Uploader(
     modifier: Modifier = Modifier,
     columns: Int = 4,
     enabled: Boolean = true,
-    addText: String = UiStrings.current.addImage,
+    addText: String = UiStrings.addImage,
     onPreview: (Int) -> Unit = {},
     onAdd: () -> Unit,
 ) {
@@ -197,7 +197,7 @@ private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit,
         ) {
             if (failed) {
                 AppIcon(AppIcons.REFRESH, tint = Color.White)
-                Text(UiStrings.current.retry, Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
+                Text(UiStrings.retry, Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
             } else {
                 val p by animateFloatAsState(item.progress, tween(AppMotion.NORMAL))
                 Canvas(Modifier.size(AppDimens.iconL)) {
@@ -205,7 +205,7 @@ private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit,
                     drawCircle(Color.White.copy(alpha = 0.3f), size.minDimension / 2 - w / 2, style = Stroke(w))
                     drawArc(Color.White, -90f, 360f * p, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
                 }
-                Text(if (item.status == UploadStatus.Waiting) UiStrings.current.waiting else "${(item.progress * 100).roundToInt()}%", Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
+                Text(if (item.status == UploadStatus.Waiting) UiStrings.waiting else "${(item.progress * 100).roundToInt()}%", Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
             }
         }
         if (enabled) Box(

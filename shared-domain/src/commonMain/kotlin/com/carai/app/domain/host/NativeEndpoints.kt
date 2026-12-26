@@ -4,7 +4,6 @@ import com.carai.app.core.bridge.NativeApi
 import com.carai.app.core.bridge.NativeApiException
 import com.carai.app.core.bridge.NativeParams
 import com.carai.app.core.env.AppEnvironment
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.json.asString
 import com.carai.app.core.json.toKotlin
 import com.carai.app.core.mask.Masker
@@ -52,7 +51,7 @@ object NativeEndpoints {
         api.register("env.get") { envJson(graph) }
         api.topic("env") { graph.env.current.map { envJson(graph) } }
         api.register("env.switch") { p ->
-            if (!graph.env.switchTo(p.str("id"))) throw NativeApiException("env_locked", tr("当前包不允许切换环境", "This build can't switch environments"))
+            if (!graph.env.switchTo(p.str("id"))) throw NativeApiException("env_locked", HostTexts.envLocked)
             envJson(graph)
         }
 

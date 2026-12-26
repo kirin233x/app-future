@@ -1,6 +1,7 @@
 package com.carai.app.domain.sentry
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.LocalText
+import com.carai.app.core.i18n.text
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
@@ -11,14 +12,14 @@ import com.carai.app.domain.common.PageDto
 import kotlinx.serialization.Serializable
 
 /** [urgent] 的用醒目颜色；[id] 是接口里的名字 */
-enum class SentryEventType(val id: String, private val zh: String, private val en: String, val urgent: Boolean) {
-    COLLISION("collision", "车辆被碰撞", "Vehicle was hit", true),
-    MOVED("moved", "车辆被移动", "Vehicle was moved", true),
-    DOOR("door", "车门被拉动", "Door handle was pulled", true),
-    APPROACH("approach", "有人长时间停留", "Someone lingered nearby", false),
-    OTHER("other", "周围有异常", "Unusual activity nearby", false);
+enum class SentryEventType(val id: String, private val text: LocalText, val urgent: Boolean) {
+    COLLISION("collision", text(zh = "车辆被碰撞", en = "Vehicle was hit"), true),
+    MOVED("moved", text(zh = "车辆被移动", en = "Vehicle was moved"), true),
+    DOOR("door", text(zh = "车门被拉动", en = "Door handle was pulled"), true),
+    APPROACH("approach", text(zh = "有人长时间停留", en = "Someone lingered nearby"), false),
+    OTHER("other", text(zh = "周围有异常", en = "Unusual activity nearby"), false);
 
-    val title: String get() = tr(zh, en)
+    val title: String get() = text.value
 
 
     companion object {

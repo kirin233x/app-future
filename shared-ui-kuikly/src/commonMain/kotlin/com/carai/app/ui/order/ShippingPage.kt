@@ -1,7 +1,6 @@
 package com.carai.app.ui.order
 
 import androidx.compose.runtime.Composable
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.order.Shipping
 import com.carai.app.ui.base.AppPage
@@ -37,7 +36,7 @@ internal class ShippingPage : AppPage() {
         val id = params.optString("id")
         val shipping = rememberResource(id) { graph.mall.orderRepository.shipping(id) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("物流信息", "Shipping"), topInset)
+            AppTopBar(OrderTexts.shipping, topInset)
             StateView(shipping.loadState, onRetry = shipping::reload) { shipping.value?.let { ShippingInfo(it) } }
         }
     }
@@ -50,15 +49,15 @@ internal class ShippingPage : AppPage() {
                 AppCard {
                     Descriptions(
                         listOf(
-                            DescriptionItem(tr("物流公司", "Carrier"), s.company),
-                            DescriptionItem(tr("运单号", "Tracking number"), s.trackingNo, onCopy = { graph.core.system.copyToClipboard(s.trackingNo); overlay.toast(tr("已复制", "Copied")) }),
+                            DescriptionItem(OrderTexts.carrier, s.company),
+                            DescriptionItem(OrderTexts.trackingNumber, s.trackingNo, onCopy = { graph.core.system.copyToClipboard(s.trackingNo); overlay.toast(OrderTexts.copied) }),
                         ),
                     )
                 }
             }
             item(key = "events") {
-                AppCard(tr("物流动态", "Tracking")) {
-                    if (s.events.isEmpty()) HintText(tr("刚发货，还没有物流动态", "Just shipped. No tracking updates yet."))
+                AppCard(OrderTexts.tracking) {
+                    if (s.events.isEmpty()) HintText(OrderTexts.noTrackingYet)
                     else Timeline(s.events.mapIndexed { i, e -> TimelineItem(e.text, DateTimes.formatMillis(e.timeMillis, "MM-dd HH:mm"), state = if (i == 0) TimelineState.CURRENT else TimelineState.DONE) })
                 }
             }

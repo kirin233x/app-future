@@ -52,7 +52,7 @@ fun SearchBar(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = UiStrings.current.search,
+    placeholder: String = UiStrings.search,
     onClick: (() -> Unit)? = null,
     onSearch: ((String) -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
@@ -91,7 +91,7 @@ fun SearchBar(
             exit = shrinkHorizontally(tween(AppMotion.NORMAL, easing = AppMotion.standard)) + fadeOut(tween(AppMotion.FAST)),
         ) {
             Text(
-                UiStrings.current.cancel,
+                UiStrings.cancel,
                 Modifier.plainClick { focusManager.clearFocus(); onCancel() }.padding(start = AppDimens.space3, top = AppDimens.space2, bottom = AppDimens.space2),
                 maxLines = 1,
                 style = textStyle(AppFonts.body, AppColors.brand),

@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -20,6 +19,7 @@ import com.carai.app.domain.vehicle.ShareState
 import com.carai.app.domain.vehicle.VehicleShare
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.router.Pages
@@ -70,10 +70,10 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 /** 授权到什么时候 */
-internal fun untilText(millis: Long) = if (millis == 0L) tr("长期有效", "No expiry") else tr("${DateTimes.formatMillis(millis, "yyyy-MM-dd HH:mm")} 到期", "Expires ${DateTimes.formatMillis(millis, "yyyy-MM-dd HH:mm")}")
+internal fun untilText(millis: Long) = if (millis == 0L) CarTexts.noExpiry else CarTexts.expiresAt(DateTimes.formatMillis(millis, "yyyy-MM-dd HH:mm"))
 
 internal fun permissionText(ids: List<String>) =
-    SharePermission.entries.filter { it.id in ids }.joinToString(tr("、", ", ")) { it.label }.ifEmpty { tr("只能查看车况", "View status only") }
+    SharePermission.entries.filter { it.id in ids }.joinToString(CommonTexts.listSeparator) { it.label }.ifEmpty { CarTexts.viewStatusOnly }
 
 /** 用车授权：当前车授权给了谁。只有车主能看 */
 @Page(Pages.VEHICLE_SHARES)
@@ -91,20 +91,20 @@ internal class VehicleSharesPage : AppPage() {
             if (Router.pushForResult<Boolean>(Pages.VEHICLE_SHARE_EDIT, mapOf("vin" to car?.vin.orEmpty(), "id" to id)) == true) list.reload()
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("用车授权", "Shared access"), topInset)
+            AppTopBar(CarTexts.sharedAccess, topInset)
             Box(Modifier.weight(1f)) {
                 StateView(list.loadState, onRetry = list::reload) {
                     val items = list.value.orEmpty()
                     when {
-                        car?.borrowed == true -> EmptyView(tr("这辆车是${car.ownerName}授权给你的，只有车主能再授权给别人", "${car.ownerName} shared this vehicle with you. Only the owner can share it with others."), icon = AppIcons.KEY)
-                        items.isEmpty() -> EmptyView(tr("还没有授权给别人\n授权后，对方用自己的手机就能控车", "Not shared with anyone\nPeople you share with can control the vehicle from their own phones"), icon = AppIcons.KEY)
+                        car?.borrowed == true -> EmptyView(CarTexts.sharedVehicleHint(car.ownerName), icon = AppIcons.KEY)
+                        items.isEmpty() -> EmptyView(CarTexts.noShares, icon = AppIcons.KEY)
                         else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(items, key = { it.id }) { ShareCard(it) { edit(it.id) } }
                         }
                     }
                 }
             }
-            if (car?.borrowed == false) BottomActionBar(bottomInset) { AppButton(tr("授权给别人", "Share access"), Modifier.fillMaxWidth(), icon = AppIcons.ADD) { edit("") } }
+            if (car?.borrowed == false) BottomActionBar(bottomInset) { AppButton(CarTexts.shareAccess, Modifier.fillMaxWidth(), icon = AppIcons.ADD) { edit("") } }
         }
     }
 
@@ -140,11 +140,11 @@ internal class VehicleShareEditPage : AppPage() {
         val saved = rememberResource(id) {
             // 默认只给控车：位置和记录涉及隐私，由车主自己打开
             if (id.isEmpty()) AppResult.Success(VehicleShare("", permissions = listOf(SharePermission.CONTROL.id)))
-            else graph.car.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(tr("这条授权已经移除了", "This access has already been removed"))) }
+            else graph.car.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(CarTexts.shareGone)) }
         }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(if (id.isEmpty()) tr("授权给别人", "Share access") else tr("修改授权", "Edit access"), topInset, onBack = rememberLeaveGuard(dirty))
+            AppTopBar(if (id.isEmpty()) CarTexts.shareAccess else CarTexts.editAccess, topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) {
                 saved.value?.let { s -> Form(vin, s) { dirty = it } }
             }
@@ -162,48 +162,48 @@ internal class VehicleShareEditPage : AppPage() {
 
         /** 授权等于把车交给别人，和远程解锁一样要验证身份 */
         fun save() = scope.launch {
-            val auth = graph.core.biometric.authenticateIfEnrolled(tr("验证身份以授权用车", "Verify your identity to share access"))
+            val auth = graph.core.biometric.authenticateIfEnrolled(CarTexts.verifyToShare)
             if (auth is AppResult.Failure) { overlay.toast(auth.error.userMessage); return@launch }
             overlay.withLoading { graph.car.saveShare(vin, initial.id, ShareRequest(draft.name, draft.phone, draft.permissions, draft.untilMillis)) }
-                .onSuccess { overlay.toast(if (isNew) tr("已发送邀请，等待对方接受", "Invitation sent") else tr("已保存，立即生效", "Saved. Takes effect now.")); Router.back(true) }
+                .onSuccess { overlay.toast(if (isNew) CarTexts.invitationSent else CarTexts.savedNow); Router.back(true) }
                 .onFailure { overlay.toast(it.userMessage) }
         }
 
         fun revoke() = scope.launch {
-            if (!overlay.confirm(tr("移除「${initial.name}」的授权？", "Remove access for “${initial.name}”?"), tr("移除后对方马上不能再控车", "They will lose control of the vehicle right away"), confirmText = tr("移除", "Remove"), destructive = true)) return@launch
+            if (!overlay.confirm(CarTexts.confirmRemoveShare(initial.name), CarTexts.removeShareHint, confirmText = CarTexts.removeAccessShort, destructive = true)) return@launch
             overlay.withLoading { graph.car.vehicleShareRepository.revoke(vin, initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
 
         Column(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                 item(key = "who") {
-                    if (isNew) AppCard(tr("授权给谁", "Share with")) {
-                        AppTextField(draft.name, { set(draft.copy(name = it)) }, tr("称呼，如「小李」", "What to call them, e.g. Alex"), maxLength = SaveShareUseCase.MAX_NAME)
-                        AppTextField(draft.phone, { set(draft.copy(phone = it)) }, tr("对方登录 App 用的手机号", "Phone number they sign in with"), maxLength = 11, keyboardType = KeyboardType.Number)
+                    if (isNew) AppCard(CarTexts.shareWith) {
+                        AppTextField(draft.name, { set(draft.copy(name = it)) }, CarTexts.shareNameHint, maxLength = SaveShareUseCase.MAX_NAME)
+                        AppTextField(draft.phone, { set(draft.copy(phone = it)) }, CarTexts.sharePhoneHint, maxLength = 11, keyboardType = KeyboardType.Number)
                     } else CellGroup { ListItem(initial.name, initial.phone, icon = AppIcons.USER) }
                 }
                 item(key = "permissions") {
-                    CellGroup(tr("对方可以", "They can"), footer = tr("电量、续航和车门状态总是可以看。对方不能再授权给别人，也不能修改车辆资料。", "Battery, range and door status are always visible. They can't share access with others or edit the vehicle.")) {
+                    CellGroup(CarTexts.theyCan, footer = CarTexts.permissionsHint) {
                         SharePermission.entries.forEach { p ->
                             SwitchItem(p.label, p.id in draft.permissions, { on -> set(draft.copy(permissions = if (on) draft.permissions + p.id else draft.permissions - p.id)) }, description = p.description)
                         }
                     }
                 }
                 item(key = "until") {
-                    CellGroup(tr("期限", "Duration")) {
-                        SwitchItem(tr("长期有效", "No expiry"), draft.untilMillis == 0L, { on -> set(draft.copy(untilMillis = if (on) 0 else defaultUntil())) }, description = tr("借车时建议设置到期时间，到时自动收回", "Set an end time when lending your car, and access ends automatically"))
-                        if (draft.untilMillis != 0L) ListItem(tr("到期时间", "End time"), DateTimes.formatMillis(draft.untilMillis, "yyyy-MM-dd HH:mm"), onClick = { picking = true })
+                    CellGroup(CarTexts.duration) {
+                        SwitchItem(CarTexts.noExpiry, draft.untilMillis == 0L, { on -> set(draft.copy(untilMillis = if (on) 0 else defaultUntil())) }, description = CarTexts.untilHint)
+                        if (draft.untilMillis != 0L) ListItem(CarTexts.endTime, DateTimes.formatMillis(draft.untilMillis, "yyyy-MM-dd HH:mm"), onClick = { picking = true })
                     }
                 }
-                if (!isNew) item(key = "revoke") { AppButton(tr("移除授权", "Remove access"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { revoke() } }
+                if (!isNew) item(key = "revoke") { AppButton(CarTexts.removeAccess, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { revoke() } }
             }
-            BottomActionBar(bottomInset) { AppButton(if (isNew) tr("发送邀请", "Send invitation") else tr("保存", "Save"), Modifier.fillMaxWidth(), enabled = draft != initial) { save() } }
+            BottomActionBar(bottomInset) { AppButton(if (isNew) CarTexts.sendInvitation else CommonTexts.save, Modifier.fillMaxWidth(), enabled = draft != initial) { save() } }
         }
 
         val now = localTime(graph.clock.nowMillis())
         DateTimePickerSheet(
             picking, if (draft.untilMillis == 0L) now else localTime(draft.untilMillis), min = now, max = now.date.plus(1, DateTimeUnit.YEAR).atTime(23, 59),
-            onDismiss = { picking = false }, title = tr("到期时间", "End time"), minuteStep = 30,
+            onDismiss = { picking = false }, title = CarTexts.endTime, minuteStep = 30,
         ) { t -> picking = false; set(draft.copy(untilMillis = t.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())) }
     }
 

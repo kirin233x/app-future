@@ -1,6 +1,5 @@
 package com.carai.app.domain.user
 
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -77,8 +76,8 @@ class UpdateProfileUseCase(private val repo: UserRepository, private val session
 
         /** 不合格时的提示，合格时为 null */
         fun nicknameError(text: String): String? = when {
-            text.isBlank() -> tr("昵称不能为空", "Nickname can't be empty")
-            text.trim().length > MAX_NICKNAME -> tr("昵称最多 $MAX_NICKNAME 个字", "Up to $MAX_NICKNAME characters")
+            text.isBlank() -> UserTexts.nicknameRequired
+            text.trim().length > MAX_NICKNAME -> UserTexts.nicknameTooLong(MAX_NICKNAME)
             else -> null
         }
     }

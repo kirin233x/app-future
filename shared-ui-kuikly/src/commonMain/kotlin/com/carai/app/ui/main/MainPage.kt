@@ -1,6 +1,6 @@
 package com.carai.app.ui.main
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.common.UpdatePrompt
 import com.carai.app.uikit.window.LocalWindowInfo
@@ -39,11 +39,11 @@ internal class MainTab(
 
 /** 五个 Tab：增删、排序只改这里 */
 private val mainTabs = listOf(
-    MainTab("community", { tr("社区", "Community") }, AppIcons.TAB_COMMUNITY) { g, i -> CommunityTab(g, i) },
-    MainTab("mall", { tr("精选", "Shop") }, AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
-    MainTab("car", { tr("爱车", "Car") }, AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
-    MainTab("service", { tr("服务", "Service") }, AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
-    MainTab("me", { tr("我的", "Me") }, AppIcons.TAB_ME, badge = { g -> if (g.sessionManager.state.collectAsState().value == null) "" else null }) { g, i -> MeTab(g, i) },
+    MainTab("community", { MainTexts.community }, AppIcons.TAB_COMMUNITY) { g, i -> CommunityTab(g, i) },
+    MainTab("mall", { MainTexts.shop }, AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
+    MainTab("car", { MainTexts.car }, AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
+    MainTab("service", { CommonTexts.service }, AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
+    MainTab("me", { MainTexts.me }, AppIcons.TAB_ME, badge = { g -> if (g.sessionManager.state.collectAsState().value == null) "" else null }) { g, i -> MeTab(g, i) },
 )
 
 /** App 主页，默认「爱车」。切 Tab 用 `Router.toMain("service")` 或 `carai://home?tab=service` */

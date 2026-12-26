@@ -1,6 +1,6 @@
 package com.carai.app.core.result
 
-import com.carai.app.core.i18n.CoreStrings
+import com.carai.app.core.i18n.CoreTexts
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -17,7 +17,7 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
     data class Business(val code: Int, override val message: String) : AppError(message)
 
     /** 未登录 / 登录失效 */
-    data class Unauthorized(override val message: String = CoreStrings.current.sessionExpired) : AppError(message)
+    data class Unauthorized(override val message: String = CoreTexts.sessionExpired) : AppError(message)
 
     /** 响应解析失败 */
     data class Parse(override val message: String, override val cause: Throwable? = null) : AppError(message, cause)
@@ -33,23 +33,23 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
     data class Platform(val code: String, override val message: String) : AppError(message)
 
     /** 操作被取消（如用户关闭选择器）。注意：协程取消仍然抛 CancellationException，不会变成它 */
-    data class Cancelled(override val message: String = CoreStrings.current.cancelled) : AppError(message)
+    data class Cancelled(override val message: String = CoreTexts.cancelled) : AppError(message)
 
     data class Unknown(override val message: String, override val cause: Throwable? = null) : AppError(message, cause)
 
     /** 给用户看的文案 */
     open val userMessage: String
         get() = when (this) {
-            is Network -> CoreStrings.current.networkError
-            is Http -> if (status >= 500) CoreStrings.current.serverError(status) else CoreStrings.current.requestFailed(status)
+            is Network -> CoreTexts.networkError
+            is Http -> if (status >= 500) CoreTexts.serverError(status) else CoreTexts.requestFailed(status)
             is Business -> message
             is Unauthorized -> message
-            is Parse -> CoreStrings.current.dataError
+            is Parse -> CoreTexts.dataError
             is Validation -> message
-            is PermissionDenied -> if (permanent) CoreStrings.current.permissionClosed else CoreStrings.current.permissionRequired
+            is PermissionDenied -> if (permanent) CoreTexts.permissionClosed else CoreTexts.permissionRequired
             is Platform -> message
             is Cancelled -> message
-            is Unknown -> CoreStrings.current.unknownError
+            is Unknown -> CoreTexts.unknownError
         }
 }
 

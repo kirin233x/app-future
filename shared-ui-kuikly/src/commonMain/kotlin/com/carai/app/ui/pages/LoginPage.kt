@@ -57,7 +57,7 @@ internal class LoginPage : AppPage() {
 private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit) {
     val scope = rememberSafeScope("login")
     val s = LoginTexts.current()
-    val ui = UiStrings.current
+    val ui = UiStrings
     var phone by remember { mutableStateOf(graph.settings.lastPhone.orEmpty()) }
     var code by remember { mutableStateOf("") }
     var countdown by remember { mutableStateOf(0) }

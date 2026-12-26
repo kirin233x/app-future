@@ -6,13 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.service.BookingType
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -69,36 +69,36 @@ internal class BookingPage : AppPage() {
                         if (type == BookingType.MAINTENANCE) {
                             val several = state.garage.cars.size > 1
                             ListItem(
-                                tr("车辆", "Vehicle"), vehicle?.name ?: tr("去绑定", "Add one"), icon = AppIcons.CAR, showArrow = vehicle == null || several,
+                                ServiceTexts.vehicle, vehicle?.name ?: ServiceTexts.addVehicle, icon = AppIcons.CAR, showArrow = vehicle == null || several,
                                 onClick = if (vehicle == null) ({ Router.push(Pages.BIND_VEHICLE) }) else if (several) ({
                                     scope.launch {
                                         val list = state.garage.cars
-                                        overlay.actionSheet(list.map { SheetAction(it.name, description = it.plate.ifEmpty { it.model }, selected = it.vin == vehicle.vin) }, tr("选择车辆", "Choose a vehicle"))?.let { vm.pickCar(list[it].vin) }
+                                        overlay.actionSheet(list.map { SheetAction(it.name, description = it.plate.ifEmpty { it.model }, selected = it.vin == vehicle.vin) }, ServiceTexts.chooseVehicle)?.let { vm.pickCar(list[it].vin) }
                                     }
                                 }) else null,
                             )
                         }
-                        ListItem(tr("城市", "City"), state.city, icon = AppIcons.LOCATION, onClick = { showCity = true })
-                        ListItem(tr("门店", "Store"), state.store?.name ?: tr("请选择", "Select"), icon = AppIcons.STORE, onClick = {
+                        ListItem(ServiceTexts.city, state.city, icon = AppIcons.LOCATION, onClick = { showCity = true })
+                        ListItem(ServiceTexts.store, state.store?.name ?: ServiceTexts.select, icon = AppIcons.STORE, onClick = {
                             scope.launch {
                                 overlay.withLoading { vm.stores() }
                                     .onSuccess { list ->
-                                        if (list.isEmpty()) overlay.toast(tr("${state.city}暂时没有门店，换个城市试试", "No stores in ${state.city} yet. Try another city."))
-                                        else overlay.actionSheet(list.map { SheetAction(it.name, description = it.address, selected = it.id == state.store?.id) }, tr("选择门店", "Choose a store"))?.let { vm.pickStore(list[it]) }
+                                        if (list.isEmpty()) overlay.toast(ServiceTexts.noStores(state.city))
+                                        else overlay.actionSheet(list.map { SheetAction(it.name, description = it.address, selected = it.id == state.store?.id) }, ServiceTexts.chooseStore)?.let { vm.pickStore(list[it]) }
                                     }
                                     .onFailure { overlay.toast(it.userMessage) }
                             }
                         })
-                        ListItem(tr("日期", "Date"), state.date?.let { DateTimes.format(it) } ?: tr("请选择", "Select"), icon = AppIcons.CALENDAR, onClick = { showDate = true })
+                        ListItem(ServiceTexts.date, state.date?.let { DateTimes.format(it) } ?: ServiceTexts.select, icon = AppIcons.CALENDAR, onClick = { showDate = true })
                     }
                 }
-                item { AppCard(tr("备注", "Notes")) { AppTextArea(remark, { remark = it }, tr("选填", "Optional"), maxLength = 100, minHeight = 80.dp) } }
+                item { AppCard(ServiceTexts.notes) { AppTextArea(remark, { remark = it }, ServiceTexts.optional, maxLength = 100, minHeight = 80.dp) } }
             }
             BottomActionBar(bottomInset) {
-                AppButton(tr("提交预约", "Book"), Modifier.fillMaxWidth(), loading = state.submitting) {
+                AppButton(ServiceTexts.book, Modifier.fillMaxWidth(), loading = state.submitting) {
                     scope.launch {
                         vm.submit(remark).onSuccess {
-                            val view = overlay.confirm(tr("预约已提交", "Booking submitted"), "${it.storeName}\n${it.date} · ${it.status}", confirmText = tr("查看预约", "View booking"), cancelText = tr("知道了", "Got it"))
+                            val view = overlay.confirm(ServiceTexts.bookingSubmitted, "${it.storeName}\n${it.date} · ${it.status}", confirmText = ServiceTexts.viewBooking, cancelText = CommonTexts.gotIt)
                             if (view) Router.replace(Pages.BOOKINGS) else Router.back()
                         }.onFailure { overlay.toast(it.userMessage) }
                     }

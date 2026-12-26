@@ -3,11 +3,11 @@ package com.carai.app.ui.mall
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.paging.Paginator
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.mall.Product
 import com.carai.app.domain.mall.ProductFavoriteChanged
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.router.Router
@@ -26,7 +26,7 @@ internal fun FavoriteProducts(graph: AppGraph, bottomInset: Float) {
     LaunchedEffect(Unit) { list.refresh() }
     LaunchedEffect(Unit) { graph.core.events.events<ProductFavoriteChanged>().collect { list.refresh() } }
     PagingStaggeredGrid(
-        list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = tr("还没有收藏商品", "No saved products"),
-        emptyAction = { AppButton(tr("去商城看看", "Browse the shop"), Modifier.width(180.dp)) { Router.toMain("mall") } },
+        list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = MallTexts.noSavedProducts,
+        emptyAction = { AppButton(CommonTexts.browseShop, Modifier.width(180.dp)) { Router.toMain("mall") } },
     ) { ProductCard(it) }
 }

@@ -1,6 +1,6 @@
 package com.carai.app.core.location
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.CoreTexts
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -33,7 +33,7 @@ object Geo {
 
     /** 八方位文字：「东北」/「NE」 */
     fun directionName(bearing: Double): String {
-        val names = tr("北,东北,东,东南,南,西南,西,西北", "N,NE,E,SE,S,SW,W,NW").split(',')
+        val names = CoreTexts.directions.split(',')
         return names[((normalize(bearing) + 22.5) / 45).toInt() % 8]
     }
 

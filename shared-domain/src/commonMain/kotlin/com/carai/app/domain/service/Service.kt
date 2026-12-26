@@ -1,8 +1,10 @@
 package com.carai.app.domain.service
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.LocalText
+import com.carai.app.core.i18n.text
 import com.carai.app.core.paging.Page
 import com.carai.app.core.result.map
+import com.carai.app.domain.common.CommonTexts
 import com.carai.app.domain.common.PageDto
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
@@ -46,11 +48,11 @@ data class ChargingStation(
 data class Store(val id: String, val name: String, val address: String, val phone: String = "")
 
 @Serializable
-enum class BookingType(val id: String, internal val zh: String, private val en: String) {
-    @SerialName("maintenance") MAINTENANCE("maintenance", "维保预约", "Maintenance"),
-    @SerialName("test_drive") TEST_DRIVE("test_drive", "预约试驾", "Test drive");
+enum class BookingType(val id: String, internal val text: LocalText) {
+    @SerialName("maintenance") MAINTENANCE("maintenance", text(zh = "维保预约", en = "Maintenance")),
+    @SerialName("test_drive") TEST_DRIVE("test_drive", text(zh = "预约试驾", en = "Test drive"));
 
-    val title: String get() = tr(zh, en)
+    val title: String get() = text.value
 
 
     companion object {
@@ -97,7 +99,7 @@ class RemoteServiceRepository(private val http: HttpClient) : ServiceRepository 
 internal data class BookingDate(val date: String)
 
 private fun tooEarly(date: LocalDate, clock: AppClock) = date <= DateTimes.today(clock = clock)
-private val TOO_EARLY get() = tr("最早可预约明天", "The earliest date is tomorrow")
+private val TOO_EARLY get() = ServiceTexts.tooEarly
 
 /** 预约改期：最早明天；日期没变就不发请求 */
 class RescheduleBookingUseCase(private val repo: ServiceRepository, private val clock: AppClock) {
@@ -112,10 +114,10 @@ class RescheduleBookingUseCase(private val repo: ServiceRepository, private val 
 class CreateBookingUseCase(private val repo: ServiceRepository, private val clock: AppClock) {
     suspend operator fun invoke(type: BookingType, store: Store?, date: LocalDate?, vin: String?, remark: String = ""): AppResult<Booking> {
         val error = when {
-            store == null -> tr("请选择门店", "Choose a store")
-            date == null -> tr("请选择日期", "Choose a date")
+            store == null -> ServiceTexts.chooseStore
+            date == null -> ServiceTexts.chooseDate
             tooEarly(date, clock) -> TOO_EARLY
-            type == BookingType.MAINTENANCE && vin == null -> tr("请先绑定车辆", "Add a vehicle first")
+            type == BookingType.MAINTENANCE && vin == null -> CommonTexts.noVehicle
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))

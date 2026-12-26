@@ -1,6 +1,7 @@
 package com.carai.app.domain.charging
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.LocalText
+import com.carai.app.core.i18n.text
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -15,11 +16,11 @@ import kotlinx.serialization.Serializable
 import kotlin.math.roundToLong
 
 @Serializable
-enum class ChargePlace(private val zh: String, private val en: String) {
-    @SerialName("public") PUBLIC("公共充电", "Public"),
-    @SerialName("home") HOME("家里", "Home");
+enum class ChargePlace(private val text: LocalText) {
+    @SerialName("public") PUBLIC(text(zh = "公共充电", en = "Public")),
+    @SerialName("home") HOME(text(zh = "家里", en = "Home"));
 
-    val label: String get() = tr(zh, en)
+    val label: String get() = text.value
 }
 
 /** 一次充电。[costCents]：公共充电是实付金额；家里按 [ChargingPrices.homeCentsPerKwh] 估算 */
@@ -41,9 +42,9 @@ data class ChargingRecord(
 data class ChargingPrices(val homeCentsPerKwh: Long = 60, val fuelCentsPerLiter: Long = 780, val fuelLitersPer100Km: Double = 8.0) {
     /** 不合格时的提示，合格时为 null */
     fun error(): String? = when {
-        homeCentsPerKwh !in 0..MAX_CENTS -> tr("电价应在 0 到 ${MAX_CENTS / 100} 元之间", "Electricity price must be between ¥0 and ¥${MAX_CENTS / 100}")
-        fuelCentsPerLiter !in 1..MAX_CENTS -> tr("油价应在 0 到 ${MAX_CENTS / 100} 元之间", "Gas price must be between ¥0 and ¥${MAX_CENTS / 100}")
-        fuelLitersPer100Km !in 1.0..MAX_LITERS -> tr("油耗应在 1 到 ${MAX_LITERS.toInt()} 升之间", "Fuel use must be between 1 and ${MAX_LITERS.toInt()} L")
+        homeCentsPerKwh !in 0..MAX_CENTS -> ChargingTexts.electricityPriceRange(MAX_CENTS / 100)
+        fuelCentsPerLiter !in 1..MAX_CENTS -> ChargingTexts.gasPriceRange(MAX_CENTS / 100)
+        fuelLitersPer100Km !in 1.0..MAX_LITERS -> ChargingTexts.fuelUseRange(MAX_LITERS.toInt())
         else -> null
     }
 
@@ -68,7 +69,7 @@ data class ChargingMonth(val records: List<ChargingRecord> = emptyList(), val di
 data class YearMonth(val year: Int, val month: Int) : Comparable<YearMonth> {
     val firstDay: LocalDate get() = LocalDate(year, month, 1)
     val days: Int get() = plus(1).firstDay.toEpochDays() - firstDay.toEpochDays()
-    val title: String get() = tr("$year 年 $month 月", "$year-${month.toString().padStart(2, '0')}")
+    val title: String get() = ChargingTexts.monthTitle(month, year)
 
     fun plus(months: Int): YearMonth = of(firstDay.plus(months, DateTimeUnit.MONTH))
     override fun compareTo(other: YearMonth) = compareValuesBy(this, other, { it.year }, { it.month })

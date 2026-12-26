@@ -41,7 +41,7 @@ fun PriceText(
         withStyle(SpanStyle(fontSize = small, fontWeight = FontWeight.Bold)) { append("¥") }
         withStyle(SpanStyle(fontSize = size, fontWeight = FontWeight.Bold)) { append(int) }
         if (dec.isNotEmpty()) withStyle(SpanStyle(fontSize = small, fontWeight = FontWeight.Bold)) { append(".$dec") }
-        if (points != null && points > 0) withStyle(SpanStyle(fontSize = small)) { append(" + ${UiStrings.now.points(Formats.count(points))}") }
+        if (points != null && points > 0) withStyle(SpanStyle(fontSize = small)) { append(" + ${UiStrings.points(Formats.count(points))}") }
         if (originalCents != null && originalCents > cents) {
             append(" ")
             withStyle(SpanStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary, textDecoration = TextDecoration.LineThrough)) { append(Formats.price(originalCents)) }

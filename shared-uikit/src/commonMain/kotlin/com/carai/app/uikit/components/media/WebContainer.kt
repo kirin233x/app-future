@@ -56,7 +56,7 @@ class WebContainerState internal constructor(val web: WebViewState) {
     suspend fun confirmLeave(overlay: OverlayController): Boolean {
         val hint = leaveHint
         if (hint.isEmpty() || blocked != null || web.error != null) return true
-        val s = UiStrings.now
+        val s = UiStrings
         return overlay.confirm(s.leavePage, hint, s.leave, s.stay, destructive = true).also { if (it) leaveHint = "" }
     }
 
@@ -129,7 +129,7 @@ fun WebContainer(
             is WebOpenDecision.Rewrite -> {
                 val site = api.policy.siteOf(d.url)
                 val host = WebUrlRules.hostOf(d.url).orEmpty()
-                if (webScene.confirmExternal && site.hosts.isEmpty() && !overlay.confirm(UiStrings.now.openWebsite, UiStrings.now.openWebsiteHint(host), UiStrings.now.open)) {
+                if (webScene.confirmExternal && site.hosts.isEmpty() && !overlay.confirm(UiStrings.openWebsite, UiStrings.openWebsiteHint(host), UiStrings.open)) {
                     close(null)
                     return@LaunchedEffect
                 }
@@ -149,7 +149,7 @@ fun WebContainer(
         // 换了网站，前一个网站设置的标题作废
         if (before != bridge.site) state.customTitle = ""
         // 从允许的网站一路点到了被禁止的网站
-        if (bridge.site.blocked) { state.web.stop(); state.blocked = UiStrings.now.unsupportedLink }
+        if (bridge.site.blocked) { state.web.stop(); state.blocked = UiStrings.unsupportedLink }
     }
 
     Box(modifier) {
@@ -164,7 +164,7 @@ fun WebContainer(
                     // 离开 App 前先问一句，防止网页自动拉起别的应用
                     scope.launch {
                         if (!active()) return@launch
-                        val s = UiStrings.now
+                        val s = UiStrings
                         if (overlay.confirm(s.leaveApp, s.leaveAppHint(link.take(80)), s.open) && !Kit.core.system.openUrl(link)) overlay.toast(s.cannotOpenLink)
                     }
                 },
@@ -172,7 +172,7 @@ fun WebContainer(
         }
         when {
             blocked != null -> Failure(blocked, null)
-            error != null -> if (error.code == WEB_NOT_ALLOWED) Failure(error.message, null) else Failure(UiStrings.current.webLoadFailed, state.web::reload)
+            error != null -> if (error.code == WEB_NOT_ALLOWED) Failure(error.message, null) else Failure(UiStrings.webLoadFailed, state.web::reload)
             start != null -> WebProgress(state.web)
         }
     }

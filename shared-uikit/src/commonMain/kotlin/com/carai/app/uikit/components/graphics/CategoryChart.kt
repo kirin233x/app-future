@@ -131,7 +131,7 @@ internal fun CategoryChart(
                     selected?.let { i ->
                         ChartTooltip(labels[i], series.mapIndexed { k, s ->
                             val v = s.values.getOrNull(i)
-                            Triple(colors[k], if (series.size > 1) s.name else "", if (v == null) UiStrings.now.noValue else formatValue(v) + unit)
+                            Triple(colors[k], if (series.size > 1) s.name else "", if (v == null) UiStrings.noValue else formatValue(v) + unit)
                         })
                     }
                 },

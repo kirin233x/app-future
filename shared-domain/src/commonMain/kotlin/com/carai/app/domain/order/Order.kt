@@ -1,7 +1,8 @@
 package com.carai.app.domain.order
 
 import com.carai.app.core.event.EventBus
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.LocalText
+import com.carai.app.core.i18n.text
 import com.carai.app.core.json.SafeEnumSerializer
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
@@ -18,11 +19,11 @@ import com.carai.app.domain.benefit.Coupon
 import kotlinx.serialization.Serializable
 
 /** [id] 是接口取值；服务端新增的状态按 [UNKNOWN] 显示，不影响整个列表 */
-enum class OrderStatus(val id: String, internal val zh: String, private val en: String) {
-    UNPAID("unpaid", "待付款", "To pay"), PAID("paid", "待发货", "To ship"), SHIPPED("shipped", "待收货", "To receive"), DONE("done", "已完成", "Completed"), CANCELLED("cancelled", "已取消", "Cancelled"),
-    UNKNOWN("", "处理中", "Processing");
+enum class OrderStatus(val id: String, internal val text: LocalText) {
+    UNPAID("unpaid", text(zh = "待付款", en = "To pay")), PAID("paid", text(zh = "待发货", en = "To ship")), SHIPPED("shipped", text(zh = "待收货", en = "To receive")), DONE("done", text(zh = "已完成", en = "Completed")), CANCELLED("cancelled", text(zh = "已取消", en = "Cancelled")),
+    UNKNOWN("", text(zh = "处理中", en = "Processing"));
 
-    val title: String get() = tr(zh, en)
+    val title: String get() = text.value
 
 
     object Safe : SafeEnumSerializer<OrderStatus>("OrderStatus", entries, UNKNOWN, { it.id })
@@ -34,9 +35,9 @@ data class Recipient(val name: String = "", val phone: String = "", val address:
 
     /** 填写有误时的提示，正确时为 null */
     internal fun error(): String? = when {
-        name.isEmpty() -> tr("请填写收货人", "Enter the recipient's name")
-        !Validators.isMobile(phone) -> tr("请填写正确的手机号", "Enter a valid phone number")
-        address.length < 5 -> tr("请填写详细地址", "Enter the full address")
+        name.isEmpty() -> OrderTexts.nameRequired
+        !Validators.isMobile(phone) -> OrderTexts.invalidPhone
+        address.length < 5 -> OrderTexts.invalidAddress
         else -> null
     }
 }
@@ -102,7 +103,7 @@ class RemoteOrderRepository(private val http: HttpClient) : OrderRepository {
 class CreateOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
     suspend operator fun invoke(request: CreateOrderRequest): AppResult<Order> {
         val r = request.recipient.trimmed()
-        val error = r.error() ?: tr("数量不正确", "Invalid quantity").takeIf { request.count !in 1..MAX_COUNT }
+        val error = r.error() ?: OrderTexts.invalidQuantity.takeIf { request.count !in 1..MAX_COUNT }
         if (error != null) return AppResult.Failure(AppError.Validation(error))
         return repo.create(request.copy(recipient = r)).onSuccess { events.post(OrderChanged(it)) }
     }
@@ -112,12 +113,12 @@ class CreateOrderUseCase(private val repo: OrderRepository, private val events: 
 
 class CancelOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
     suspend operator fun invoke(order: Order): AppResult<Order> =
-        if (order.status != OrderStatus.UNPAID) AppResult.Failure(AppError.Validation(tr("只有待付款的订单可以取消", "Only unpaid orders can be cancelled")))
+        if (order.status != OrderStatus.UNPAID) AppResult.Failure(AppError.Validation(OrderTexts.cancelUnpaidOnly))
         else repo.cancel(order.id).onSuccess { events.post(OrderChanged(it)) }
 }
 
 class ConfirmReceiptUseCase(private val repo: OrderRepository, private val events: EventBus) {
     suspend operator fun invoke(order: Order): AppResult<Order> =
-        if (order.status != OrderStatus.SHIPPED) AppResult.Failure(AppError.Validation(tr("只有待收货的订单可以确认收货", "Only shipped orders can be confirmed")))
+        if (order.status != OrderStatus.SHIPPED) AppResult.Failure(AppError.Validation(OrderTexts.confirmShippedOnly))
         else repo.confirmReceipt(order.id).onSuccess { events.post(OrderChanged(it)) }
 }

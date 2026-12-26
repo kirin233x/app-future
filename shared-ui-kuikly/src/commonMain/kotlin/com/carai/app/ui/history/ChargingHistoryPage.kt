@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -69,11 +68,11 @@ internal class ChargingHistoryPage : AppPage() {
         var month by remember { mutableStateOf(now) }
         val data = rememberResource(month) { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.chargingHistoryRepository.month(it.vin, month) } }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("充电统计", "Charging stats"), topInset)
+            AppTopBar(HistoryTexts.chargingStats, topInset)
             Row(Modifier.fillMaxWidth().background(AppColors.cardBg), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                AppIconButton(AppIcons.BACK, tr("上个月", "Previous month")) { month = month.plus(-1) }
+                AppIconButton(AppIcons.BACK, HistoryTexts.previousMonth) { month = month.plus(-1) }
                 TitleText(month.title)
-                AppIconButton(AppIcons.ARROW_RIGHT, tr("下个月", "Next month"), enabled = month < now) { month = month.plus(1) }
+                AppIconButton(AppIcons.ARROW_RIGHT, HistoryTexts.nextMonth, enabled = month < now) { month = month.plus(1) }
             }
             Box(Modifier.weight(1f)) {
                 StateView(data.loadState, onRetry = data::reload) { data.value?.let { MonthView(month, it) { data.reload() } } }
@@ -84,7 +83,7 @@ internal class ChargingHistoryPage : AppPage() {
     @Composable
     private fun MonthView(month: YearMonth, m: ChargingMonth, onPricesChanged: () -> Unit) {
         if (m.records.isEmpty()) {
-            EmptyView(tr("这个月没有充电记录", "No charging this month"), icon = AppIcons.CHARGE)
+            EmptyView(HistoryTexts.noCharging, icon = AppIcons.CHARGE)
             return
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -93,19 +92,19 @@ internal class ChargingHistoryPage : AppPage() {
                     StatisticRow(3) { i ->
                         val size = AppFonts.title * 1.1f
                         when (i) {
-                            0 -> Statistic(tr("充电量", "Energy charged"), m.energyKwh, unit = tr("度", "kWh"), decimals = 1, size = size, align = Alignment.CenterHorizontally)
-                            1 -> Statistic(tr("花费", "Cost"), m.costCents / 100.0, unit = tr("元", "CNY"), decimals = 2, size = size, align = Alignment.CenterHorizontally)
-                            else -> Statistic(tr("次数", "Sessions"), m.records.size.toDouble(), unit = tr("次", ""), size = size, align = Alignment.CenterHorizontally)
+                            0 -> Statistic(HistoryTexts.energyCharged, m.energyKwh, unit = HistoryTexts.kwhUnit, decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            1 -> Statistic(HistoryTexts.cost, m.costCents / 100.0, unit = HistoryTexts.cny, decimals = 2, size = size, align = Alignment.CenterHorizontally)
+                            else -> Statistic(HistoryTexts.sessions, m.records.size.toDouble(), unit = HistoryTexts.timesUnit, size = size, align = Alignment.CenterHorizontally)
                         }
                     }
                 }
             }
             item(key = "saved") { SavedCard(m, onPricesChanged) }
             item(key = "chart") {
-                AppCard(tr("每天充电", "Daily charging"), subtitle = tr("单位：度", "Unit: kWh")) {
+                AppCard(HistoryTexts.dailyCharging, subtitle = HistoryTexts.chartUnit) {
                     val byDay = remember(m) { m.records.groupBy { dayOf(it) } }
                     fun series(place: ChargePlace) = ChartSeries(place.label, (1..month.days).map { d -> byDay[d].orEmpty().filter { it.place == place }.sumOf { it.energyKwh }.oneDecimal() })
-                    BarChart((1..month.days).map { "$it" }, ChargePlace.entries.map { series(it) }, stacked = true, unit = tr(" 度", " kWh"))
+                    BarChart((1..month.days).map { "$it" }, ChargePlace.entries.map { series(it) }, stacked = true, unit = HistoryTexts.kwhSuffix)
                 }
             }
             items(m.records, key = { it.id }) { RecordCard(it) }
@@ -119,8 +118,8 @@ internal class ChargingHistoryPage : AppPage() {
         val scope = rememberSafeScope()
         val p = m.prices
         fun edit() = scope.launch {
-            val fields = listOf(tr("家里电价", "Home electricity price") to tr("${yuan(p.homeCentsPerKwh)} 元 / 度", "¥${yuan(p.homeCentsPerKwh)} / kWh"), tr("油价", "Gas price") to tr("${yuan(p.fuelCentsPerLiter)} 元 / 升", "¥${yuan(p.fuelCentsPerLiter)} / L"), tr("对比的油车油耗", "Gas car used for comparison") to tr("${Formats.trimZero(p.fuelLitersPer100Km.toString())} 升 / 百公里", "${Formats.trimZero(p.fuelLitersPer100Km.toString())} L / 100 km"))
-            val i = overlay.actionSheet(fields.map { (t, v) -> SheetAction(t, description = v) }, tr("修改价格", "Edit prices")) ?: return@launch
+            val fields = listOf(HistoryTexts.homeElectricityPrice to HistoryTexts.pricePerKwh(yuan(p.homeCentsPerKwh)), HistoryTexts.gasPrice to HistoryTexts.pricePerLiter(yuan(p.fuelCentsPerLiter)), HistoryTexts.comparedCar to HistoryTexts.litersPer100Km(Formats.trimZero(p.fuelLitersPer100Km.toString())))
+            val i = overlay.actionSheet(fields.map { (t, v) -> SheetAction(t, description = v) }, HistoryTexts.editPrices) ?: return@launch
             fun with(text: String): ChargingPrices? = text.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..100.0 }?.let { n ->
                 when (i) {
                     0 -> p.copy(homeCentsPerKwh = (n * 100).roundToLong())
@@ -129,20 +128,20 @@ internal class ChargingHistoryPage : AppPage() {
                 }
             }
             val initial = when (i) { 0 -> yuan(p.homeCentsPerKwh); 1 -> yuan(p.fuelCentsPerLiter); else -> Formats.trimZero(p.fuelLitersPer100Km.toString()) }
-            val text = overlay.prompt(PromptSpec(fields[i].first, initial = initial, maxLength = 6, validate = { t -> with(t).let { if (it == null) tr("请输入数字", "Enter a number") else it.error() } })) ?: return@launch
+            val text = overlay.prompt(PromptSpec(fields[i].first, initial = initial, maxLength = 6, validate = { t -> with(t).let { if (it == null) HistoryTexts.notANumber else it.error() } })) ?: return@launch
             val prices = with(text) ?: return@launch
             overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.chargingHistoryRepository.savePrices(it.vin, prices) } }
                 .onSuccess { onChanged() }.onFailure { overlay.toast(it.userMessage) }
         }
         val saved = m.savedCents
         val title = when {
-            saved == null -> tr("这个月没有行驶里程，算不出省了多少", "No distance this month, so savings can't be estimated")
-            saved >= 0 -> tr("比开油车大约省 ${Formats.price(saved)}", "About ${Formats.price(saved)} saved compared with a gas car")
-            else -> tr("比开油车大约多花 ${Formats.price(-saved)}", "About ${Formats.price(-saved)} more than a gas car")
+            saved == null -> HistoryTexts.savingUnknown
+            saved >= 0 -> HistoryTexts.savedAbout(Formats.price(saved))
+            else -> HistoryTexts.costMoreAbout(Formats.price(-saved))
         }
-        AppCard(title, action = tr("改价格", "Edit prices"), onAction = { edit() }) {
+        AppCard(title, action = HistoryTexts.editPricesShort, onAction = { edit() }) {
             HintText(
-                tr("这个月开了 ${Formats.mileage(m.distanceKm)}，按油车百公里 ${Formats.trimZero(p.fuelLitersPer100Km.toString())} 升、每升 ${yuan(p.fuelCentsPerLiter)} 元估算。家里充电按每度 ${yuan(p.homeCentsPerKwh)} 元计算。", "You drove ${Formats.mileage(m.distanceKm)} this month. Estimated with a gas car using ${Formats.trimZero(p.fuelLitersPer100Km.toString())} L per 100 km at ¥${yuan(p.fuelCentsPerLiter)} per liter, and home charging at ¥${yuan(p.homeCentsPerKwh)} per kWh."),
+                HistoryTexts.savingBasis(Formats.mileage(m.distanceKm), Formats.trimZero(p.fuelLitersPer100Km.toString()), yuan(p.fuelCentsPerLiter), yuan(p.homeCentsPerKwh)),
             )
         }
     }
@@ -156,8 +155,8 @@ internal class ChargingHistoryPage : AppPage() {
                     HintText("${DateTimes.formatMillis(r.startedAtMillis, "MM-dd HH:mm")} · ${minutesText(r.minutes)} · ${r.fromPercent}% → ${r.toPercent}%", maxLines = 1)
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
-                    BodyText(tr("${Formats.number(r.energyKwh, 1)} 度", "${Formats.number(r.energyKwh, 1)} kWh"), maxLines = 1)
-                    HintText(if (r.place == ChargePlace.HOME) tr("约 ${Formats.price(r.costCents)}", "About ${Formats.price(r.costCents)}") else Formats.price(r.costCents), maxLines = 1)
+                    BodyText(HistoryTexts.kwh(Formats.number(r.energyKwh, 1)), maxLines = 1)
+                    HintText(if (r.place == ChargePlace.HOME) HistoryTexts.aboutPrice(Formats.price(r.costCents)) else Formats.price(r.costCents), maxLines = 1)
                 }
             }
         }
@@ -169,7 +168,7 @@ internal class ChargingHistoryPage : AppPage() {
 }
 
 internal fun minutesText(minutes: Int): String = when {
-    minutes < 60 -> tr("$minutes 分钟", "$minutes min")
-    minutes % 60 == 0 -> tr("${minutes / 60} 小时", "${minutes / 60} h")
-    else -> tr("${minutes / 60} 小时 ${minutes % 60} 分钟", "${minutes / 60} h ${minutes % 60} min")
+    minutes < 60 -> HistoryTexts.minutes(minutes)
+    minutes % 60 == 0 -> HistoryTexts.hours(minutes / 60)
+    else -> HistoryTexts.hoursMinutes(minutes / 60, minutes % 60)
 }

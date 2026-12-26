@@ -26,12 +26,12 @@ fun rememberLinkOpener(scene: String = "", source: LinkSource = LinkSource.APP):
     return remember(overlay, scope, scene, source) {
         { url ->
             when {
-                url.isNullOrBlank() -> overlay.toast(UiStrings.now.comingSoon)
+                url.isNullOrBlank() -> overlay.toast(UiStrings.comingSoon)
                 Router.openUrl(url, source) -> Unit
                 url.startsWith("https://") && Router.openWeb(url, scene = scene) -> Unit
                 url.startsWith("https://") || url.startsWith("http://") ->
-                    scope.launch { if (!Kit.core.system.openUrl(url)) overlay.toast(UiStrings.now.cannotOpenLink) }
-                else -> overlay.toast(UiStrings.now.unsupportedLink)
+                    scope.launch { if (!Kit.core.system.openUrl(url)) overlay.toast(UiStrings.cannotOpenLink) }
+                else -> overlay.toast(UiStrings.unsupportedLink)
             }
         }
     }

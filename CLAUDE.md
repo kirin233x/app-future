@@ -131,7 +131,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 缓存 | `core.cache.load(key, serializer, maxAgeMs, CachePolicy.CACHE_THEN_NETWORK) { fetch }` | [cache](docs/modules/cache.md) |
 | 离线 | `core.offline`（`OfflineQueue`，断网时的写操作排队，联网后重放）；`core.network` 网络状态；列表用 `OfflineBanner` 提示 | [cache](docs/modules/cache.md) |
 | 崩溃 | `core.crash`：未捕获异常落盘、下次启动上报；面包屑自动记录；页面协程用 `rememberSafeScope()`（异常会上报并提示，不会闪退） | [crash](docs/modules/crash.md) |
-| 国际化 | 给用户看的字一律 `tr("中文", "English")`，枚举存 `zh, en` 再 `get() = tr(zh, en)`，不存进顶层 `val` / `remember` ✓；组件内置文案在 `UiStrings`；日期 / 数字用 `AppFormats.current` | [i18n](docs/modules/i18n.md) |
+| 国际化 | 给用户看的字集中定义：`XxxTexts.kt` 里 `val myOrders by text(zh = "我的订单", en = "My orders")`，页面写 `OrderTexts.myOrders`，**不把文案写在页面里** ✓；组件内置文案在 `UiStrings`；日期 / 数字用 `AppFormats.current` | [i18n](docs/modules/i18n.md) |
 | 用别的业务模块 | `graph.carApi`（当前车、发送目的地）、`messageApi`（未读、屏蔽）、`communityApi`（举报）、`browsingApi`（浏览记录）；没有就在 `domain/contract` 加接口 | [module-interaction](docs/guide/module-interaction.md) |
 | 事件 | `core.events.post(PostPublished(id))` / `events<PostPublished>()`（跨页面通知；全局状态仍用 StateFlow） | [event](docs/modules/event.md) |
 | 地理 / 导航 | `Geo.distanceMeters/bearingDegrees`、`MapNavigation.apps(...)` + `system.openUrl` | [location](docs/modules/location.md) |
@@ -179,7 +179,7 @@ internal class OrderPage : AppPage() {
                 .onSuccess { state = it }.onFailure { overlay.toast(it.userMessage) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("订单", "Orders"), topInset)
+            AppTopBar(OrderTexts.myOrders, topInset)     // 文案定义在 OrderTexts.kt
             ...
         }
     }

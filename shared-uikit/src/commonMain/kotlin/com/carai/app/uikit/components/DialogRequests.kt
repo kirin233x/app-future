@@ -34,9 +34,9 @@ import com.tencent.kuikly.core.views.LengthLimitType
 data class ConfirmSpec(
     val title: String,
     val message: String = "",
-    val confirmText: String = UiStrings.now.ok,
+    val confirmText: String = UiStrings.ok,
     /** null = 只有一个按钮 */
-    val cancelText: String? = UiStrings.now.cancel,
+    val cancelText: String? = UiStrings.cancel,
     /** 删除、解绑等不可恢复的操作，主按钮变红 */
     val destructive: Boolean = false,
     val onResult: (Boolean) -> Unit = {},
@@ -47,9 +47,9 @@ data class PromptSpec(
     val title: String,
     val message: String = "",
     val initial: String = "",
-    val placeholder: String = UiStrings.now.enter,
+    val placeholder: String = UiStrings.enter,
     val maxLength: Int = 50,
-    val confirmText: String = UiStrings.now.ok,
+    val confirmText: String = UiStrings.ok,
     /** 允许提交空内容（用来清空已填的值） */
     val allowEmpty: Boolean = false,
     val validate: (String) -> String? = { null },
@@ -76,7 +76,7 @@ internal fun PromptRequestDialog(spec: PromptSpec, visible: Boolean, onResult: (
     AppDialog(
         visible, onDismiss = { onResult(null) }, title = spec.title, message = spec.message, dismissOnOutside = false, onHidden = onHidden,
         actions = listOf(
-            DialogAction(UiStrings.current.cancel) { onResult(null) },
+            DialogAction(UiStrings.cancel) { onResult(null) },
             DialogAction(spec.confirmText, DialogActionStyle.PRIMARY, enabled = spec.allowEmpty || text.isNotBlank()) {
                 error = spec.validate(text)
                 if (error == null) onResult(text)

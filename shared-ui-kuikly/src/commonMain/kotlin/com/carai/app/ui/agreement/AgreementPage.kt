@@ -1,6 +1,5 @@
 package com.carai.app.ui.agreement
 
-import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import com.carai.app.domain.agreement.Agreements
@@ -38,21 +37,21 @@ internal class AgreementPage : AppPage() {
         val agreement = Agreements.of(params.optString("id"))
         val readOnly = params.optString("view") == "1"
         Column(Modifier.fillMaxSize().background(AppColors.cardBg)) {
-            AppTopBar(agreement?.title ?: tr("协议", "Agreement"), topInset)
+            AppTopBar(agreement?.title ?: AgreementTexts.agreement, topInset)
             if (agreement == null) {
-                EmptyView(tr("协议不存在", "Agreement not found"))
+                EmptyView(AgreementTexts.agreementNotFound)
                 return@Column
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = readablePadding(horizontal = 20.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { HintText(tr("版本 ${agreement.version}", "Version ${agreement.version}")) }
+                item { HintText(AgreementTexts.version(agreement.version)) }
                 item { BodyText(agreement.summary) }
                 item { BodyText(agreement.content) }
             }
             if (!readOnly) {
                 BottomActionBar(bottomInset) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppButton(tr("不同意", "Decline"), Modifier.weight(1f), variant = ButtonVariant.Secondary) { Router.back() }
-                        AppButton(tr("同意并继续", "Agree and continue"), Modifier.weight(1f)) {
+                        AppButton(AgreementTexts.decline, Modifier.weight(1f), variant = ButtonVariant.Secondary) { Router.back() }
+                        AppButton(AgreementTexts.agreeAndContinue, Modifier.weight(1f)) {
                             // 按账号记录的协议需要登录态；极端情况下（停留期间登录失效）先去登录
                             if (graph.agreements.accept(agreement)) finishAndResume() else Router.ensure(LoginRequired)
                         }

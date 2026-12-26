@@ -1,7 +1,7 @@
 package com.carai.app.ui.mall
 
 import androidx.compose.runtime.collectAsState
-import com.carai.app.core.i18n.tr
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.domain.mall.ProductFit
 import com.carai.app.domain.mall.fitFor
@@ -81,15 +81,15 @@ internal class ProductDetailPage : AppPage() {
         var imageIndex by remember { mutableStateOf(0) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("商品详情", "Product details"), topInset) {
+            AppTopBar(MallTexts.productDetails, topInset) {
                 val p = product.value ?: return@AppTopBar
                 Row {
-                    AppIconButton(AppIcons.STAR, if (p.favorited) tr("取消收藏", "Unsave") else tr("收藏", "Save"), tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
+                    AppIconButton(AppIcons.STAR, if (p.favorited) CommonTexts.unsave else CommonTexts.favorite, tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
                         if (Router.ensure(LoginRequired)) scope.launch {
-                            graph.mall.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) tr("已收藏", "Saved to favorites") else tr("已取消收藏", "Removed from favorites")) }.onFailure { overlay.toast(it.userMessage) }
+                            graph.mall.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) CommonTexts.savedToFavorites else CommonTexts.removedFromFavorites) }.onFailure { overlay.toast(it.userMessage) }
                         }
                     }
-                    AppIconButton(AppIcons.SHARE, tr("分享", "Share")) { graph.core.system.share(p.title, AppRoutes.shareUrl("/product/${p.id}"), tr("CarAI 精选", "CarAI Shop")) }
+                    AppIconButton(AppIcons.SHARE, CommonTexts.share) { graph.core.system.share(p.title, AppRoutes.shareUrl("/product/${p.id}"), MallTexts.shareTitle) }
                 }
             }
             Box(Modifier.weight(1f)) {
@@ -116,32 +116,32 @@ internal class ProductDetailPage : AppPage() {
                                 if (p.tags.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) { p.tags.forEach { Tag(it) } }
                                 HintText(p.description)
                                 when (val fit = p.fitFor(garage.current)) {
-                                    is ProductFit.Fits -> NoticeBar(tr("适配你的「${fit.car.name}」", "Fits your “${fit.car.name}”"), color = AppColors.success, icon = AppIcons.CAR, scroll = false)
-                                    is ProductFit.NotFits -> NoticeBar(tr("不适配你的「${fit.car.name}」，适用于 ${p.fitModels.joinToString("、")}", "Doesn't fit your “${fit.car.name}”. Made for ${p.fitModels.joinToString(", ")}"), icon = AppIcons.CAR, scroll = false)
+                                    is ProductFit.Fits -> NoticeBar(MallTexts.fitsVehicle(fit.car.name), color = AppColors.success, icon = AppIcons.CAR, scroll = false)
+                                    is ProductFit.NotFits -> NoticeBar(MallTexts.notFitVehicle(fit.car.name, p.fitModels.joinToString(CommonTexts.listSeparator)), icon = AppIcons.CAR, scroll = false)
                                     null -> Unit
                                 }
                             }
                         }
                         item {
-                            AppCard(tr("规格", "Options"), subtitle = tr("已选：${spec.mapNotNull { p.specs.getOrNull(it) }.joinToString().ifEmpty { "默认" }} × ${count.toInt()}", "Selected: ${spec.mapNotNull { p.specs.getOrNull(it) }.joinToString().ifEmpty { "Default" }} × ${count.toInt()}")) {
+                            AppCard(MallTexts.options, subtitle = MallTexts.selectedSpec(spec.mapNotNull { p.specs.getOrNull(it) }.joinToString().ifEmpty { MallTexts.defaultSpec }, count.toInt())) {
                                 ChipGroup(p.specs, spec, { spec = it })
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    BodyText(tr("数量", "Quantity"), Modifier.weight(1f))
+                                    BodyText(MallTexts.quantity, Modifier.weight(1f))
                                     Stepper(count, { count = it }, min = 1.0, max = 99.0)
                                 }
                             }
                         }
                         item {
                             CellGroup {
-                                if (p.reviewCount == 0) ListItem(tr("商品评价", "Reviews"), tr("暂无评价", "No reviews yet"), showArrow = false)
-                                else ListItem(tr("商品评价 ${Formats.count(p.reviewCount)}", "Reviews ${Formats.count(p.reviewCount)}"), tr("${(p.rating * 10).roundToInt() / 10f} 分", "${(p.rating * 10).roundToInt() / 10f}"), onClick = { Router.push(Pages.REVIEWS, mapOf("id" to id)) })
+                                if (p.reviewCount == 0) ListItem(MallTexts.reviews, MallTexts.noReviews, showArrow = false)
+                                else ListItem(MallTexts.reviewCount(Formats.count(p.reviewCount)), MallTexts.ratingScore((p.rating * 10).roundToInt() / 10f), onClick = { Router.push(Pages.REVIEWS, mapOf("id" to id)) })
                             }
                         }
                     } })
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton(tr("立即购买", "Buy now"), Modifier.fillMaxWidth(), enabled = product.value != null) {
+                AppButton(MallTexts.buyNow, Modifier.fillMaxWidth(), enabled = product.value != null) {
                     val specs = spec.mapNotNull { product.value?.specs?.getOrNull(it) }.joinToString()
                     Router.push(Pages.ORDER_CONFIRM, mapOf("id" to id, "spec" to specs, "count" to count.toInt()))
                 }

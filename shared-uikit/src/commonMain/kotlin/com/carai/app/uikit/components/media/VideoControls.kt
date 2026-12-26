@@ -110,7 +110,7 @@ internal fun VideoControls(state: VideoState, title: String?, fullscreen: Boolea
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppDimens.space2),
                 ) {
                     AppIcon(AppIcons.REFRESH, size = 28.dp, tint = Color.White)
-                    Text(UiStrings.current.loadFailedTapToRetry, style = TextStyle(fontSize = AppFonts.caption, color = Color.White))
+                    Text(UiStrings.loadFailedTapToRetry, style = TextStyle(fontSize = AppFonts.caption, color = Color.White))
                 }
                 VideoStatus.PLAYING -> Unit
                 else -> Box(

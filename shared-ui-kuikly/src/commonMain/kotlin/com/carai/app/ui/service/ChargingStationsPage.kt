@@ -1,6 +1,6 @@
 package com.carai.app.ui.service
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +60,7 @@ internal class ChargingStationsPage : AppPage() {
         val initial = remember { location.lastLocation }
         var here by remember { mutableStateOf(initial) }
         LaunchedEffect(Unit) {
-            location.current().onSuccess { here = it }.onFailure { if (here == null) overlay.toast(tr("${it.userMessage}，已显示默认位置附近", "${it.userMessage} Showing the default area.")) }
+            location.current().onSuccess { here = it }.onFailure { if (here == null) overlay.toast(ServiceTexts.defaultArea(it.userMessage)) }
         }
         val lat = here?.latitude ?: DEFAULT_LAT
         val lng = here?.longitude ?: DEFAULT_LNG
@@ -69,11 +69,11 @@ internal class ChargingStationsPage : AppPage() {
         var filter by remember { mutableStateOf(StationWish.parse(params.optString("filter"))) }
         val shown = remember(stations.value, lat, lng, filter) { filter.apply(stations.value.orEmpty(), lat, lng) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("附近充电站", "Chargers nearby"), topInset)
+            AppTopBar(CommonTexts.chargersNearby, topInset)
             // 筛选条跟顶栏连成一片：标签的底色和页面底色太接近，直接放在页面上看不清
             val selected = buildSet { if (filter.fastOnly) add(0); if (filter.freeOnly) add(1); if (filter.cheapest) add(2) }
             ChipGroup(
-                listOf(tr("快充", "Fast"), tr("有空闲", "Available"), tr("价格低优先", "Cheapest first")), selected, { filter = StationFilter(fastOnly = 0 in it, freeOnly = 1 in it, cheapest = 2 in it) },
+                listOf(ServiceTexts.fast, ServiceTexts.available, ServiceTexts.cheapestFirst), selected, { filter = StationFilter(fastOnly = 0 in it, freeOnly = 1 in it, cheapest = 2 in it) },
                 Modifier.fillMaxWidth().background(AppColors.cardBg).padding(readablePadding(top = 4.dp, bottom = 12.dp)), multiSelect = true,
             )
             StateView(stations.loadState, onRetry = stations::reload) {
@@ -82,18 +82,18 @@ internal class ChargingStationsPage : AppPage() {
                     contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (shown.isEmpty()) item(key = "empty") { EmptyView(if (stations.value.isNullOrEmpty()) tr("附近没有充电站", "No charging stations nearby") else tr("没有符合条件的充电站", "No stations match")) }
+                    if (shown.isEmpty()) item(key = "empty") { EmptyView(if (stations.value.isNullOrEmpty()) ServiceTexts.noStations else ServiceTexts.noStationsMatch) }
                     items(shown, key = { it.station.id }) { (s, distance) ->
                         AppCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TitleText(s.name, Modifier.weight(1f))
-                                Tag(if (s.fast) tr("快充", "Fast") else tr("慢充", "Slow"), color = if (s.fast) AppColors.success else AppColors.textSecondary, icon = AppIcons.CHARGE)
+                                Tag(if (s.fast) ServiceTexts.fast else ServiceTexts.slow, color = if (s.fast) AppColors.success else AppColors.textSecondary, icon = AppIcons.CHARGE)
                             }
                             HintText("${s.address} · ${Formats.distance(distance)}")
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Statistic(tr("空闲 / 共 ${s.totalPiles} 桩", "free of ${s.totalPiles}"), s.freePiles.toDouble(), Modifier.weight(1f), size = AppFonts.title * 1.2f, color = if (s.freePiles > 0) AppColors.success else AppColors.textSecondary)
-                                Statistic(tr("每度电", "per kWh"), s.centsPerKwh / 100.0, Modifier.weight(1f), prefix = "¥", decimals = 2, size = AppFonts.title * 1.2f)
-                                AppButton(tr("导航", "Navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Medium, icon = AppIcons.NAVIGATE, pill = true) { navigateTo(s.latitude, s.longitude, s.name) }
+                                Statistic(ServiceTexts.freeOf(s.totalPiles), s.freePiles.toDouble(), Modifier.weight(1f), size = AppFonts.title * 1.2f, color = if (s.freePiles > 0) AppColors.success else AppColors.textSecondary)
+                                Statistic(ServiceTexts.perKwh, s.centsPerKwh / 100.0, Modifier.weight(1f), prefix = "¥", decimals = 2, size = AppFonts.title * 1.2f)
+                                AppButton(CommonTexts.navigate, variant = ButtonVariant.Secondary, size = ButtonSize.Medium, icon = AppIcons.NAVIGATE, pill = true) { navigateTo(s.latitude, s.longitude, s.name) }
                             }
                         }
                     }

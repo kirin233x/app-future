@@ -142,11 +142,11 @@ fun ExpandableText(
                 Row(Modifier.height(with(LocalDensity.current) { lineHeight.toDp() }), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(32.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(background.copy(alpha = 0f), background))))
                     Box(Modifier.fillMaxHeight().background(background).throttleClick { expanded = true }.padding(start = AppDimens.space1), contentAlignment = Alignment.Center) {
-                        Text(UiStrings.current.expand, color = AppColors.brand, fontSize = size)
+                        Text(UiStrings.expand, color = AppColors.brand, fontSize = size)
                     }
                 }
             }
         }
-        if (overflow && expanded) Text(UiStrings.current.collapse, Modifier.throttleClick { expanded = false }.padding(top = AppDimens.space1, end = AppDimens.space4, bottom = AppDimens.space1), color = AppColors.brand, fontSize = size)
+        if (overflow && expanded) Text(UiStrings.collapse, Modifier.throttleClick { expanded = false }.padding(top = AppDimens.space1, end = AppDimens.space4, bottom = AppDimens.space1), color = AppColors.brand, fontSize = size)
     }
 }

@@ -1,6 +1,5 @@
 package com.carai.app.ui.car
 
-import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,16 +42,16 @@ internal class BindVehiclePage : AppPage() {
         var vin by remember { mutableStateOf(params.optString("vin").take(17)) }
         var submitting by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("绑定车辆", "Add vehicle"), topInset)
+            AppTopBar(CarTexts.addVehicle, topInset)
             Column(Modifier.padding(readablePadding(top = 16.dp, bottom = 16.dp))) {
-                AppCard(tr("车架号（VIN）", "VIN")) {
-                    AppTextField(vin, { vin = it }, tr("17 位字母与数字", "17 letters and digits"), Modifier.fillMaxWidth(), maxLength = 17, trailing = {
-                        AppIconButton(AppIcons.SCAN, tr("扫码填写", "Scan to fill in")) {
-                            scope.launch { scanCode(graph, overlay)?.let { if (it is ScanContent.Vin) vin = it.raw else overlay.toast(tr("不是有效的车架号", "Not a valid VIN")) } }
+                AppCard(CarTexts.vin) {
+                    AppTextField(vin, { vin = it }, CarTexts.vinFormat, Modifier.fillMaxWidth(), maxLength = 17, trailing = {
+                        AppIconButton(AppIcons.SCAN, CarTexts.scanToFillIn) {
+                            scope.launch { scanCode(graph, overlay)?.let { if (it is ScanContent.Vin) vin = it.raw else overlay.toast(CarTexts.invalidVin) } }
                         }
                     })
-                    HintText(tr("可在行驶证或前挡风玻璃左下角查看", "Find it on the registration card or at the lower left of the windshield") + if (graph.config.useMockApi) tr("\nMock 环境可用：LCARA100000000009", "\nFor mock data: LCARA100000000009") else "")
-                    AppButton(tr("绑定", "Add"), Modifier.fillMaxWidth(), enabled = vin.length == 17, loading = submitting) {
+                    HintText(CarTexts.vinHint + if (graph.config.useMockApi) CarTexts.mockVinHint else "")
+                    AppButton(CarTexts.add, Modifier.fillMaxWidth(), enabled = vin.length == 17, loading = submitting) {
                         scope.launch {
                             submitting = true
                             val r = graph.vehicles.bind(vin)

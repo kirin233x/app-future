@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.json.asString
 import com.carai.app.domain.assistant.AnswerSource
 import com.carai.app.domain.assistant.AssistantMessage
@@ -116,11 +115,11 @@ internal fun ConfirmBubble(m: AssistantMessage.Confirm, onConfirm: () -> Unit, o
             }
             when (m.state) {
                 ConfirmState.WAITING, ConfirmState.RUNNING -> {
-                    HintText(listOf(m.warning, tr("下一步会验证你的身份", "Next, you will be asked to verify your identity")).filter { it.isNotEmpty() }.joinToString(tr("。", ". ")))
+                    HintText(listOf(m.warning, AssistantTexts.willVerify).filter { it.isNotEmpty() }.joinToString(AssistantTexts.sentenceEnd))
                     val running = m.state == ConfirmState.RUNNING
                     Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                        AppButton(tr("取消", "Cancel"), Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium, enabled = !running, onClick = onCancel)
-                        AppButton(tr("确认", "Confirm"), Modifier.weight(1f), size = ButtonSize.Medium, loading = running, onClick = onConfirm)
+                        AppButton(AssistantTexts.cancel, Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium, enabled = !running, onClick = onCancel)
+                        AppButton(AssistantTexts.confirm, Modifier.weight(1f), size = ButtonSize.Medium, loading = running, onClick = onConfirm)
                     }
                 }
                 else -> HintText(m.result)
@@ -143,6 +142,6 @@ private fun ReplyText(text: String, color: Color = AppColors.textPrimary) =
 
 @Composable
 private fun SourceLabel(source: AnswerSource) = Text(
-    if (source == AnswerSource.LOCAL) tr("本机识别", "On-device") else tr("由大模型生成，请注意核对", "AI-generated. Please check important details."),
+    if (source == AnswerSource.LOCAL) AssistantTexts.onDevice else AssistantTexts.aiGenerated,
     style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textHint),
 )

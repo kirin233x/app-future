@@ -139,8 +139,8 @@ private fun MultiPanel(menu: FilterMenu, selected: Set<Int>, onCommit: (Set<Int>
     Column(Modifier.fillMaxWidth().padding(AppDimens.space4), verticalArrangement = Arrangement.spacedBy(AppDimens.space5)) {
         ChipGroup(menu.options, draft, { draft = it }, multiSelect = true)
         Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-            AppButton(UiStrings.current.reset, Modifier.weight(1f), ButtonVariant.Secondary, ButtonSize.Medium) { draft = emptySet() }
-            AppButton(if (draft.isEmpty()) UiStrings.current.ok else "${UiStrings.current.ok}（${draft.size}）", Modifier.weight(1f), size = ButtonSize.Medium) { onCommit(draft) }
+            AppButton(UiStrings.reset, Modifier.weight(1f), ButtonVariant.Secondary, ButtonSize.Medium) { draft = emptySet() }
+            AppButton(if (draft.isEmpty()) UiStrings.ok else "${UiStrings.ok}（${draft.size}）", Modifier.weight(1f), size = ButtonSize.Medium) { onCommit(draft) }
         }
     }
 }

@@ -105,7 +105,7 @@ fun AppImage(
         }
         if (indicator && phase == ImagePhase.FAILED) {
             val retry = if (retryable) Modifier.throttleClick { attempt++ } else Modifier
-            Box(Modifier.matchParentSize().then(retry)) { ImageFallback(AppIcons.IMAGE, if (retryable) UiStrings.current.tapToRetry else null) }
+            Box(Modifier.matchParentSize().then(retry)) { ImageFallback(AppIcons.IMAGE, if (retryable) UiStrings.tapToRetry else null) }
         }
     }
 }

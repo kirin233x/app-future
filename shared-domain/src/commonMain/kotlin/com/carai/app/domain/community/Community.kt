@@ -1,6 +1,8 @@
 package com.carai.app.domain.community
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.LocalText
+import com.carai.app.core.i18n.text
+import com.carai.app.domain.common.CommonTexts
 import com.carai.app.domain.contract.Author
 import com.carai.app.core.cache.CacheStore
 import com.carai.app.core.event.EventBus
@@ -45,17 +47,17 @@ data class Post(
 data class Comment(val id: String, val author: Author, val content: String, val createdAtMillis: Long = 0, val mine: Boolean = false, val replyTo: Author? = null)
 
 /** 社区频道（顶部 Tab）；[id] 为接口参数 */
-enum class FeedChannel(val id: String, private val zh: String, private val en: String) {
-    RECOMMEND("recommend", "推荐", "For you"), FOLLOWING("following", "关注", "Following"), NEWS("news", "资讯", "News");
+enum class FeedChannel(val id: String, private val text: LocalText) {
+    RECOMMEND("recommend", text(zh = "推荐", en = "For you")), FOLLOWING("following", text(zh = "关注", en = "Following")), NEWS("news", text(zh = "资讯", en = "News"));
 
-    val title: String get() = tr(zh, en)
+    val title: String get() = text.value
 }
 
 /** 「我的」里的帖子列表；[id] 为页面参数，[path] 为接口路径 */
-enum class MyPostList(val id: String, val path: String, private val zh: String, private val en: String) {
-    PUBLISHED("published", "/user/posts", "我的发布", "My posts"), FAVORITES("favorites", "/user/favorites", "我的收藏", "Favorites");
+enum class MyPostList(val id: String, val path: String, private val text: LocalText) {
+    PUBLISHED("published", "/user/posts", text(zh = "我的发布", en = "My posts")), FAVORITES("favorites", "/user/favorites", text(zh = "我的收藏", en = "Favorites"));
 
-    val title: String get() = tr(zh, en)
+    val title: String get() = text.value
 
 
     companion object { fun of(id: String) = entries.firstOrNull { it.id == id } ?: PUBLISHED }
@@ -175,7 +177,7 @@ class ToggleFavoriteUseCase(private val repo: CommunityRepository, private val e
 /** 删除自己的帖子 */
 class DeletePostUseCase(private val repo: CommunityRepository, private val events: EventBus) {
     suspend operator fun invoke(post: Post): AppResult<Unit> =
-        if (!post.mine) AppResult.Failure(AppError.Validation(tr("只能删除自己的帖子", "You can only delete your own posts")))
+        if (!post.mine) AppResult.Failure(AppError.Validation(CommunityTexts.notMyPost))
         else repo.delete(post.id).onSuccess { events.post(PostDeleted(post.id)) }
 }
 
@@ -201,8 +203,8 @@ class ToggleLikeUseCase(private val repo: CommunityRepository, private val event
 class AddCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
     suspend operator fun invoke(post: Post, content: String, replyTo: Comment? = null): AppResult<Comment> {
         val text = content.trim()
-        if (text.isEmpty()) return AppResult.Failure(AppError.Validation(tr("写点什么再发吧", "Write something first")))
-        if (text.length > MAX_LENGTH) return AppResult.Failure(AppError.Validation(tr("最多 $MAX_LENGTH 字", "Up to $MAX_LENGTH characters")))
+        if (text.isEmpty()) return AppResult.Failure(AppError.Validation(CommunityTexts.emptyComment))
+        if (text.length > MAX_LENGTH) return AppResult.Failure(AppError.Validation(CommonTexts.maxLength(MAX_LENGTH)))
         return repo.addComment(post.id, text, replyTo?.id).onSuccess { events.post(PostChanged(post.copy(comments = post.comments + 1))) }
     }
 
@@ -212,7 +214,7 @@ class AddCommentUseCase(private val repo: CommunityRepository, private val event
 /** 删除自己的评论 */
 class DeleteCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
     suspend operator fun invoke(post: Post, comment: Comment): AppResult<Unit> =
-        if (!comment.mine) AppResult.Failure(AppError.Validation(tr("只能删除自己的评论", "You can only delete your own comments")))
+        if (!comment.mine) AppResult.Failure(AppError.Validation(CommunityTexts.notMyComment))
         else repo.deleteComment(post.id, comment.id).onSuccess { events.post(PostChanged(post.copy(comments = (post.comments - 1).coerceAtLeast(0)))) }
 }
 

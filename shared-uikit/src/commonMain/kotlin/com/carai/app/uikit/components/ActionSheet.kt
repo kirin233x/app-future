@@ -50,7 +50,7 @@ fun ActionSheet(
     actions: List<SheetAction>,
     onResult: (Int?) -> Unit,
     title: String? = null,
-    cancelText: String = UiStrings.current.cancel,
+    cancelText: String = UiStrings.cancel,
     onHidden: () -> Unit = {},
 ) {
     val leftAligned = actions.any { it.icon != null || it.description != null || it.selected }

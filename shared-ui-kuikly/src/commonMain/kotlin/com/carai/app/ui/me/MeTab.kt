@@ -7,13 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.carai.app.core.i18n.tr
 import com.carai.app.core.util.Formats
 import com.carai.app.core.util.maskPhone
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.config.Flags
 import com.carai.app.domain.session.User
 import com.carai.app.domain.web.WebScenes
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.rememberScanner
 import com.carai.app.ui.common.MainInsets
@@ -82,21 +82,21 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
         ) {
             item(key = "bar") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    if (scanEnabled) AppIconButton(AppIcons.SCAN, tr("扫一扫", "Scan")) { scan() }
-                    BadgedBox(Formats.badge(unread), inset = 6.dp) { AppIconButton(AppIcons.BELL, tr("消息中心", "Messages")) { Router.push(Pages.MESSAGE_CENTER) } }
-                    AppIconButton(AppIcons.SETTINGS, tr("设置", "Settings")) { Router.push(Pages.SETTINGS) }
+                    if (scanEnabled) AppIconButton(AppIcons.SCAN, MeTexts.scan) { scan() }
+                    BadgedBox(Formats.badge(unread), inset = 6.dp) { AppIconButton(AppIcons.BELL, CommonTexts.messages) { Router.push(Pages.MESSAGE_CENTER) } }
+                    AppIconButton(AppIcons.SETTINGS, MeTexts.settings) { Router.push(Pages.SETTINGS) }
                 }
             }
             item(key = "user") { UserHeader(user) }
             item(key = "assets") { AssetsCard(graph, user?.id, unread) }
             item(key = "entries") {
-                AppCard(tr("常用功能", "Shortcuts")) {
+                AppCard(MeTexts.shortcuts) {
                     EntryGrid(
                         listOf(
-                            EntryItem("garage", tr("我的车辆", "My vehicles"), AppIcons.CAR), EntryItem("orders", tr("我的订单", "My orders"), AppIcons.ORDER),
-                            EntryItem("posts", tr("我的发布", "My posts"), AppIcons.EDIT), EntryItem("favorites", tr("我的收藏", "Favorites"), AppIcons.STAR),
-                            EntryItem("booking", tr("预约试驾", "Test drive"), AppIcons.STEERING), EntryItem("charging", tr("充电地图", "Chargers"), AppIcons.CHARGING_STATION),
-                            EntryItem("coupons", tr("优惠券", "Coupons"), AppIcons.COUPON), EntryItem("medals", tr("车主勋章", "Badges"), AppIcons.MEDAL),
+                            EntryItem("garage", CommonTexts.myVehicles, AppIcons.CAR), EntryItem("orders", CommonTexts.myOrders, AppIcons.ORDER),
+                            EntryItem("posts", MeTexts.myPosts, AppIcons.EDIT), EntryItem("favorites", MeTexts.favorites, AppIcons.STAR),
+                            EntryItem("booking", MeTexts.testDrive, AppIcons.STEERING), EntryItem("charging", MeTexts.chargers, AppIcons.CHARGING_STATION),
+                            EntryItem("coupons", CommonTexts.coupons, AppIcons.COUPON), EntryItem("medals", CommonTexts.badges, AppIcons.MEDAL),
                         ),
                     ) {
                         openLink(
@@ -117,15 +117,15 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
             }
             item(key = "more") {
                 CellGroup {
-                    ListItem(tr("助手", "Assistant"), tr("查车况、控车、找充电站", "Status, controls, chargers"), icon = AppIcons.SPARKLE, onClick = { Router.push(Pages.ASSISTANT) })
-                    ListItem(tr("我的关注", "Following"), icon = AppIcons.HEART, onClick = { Router.push(Pages.FOLLOWING) })
-                    ListItem(tr("浏览记录", "Browsing history"), icon = AppIcons.HISTORY, onClick = { Router.push(Pages.BROWSING) })
-                    ListItem(tr("收货地址", "Addresses"), icon = AppIcons.LOCATION, onClick = { Router.push(Pages.ADDRESSES) })
-                    ListItem(tr("意见反馈", "Feedback"), icon = AppIcons.EDIT, onClick = { Router.push(Pages.FEEDBACK) })
-                    ListItem(tr("联系客服", "Contact support"), "4000000000", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
-                    ListItem(tr("设置", "Settings"), icon = AppIcons.SETTINGS, onClick = { Router.push(Pages.SETTINGS) })
+                    ListItem(CommonTexts.assistant, MeTexts.assistantHint, icon = AppIcons.SPARKLE, onClick = { Router.push(Pages.ASSISTANT) })
+                    ListItem(CommonTexts.following, icon = AppIcons.HEART, onClick = { Router.push(Pages.FOLLOWING) })
+                    ListItem(MeTexts.browsingHistory, icon = AppIcons.HISTORY, onClick = { Router.push(Pages.BROWSING) })
+                    ListItem(CommonTexts.addresses, icon = AppIcons.LOCATION, onClick = { Router.push(Pages.ADDRESSES) })
+                    ListItem(CommonTexts.feedback, icon = AppIcons.EDIT, onClick = { Router.push(Pages.FEEDBACK) })
+                    ListItem(MeTexts.contactSupport, "4000000000", icon = AppIcons.HEADSET, onClick = { graph.core.system.dial("4000000000") })
+                    ListItem(MeTexts.settings, icon = AppIcons.SETTINGS, onClick = { Router.push(Pages.SETTINGS) })
                     // 开发阶段 release 包也显示；上架前改回只在 graph.config.debug 时显示（见 docs/HANDOFF.md）
-                    ListItem(tr("开发工具箱", "Developer toolbox"), tr("组件演示、调试面板", "Component demos, debug panel"), icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
+                    ListItem(MeTexts.developerToolbox, MeTexts.toolboxHint, icon = AppIcons.WRENCH, onClick = { Router.push(Pages.TOOLBOX) })
                 }
             }
         }
@@ -140,8 +140,8 @@ private fun UserHeader(user: User?) {
     ) {
         Avatar(user?.avatar, user?.nickname.orEmpty(), size = AvatarSize.XL)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
-            Text(user?.nickname ?: tr("登录 / 注册", "Sign in / Sign up"), style = TextStyle(fontSize = AppFonts.title * 1.2f, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
-            HintText(user?.phone?.maskPhone() ?: tr("登录后同步车辆、订单与权益", "Sign in to sync vehicles, orders and benefits"))
+            Text(user?.nickname ?: CommonTexts.signInSignUp, style = TextStyle(fontSize = AppFonts.title * 1.2f, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
+            HintText(user?.phone?.maskPhone() ?: MeTexts.loginHint)
         }
         AppIcon(AppIcons.ARROW_RIGHT, tint = AppColors.textSecondary)
     }
@@ -160,7 +160,7 @@ private fun AssetsCard(graph: AppGraph, uid: String?, unread: Int) {
     }
     val a = assets.value.takeIf { uid != null }
     val pages = listOf(Pages.POINTS, Pages.COUPONS, Pages.ORDERS, Pages.MESSAGE_CENTER)
-    val items = listOf(tr("积分", "Points") to a?.points, tr("优惠券", "Coupons") to a?.coupons?.toLong(), tr("订单", "Orders") to a?.orders?.toLong(), tr("消息", "Messages") to a?.let { unread.toLong() })
+    val items = listOf(MeTexts.points to a?.points, CommonTexts.coupons to a?.coupons?.toLong(), MeTexts.orders to a?.orders?.toLong(), MeTexts.messages to a?.let { unread.toLong() })
     AppCard {
         StatisticRow(items.size) { i -> Statistic(items[i].first, items[i].second?.toDouble(), Modifier.throttleClick { Router.push(pages[i]) }, size = AppFonts.title * 1.1f, align = Alignment.CenterHorizontally) }
     }

@@ -1,6 +1,7 @@
 package com.carai.app.domain.benefit
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.core.i18n.LocalText
+import com.carai.app.core.i18n.text
 import com.carai.app.core.json.SafeEnumSerializer
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -11,11 +12,11 @@ import com.carai.app.core.result.map
 import com.carai.app.domain.common.PageDto
 import kotlinx.serialization.Serializable
 
-enum class CouponStatus(val id: String, private val zh: String, private val en: String) {
-    USABLE("usable", "可使用", "Available"), USED("used", "已使用", "Used"), EXPIRED("expired", "已过期", "Expired"),
-    UNKNOWN("", "不可用", "Unavailable");
+enum class CouponStatus(val id: String, private val text: LocalText) {
+    USABLE("usable", text(zh = "可使用", en = "Available")), USED("used", text(zh = "已使用", en = "Used")), EXPIRED("expired", text(zh = "已过期", en = "Expired")),
+    UNKNOWN("", text(zh = "不可用", en = "Unavailable"));
 
-    val title: String get() = tr(zh, en)
+    val title: String get() = text.value
 
 
     object Safe : SafeEnumSerializer<CouponStatus>("CouponStatus", entries, UNKNOWN, { it.id })

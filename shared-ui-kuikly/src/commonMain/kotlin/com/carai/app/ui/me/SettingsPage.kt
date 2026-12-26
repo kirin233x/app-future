@@ -1,6 +1,6 @@
 package com.carai.app.ui.me
 
-import com.carai.app.core.i18n.tr
+import com.carai.app.ui.common.CommonTexts
 import com.carai.app.uikit.components.AppSwitch
 import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
@@ -75,7 +75,7 @@ internal class SettingsPage : AppPage() {
         // 从系统设置返回后重新读取
         val foreground by graph.core.lifecycle.foreground.collectAsState()
         LaunchedEffect(foreground) { if (foreground) notify = graph.core.notifications.isAllowed() }
-        val ui = UiStrings.current
+        val ui = UiStrings
 
         /** 单选菜单，返回选中下标 */
         fun choose(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
@@ -85,46 +85,46 @@ internal class SettingsPage : AppPage() {
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(tr("设置", "Settings"), topInset)
+            AppTopBar(MeTexts.settings, topInset)
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 item(key = "appearance") {
-                    CellGroup(tr("外观", "Appearance")) {
+                    CellGroup(MeTexts.appearance) {
                         SegmentedControl(ThemeMode.entries.map { it.title() }, ThemeMode.entries.indexOf(mode), Modifier.fillMaxWidth().padding(vertical = 12.dp)) { theme.setMode(ThemeMode.entries[it]) }
-                        ListItem(tr("主题色", "Accent colour"), icon = AppIcons.PALETTE, showArrow = false, trailing = { SkinDots() })
-                        ListItem(tr("字号", "Text size"), fontSize.title(), icon = AppIcons.TEXT, onClick = {
-                            choose(tr("字号", "Text size"), FontSizeMode.entries.map { it.title() }, FontSizeMode.entries.indexOf(fontSize)) { theme.setFontSize(FontSizeMode.entries[it]) }
+                        ListItem(MeTexts.accentColor, icon = AppIcons.PALETTE, showArrow = false, trailing = { SkinDots() })
+                        ListItem(MeTexts.textSize, fontSize.title(), icon = AppIcons.TEXT, onClick = {
+                            choose(MeTexts.textSize, FontSizeMode.entries.map { it.title() }, FontSizeMode.entries.indexOf(fontSize)) { theme.setFontSize(FontSizeMode.entries[it]) }
                         })
-                        ListItem(tr("减弱动效", "Reduce motion"), icon = AppIcons.SLIDERS, subtitle = tr("减少位移和循环动画", "Fewer moving and looping effects"), showArrow = false, trailing = { AppSwitch(reduceMotion, theme::setReduceMotion) })
+                        ListItem(MeTexts.reduceMotion, icon = AppIcons.SLIDERS, subtitle = MeTexts.reduceMotionHint, showArrow = false, trailing = { AppSwitch(reduceMotion, theme::setReduceMotion) })
                     }
                 }
                 item(key = "general") {
-                    CellGroup(tr("通用", "General")) {
-                        ListItem(tr("语言", "Language"), language?.nativeName ?: tr("跟随系统", "Same as system"), icon = AppIcons.TRANSLATE, onClick = {
+                    CellGroup(MeTexts.general) {
+                        ListItem(MeTexts.language, language?.nativeName ?: MeTexts.followSystem, icon = AppIcons.TRANSLATE, onClick = {
                             val options = listOf<AppLanguage?>(null) + AppLanguage.entries
-                            choose(tr("语言", "Language"), options.map { it?.nativeName ?: tr("跟随系统", "Same as system") }, options.indexOf(language)) { graph.core.i18n.select(options[it]) }
+                            choose(MeTexts.language, options.map { it?.nativeName ?: MeTexts.followSystem }, options.indexOf(language)) { graph.core.i18n.select(options[it]) }
                         })
-                        ListItem(tr("消息通知", "Notifications"), if (notify) tr("已开启", "On") else tr("未开启", "Off"), icon = AppIcons.BELL, onClick = { Router.push(Pages.NOTIFICATION_SETTINGS) })
+                        ListItem(MeTexts.notifications, if (notify) CommonTexts.on else CommonTexts.off, icon = AppIcons.BELL, onClick = { Router.push(Pages.NOTIFICATION_SETTINGS) })
                         // 没有配置大模型时，助手只用本机模型，这个开关没有意义
-                        if (graph.config.llm.isValid) ListItem(tr("助手使用云端大模型", "Cloud assistant"), icon = AppIcons.SPARKLE, subtitle = tr("手机上听不懂的话会发到云端理解；关闭后只在手机上处理", "Requests the phone can't understand are sent to the cloud. Off: on-device only"), showArrow = false, trailing = { AppSwitch(cloudAssistant, graph.settings::setCloudAssistant) })
-                        ListItem(tr("系统权限设置", "System permissions"), icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
-                        ListItem(tr("清除缓存", "Clear cache"), icon = AppIcons.DELETE, onClick = { graph.core.cache.clear(); overlay.toastSuccess(tr("已清除", "Cache cleared")) })
-                        ListItem(tr("版本", "Version"), if (update == UpdateState.UpToDate) graph.core.device.appVersion.ifEmpty { "-" } else tr("发现新版本 ${updateInfo.latest}", "Version ${updateInfo.latest} available"), icon = AppIcons.INFO, onClick = {
-                            if (update == UpdateState.UpToDate) overlay.toast(tr("已是最新版本", "You're up to date")) else scope.launch { showUpdate(graph, overlay, update) }
+                        if (graph.config.llm.isValid) ListItem(MeTexts.cloudAssistant, icon = AppIcons.SPARKLE, subtitle = MeTexts.cloudAssistantHint, showArrow = false, trailing = { AppSwitch(cloudAssistant, graph.settings::setCloudAssistant) })
+                        ListItem(MeTexts.systemPermissions, icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
+                        ListItem(MeTexts.clearCache, icon = AppIcons.DELETE, onClick = { graph.core.cache.clear(); overlay.toastSuccess(MeTexts.cacheCleared) })
+                        ListItem(MeTexts.version, if (update == UpdateState.UpToDate) graph.core.device.appVersion.ifEmpty { "-" } else MeTexts.newVersion(updateInfo.latest), icon = AppIcons.INFO, onClick = {
+                            if (update == UpdateState.UpToDate) overlay.toast(MeTexts.upToDate) else scope.launch { showUpdate(graph, overlay, update) }
                         })
                     }
                 }
                 item(key = "privacy") {
-                    CellGroup(tr("协议与隐私", "Terms & privacy")) {
+                    CellGroup(MeTexts.termsPrivacy) {
                         Agreements.all.forEach { a ->
                             ListItem(a.title, icon = AppIcons.FILE, onClick = { Router.push(Pages.AGREEMENT, mapOf("id" to a.id, "view" to 1)) })
                         }
-                        ListItem(tr("撤回隐私授权", "Withdraw privacy consent"), icon = AppIcons.SHIELD, onClick = {
+                        ListItem(MeTexts.withdrawPrivacyConsent, icon = AppIcons.SHIELD, onClick = {
                             scope.launch {
-                                if (overlay.confirm(tr("撤回隐私授权？", "Withdraw privacy consent?"), tr("撤回后将停止统计分析，再次使用需要重新同意", "Analytics will stop. You'll be asked to agree again next time you use the app."), confirmText = tr("撤回", "Withdraw"), cancelText = ui.cancel, destructive = true)) {
+                                if (overlay.confirm(MeTexts.confirmWithdraw, MeTexts.revokePrivacyHint, confirmText = MeTexts.withdraw, cancelText = ui.cancel, destructive = true)) {
                                     graph.agreements.revoke(Agreements.PRIVACY)
                                     Router.toMain()
                                 }
@@ -133,9 +133,9 @@ internal class SettingsPage : AppPage() {
                     }
                 }
                 if (session != null) item(key = "sign_out") {
-                    AppButton(tr("退出登录", "Sign out"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
+                    AppButton(MeTexts.signOut, Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
                         scope.launch {
-                            if (overlay.confirm(tr("确定退出登录？", "Sign out?"), destructive = true, confirmText = tr("退出登录", "Sign out"), cancelText = ui.cancel)) {
+                            if (overlay.confirm(MeTexts.confirmSignOut, destructive = true, confirmText = MeTexts.signOut, cancelText = ui.cancel)) {
                                 graph.logout()
                                 Router.back()
                             }

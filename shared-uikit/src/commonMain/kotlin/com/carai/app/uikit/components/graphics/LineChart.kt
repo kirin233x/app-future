@@ -37,7 +37,7 @@ fun LineChart(
     area: Boolean = false,
     includeZero: Boolean = true,
     unit: String = "",
-    emptyText: String = UiStrings.current.noData,
+    emptyText: String = UiStrings.noData,
 ) {
     val scale = remember(series, area, includeZero) { ChartScale.of(series.flatMap { it.values }.filterNotNull(), includeZero = includeZero || area) }
     val colors = series.colors()
