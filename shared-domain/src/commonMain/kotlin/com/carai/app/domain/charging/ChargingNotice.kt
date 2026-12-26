@@ -1,5 +1,6 @@
 package com.carai.app.domain.charging
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.notify.LocalNotification
 import com.carai.app.core.notify.Notifications
 import com.carai.app.core.notify.NotifyChannel
@@ -34,7 +35,7 @@ class ChargingNotice(
     private fun isLive(s: VehicleStatus) = s.charging && clock.nowMillis() - s.updatedAtMillis < STALE_MS
 
     private fun notification(s: VehicleStatus) = LocalNotification(
-        ID, "正在充电 ${s.batteryPercent}%", "约 ${s.chargeMinutesLeft} 分钟充满 · ${DateTimes.formatMillis(s.updatedAtMillis, "HH:mm")} 更新",
+        ID, tr("正在充电 ${s.batteryPercent}%", "Charging ${s.batteryPercent}%"), tr("约 ${s.chargeMinutesLeft} 分钟充满 · ${DateTimes.formatMillis(s.updatedAtMillis, "HH:mm")} 更新", "About ${s.chargeMinutesLeft} min to full · updated ${DateTimes.formatMillis(s.updatedAtMillis, "HH:mm")}"),
         NotifyChannel.PROGRESS, "carai://home?tab=car", progress = s.batteryPercent,
     )
 

@@ -66,7 +66,7 @@ internal class VehicleListPage : AppPage() {
                 .onSuccess { list = it }.onFailure { overlay.toast(it.userMessage) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("我的车辆", topInset)
+            AppTopBar(tr("我的车辆", "My vehicles"), topInset)
             list.forEach { v -> ListItem(v.name, Masker.plate(v.plate)) { graph.core.tracker.click("vehicle_item"); Router.push(Pages.VEHICLE_DETAIL, mapOf("vin" to v.vin)) } }
         }
     }

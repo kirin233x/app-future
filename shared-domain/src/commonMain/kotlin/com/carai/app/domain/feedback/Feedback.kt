@@ -1,5 +1,6 @@
 package com.carai.app.domain.feedback
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -13,12 +14,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class FeedbackType(val title: String, internal val keywords: List<String>) {
-    @SerialName("vehicle") VEHICLE("车辆问题", listOf("车", "空调", "充电", "胎压", "续航", "钥匙", "座椅", "方向盘", "蓝牙", "导航")),
-    @SerialName("app") APP("App 问题", listOf("闪退", "app", "加载", "登录", "页面", "字体", "卡")),
-    @SerialName("service") SERVICE("服务投诉", listOf("客服", "门店", "师傅", "服务", "态度", "保养", "价格")),
-    @SerialName("suggestion") SUGGESTION("功能建议", listOf("建议", "希望", "增加", "能不能", "想要", "支持")),
-    @SerialName("other") OTHER("其他", emptyList());
+enum class FeedbackType(private val zh: String, private val en: String, internal val keywords: List<String>) {
+    @SerialName("vehicle") VEHICLE("车辆问题", "Vehicle", listOf("车", "空调", "充电", "胎压", "续航", "钥匙", "座椅", "方向盘", "蓝牙", "导航")),
+    @SerialName("app") APP("App 问题", "App", listOf("闪退", "app", "加载", "登录", "页面", "字体", "卡")),
+    @SerialName("service") SERVICE("服务投诉", "Service complaint", listOf("客服", "门店", "师傅", "服务", "态度", "保养", "价格")),
+    @SerialName("suggestion") SUGGESTION("功能建议", "Suggestion", listOf("建议", "希望", "增加", "能不能", "想要", "支持")),
+    @SerialName("other") OTHER("其他", "Other", emptyList());
+
+    val title: String get() = tr(zh, en)
+
 
     companion object {
         /** 按内容猜一个类型，用户可以改。建议和投诉的措辞更明确，优先判断 */
@@ -28,10 +32,12 @@ enum class FeedbackType(val title: String, internal val keywords: List<String>) 
 }
 
 @Serializable
-enum class FeedbackStatus(val title: String) {
-    @SerialName("submitted") SUBMITTED("已提交"),
-    @SerialName("processing") PROCESSING("处理中"),
-    @SerialName("replied") REPLIED("已回复"),
+enum class FeedbackStatus(private val zh: String, private val en: String) {
+    @SerialName("submitted") SUBMITTED("已提交", "Submitted"),
+    @SerialName("processing") PROCESSING("处理中", "Processing"),
+    @SerialName("replied") REPLIED("已回复", "Replied");
+
+    val title: String get() = tr(zh, en)
 }
 
 /** @param diagnostics 设备与版本信息，用户同意附带时才有 */
@@ -75,9 +81,9 @@ class SubmitFeedbackUseCase(private val repo: FeedbackRepository) {
     suspend operator fun invoke(request: FeedbackRequest): AppResult<Feedback> {
         val content = request.content.trim()
         val error = when {
-            content.length < MIN_LENGTH -> "请再多写几个字，方便我们定位问题"
-            content.length > MAX_LENGTH -> "最多 $MAX_LENGTH 字"
-            request.images.size > MAX_IMAGES -> "最多 $MAX_IMAGES 张图片"
+            content.length < MIN_LENGTH -> tr("请再多写几个字，方便我们定位问题", "Please add a little more detail")
+            content.length > MAX_LENGTH -> tr("最多 $MAX_LENGTH 字", "Up to $MAX_LENGTH characters")
+            request.images.size > MAX_IMAGES -> tr("最多 $MAX_IMAGES 张图片", "Up to $MAX_IMAGES images")
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))

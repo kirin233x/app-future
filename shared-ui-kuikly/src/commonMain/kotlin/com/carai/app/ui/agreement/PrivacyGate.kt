@@ -1,6 +1,7 @@
 package com.carai.app.ui.agreement
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.tr
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreement
 import com.carai.app.domain.agreement.Agreements
@@ -37,19 +38,19 @@ internal fun PrivacyGate(graph: AppGraph, topInset: Float, bottomInset: Float) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("CarAI", style = TextStyle(fontSize = AppFonts.title, color = AppColors.brand, fontWeight = FontWeight.Bold))
-        TitleText("服务协议与隐私保护")
+        TitleText(tr("服务协议与隐私保护", "Terms and privacy"))
         BodyText(privacy.summary)
         AgreementLink(privacy)
         Box(Modifier.weight(1f))
-        AppButton("同意并继续", Modifier.fillMaxWidth()) { graph.agreements.accept(privacy) }
-        AppButton("暂不同意", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { overlay.toast("需要同意后才能使用 CarAI") }
+        AppButton(tr("同意并继续", "Agree and continue"), Modifier.fillMaxWidth()) { graph.agreements.accept(privacy) }
+        AppButton(tr("暂不同意", "Not now"), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { overlay.toast(tr("需要同意后才能使用 CarAI", "You need to agree before using CarAI")) }
     }
 }
 
 @Composable
 internal fun AgreementLink(agreement: Agreement) {
     Text(
-        "《${agreement.title}》",
+        tr("《${agreement.title}》", agreement.title),
         Modifier.throttleClick { Router.push(Pages.AGREEMENT, mapOf("id" to agreement.id, "view" to 1)) },
         style = TextStyle(fontSize = AppFonts.body, color = AppColors.brand),
     )

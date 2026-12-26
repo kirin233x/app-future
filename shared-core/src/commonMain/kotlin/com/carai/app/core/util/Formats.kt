@@ -1,5 +1,7 @@
 package com.carai.app.core.util
 
+import com.carai.app.core.i18n.AppLocale
+import com.carai.app.core.i18n.LocaleFormats
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -8,8 +10,8 @@ import kotlin.math.roundToLong
  * 展示用格式化（统一在这里，页面里不要自己拼）。
  */
 object Formats {
-    /** 计数：999 → "999"，12345 → "1.2万"，0 时可显示 [zero]（如 "点赞"） */
-    fun count(n: Long, zero: String = "0"): String = if (n == 0L) zero else trimZero(n.toChineseShort())
+    /** 计数：999 → "999"，12345 → "1.2万" / "12.3K"，0 时可显示 [zero]（如 "点赞"） */
+    fun count(n: Long, zero: String = "0"): String = if (n == 0L) zero else LocaleFormats.of(AppLocale.current).count(n)
 
     fun count(n: Int, zero: String = "0"): String = count(n.toLong(), zero)
 

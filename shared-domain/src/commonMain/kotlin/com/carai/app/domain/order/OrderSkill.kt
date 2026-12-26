@@ -24,7 +24,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
             description = "查询最近一笔商城订单的商品和状态，例如发货了没有；说了状态就列出那个状态的订单。不能按时间查",
             examples = listOf("我的订单到哪了", "查订单"),
             requires = setOf(LoginRequired),
-            params = listOf(FunctionParam("status", "只问某个状态时填：${STATUS_WORDS.keys.joinToString(" / ") { it.title }}；没说就不填", isAnswer = { statusOf(it) != null }, find = { s -> STATUS_WORDS.keys.find { it.title in s }?.title })),
+            params = listOf(FunctionParam("status", "只问某个状态时填：${STATUS_WORDS.keys.joinToString(" / ") { it.zh }}；没说就不填", isAnswer = { statusOf(it) != null }, find = { s -> STATUS_WORDS.keys.find { it.zh in s }?.zh })),
             patterns = listOf("{status}的订单", "{status}订单").flatMap { o ->
                 listOf("", "我", "我的", "查", "查看", "看看", "有哪些", "有没有", "我有没有", "有几个", "还有几个").flatMap { listOf(it + o, "$it${o}有哪些", "$it${o}有几个", "$it${o}吗") } + "有${o}吗"
             },
@@ -66,22 +66,22 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
         is AppResult.Success -> {
             val items = r.value.items
-            val open = if (status == OrderStatus.CANCELLED) "打开我的订单" else "打开${status.title}订单"
-            if (items.isEmpty()) AssistantReply.Text("没有${status.title}的订单", listOf("打开我的订单"))
+            val open = if (status == OrderStatus.CANCELLED) "打开我的订单" else "打开${status.zh}订单"
+            if (items.isEmpty()) AssistantReply.Text("没有${status.zh}的订单", listOf("打开我的订单"))
             else AssistantReply.Text(
-                (if (r.value.nextKey == null) "${status.title}的订单有 ${items.size} 个：" else "${status.title}的订单，最近 ${items.size} 个是：") + items.joinToString("、") { "「${it.title}」× ${it.count}" },
+                (if (r.value.nextKey == null) "${status.zh}的订单有 ${items.size} 个：" else "${status.zh}的订单，最近 ${items.size} 个是：") + items.joinToString("、") { "「${it.title}」× ${it.count}" },
                 listOfNotNull("查物流".takeIf { status == OrderStatus.SHIPPED }, open),
             )
         }
     }
 
     /** 「没付款」→ 待付款；要整个说法都对得上，「取消订单」不是在查订单 */
-    private fun statusOf(said: String): OrderStatus? = STATUS_WORDS.entries.find { (s, words) -> said == s.title || said == s.id || said in words }?.key
+    private fun statusOf(said: String): OrderStatus? = STATUS_WORDS.entries.find { (s, words) -> said == s.zh || said == s.id || said in words }?.key
 
     private suspend fun latest(): AssistantReply = when (val r = orders.list(null, null, 1)) {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
         is AppResult.Success -> r.value.items.firstOrNull()
-            ?.let { AssistantReply.Text("最近一笔订单「${it.title}」× ${it.count}：${it.status.title}", listOfNotNull("查物流".takeIf { _ -> it.status == OrderStatus.SHIPPED }, "打开我的订单")) }
+            ?.let { AssistantReply.Text("最近一笔订单「${it.title}」× ${it.count}：${it.status.zh}", listOfNotNull("查物流".takeIf { _ -> it.status == OrderStatus.SHIPPED }, "打开我的订单")) }
             ?: AssistantReply.Text("还没有订单", listOf("打开精选商城"))
     }
 

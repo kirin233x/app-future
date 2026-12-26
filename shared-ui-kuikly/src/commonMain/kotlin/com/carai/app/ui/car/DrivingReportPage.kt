@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
 import com.carai.app.domain.report.DrivingReport
@@ -52,7 +53,7 @@ internal class DrivingReportPage : AppPage() {
         var period by remember { mutableStateOf(params.optString("filter").let { id -> ReportPeriod.entries.find { it.id == id } } ?: ReportPeriod.WEEK) }
         val report = rememberResource(period) { load(period) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("行车报告", topInset)
+            AppTopBar(tr("行车报告", "Driving report"), topInset)
             Box(Modifier.padding(readablePadding(top = 12.dp))) {
                 SegmentedControl(ReportPeriod.entries.map { it.title }, period.ordinal, Modifier.fillMaxWidth()) { period = ReportPeriod.entries[it] }
             }
@@ -72,24 +73,24 @@ internal class DrivingReportPage : AppPage() {
                     StatisticRow(3) { i ->
                         val size = AppFonts.title * 1.1f
                         when (i) {
-                            0 -> Statistic("总里程", r.distanceKm, unit = "km", decimals = 1, size = size, align = Alignment.CenterHorizontally)
-                            1 -> Statistic("百公里电耗", r.consumption, unit = "kWh", decimals = 1, size = size, align = Alignment.CenterHorizontally)
-                            else -> Statistic("行驶时长", r.durationMinutes / 60.0, unit = "小时", decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            0 -> Statistic(tr("总里程", "Total distance"), r.distanceKm, unit = "km", decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            1 -> Statistic(tr("百公里电耗", "Per 100 km"), r.consumption, unit = "kWh", decimals = 1, size = size, align = Alignment.CenterHorizontally)
+                            else -> Statistic(tr("行驶时长", "Driving time"), r.durationMinutes / 60.0, unit = tr("小时", "h"), decimals = 1, size = size, align = Alignment.CenterHorizontally)
                         }
                     }
                 }
             }
-            item { AppCard("里程") { BarChart(labels, listOf(ChartSeries("里程", r.buckets.map { it.distanceKm.oneDecimal() })), unit = " km") } }
+            item { AppCard(tr("里程", "Distance")) { BarChart(labels, listOf(ChartSeries(tr("里程", "Distance"), r.buckets.map { it.distanceKm.oneDecimal() })), unit = " km") } }
             item {
-                AppCard("百公里电耗", subtitle = "没有开车的日子不计入") {
-                    LineChart(labels, listOf(ChartSeries("电耗", r.buckets.map { DrivingReport.consumptionOf(it.distanceKm, it.energyKwh)?.oneDecimal() })), includeZero = false, unit = " kWh")
+                AppCard(tr("百公里电耗", "Per 100 km"), subtitle = tr("没有开车的日子不计入", "Days without driving are not counted")) {
+                    LineChart(labels, listOf(ChartSeries(tr("电耗", "Energy use"), r.buckets.map { DrivingReport.consumptionOf(it.distanceKm, it.energyKwh)?.oneDecimal() })), includeZero = false, unit = " kWh")
                 }
             }
-            item { AppCard("用电去向") { DonutChart(r.energyUse.map { ChartSlice(it.key, it.value.oneDecimal()) }, unit = " kWh", centerLabel = "总用电") } }
+            item { AppCard(tr("用电去向", "Where energy went")) { DonutChart(r.energyUse.map { ChartSlice(it.key, it.value.oneDecimal()) }, unit = " kWh", centerLabel = tr("总用电", "Total energy")) } }
             item {
-                AppCard("驾驶评分", subtitle = "综合 ${r.score.total.roundToInt()} 分") {
+                AppCard(tr("驾驶评分", "Driving score"), subtitle = tr("综合 ${r.score.total.roundToInt()} 分", "Overall ${r.score.total.roundToInt()}")) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        RadarChart(listOf("平稳", "节能", "安全", "专注").map { RadarAxis(it) }, listOf(ChartSeries("评分", r.score.run { listOf(smooth, eco, safety, focus) })))
+                        RadarChart(listOf(tr("平稳", "Smooth"), tr("节能", "Efficient"), tr("安全", "Safe"), tr("专注", "Focused")).map { RadarAxis(it) }, listOf(ChartSeries(tr("评分", "Score"), r.score.run { listOf(smooth, eco, safety, focus) })))
                     }
                 }
             }

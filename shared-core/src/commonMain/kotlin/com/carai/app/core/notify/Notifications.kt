@@ -1,5 +1,6 @@
 package com.carai.app.core.notify
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionManager
 import com.carai.app.core.result.AppError
@@ -95,9 +96,9 @@ class Notifications(
     } catch (e: CancellationException) {
         throw e
     } catch (e: NotifyException) {
-        AppResult.Failure(AppError.Platform(e.code, e.message ?: "推送不可用"))
+        AppResult.Failure(AppError.Platform(e.code, e.message ?: tr("推送不可用", "Push is unavailable")))
     } catch (e: Throwable) {
-        AppResult.Failure(AppError.Unknown(e.message ?: "推送不可用", e))
+        AppResult.Failure(AppError.Unknown(e.message ?: tr("推送不可用", "Push is unavailable"), e))
     }
 
     /** 没有通知权限时系统会忽略 */
@@ -115,7 +116,7 @@ class FakeNotificationService(var token: PushToken? = PushToken("fake", "token-1
     val shown = LinkedHashMap<String, LocalNotification>()
     var badgeCount = 0
         private set
-    override suspend fun registerPush(): PushToken = token ?: throw NotifyException("not_configured", "未接入推送")
+    override suspend fun registerPush(): PushToken = token ?: throw NotifyException("not_configured", tr("未接入推送", "Push isn't set up"))
     override fun show(notification: LocalNotification) { shown[notification.id] = notification }
     override fun cancel(id: String) { shown.remove(id) }
     override fun cancelAll() = shown.clear()

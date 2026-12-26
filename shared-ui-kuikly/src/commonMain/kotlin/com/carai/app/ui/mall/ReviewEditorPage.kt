@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.mall.CreateReviewRequest
@@ -63,45 +64,45 @@ internal class ReviewEditorPage : AppPage() {
 
         fun submit(o: Order) {
             when {
-                photos.isUploading -> return overlay.toast("图片还在上传，请稍等")
-                photos.hasFailed -> return overlay.toast("有图片上传失败，请重试或删除")
+                photos.isUploading -> return overlay.toast(tr("图片还在上传，请稍等", "Images are still uploading. Please wait."))
+                photos.hasFailed -> return overlay.toast(tr("有图片上传失败，请重试或删除", "Some images failed to upload. Retry or remove them."))
             }
             scope.launch {
                 submitting = true
                 graph.mall.submitReview(o, CreateReviewRequest(rating, content, photos.urls, anonymous))
-                    .onSuccess { overlay.toast("评价已发布"); Router.back() }.onFailure { overlay.toast(it.userMessage) }
+                    .onSuccess { overlay.toast(tr("评价已发布", "Review posted")); Router.back() }.onFailure { overlay.toast(it.userMessage) }
                 submitting = false
             }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("评价商品", topInset, onBack = rememberLeaveGuard(rating > 0 || content.isNotBlank() || photos.items.isNotEmpty()))
+            AppTopBar(tr("评价商品", "Review products"), topInset, onBack = rememberLeaveGuard(rating > 0 || content.isNotBlank() || photos.items.isNotEmpty()))
             Box(Modifier.weight(1f)) {
                 StateView(order.loadState, onRetry = order::reload) {
                     val o = order.value ?: return@StateView
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                         item(key = "goods") { AppCard { OrderItemRow(o.imageUrl, o.title, o.spec, o.count, o.unitCents) } }
                         item(key = "rating") {
-                            AppCard("打分", subtitle = RATING_TEXTS.getOrNull(rating - 1) ?: "点星星打分") { RatingBar(rating.toFloat(), size = 32.dp) { rating = it.toInt() } }
+                            AppCard(tr("打分", "Rating"), subtitle = RATING_TEXTS.getOrNull(rating - 1) ?: tr("点星星打分", "Tap a star to rate")) { RatingBar(rating.toFloat(), size = 32.dp) { rating = it.toInt() } }
                         }
                         item(key = "content") {
-                            AppCard("评价") {
+                            AppCard(tr("评价", "Review")) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    AppTextArea(content, { content = it }, "选填，说说质量、安装和使用感受", maxLength = SubmitReviewUseCase.MAX_LENGTH, minHeight = 120.dp)
+                                    AppTextArea(content, { content = it }, tr("选填，说说质量、安装和使用感受", "Optional: quality, installation, how it feels to use"), maxLength = SubmitReviewUseCase.MAX_LENGTH, minHeight = 120.dp)
                                     Uploader(photos, onPreview = { overlay.previewImages(photos.items.map { p -> p.preview }, it) }) { scope.launch { photos.add(pickPhotos(graph, overlay, photos.remaining)) } }
                                 }
                             }
                         }
-                        item(key = "anonymous") { CellGroup { SwitchItem("匿名评价", anonymous, { anonymous = it }, description = "其他人看不到你的头像和昵称") } }
+                        item(key = "anonymous") { CellGroup { SwitchItem(tr("匿名评价", "Post anonymously"), anonymous, { anonymous = it }, description = tr("其他人看不到你的头像和昵称", "Others won't see your photo or nickname")) } }
                     }
                 }
             }
             BottomActionBar(bottomInset) {
                 val o = order.value
-                AppButton(if (o?.reviewed == true) "已评价" else "发布", Modifier.fillMaxWidth(), loading = submitting, enabled = rating > 0 && o?.reviewable == true) { o?.let(::submit) }
+                AppButton(if (o?.reviewed == true) tr("已评价", "Reviewed") else tr("发布", "Post"), Modifier.fillMaxWidth(), loading = submitting, enabled = rating > 0 && o?.reviewable == true) { o?.let(::submit) }
             }
         }
     }
 
-    private companion object { val RATING_TEXTS = listOf("很差", "较差", "一般", "满意", "非常满意") }
+    private companion object { val RATING_TEXTS = listOf(tr("很差", "Terrible"), tr("较差", "Poor"), tr("一般", "Fair"), tr("满意", "Good"), tr("非常满意", "Excellent")) }
 }

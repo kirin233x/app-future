@@ -1,5 +1,6 @@
 package com.carai.app.ui.main
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.common.UpdatePrompt
 import com.carai.app.uikit.window.LocalWindowInfo
@@ -29,7 +30,7 @@ import com.tencent.kuikly.core.annotations.Page
 /** 主页的一个 Tab。业务拆成 Kuikly 子模块后，各模块提供自己的 MainTab，这里只负责拼装 */
 internal class MainTab(
     val key: String,
-    val title: String,
+    val title: () -> String,
     val icon: IconData,
     /** null 不显示；"" 小红点 */
     val badge: @Composable (AppGraph) -> String? = { null },
@@ -38,11 +39,11 @@ internal class MainTab(
 
 /** 五个 Tab：增删、排序只改这里 */
 private val mainTabs = listOf(
-    MainTab("community", "社区", AppIcons.TAB_COMMUNITY) { g, i -> CommunityTab(g, i) },
-    MainTab("mall", "精选", AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
-    MainTab("car", "爱车", AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
-    MainTab("service", "服务", AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
-    MainTab("me", "我的", AppIcons.TAB_ME, badge = { g -> if (g.sessionManager.state.collectAsState().value == null) "" else null }) { g, i -> MeTab(g, i) },
+    MainTab("community", { tr("社区", "Community") }, AppIcons.TAB_COMMUNITY) { g, i -> CommunityTab(g, i) },
+    MainTab("mall", { tr("精选", "Shop") }, AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
+    MainTab("car", { tr("爱车", "Car") }, AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
+    MainTab("service", { tr("服务", "Service") }, AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
+    MainTab("me", { tr("我的", "Me") }, AppIcons.TAB_ME, badge = { g -> if (g.sessionManager.state.collectAsState().value == null) "" else null }) { g, i -> MeTab(g, i) },
 )
 
 /** App 主页，默认「爱车」。切 Tab 用 `Router.toMain("service")` 或 `carai://home?tab=service` */
@@ -59,7 +60,7 @@ internal class MainPage : AppPage() {
         UpdatePrompt(graph)
         val initial = params.optString("tab").takeIf { key -> mainTabs.any { it.key == key } } ?: "car"
         val insets = MainInsets(topInset, TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset, LocalWindowInfo.current.navPlacement))
-        val items = mainTabs.map { TabItem(it.key, it.title, it.icon, badge = it.badge(graph)) }
+        val items = mainTabs.map { TabItem(it.key, it.title(), it.icon, badge = it.badge(graph)) }
         val requested by graph.core.router.mainTab.collectAsState()
         TabScaffold(
             items, bottomInset, initialKey = initial,

@@ -66,7 +66,7 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
     private suspend fun latestBooking(): AssistantReply = when (val r = repo.bookings(null, 1)) {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
         is AppResult.Success -> r.value.items.firstOrNull()
-            ?.let { AssistantReply.Text("最近一次${it.type.title}：${it.date}，${it.storeName}，${it.status}", listOf("打开我的预约")) }
+            ?.let { AssistantReply.Text("最近一次${it.type.zh}：${it.date}，${it.storeName}，${it.status}", listOf("打开我的预约")) }
             ?: AssistantReply.Text("你还没有预约", listOf("预约保养", "预约试驾"))
     }
 

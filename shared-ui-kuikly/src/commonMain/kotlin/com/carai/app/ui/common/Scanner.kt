@@ -1,6 +1,7 @@
 package com.carai.app.ui.common
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.router.LinkSource
@@ -36,7 +37,7 @@ internal suspend fun scanCode(graph: AppGraph, overlay: OverlayController): Scan
         when {
             e is AppError.Cancelled -> Unit
             e is AppError.PermissionDenied && e.permanent ->
-                if (overlay.confirm("需要相机权限", "请在系统设置中允许 CarAI 使用相机", confirmText = "去设置")) graph.core.system.openAppSettings()
+                if (overlay.confirm(tr("需要相机权限", "Camera access needed"), tr("请在系统设置中允许 CarAI 使用相机", "Allow CarAI to use the camera in system settings"), confirmText = tr("去设置", "Open settings"))) graph.core.system.openAppSettings()
             else -> overlay.toast(e.userMessage)
         }
         null
@@ -46,12 +47,12 @@ internal suspend fun scanCode(graph: AppGraph, overlay: OverlayController): Scan
 private suspend fun handle(graph: AppGraph, overlay: OverlayController, content: ScanContent) {
     when (content) {
         is ScanContent.Vin -> Router.push(Pages.BIND_VEHICLE, mapOf("vin" to content.raw))
-        is ScanContent.Text -> if (overlay.confirm("扫码结果", content.raw, confirmText = "复制")) graph.core.system.copyToClipboard(content.raw)
+        is ScanContent.Text -> if (overlay.confirm(tr("扫码结果", "Scan result"), content.raw, confirmText = tr("复制", "Copy"))) graph.core.system.copyToClipboard(content.raw)
         is ScanContent.Link -> when {
             Router.openUrl(content.raw, LinkSource.SCAN) -> Unit
             // 陌生二维码是钓鱼的常见入口：按扫码入口的规则打开，不认识的网站先问用户，且拿不到登录态
             content.raw.startsWith("http", ignoreCase = true) && Router.openWeb(content.raw, scene = WebScenes.SCAN.id) -> Unit
-            else -> overlay.toast("暂不支持这个二维码")
+            else -> overlay.toast(tr("暂不支持这个二维码", "This code isn't supported yet"))
         }
     }
 }

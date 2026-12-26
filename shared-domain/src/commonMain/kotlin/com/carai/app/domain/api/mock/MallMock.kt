@@ -1,5 +1,6 @@
 package com.carai.app.domain.api.mock
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.domain.api.authed
 import com.carai.app.domain.api.body
 import com.carai.app.domain.mall.ProductFavoriteRequest
@@ -15,11 +16,11 @@ import com.carai.app.domain.mall.Product
 
 /** 商城：首页配置 + 商品；返回商品供订单使用 */
 internal fun MockHttpEngine.installMall(reviews: MockReviews): List<Product> {
-    val categories = listOf(
-        MallCategory("interior", "车内用品", "seat"), MallCategory("charge", "充电装备", "charge"),
-        MallCategory("camp", "露营", "heat"), MallCategory("care", "养护", "wrench"),
-        MallCategory("digital", "数码", "camera"), MallCategory("life", "生活", "heart"),
-        MallCategory("tire", "轮胎", "tire"), MallCategory("points", "积分兑换", "star"),
+    fun categories() = listOf(
+        MallCategory("interior", tr("车内用品", "Interior"), "seat"), MallCategory("charge", tr("充电装备", "Charging"), "charge"),
+        MallCategory("camp", tr("露营", "Camping"), "heat"), MallCategory("care", tr("养护", "Care"), "wrench"),
+        MallCategory("digital", tr("数码", "Digital"), "camera"), MallCategory("life", tr("生活", "Lifestyle"), "heart"),
+        MallCategory("tire", tr("轮胎", "Tires"), "tire"), MallCategory("points", tr("积分兑换", "Rewards"), "star"),
     )
     val names = listOf("磁吸车载手机支架", "便携交流充电枪 7kW", "车载冰箱 20L", "防晒遮阳帘套装", "四季通用脚垫", "户外电源 1000W", "车载香薰", "无线充电垫")
     val products = List(48) { i ->
@@ -29,7 +30,7 @@ internal fun MockHttpEngine.installMall(reviews: MockReviews): List<Product> {
             imageUrl = "https://picsum.photos/seed/goods$i/600/600",
             priceCents = price, originalCents = if (i % 3 == 0) price * 13 / 10 else null, points = if (i % 4 == 1) 500L * (i % 5 + 1) else null,
             tags = listOfNotNull("官方".takeIf { i % 2 == 0 }, "新品".takeIf { i < 6 }),
-            categoryId = categories[i % categories.size].id,
+            categoryId = categories()[i % categories().size].id,
             description = "原厂适配，安装简单，支持 7 天无理由退换。（Mock 商品，图片为占位图）",
             images = List(3) { n -> "https://picsum.photos/seed/goods$i-$n/800/800" },
             specs = listOf("曜石黑", "冰川白", "星辰银").take(1 + i % 3),
@@ -40,17 +41,17 @@ internal fun MockHttpEngine.installMall(reviews: MockReviews): List<Product> {
     route(HttpMethod.GET, "/mall/home") {
         ok(MallHome(
             banners = listOf(
-                MallBanner("https://picsum.photos/seed/banner1/960/400", "充电装备专场", "carai://product_detail?id=p1"),
-                MallBanner("https://picsum.photos/seed/banner2/960/400", "预约试驾有礼", "carai://booking?type=test_drive"),
-                MallBanner("https://picsum.photos/seed/banner3/960/400", "附近充电站", "carai://charging_stations"),
+                MallBanner("https://picsum.photos/seed/banner1/960/400", tr("充电装备专场", "Charging gear sale"), "carai://product_detail?id=p1"),
+                MallBanner("https://picsum.photos/seed/banner2/960/400", tr("预约试驾有礼", "Gifts for test drives"), "carai://booking?type=test_drive"),
+                MallBanner("https://picsum.photos/seed/banner3/960/400", tr("附近充电站", "Chargers nearby"), "carai://charging_stations"),
             ),
-            categories = categories, notice = "下单满 199 元包邮，积分可抵现",
+            categories = categories(), notice = tr("下单满 199 元包邮，积分可抵现", "Free shipping over ¥199. Pay with points."),
         ))
     }
     // 必须在同名后缀的路由之前登记，见 MockHttpEngine.route
     route(HttpMethod.GET, "/search/products") { req ->
         val q = req.query("q").orEmpty()
-        val names = categories.filter { q in it.name }.map { it.id }
+        val names = categories().filter { q in it.name }.map { it.id }
         ok(products.filter { q in it.title || it.categoryId in names }.pageOf(req))
     }
     route(HttpMethod.GET, "/products") { req ->

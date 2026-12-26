@@ -1,6 +1,7 @@
 package com.carai.app.domain.mall
 
 import com.carai.app.core.event.EventBus
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -52,10 +53,10 @@ class SubmitReviewUseCase(private val repo: ReviewRepository, private val events
     suspend operator fun invoke(order: Order, request: CreateReviewRequest): AppResult<Order> {
         val r = request.copy(content = request.content.trim())
         val error = when {
-            !order.reviewable -> "这个订单现在不能评价"
-            r.rating !in 1..5 -> "请先打分"
-            r.content.length > MAX_LENGTH -> "最多 $MAX_LENGTH 个字"
-            r.images.size > MAX_IMAGES -> "最多 $MAX_IMAGES 张图片"
+            !order.reviewable -> tr("这个订单现在不能评价", "This order can't be reviewed now")
+            r.rating !in 1..5 -> tr("请先打分", "Please rate first")
+            r.content.length > MAX_LENGTH -> tr("最多 $MAX_LENGTH 个字", "Up to $MAX_LENGTH characters")
+            r.images.size > MAX_IMAGES -> tr("最多 $MAX_IMAGES 张图片", "Up to $MAX_IMAGES images")
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))

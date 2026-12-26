@@ -1,5 +1,6 @@
 package com.carai.app.domain.community
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.recent.DraftBox
 import com.carai.app.core.event.EventBus
 import com.carai.app.core.result.AppError
@@ -39,9 +40,9 @@ class PostDraftSession(private val drafts: DraftBox, private val given: String) 
 class CreatePostUseCase(private val repo: CommunityRepository, private val events: EventBus) {
     suspend operator fun invoke(draft: PostDraft): AppResult<Post> {
         val error = when {
-            draft.isEmpty -> "写点什么，或者加张图片"
-            draft.content.length > MAX_LENGTH -> "最多 $MAX_LENGTH 字"
-            draft.images.size > MAX_IMAGES -> "最多 $MAX_IMAGES 张图片"
+            draft.isEmpty -> tr("写点什么，或者加张图片", "Write something or add a photo")
+            draft.content.length > MAX_LENGTH -> tr("最多 $MAX_LENGTH 字", "Up to $MAX_LENGTH characters")
+            draft.images.size > MAX_IMAGES -> tr("最多 $MAX_IMAGES 张图片", "Up to $MAX_IMAGES images")
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))

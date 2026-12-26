@@ -2,6 +2,7 @@ package com.carai.app.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.update.UpdateInfo
 import com.carai.app.core.update.UpdateState
 import com.carai.app.domain.AppGraph
@@ -28,13 +29,13 @@ internal suspend fun showUpdate(graph: AppGraph, overlay: OverlayController, sta
     when (state) {
         UpdateState.UpToDate -> Unit
         is UpdateState.Available ->
-            if (ask(overlay, "发现新版本 ${state.info.latest}", state.info, cancelText = "以后再说")) graph.core.system.openUrl(state.info.url)
+            if (ask(overlay, tr("发现新版本 ${state.info.latest}", "Version ${state.info.latest} is available"), state.info, cancelText = tr("以后再说", "Later"))) graph.core.system.openUrl(state.info.url)
             else graph.updates.postpone(state.info)
         is UpdateState.Required -> while (true) {
-            if (ask(overlay, "需要升级到 ${state.info.latest}", state.info, cancelText = null)) graph.core.system.openUrl(state.info.url)
+            if (ask(overlay, tr("需要升级到 ${state.info.latest}", "Please update to ${state.info.latest}"), state.info, cancelText = null)) graph.core.system.openUrl(state.info.url)
         }
     }
 }
 
 private suspend fun ask(overlay: OverlayController, title: String, info: UpdateInfo, cancelText: String?): Boolean =
-    overlay.confirm(title, info.notes.ifBlank { "建议升级到最新版本" }, confirmText = "去升级", cancelText = cancelText)
+    overlay.confirm(title, info.notes.ifBlank { tr("建议升级到最新版本", "We recommend updating to the latest version") }, confirmText = tr("去升级", "Update"), cancelText = cancelText)

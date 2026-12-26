@@ -1,6 +1,7 @@
 package com.carai.app.ui.benefit
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.tr
 import com.carai.app.domain.benefit.Medal
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
@@ -39,11 +40,11 @@ internal class MedalsPage : AppPage() {
     override fun Content() {
         val medals = rememberResource(Unit) { graph.mall.benefitRepository.medals() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("车主勋章", topInset)
+            AppTopBar(tr("车主勋章", "Badges"), topInset)
             StateView(medals.loadState, onRetry = medals::reload) {
                 val list = medals.value.orEmpty()
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 16.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
-                    item { TitleText("已获得 ${list.count { it.earned }} / ${list.size}") }
+                    item { TitleText(tr("已获得 ${list.count { it.earned }} / ${list.size}", "${list.count { it.earned }} of ${list.size} earned")) }
                     item { AdaptiveGrid(150.dp) { list.forEach { MedalCard(it) } } }
                 }
             }
@@ -57,7 +58,7 @@ internal class MedalsPage : AppPage() {
                 AppIcon(AppIcons.MEDAL, size = 44.dp, tint = if (m.earned) AppColors.warning else AppColors.textSecondary)
                 TitleText(m.name)
                 Text(m.description, color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 18.sp * AppFonts.scale, textAlign = TextAlign.Center, maxLines = 2)
-                if (m.earned) HintText("已获得") else {
+                if (m.earned) HintText(tr("已获得", "Earned")) else {
                     ProgressBar(m.progress)
                     HintText("${m.current} / ${m.target}")
                 }

@@ -11,6 +11,7 @@ import sys
 
 sys.dont_write_bytecode = True
 import modules
+import texts
 
 for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding='utf-8')  # Windows 控制台默认不是 UTF-8
@@ -315,13 +316,17 @@ def check_modules():
     modules.check(FILES, lines, read, fail)
 
 
+def check_texts():
+    texts.check(FILES, read, fail)
+
+
 def sensitive_changes():
     out = subprocess.run(['git', 'status', '--porcelain', '-z', '--no-renames', '-uall'], capture_output=True, text=True).stdout
     return sorted(e[3:] for e in out.split('\0') if e[3:].startswith(SENSITIVE))
 
 
 for check in (check_patterns, check_regex_escape, check_keyboard, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs, check_doc_references,
-              check_skeleton, check_components, check_tests, check_modules, check_project_deps):
+              check_skeleton, check_components, check_tests, check_modules, check_texts, check_project_deps):
     check()
 sensitive = sensitive_changes()
 if sensitive:

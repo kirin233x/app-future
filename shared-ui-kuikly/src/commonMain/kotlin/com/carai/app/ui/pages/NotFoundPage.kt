@@ -1,6 +1,7 @@
 package com.carai.app.ui.pages
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.tr
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -28,11 +29,11 @@ internal class NotFoundPage : AppPage() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("", topInset)
             Box(Modifier.weight(1f).fillMaxWidth().padding(start = 32.dp, end = 32.dp, bottom = 96.dp), contentAlignment = Alignment.Center) {
-                val detail = listOf(params.optString("reason"), params.optString("page")).filter { it.isNotEmpty() }.joinToString("：")
+                val detail = listOf(params.optString("reason"), params.optString("page")).filter { it.isNotEmpty() }.joinToString(tr("：", ": "))
                 EmptyView(
-                    "页面暂时打不开\n请更新到最新版本后再试" + if (graph.config.debug && detail.isNotEmpty()) "\n\n[调试] $detail" else "",
+                    tr("页面暂时打不开\n请更新到最新版本后再试", "This page can't be opened\nUpdate to the latest version and try again") + if (graph.config.debug && detail.isNotEmpty()) tr("\n\n[调试] $detail", "\n\n[Debug] $detail") else "",
                 ) {
-                    AppButton("回到首页", Modifier.width(160.dp)) { Router.toMain() }
+                    AppButton(tr("回到首页", "Back to home"), Modifier.width(160.dp)) { Router.toMain() }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.carai.app.ui.car
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.window.readablePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -62,7 +63,7 @@ internal class VehicleControlPage : AppPage() {
         val status by graph.vehicles.status.collectAsState()
         val garage by graph.vehicles.garage.collectAsState()
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("车辆控制", topInset) { AppIconButton(AppIcons.HISTORY, "控车记录") { Router.push(Pages.CONTROL_RECORDS) } }
+            AppTopBar(tr("车辆控制", "Vehicle controls"), topInset) { AppIconButton(AppIcons.HISTORY, tr("控车记录", "Control history")) { Router.push(Pages.CONTROL_RECORDS) } }
             val s = status
             StateView(if (s != null) LoadState.Content else load.loadState, onRetry = load::reload, loading = { DashboardSkeleton() }) {
                 if (s == null) return@StateView
@@ -81,7 +82,7 @@ internal class VehicleControlPage : AppPage() {
                     val vehicle = garage.current
                     if (vehicle != null) {
                         val comfort = comfortControls(vehicle)
-                        if (comfort.isNotEmpty()) item(key = "comfort") { AppCard("加热与除霜") { VehicleControls(graph, s, comfort) } }
+                        if (comfort.isNotEmpty()) item(key = "comfort") { AppCard(tr("加热与除霜", "Heating and defrost")) { VehicleControls(graph, s, comfort) } }
                         item(key = "modes") { VehicleModes(graph, vehicle, s) }
                     }
                     item(key = "tires") { TireInfo(s) }
@@ -96,24 +97,24 @@ internal class VehicleControlPage : AppPage() {
         val running by graph.vehicles.running.collectAsState()
         val control = rememberVehicleControl(graph)
         var target by remember(s.acTargetCelsius) { mutableStateOf(s.acTargetCelsius) }
-        AppCard("空调", subtitle = "车内 ${Formats.temperature(s.cabinCelsius)}") {
+        AppCard(tr("空调", "Climate"), subtitle = tr("车内 ${Formats.temperature(s.cabinCelsius)}", "Cabin ${Formats.temperature(s.cabinCelsius)}")) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                AppIconButton(AppIcons.MINUS, "降低温度", variant = ButtonVariant.Secondary, enabled = target > MIN_TEMP) { target = (target - TEMP_STEP).coerceAtLeast(MIN_TEMP) }
+                AppIconButton(AppIcons.MINUS, tr("降低温度", "Lower temperature"), variant = ButtonVariant.Secondary, enabled = target > MIN_TEMP) { target = (target - TEMP_STEP).coerceAtLeast(MIN_TEMP) }
                 GaugeProgress(
                     target.toFloat(), min = MIN_TEMP.toFloat(), max = MAX_TEMP.toFloat(), size = 168.dp, ticks = 8,
                     brush = Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF22B8A6), Color(0xFFF59E0B), Color(0xFFEF5350))),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(Formats.temperature(target), style = TextStyle(fontSize = AppFonts.display, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
-                        HintText(if (s.acOn) "运行中" else "已关闭")
+                        HintText(if (s.acOn) tr("运行中", "On") else tr("已关闭", "Off"))
                     }
                 }
-                AppIconButton(AppIcons.ADD, "升高温度", variant = ButtonVariant.Secondary, enabled = target < MAX_TEMP) { target = (target + TEMP_STEP).coerceAtMost(MAX_TEMP) }
+                AppIconButton(AppIcons.ADD, tr("升高温度", "Raise temperature"), variant = ButtonVariant.Secondary, enabled = target < MAX_TEMP) { target = (target + TEMP_STEP).coerceAtMost(MAX_TEMP) }
             }
             Row(Modifier.fillMaxWidth().padding(top = AppDimens.space3), horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                if (s.acOn) AppButton("关闭", Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = ControlCommand.AC_OFF in running) { control(ControlCommand.AC_OFF, null) }
+                if (s.acOn) AppButton(tr("关闭", "Turn off"), Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = ControlCommand.AC_OFF in running) { control(ControlCommand.AC_OFF, null) }
                 AppButton(
-                    if (s.acOn) "应用温度" else "打开空调", Modifier.weight(1f), icon = AppIcons.AC,
+                    if (s.acOn) tr("应用温度", "Apply temperature") else tr("打开空调", "Turn on climate"), Modifier.weight(1f), icon = AppIcons.AC,
                     enabled = !s.acOn || target != s.acTargetCelsius, loading = ControlCommand.AC_ON in running,
                 ) { control(ControlCommand.AC_ON, target) }
             }

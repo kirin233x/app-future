@@ -1,5 +1,6 @@
 package com.carai.app.domain.service
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.domain.contract.CarApi
@@ -58,7 +59,7 @@ class BookingViewModel(
 
     suspend fun submit(remark: String): AppResult<Booking> {
         val s = _state.value
-        if (s.submitting) return AppResult.Failure(AppError.Validation("正在提交，请稍候"))
+        if (s.submitting) return AppResult.Failure(AppError.Validation(tr("正在提交，请稍候", "Submitting, please wait")))
         _state.update { it.copy(submitting = true) }
         try {
             return createBooking(type, s.store, s.date, s.vehicle?.vin, remark)

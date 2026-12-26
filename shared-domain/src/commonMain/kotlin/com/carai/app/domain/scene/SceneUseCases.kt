@@ -1,5 +1,6 @@
 package com.carai.app.domain.scene
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -27,7 +28,7 @@ class SceneService(private val repo: SceneRepository, private val vehicles: Vehi
         vehicles.currentFor(SharePermission.CONTROL).flatMap { car ->
             repo.run(car.vin, scene.id).flatMap { started ->
                 onProgress(started)
-                poll(intervalMs = 1_000, timeoutMs = 30_000L * scene.actions.size.coerceAtLeast(1), timeoutMessage = "车辆响应超时，请稍后查看车况") {
+                poll(intervalMs = 1_000, timeoutMs = 30_000L * scene.actions.size.coerceAtLeast(1), timeoutMessage = tr("车辆响应超时，请稍后查看车况", "The vehicle didn't respond in time. Check its status later.")) {
                     when (val r = repo.runResult(car.vin, started.id)) {
                         is AppResult.Failure -> PollStep.Fail(r.error)
                         is AppResult.Success -> { onProgress(r.value); if (r.value.finished) PollStep.Done(r.value) else PollStep.Continue }

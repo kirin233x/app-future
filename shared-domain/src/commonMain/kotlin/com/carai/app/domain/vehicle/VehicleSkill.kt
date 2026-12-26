@@ -79,10 +79,10 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
     private suspend fun send(command: ControlCommand, temperature: Double? = null): AssistantReply {
         ready()?.let { return it }
         return when (val r = vehicles.control(command, temperature)) {
-            is AppResult.Failure -> AssistantReply.Failed("${command.label}失败：${r.error.userMessage}")
+            is AppResult.Failure -> AssistantReply.Failed("${command.zh}失败：${r.error.userMessage}")
             is AppResult.Success -> AssistantReply.Text(
                 if (command == ControlCommand.AC_ON) "空调已打开，目标 ${Formats.temperature(r.value.acTargetCelsius)}，车内现在 ${Formats.temperature(r.value.cabinCelsius)}"
-                else "${command.label}成功",
+                else "${command.zh}成功",
                 if (command == ControlCommand.AC_ON) listOf("调低一点", "调高一点", "关闭空调") else emptyList(),
             )
         }

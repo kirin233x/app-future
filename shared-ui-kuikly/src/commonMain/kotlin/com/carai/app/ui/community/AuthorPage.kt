@@ -1,5 +1,6 @@
 package com.carai.app.ui.community
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.ui.common.rememberModeration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,19 +70,19 @@ internal class AuthorPage : AppPage() {
         LaunchedEffect(Unit) { graph.core.events.events<PostChanged>().collect { e -> posts.updateItem({ it.id == e.post.id }) { e.post } } }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(profile.value?.author?.name ?: "作者主页", topInset) {
+            AppTopBar(profile.value?.author?.name ?: tr("作者主页", "Profile"), topInset) {
                 val author = profile.value?.author
-                if (author != null && id !in blocked) AppIconButton(AppIcons.MORE, "更多") { moderation(ReportTarget.AUTHOR, id, author) }
+                if (author != null && id !in blocked) AppIconButton(AppIcons.MORE, tr("更多", "More")) { moderation(ReportTarget.AUTHOR, id, author) }
             }
             Box(Modifier.weight(1f)) {
                 StateView(profile.loadState, onRetry = profile::reload) {
                     val p = profile.value ?: return@StateView
-                    if (id in blocked) EmptyView("你已屏蔽 ${p.author.name}") {
+                    if (id in blocked) EmptyView(tr("你已屏蔽 ${p.author.name}", "You blocked ${p.author.name}")) {
                         // 屏蔽期间没有加载过的内容要补上
-                        AppButton("解除屏蔽", variant = ButtonVariant.Secondary) { graph.messageApi.unblock(id); scope.launch { posts.refresh() } }
+                        AppButton(tr("解除屏蔽", "Unblock"), variant = ButtonVariant.Secondary) { graph.messageApi.unblock(id); scope.launch { posts.refresh() } }
                     }
                     else PagingList(
-                        posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "还没有发布过动态",
+                        posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = tr("还没有发布过动态", "No posts yet"),
                         header = { item(key = "profile") { ProfileCard(p) { profile.update(it) } } },
                     ) { post -> PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }, openAuthor = false) { like(post) } }
                 }
@@ -99,7 +100,7 @@ internal class AuthorPage : AppPage() {
                         TitleText(p.author.name)
                         if (p.author.badge.isNotEmpty()) Tag(p.author.badge)
                     }
-                    HintText("${Formats.count(p.posts)} 动态 · ${Formats.count(p.followers)} 粉丝 · ${Formats.count(p.following)} 关注", maxLines = 2)
+                    HintText(tr("${Formats.count(p.posts)} 动态 · ${Formats.count(p.followers)} 粉丝 · ${Formats.count(p.following)} 关注", "${Formats.count(p.posts)} posts · ${Formats.count(p.followers)} followers · ${Formats.count(p.following)} following"), maxLines = 2)
                 }
                 FollowButton(graph, p, onChanged)
             }
@@ -114,7 +115,7 @@ internal fun FollowButton(graph: AppGraph, p: AuthorProfile, onChanged: (AuthorP
     val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
     var busy by remember { mutableStateOf(false) }
-    AppButton(if (p.followed) "已关注" else "关注", size = ButtonSize.Small, variant = if (p.followed) ButtonVariant.Secondary else ButtonVariant.Primary, loading = busy) {
+    AppButton(if (p.followed) tr("已关注", "Following") else tr("关注", "Follow"), size = ButtonSize.Small, variant = if (p.followed) ButtonVariant.Secondary else ButtonVariant.Primary, loading = busy) {
         if (Router.ensure(LoginRequired)) scope.launch {
             busy = true
             graph.community.toggleFollow(p).onSuccess(onChanged).onFailure { overlay.toast(it.userMessage) }

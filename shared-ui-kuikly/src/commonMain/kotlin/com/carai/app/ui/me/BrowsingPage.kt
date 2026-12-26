@@ -3,6 +3,7 @@ package com.carai.app.ui.me
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.contract.ViewedItem
 import com.carai.app.domain.contract.ViewedKind
@@ -54,16 +55,16 @@ internal class BrowsingPage : AppPage() {
         val items = all.filterNot { it.authorId in blocked }
         val swipe = rememberSwipeActionGroup()
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("浏览记录", topInset) {
-                if (items.isNotEmpty()) AppIconButton(AppIcons.DELETE, "清空") {
-                    scope.launch { if (overlay.confirm("清空浏览记录？", confirmText = "清空", destructive = true)) graph.user.browsing.clear() }
+            AppTopBar(tr("浏览记录", "Browsing history"), topInset) {
+                if (items.isNotEmpty()) AppIconButton(AppIcons.DELETE, tr("清空", "Clear")) {
+                    scope.launch { if (overlay.confirm(tr("清空浏览记录？", "Clear browsing history?"), confirmText = tr("清空", "Clear"), destructive = true)) graph.user.browsing.clear() }
                 }
             }
-            if (items.isEmpty()) EmptyView("还没有浏览记录", icon = AppIcons.HISTORY)
+            if (items.isEmpty()) EmptyView(tr("还没有浏览记录", "No browsing history"), icon = AppIcons.HISTORY)
             else LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(items, key = { it.key }) { v ->
                     Box(Modifier.clip(RoundedCornerShape(AppDimens.radiusCard))) {
-                        SwipeAction(v.key, swipe, listOf(SwipeActionItem("删除", AppColors.danger) { graph.user.browsing.remove(v) })) { ViewedRow(v) }
+                        SwipeAction(v.key, swipe, listOf(SwipeActionItem(tr("删除", "Delete"), AppColors.danger) { graph.user.browsing.remove(v) })) { ViewedRow(v) }
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.carai.app.core.scan
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionManager
 import com.carai.app.core.result.AppError
@@ -56,9 +57,9 @@ class ScanService(private val scanner: CodeScanner, private val permissions: Per
         } catch (e: CancellationException) {
             throw e
         } catch (e: ScanException) {
-            AppResult.Failure(AppError.Platform(e.code, e.message ?: "扫码失败"))
+            AppResult.Failure(AppError.Platform(e.code, e.message ?: tr("扫码失败", "Couldn't scan")))
         } catch (e: Throwable) {
-            AppResult.Failure(AppError.Unknown(e.message ?: "扫码失败", e))
+            AppResult.Failure(AppError.Unknown(e.message ?: tr("扫码失败", "Couldn't scan"), e))
         }
     }
 }

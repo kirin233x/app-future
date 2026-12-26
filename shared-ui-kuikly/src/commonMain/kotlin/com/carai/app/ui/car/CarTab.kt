@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.mask.Masker
@@ -85,11 +86,11 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
         Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.brandSoft, AppColors.pageBg))))
         Column(Modifier.fillMaxSize().padding(top = insets.top.dp)) {
             when {
-                session == null -> LoginPrompt("登录并绑定车辆后，可远程查看车况与控车")
+                session == null -> LoginPrompt(tr("登录并绑定车辆后，可远程查看车况与控车", "Sign in and add your vehicle to check its status and control it remotely"))
                 !garage.loaded -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = { attempt++ }, loading = { DashboardSkeleton() }) {}
-                current == null -> EmptyView("还没有绑定车辆", icon = AppIcons.CAR) {
-                    AppButton("绑定车辆", Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
-                    AppButton("别人授权给我的车", variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
+                current == null -> EmptyView(tr("还没有绑定车辆", "No vehicle yet"), icon = AppIcons.CAR) {
+                    AppButton(tr("绑定车辆", "Add vehicle"), Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
+                    AppButton(tr("别人授权给我的车", "Vehicles shared with me"), variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
                 }
                 else -> {
                     VehicleHeader(graph, garage, current)
@@ -110,7 +111,7 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
             Modifier.weight(1f).throttleClick {
                 scope.launch {
                     val cars = garage.vehicles.map { SheetAction(it.name, icon = AppIcons.CAR, description = it.model, selected = it.vin == current.vin) }
-                    val i = overlay.actionSheet(cars + SheetAction("绑定新车辆", icon = AppIcons.ADD), "切换车辆") ?: return@launch
+                    val i = overlay.actionSheet(cars + SheetAction(tr("绑定新车辆", "Add a vehicle"), icon = AppIcons.ADD), tr("切换车辆", "Switch vehicle")) ?: return@launch
                     garage.vehicles.getOrNull(i)?.let { graph.vehicles.select(it.vin) } ?: Router.push(Pages.BIND_VEHICLE)
                 }
             },
@@ -125,10 +126,10 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary),
             )
         }
-        AppIconButton(AppIcons.SPARKLE, "助手") { Router.push(Pages.ASSISTANT) }
-        AppIconButton(AppIcons.MORE, "更多") {
+        AppIconButton(AppIcons.SPARKLE, tr("助手", "Assistant")) { Router.push(Pages.ASSISTANT) }
+        AppIconButton(AppIcons.MORE, tr("更多", "More")) {
             scope.launch {
-                when (overlay.actionSheet(listOf(SheetAction("管理车辆", icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) "归还车辆" else "解绑车辆", icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
+                when (overlay.actionSheet(listOf(SheetAction(tr("管理车辆", "Manage vehicles"), icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) tr("归还车辆", "Return vehicle") else tr("解绑车辆", "Remove vehicle"), icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
                     0 -> Router.push(Pages.GARAGE)
                     1 -> unbindVehicle(overlay, current, graph.vehicles::unbind)
                 }

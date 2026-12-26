@@ -137,6 +137,7 @@ LIST_PAGE = '''package com.carai.app.ui.@pkg@
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.paging.Paginator
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
@@ -166,7 +167,7 @@ internal class @Class@ListPage : AppPage() {
         LaunchedEffect(Unit) { paginator.refresh() }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("@title@", topInset)
+            AppTopBar(tr("@title@", "@English@"), topInset)
             PagingList(
                 paginator,
                 Modifier.weight(1f),
@@ -188,6 +189,7 @@ internal class @Class@ListPage : AppPage() {
 DETAIL_PAGE = '''package com.carai.app.ui.@pkg@
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.tr
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.TitleText
@@ -216,7 +218,7 @@ internal class @Class@DetailPage : AppPage() {
         val detail = rememberResource(id) { graph.@var@.@var@Repository.detail(id) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("@title@详情", topInset)
+            AppTopBar(tr("@title@详情", "@English@ details"), topInset)
             // 加载中 / 失败重试由 StateView 处理
             StateView(detail.loadState, onRetry = detail::reload) {
                 val item = detail.value ?: return@StateView
@@ -242,6 +244,7 @@ internal class @Class@DetailPage : AppPage() {
 BLANK_PAGE = '''package com.carai.app.ui.@pkg@
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.tr
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.router.Pages
@@ -264,14 +267,14 @@ internal class @Class@Page : AppPage() {
     @Composable
     override fun Content() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("@title@", topInset)
+            AppTopBar(tr("@title@", "@English@"), topInset)
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // TODO(骨架)：页面内容。表单参考 service/BookingPage.kt，详情参考 mall/ProductDetailPage.kt
-                item { AppCard { BodyText("@title@") } }
+                item { AppCard { BodyText(tr("@title@", "@English@")) } }
             }
         }
     }
@@ -348,7 +351,7 @@ def main():
         stop('page 需要 --dir，例如 --dir trip')
     cls = ''.join(w.capitalize() for w in a.name.split('_'))
     plan = Plan({
-        'name': a.name, 'title': a.title, 'Class': cls, 'var': cls[0].lower() + cls[1:], 'CONST': a.name.upper(),
+        'name': a.name, 'title': a.title, 'Class': cls, 'English': a.name.replace('_', ' ').capitalize(), 'var': cls[0].lower() + cls[1:], 'CONST': a.name.upper(),
         'pkg': a.dir if a.kind == 'page' else a.name.replace('_', ''), 'path': a.name.replace('_', '-') + 's',
         'login': 'y' if a.login else '',
         'open': 'req.authed { ' if a.login else '', 'close': ' }' if a.login else '',

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.ui.base.AppPage
@@ -66,7 +67,7 @@ internal class OrderConfirmPage : AppPage() {
         var submitting by remember { mutableStateOf(false) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("确认订单", topInset)
+            AppTopBar(tr("确认订单", "Confirm order"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(product.loadState, onRetry = product::reload) {
                     val p = product.value ?: return@StateView
@@ -74,7 +75,7 @@ internal class OrderConfirmPage : AppPage() {
                         item {
                             CellGroup {
                                 ListItem(
-                                    address?.recipient?.run { "$name  $phone" } ?: if (addresses.error != null) "地址加载失败，点击重试" else "添加收货地址",
+                                    address?.recipient?.run { "$name  $phone" } ?: if (addresses.error != null) tr("地址加载失败，点击重试", "Couldn't load addresses. Tap to retry.") else tr("添加收货地址", "Add a delivery address"),
                                     subtitle = address?.recipient?.address, icon = AppIcons.LOCATION,
                                     onClick = {
                                         if (addresses.error != null) addresses.reload() else scope.launch {
@@ -91,20 +92,20 @@ internal class OrderConfirmPage : AppPage() {
                         item {
                             CellGroup {
                                 ListItem(
-                                    "优惠券",
+                                    tr("优惠券", "Coupons"),
                                     when {
-                                        coupons.error != null -> "加载失败，点击重试"
+                                        coupons.error != null -> tr("加载失败，点击重试", "Couldn't load. Tap to retry.")
                                         coupon != null -> "-${Formats.price(coupon.discountCents)}"
-                                        coupons.value == null -> "查询中"
-                                        coupons.value.isNullOrEmpty() -> "暂无可用"
-                                        else -> "不使用"
+                                        coupons.value == null -> tr("查询中", "Loading")
+                                        coupons.value.isNullOrEmpty() -> tr("暂无可用", "None available")
+                                        else -> tr("不使用", "Not used")
                                     },
                                     icon = AppIcons.COUPON,
                                     onClick = {
                                         val l = coupons.value.orEmpty()
                                         if (coupons.error != null) coupons.reload() else if (l.isNotEmpty()) scope.launch {
-                                            val actions = l.map { SheetAction("${it.coupon.title}  -${Formats.price(it.discountCents)}", selected = it == coupon) } + SheetAction("不使用优惠券", selected = coupon == null)
-                                            val i = overlay.actionSheet(actions, "选择优惠券")
+                                            val actions = l.map { SheetAction("${it.coupon.title}  -${Formats.price(it.discountCents)}", selected = it == coupon) } + SheetAction(tr("不使用优惠券", "Don't use a coupon"), selected = coupon == null)
+                                            val i = overlay.actionSheet(actions, tr("选择优惠券", "Choose a coupon"))
                                             if (i != null) couponId = l.getOrNull(i)?.coupon?.id.orEmpty()
                                         }
                                     },
@@ -116,11 +117,11 @@ internal class OrderConfirmPage : AppPage() {
             }
             BottomActionBar(bottomInset) {
                 val p = product.value
-                BodyText("合计")
+                BodyText(tr("合计", "Total"))
                 PriceText((p?.priceCents ?: 0) * count - (coupon?.discountCents ?: 0), Modifier.weight(1f), points = p?.points?.let { it * count })
                 // 券还没查完时不能提交，否则会按原价下单
                 val couponsReady = coupons.value != null || coupons.error != null
-                AppButton("提交订单", enabled = p != null && address != null && couponsReady, loading = submitting) {
+                AppButton(tr("提交订单", "Place order"), enabled = p != null && address != null && couponsReady, loading = submitting) {
                     val to = address?.recipient ?: return@AppButton
                     scope.launch {
                         submitting = true

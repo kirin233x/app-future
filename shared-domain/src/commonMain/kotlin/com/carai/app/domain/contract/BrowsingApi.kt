@@ -1,10 +1,14 @@
 package com.carai.app.domain.contract
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.json.SafeEnumSerializer
 import kotlinx.serialization.Serializable
 
-enum class ViewedKind(val id: String, val title: String) {
-    POST("post", "帖子"), PRODUCT("product", "商品");
+enum class ViewedKind(val id: String, private val zh: String, private val en: String) {
+    POST("post", "帖子", "Post"), PRODUCT("product", "商品", "Product");
+
+    val title: String get() = tr(zh, en)
+
 
     object Safe : SafeEnumSerializer<ViewedKind>("ViewedKind", entries, POST, { it.id })
 }

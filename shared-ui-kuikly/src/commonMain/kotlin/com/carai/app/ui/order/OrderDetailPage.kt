@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.ui.base.AppPage
@@ -60,39 +61,39 @@ internal class OrderDetailPage : AppPage() {
         LaunchedEffect(id) { graph.core.events.events<OrderChanged>().collect { if (it.order.id == id) order.reload() } }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("订单详情", topInset)
+            AppTopBar(tr("订单详情", "Order details"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(order.loadState, onRetry = order::reload) { order.value?.let { OrderInfo(it) } }
             }
             val o = order.value
             if (o?.status == OrderStatus.UNPAID) BottomActionBar(bottomInset) {
-                AppButton("取消订单", Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = cancelling) {
+                AppButton(tr("取消订单", "Cancel order"), Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = cancelling) {
                     scope.launch {
-                        if (!overlay.confirm("取消订单？", "取消后需要重新下单", confirmText = "取消订单", cancelText = "再想想")) return@launch
+                        if (!overlay.confirm(tr("取消订单？", "Cancel this order?"), tr("取消后需要重新下单", "You'd need to order again"), confirmText = tr("取消订单", "Cancel order"), cancelText = tr("再想想", "Keep order"))) return@launch
                         cancelling = true
-                        graph.mall.cancelOrder(o).onSuccess { overlay.toast("已取消") }.onFailure { overlay.toast(it.userMessage); order.reload() }
+                        graph.mall.cancelOrder(o).onSuccess { overlay.toast(tr("已取消", "Cancelled")) }.onFailure { overlay.toast(it.userMessage); order.reload() }
                         cancelling = false
                     }
                 }
                 // 支付渠道确定后在这里拉起支付，结果以服务端订单状态为准
-                AppButton("去支付", Modifier.weight(1f)) { overlay.toast("支付功能尚未接入") }
+                AppButton(tr("去支付", "Pay"), Modifier.weight(1f)) { overlay.toast(tr("支付功能尚未接入", "Payment isn't available yet")) }
             }
             if (o?.status == OrderStatus.SHIPPED) BottomActionBar(bottomInset) {
-                AppButton("确认收货", Modifier.weight(1f), loading = confirming) {
+                AppButton(tr("确认收货", "Confirm receipt"), Modifier.weight(1f), loading = confirming) {
                     scope.launch {
-                        if (!overlay.confirm("确认已收到商品？", "请检查商品没有问题后再确认", confirmText = "确认收货")) return@launch
+                        if (!overlay.confirm(tr("确认已收到商品？", "Have you received the items?"), tr("请检查商品没有问题后再确认", "Please check that everything is fine first"), confirmText = tr("确认收货", "Confirm receipt"))) return@launch
                         confirming = true
-                        graph.mall.confirmReceipt(o).onSuccess { overlay.toast("已确认收货") }.onFailure { overlay.toast(it.userMessage); order.reload() }
+                        graph.mall.confirmReceipt(o).onSuccess { overlay.toast(tr("已确认收货", "Receipt confirmed")) }.onFailure { overlay.toast(it.userMessage); order.reload() }
                         confirming = false
                     }
                 }
             }
             if (o?.status == OrderStatus.DONE || o?.status == OrderStatus.CANCELLED) BottomActionBar(bottomInset) {
                 // 价格、优惠券和地址都在确认订单页重新取，不沿用旧订单的
-                AppButton("再次购买", Modifier.weight(1f), variant = if (o.reviewable) ButtonVariant.Secondary else ButtonVariant.Primary) {
+                AppButton(tr("再次购买", "Buy again"), Modifier.weight(1f), variant = if (o.reviewable) ButtonVariant.Secondary else ButtonVariant.Primary) {
                     Router.push(Pages.ORDER_CONFIRM, mapOf("id" to o.productId, "spec" to o.spec, "count" to o.count))
                 }
-                if (o.reviewable) AppButton("评价商品", Modifier.weight(1f)) { Router.push(Pages.REVIEW_EDITOR, mapOf("id" to o.id)) }
+                if (o.reviewable) AppButton(tr("评价商品", "Review products"), Modifier.weight(1f)) { Router.push(Pages.REVIEW_EDITOR, mapOf("id" to o.id)) }
             }
         }
     }
@@ -108,7 +109,7 @@ internal class OrderDetailPage : AppPage() {
                 }
             }
             if (o.shipped) item {
-                CellGroup { ListItem("查看物流", icon = AppIcons.PACKAGE, onClick = { Router.push(Pages.SHIPPING, mapOf("id" to o.id)) }) }
+                CellGroup { ListItem(tr("查看物流", "Track package"), icon = AppIcons.PACKAGE, onClick = { Router.push(Pages.SHIPPING, mapOf("id" to o.id)) }) }
             }
             item {
                 AppCard(onClick = { Router.push(Pages.PRODUCT_DETAIL, mapOf("id" to o.productId)) }) { OrderItemRow(o.imageUrl, o.title, o.spec, o.count, o.unitCents) }
@@ -117,10 +118,10 @@ internal class OrderDetailPage : AppPage() {
                 AppCard {
                     Descriptions(
                         listOfNotNull(
-                            DescriptionItem("订单编号", o.id, onCopy = { graph.core.system.copyToClipboard(o.id); overlay.toast("已复制") }),
-                            DescriptionItem("下单时间", DateTimes.format(DateTimes.fromMillis(o.createdAtMillis))),
-                            DescriptionItem("优惠券", "-${Formats.price(o.discountCents)}").takeIf { o.discountCents > 0 },
-                            DescriptionItem("合计", o.totalText),
+                            DescriptionItem(tr("订单编号", "Order number"), o.id, onCopy = { graph.core.system.copyToClipboard(o.id); overlay.toast(tr("已复制", "Copied")) }),
+                            DescriptionItem(tr("下单时间", "Ordered at"), DateTimes.format(DateTimes.fromMillis(o.createdAtMillis))),
+                            DescriptionItem(tr("优惠券", "Coupons"), "-${Formats.price(o.discountCents)}").takeIf { o.discountCents > 0 },
+                            DescriptionItem(tr("合计", "Total"), o.totalText),
                         ),
                     )
                 }

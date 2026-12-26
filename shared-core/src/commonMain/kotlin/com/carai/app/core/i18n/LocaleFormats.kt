@@ -3,6 +3,7 @@ package com.carai.app.core.i18n
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Formats
 import com.carai.app.core.util.format
+import com.carai.app.core.util.toChineseShort
 import com.carai.app.core.util.withThousands
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.Instant
@@ -49,7 +50,7 @@ private object ZhFormats : LocaleFormats {
     override fun weekday(day: DayOfWeek) = DateTimes.weekdayName(day)
     override fun relative(time: Instant, now: Instant, tz: TimeZone) =
         relative(time, now, tz, "刚刚", { "${it}分钟前" }, "昨天", { DateTimes.format(it, "yyyy-MM-dd HH:mm") }) { t, sameYear -> if (sameYear) DateTimes.format(t, "MM-dd HH:mm") else DateTimes.format(t, "yyyy-MM-dd") }
-    override fun count(n: Long) = Formats.count(n)
+    override fun count(n: Long) = Formats.trimZero(n.toChineseShort())
 }
 
 private object EnFormats : LocaleFormats {

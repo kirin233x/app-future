@@ -1,5 +1,6 @@
 package com.carai.app.ui.community
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.motion.BurstIcon
 import com.carai.app.uikit.components.LocalTabActive
 import androidx.compose.runtime.CompositionLocalProvider
@@ -118,15 +119,15 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
     SplitLayout(false, Modifier.fillMaxSize(), ratio = 0.46f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
         Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                SearchBar("", {}, Modifier.weight(1f), placeholder = "搜索帖子、话题", onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "community")) })
-                AppIconButton(AppIcons.ADD, "发帖") { Router.push(Pages.POST_EDITOR) }
+                SearchBar("", {}, Modifier.weight(1f), placeholder = tr("搜索帖子、话题", "Search posts and topics"), onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "community")) })
+                AppIconButton(AppIcons.ADD, tr("发帖", "New post")) { Router.push(Pages.POST_EDITOR) }
             }
             OfflineBanner(graph.community.communityRepository.feedStaleSince.collectAsState().value)
             TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
                 val feed = feeds[index]
                 val channel = FeedChannel.entries[index]
                 if (channel == FeedChannel.FOLLOWING && session == null) {
-                    LoginPrompt("登录后查看你关注的车主")
+                    LoginPrompt(tr("登录后查看你关注的车主", "Sign in to see owners you follow"))
                     return@TabPager
                 }
                 LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
@@ -146,7 +147,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         if (!split) return@SplitLayout
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxHeight().width(0.5.dp).background(AppColors.divider))
-            if (id == null) Box(Modifier.fillMaxSize().background(AppColors.pageBg), contentAlignment = Alignment.Center) { EmptyView("选一篇帖子，在这里阅读", icon = AppIcons.TAB_COMMUNITY) }
+            if (id == null) Box(Modifier.fillMaxSize().background(AppColors.pageBg), contentAlignment = Alignment.Center) { EmptyView(tr("选一篇帖子，在这里阅读", "Pick a post to read it here"), icon = AppIcons.TAB_COMMUNITY) }
             // 右栏按自己的宽度排版
             else CompositionLocalProvider(LocalWindowInfo provides LocalWindowInfo.current.let { it.inset(left = it.widthDp * 0.46f) }) {
                 PostDetail(graph, id, insets.top, insets.bottom - 16f, showBack = false, onClose = { openId = null })
@@ -234,6 +235,6 @@ private fun LikeButton(post: Post, onLike: () -> Unit) {
     val color = if (post.liked) AppColors.danger else AppColors.textSecondary
     Row(Modifier.throttleClick(onClick = onLike), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         BurstIcon(post.liked)
-        Text(Formats.count(post.likes, zero = "赞"), style = TextStyle(fontSize = AppFonts.caption, color = color))
+        Text(Formats.count(post.likes, zero = tr("赞", "Like")), style = TextStyle(fontSize = AppFonts.caption, color = color))
     }
 }

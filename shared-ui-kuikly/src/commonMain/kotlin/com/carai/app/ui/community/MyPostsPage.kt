@@ -1,5 +1,6 @@
 package com.carai.app.ui.community
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.ui.contract.ModuleViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +37,7 @@ internal class MyPostsPage : AppPage() {
         val type = MyPostList.of(params.optString("type"))
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(type.title, topInset)
-            if (type == MyPostList.FAVORITES) TabPager(listOf("动态", "商品"), Modifier.weight(1f)) { if (it == 0) PostList(type) else ModuleViews.favoriteProducts(graph, bottomInset) }
+            if (type == MyPostList.FAVORITES) TabPager(listOf(tr("动态", "Posts"), tr("商品", "Products")), Modifier.weight(1f)) { if (it == 0) PostList(type) else ModuleViews.favoriteProducts(graph, bottomInset) }
             else PostList(type, Modifier.weight(1f))
         }
     }
@@ -59,10 +60,10 @@ internal class MyPostsPage : AppPage() {
         PostRemovedEffect(graph, list)
         PagingList(
             list, modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp,
-            emptyText = if (type == MyPostList.FAVORITES) "还没有收藏" else "还没有发布过动态",
+            emptyText = if (type == MyPostList.FAVORITES) tr("还没有收藏", "Nothing saved yet") else tr("还没有发布过动态", "No posts yet"),
             emptyAction = {
-                if (type == MyPostList.FAVORITES) AppButton("去社区看看", Modifier.width(180.dp)) { Router.toMain("community") }
-                else AppButton("去发布", Modifier.width(180.dp), icon = AppIcons.EDIT) { Router.push(Pages.POST_EDITOR) }
+                if (type == MyPostList.FAVORITES) AppButton(tr("去社区看看", "Explore posts"), Modifier.width(180.dp)) { Router.toMain("community") }
+                else AppButton(tr("去发布", "Create a post"), Modifier.width(180.dp), icon = AppIcons.EDIT) { Router.push(Pages.POST_EDITOR) }
             },
         ) { post -> PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }) { like(post) } }
     }

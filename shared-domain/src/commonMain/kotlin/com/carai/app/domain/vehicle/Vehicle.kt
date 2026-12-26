@@ -1,5 +1,6 @@
 package com.carai.app.domain.vehicle
 
+import com.carai.app.core.i18n.tr
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -51,33 +52,37 @@ data class VehicleStatus(
  * @param warning 不为 null 表示会影响人身或财产：按钮、助手、用车场景执行前都要给用户看这句话并验证身份
  */
 @Serializable
-enum class ControlCommand(val label: String, val warning: String? = null) {
-    @SerialName("lock") LOCK("上锁"),
-    @SerialName("unlock") UNLOCK("解锁", SAFE_AROUND),
-    @SerialName("ac_on") AC_ON("打开空调"),
-    @SerialName("ac_off") AC_OFF("关闭空调"),
-    @SerialName("window_open") WINDOW_OPEN("打开车窗", SAFE_AROUND),
-    @SerialName("window_close") WINDOW_CLOSE("关闭车窗"),
-    @SerialName("trunk_open") TRUNK_OPEN("打开后备箱", SAFE_AROUND),
-    @SerialName("trunk_close") TRUNK_CLOSE("关闭后备箱"),
-    @SerialName("find") FIND("寻车"),
-    @SerialName("seat_heat_on") SEAT_HEAT_ON("打开座椅加热"),
-    @SerialName("seat_heat_off") SEAT_HEAT_OFF("关闭座椅加热"),
-    @SerialName("wheel_heat_on") WHEEL_HEAT_ON("打开方向盘加热"),
-    @SerialName("wheel_heat_off") WHEEL_HEAT_OFF("关闭方向盘加热"),
-    @SerialName("defrost_on") DEFROST_ON("打开除霜"),
-    @SerialName("defrost_off") DEFROST_OFF("关闭除霜"),
-    @SerialName("battery_preheat_on") BATTERY_PREHEAT_ON("打开电池预热"),
-    @SerialName("battery_preheat_off") BATTERY_PREHEAT_OFF("关闭电池预热"),
-    @SerialName("sentry_on") SENTRY_ON("打开哨兵模式"),
-    @SerialName("sentry_off") SENTRY_OFF("关闭哨兵模式", "关闭后，有人靠近或碰撞车辆时不再录像和提醒"),
-    @SerialName("pet_mode_on") PET_MODE_ON("打开宠物模式"),
-    @SerialName("pet_mode_off") PET_MODE_OFF("关闭宠物模式", "关闭后空调会停止，请确认车里没有宠物"),
-    @SerialName("camp_mode_on") CAMP_MODE_ON("打开露营模式"),
-    @SerialName("camp_mode_off") CAMP_MODE_OFF("关闭露营模式", "关闭后空调和车内供电会停止，请确认车里没有人休息"),
+enum class ControlCommand(internal val zh: String, private val en: String, private val warningZh: String? = null, private val warningEn: String = "") {
+    @SerialName("lock") LOCK("上锁", "Lock"),
+    @SerialName("unlock") UNLOCK("解锁", "Unlock", SAFE_ZH, SAFE_EN),
+    @SerialName("ac_on") AC_ON("打开空调", "Turn on climate"),
+    @SerialName("ac_off") AC_OFF("关闭空调", "Turn off climate"),
+    @SerialName("window_open") WINDOW_OPEN("打开车窗", "Open windows", SAFE_ZH, SAFE_EN),
+    @SerialName("window_close") WINDOW_CLOSE("关闭车窗", "Close windows"),
+    @SerialName("trunk_open") TRUNK_OPEN("打开后备箱", "Open trunk", SAFE_ZH, SAFE_EN),
+    @SerialName("trunk_close") TRUNK_CLOSE("关闭后备箱", "Close trunk"),
+    @SerialName("find") FIND("寻车", "Find vehicle"),
+    @SerialName("seat_heat_on") SEAT_HEAT_ON("打开座椅加热", "Turn on seat heating"),
+    @SerialName("seat_heat_off") SEAT_HEAT_OFF("关闭座椅加热", "Turn off seat heating"),
+    @SerialName("wheel_heat_on") WHEEL_HEAT_ON("打开方向盘加热", "Turn on wheel heating"),
+    @SerialName("wheel_heat_off") WHEEL_HEAT_OFF("关闭方向盘加热", "Turn off wheel heating"),
+    @SerialName("defrost_on") DEFROST_ON("打开除霜", "Turn on defrost"),
+    @SerialName("defrost_off") DEFROST_OFF("关闭除霜", "Turn off defrost"),
+    @SerialName("battery_preheat_on") BATTERY_PREHEAT_ON("打开电池预热", "Turn on battery preheat"),
+    @SerialName("battery_preheat_off") BATTERY_PREHEAT_OFF("关闭电池预热", "Turn off battery preheat"),
+    @SerialName("sentry_on") SENTRY_ON("打开哨兵模式", "Turn on Sentry Mode"),
+    @SerialName("sentry_off") SENTRY_OFF("关闭哨兵模式", "Turn off Sentry Mode", "关闭后，有人靠近或碰撞车辆时不再录像和提醒", "It will no longer record or alert you when someone approaches or hits the vehicle"),
+    @SerialName("pet_mode_on") PET_MODE_ON("打开宠物模式", "Turn on Pet Mode"),
+    @SerialName("pet_mode_off") PET_MODE_OFF("关闭宠物模式", "Turn off Pet Mode", "关闭后空调会停止，请确认车里没有宠物", "Climate will stop. Make sure no pets are inside."),
+    @SerialName("camp_mode_on") CAMP_MODE_ON("打开露营模式", "Turn on Camp Mode"),
+    @SerialName("camp_mode_off") CAMP_MODE_OFF("关闭露营模式", "Turn off Camp Mode", "关闭后空调和车内供电会停止，请确认车里没有人休息", "Climate and cabin power will stop. Make sure no one is resting inside.");
+
+    val label: String get() = tr(zh, en)
+    val warning: String? get() = warningZh?.let { tr(it, warningEn) }
 }
 
-private const val SAFE_AROUND = "请确认车辆周围环境安全"
+private const val SAFE_ZH = "请确认车辆周围环境安全"
+private const val SAFE_EN = "Make sure the area around the vehicle is clear"
 
 @Serializable
 data class ControlRequest(val command: ControlCommand, val temperature: Double? = null)

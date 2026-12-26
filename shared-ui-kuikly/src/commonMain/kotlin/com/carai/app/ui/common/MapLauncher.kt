@@ -2,6 +2,7 @@ package com.carai.app.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.core.location.MapNavigation
 import com.carai.app.core.result.onFailure
@@ -27,18 +28,18 @@ internal fun rememberMapLauncher(graph: AppGraph, sendToCar: Boolean = true): (l
                 val apps = MapNavigation.apps(graph.core.device.platform, lat, lng, name).filter { system.canOpenUrl(it.url) }
                 // 只看已经加载好的车库：为了多一个选项去等接口，会拖慢导航
                 val car = if (sendToCar) graph.carApi.destinationTarget() else null
-                val send = listOfNotNull(car?.let { SheetAction("发送到车", icon = AppIcons.CAR, description = "在「${it.name}」的车机上打开导航") })
+                val send = listOfNotNull(car?.let { SheetAction(tr("发送到车", "Send to car"), icon = AppIcons.CAR, description = tr("在「${it.name}」的车机上打开导航", "Open navigation on “${it.name}”")) })
                 val index = if (apps.isEmpty() && send.isEmpty()) -1 else {
-                    val maps = if (apps.isEmpty()) listOf(SheetAction("网页地图")) else apps.map { SheetAction(it.name) }
-                    (overlay.actionSheet(send + maps, "导航到「$name」") ?: return@launch) - send.size
+                    val maps = if (apps.isEmpty()) listOf(SheetAction(tr("网页地图", "Web map"))) else apps.map { SheetAction(it.name) }
+                    (overlay.actionSheet(send + maps, tr("导航到「$name」", "Navigate to “$name”")) ?: return@launch) - send.size
                 }
                 if (index < 0 && send.isNotEmpty()) {
                     overlay.withLoading { graph.carApi.sendDestination(name, lat, lng) }
-                        .onSuccess { overlay.toast("已发送，上车后在车机上确认") }.onFailure { overlay.toast(it.userMessage) }
+                        .onSuccess { overlay.toast(tr("已发送，上车后在车机上确认", "Sent. Confirm it on the car's screen.")) }.onFailure { overlay.toast(it.userMessage) }
                     return@launch
                 }
                 val url = apps.getOrNull(index)?.url ?: MapNavigation.webFallback(lat, lng, name)
-                if (!system.openUrl(url)) overlay.toast("无法打开地图")
+                if (!system.openUrl(url)) overlay.toast(tr("无法打开地图", "Can't open maps"))
             }
         }
     }

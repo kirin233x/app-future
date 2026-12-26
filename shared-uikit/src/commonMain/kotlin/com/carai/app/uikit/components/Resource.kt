@@ -11,6 +11,7 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
+import com.carai.app.uikit.i18n.LocalAppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -41,7 +42,7 @@ class Resource<T> internal constructor() {
 }
 
 /**
- * 加载单个对象（列表用 Paginator）。[keys] 变化时清空并重新加载，离开页面自动取消。
+ * 加载单个对象（列表用 Paginator）。[keys] 或 App 语言变化时清空并重新加载，离开页面自动取消。
  * ```
  * val product = rememberResource(id) { graph.mall.mallRepository.product(id) }
  * StateView(product.loadState, onRetry = product::reload) { ProductDetail(product.value!!) }
@@ -54,7 +55,8 @@ fun <T> rememberResource(vararg keys: Any?, load: suspend () -> AppResult<T>): R
 /** 数据源为 Flow 的版本：配合「先缓存后网络」 */
 @Composable
 fun <T> rememberResourceFlow(vararg keys: Any?, load: () -> Flow<AppResult<T>>): Resource<T> {
-    val resource = remember(*keys) { Resource<T>() }
+    // 换语言后重新加载：服务端按 Accept-Language 返回文案
+    val resource = remember(LocalAppLanguage.current, *keys) { Resource<T>() }
     LaunchedEffect(resource, resource.version) { resource.collect(load()) }
     return resource
 }

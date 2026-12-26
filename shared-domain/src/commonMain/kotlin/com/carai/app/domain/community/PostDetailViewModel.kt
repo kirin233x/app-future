@@ -1,6 +1,7 @@
 package com.carai.app.domain.community
 
 import com.carai.app.core.event.EventBus
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -102,5 +103,5 @@ class PostDetailViewModel(
     }
 
     private suspend fun <T> withPost(action: suspend (Post) -> AppResult<T>): AppResult<T> =
-        _state.value.post?.let { action(it) } ?: AppResult.Failure(AppError.Validation("帖子还没加载出来"))
+        _state.value.post?.let { action(it) } ?: AppResult.Failure(AppError.Validation(tr("帖子还没加载出来", "The post hasn't loaded yet")))
 }

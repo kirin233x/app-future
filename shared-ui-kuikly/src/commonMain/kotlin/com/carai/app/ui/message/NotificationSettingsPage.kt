@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppResult
 import com.carai.app.domain.message.MessageCategory
 import com.carai.app.domain.message.NotificationPrefs
@@ -72,8 +73,8 @@ internal class NotificationSettingsPage : AppPage() {
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("通知设置", topInset)
-            if (!allowed) NoticeBar("系统通知已关闭，收不到任何推送。点这里打开", scroll = false, onClick = {
+            AppTopBar(tr("通知设置", "Notification settings"), topInset)
+            if (!allowed) NoticeBar(tr("系统通知已关闭，收不到任何推送。点这里打开", "System notifications are off, so no push will arrive. Tap to turn them on."), scroll = false, onClick = {
                 scope.launch {
                     // 系统的授权弹窗只有一次机会，弹不出来时去系统设置
                     if (graph.core.notifications.requestPermission() is AppResult.Failure) graph.core.system.openAppSettings()
@@ -82,34 +83,34 @@ internal class NotificationSettingsPage : AppPage() {
             })
             LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 24).dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item(key = "general") {
-                    CellGroup(footer = "车辆安全告警不受这里的设置影响，始终会提醒你。") {
-                        SwitchItem("接收推送通知", prefs.enabled, { on -> settings.update { it.copy(enabled = on) } }, description = "关闭后消息仍会进消息中心")
+                    CellGroup(footer = tr("车辆安全告警不受这里的设置影响，始终会提醒你。", "Vehicle security alerts are not affected by these settings.")) {
+                        SwitchItem(tr("接收推送通知", "Push notifications"), prefs.enabled, { on -> settings.update { it.copy(enabled = on) } }, description = tr("关闭后消息仍会进消息中心", "When off, messages still appear in Messages"))
                         val mutedUntil = settings.mutedUntilText()
                         ListItem(
-                            "临时静音", mutedUntil?.let { "到$it" } ?: "未开启", enabled = prefs.enabled,
+                            tr("临时静音", "Mute for now"), mutedUntil?.let { tr("到$it", "Until $it") } ?: tr("未开启", "Off"), enabled = prefs.enabled,
                             onClick = {
                                 scope.launch {
                                     val options = listOf<Pair<String, () -> Unit>>(
-                                        "1 小时" to { settings.muteFor(HOUR) }, "3 小时" to { settings.muteFor(3 * HOUR) }, "8 小时" to { settings.muteFor(8 * HOUR) },
-                                        "到早上 7:00" to { settings.muteUntilClock(7 * 60) },
-                                    ) + if (mutedUntil != null) listOf("立即恢复" to { settings.muteFor(0) }) else emptyList()
-                                    overlay.actionSheet(options.map { SheetAction(it.first) }, "这段时间不推送")?.let { options[it].second() }
+                                        tr("1 小时", "1 hour") to { settings.muteFor(HOUR) }, tr("3 小时", "3 hours") to { settings.muteFor(3 * HOUR) }, tr("8 小时", "8 hours") to { settings.muteFor(8 * HOUR) },
+                                        tr("到早上 7:00", "Until 7:00 AM") to { settings.muteUntilClock(7 * 60) },
+                                    ) + if (mutedUntil != null) listOf(tr("立即恢复", "Resume now") to { settings.muteFor(0) }) else emptyList()
+                                    overlay.actionSheet(options.map { SheetAction(it.first) }, tr("这段时间不推送", "No push during this time"))?.let { options[it].second() }
                                 }
                             },
                         )
-                        SwitchItem("显示消息内容", prefs.showPreview, { on -> settings.update { it.copy(showPreview = on) } }, description = "关闭后只显示「你有一条新消息」", enabled = prefs.enabled)
+                        SwitchItem(tr("显示消息内容", "Show message content"), prefs.showPreview, { on -> settings.update { it.copy(showPreview = on) } }, description = tr("关闭后只显示「你有一条新消息」", "When off, only “You have a new message” is shown"), enabled = prefs.enabled)
                     }
                 }
                 item(key = "quiet") {
                     val q = prefs.quietHours
-                    CellGroup("免打扰") {
-                        SwitchItem("定时免打扰", q.enabled, { on -> settings.update { it.copy(quietHours = it.quietHours.copy(enabled = on)) } }, description = "这段时间只进消息中心，不响铃", enabled = prefs.enabled)
+                    CellGroup(tr("免打扰", "Do not disturb")) {
+                        SwitchItem(tr("定时免打扰", "Scheduled do not disturb"), q.enabled, { on -> settings.update { it.copy(quietHours = it.quietHours.copy(enabled = on)) } }, description = tr("这段时间只进消息中心，不响铃", "Messages arrive silently during this time"), enabled = prefs.enabled)
                         if (q.enabled && prefs.enabled) {
-                            ListItem("开始时间", minuteText(q.startMinute), onClick = { editing = TimeField.START })
-                            ListItem("结束时间", endMinuteText(q.startMinute, q.endMinute), onClick = { editing = TimeField.END })
-                            ListItem("重复", q.days.title, subtitle = if (q.overnight && q.days != QuietDays.EVERY_DAY) "跨过零点时按开始那天算" else null, onClick = {
+                            ListItem(tr("开始时间", "Start time"), minuteText(q.startMinute), onClick = { editing = TimeField.START })
+                            ListItem(tr("结束时间", "End time"), endMinuteText(q.startMinute, q.endMinute), onClick = { editing = TimeField.END })
+                            ListItem(tr("重复", "Repeat"), q.days.title, subtitle = if (q.overnight && q.days != QuietDays.EVERY_DAY) tr("跨过零点时按开始那天算", "Overnight periods count as the day they start") else null, onClick = {
                                 scope.launch {
-                                    overlay.actionSheet(QuietDays.entries.map { SheetAction(it.title, selected = it == q.days) }, "在哪些天免打扰")
+                                    overlay.actionSheet(QuietDays.entries.map { SheetAction(it.title, selected = it == q.days) }, tr("在哪些天免打扰", "Which days"))
                                         ?.let { i -> settings.update { it.copy(quietHours = it.quietHours.copy(days = QuietDays.entries[i])) } }
                                 }
                             })
@@ -129,18 +130,18 @@ internal class NotificationSettingsPage : AppPage() {
                     }
                 }
                 item(key = "blocked") {
-                    CellGroup("屏蔽的用户", footer = if (prefs.blockedSenders.isEmpty()) "在消息中心左滑消息，或在帖子、评论的「更多」里可以屏蔽用户。" else "他们的消息、帖子和评论都不会显示。") {
-                        if (prefs.blockedSenders.isEmpty()) ListItem("没有屏蔽任何人", showArrow = false)
+                    CellGroup(tr("屏蔽的用户", "Blocked users"), footer = if (prefs.blockedSenders.isEmpty()) tr("在消息中心左滑消息，或在帖子、评论的「更多」里可以屏蔽用户。", "Swipe left on a message, or use More on a post or comment, to block someone.") else tr("他们的消息、帖子和评论都不会显示。", "Their messages, posts and comments are hidden.")) {
+                        if (prefs.blockedSenders.isEmpty()) ListItem(tr("没有屏蔽任何人", "No one is blocked"), showArrow = false)
                         prefs.blockedSenders.forEach { s ->
                             ListItem(s.name, showArrow = false, leading = { Avatar(s.avatar, s.name, size = 32.dp) }, trailing = {
-                                AppButton("解除", variant = ButtonVariant.Secondary, size = ButtonSize.Small) { settings.unblock(s.id) }
+                                AppButton(tr("解除", "Unblock"), variant = ButtonVariant.Secondary, size = ButtonSize.Small) { settings.unblock(s.id) }
                             })
                         }
                     }
                 }
                 item(key = "system") {
-                    CellGroup(footer = if (session == null) "登录后，这些设置会跟随你的账号。" else "设置已保存到账号，换手机后仍然有效。") {
-                        ListItem("系统通知权限", if (allowed) "已开启" else "未开启", icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
+                    CellGroup(footer = if (session == null) tr("登录后，这些设置会跟随你的账号。", "Sign in to keep these settings with your account.") else tr("设置已保存到账号，换手机后仍然有效。", "Saved to your account and kept when you change phones.")) {
+                        ListItem(tr("系统通知权限", "System notification permission"), if (allowed) tr("已开启", "On") else tr("未开启", "Off"), icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
                     }
                 }
             }
@@ -148,13 +149,13 @@ internal class NotificationSettingsPage : AppPage() {
         val q = prefs.quietHours
         TimePickerSheet(
             editing != null, minuteToTime(if (editing == TimeField.END) q.endMinute else q.startMinute), onDismiss = { editing = null },
-            title = if (editing == TimeField.END) "结束时间" else "开始时间", minuteStep = 15,
+            title = if (editing == TimeField.END) tr("结束时间", "End time") else tr("开始时间", "Start time"), minuteStep = 15,
         ) { t ->
             val minute = t.hour * 60 + t.minute
             val field = editing
             editing = null
             val next = if (field == TimeField.END) q.copy(endMinute = minute) else q.copy(startMinute = minute)
-            if (next.startMinute == next.endMinute) overlay.toast("开始和结束时间不能相同") else settings.update { it.copy(quietHours = next) }
+            if (next.startMinute == next.endMinute) overlay.toast(tr("开始和结束时间不能相同", "Start and end times can't be the same")) else settings.update { it.copy(quietHours = next) }
         }
     }
 }
@@ -162,18 +163,18 @@ internal class NotificationSettingsPage : AppPage() {
 private fun modeText(prefs: NotificationPrefs, type: MessageType): String {
     val mode = prefs.modeOf(type)
     return when {
-        type.locked -> "始终提醒"
+        type.locked -> tr("始终提醒", "Always on")
         // 总开关关掉后其实不会推送，不能还写着「推送提醒」
-        mode == ReceiveMode.NOTIFY && !prefs.enabled -> "推送已关闭"
+        mode == ReceiveMode.NOTIFY && !prefs.enabled -> tr("推送已关闭", "Push is off")
         else -> mode.title
     }
 }
 
 private val ReceiveMode.hint: String
     get() = when (this) {
-        ReceiveMode.NOTIFY -> "弹出通知，并显示未读红点"
-        ReceiveMode.SILENT -> "不打扰，想看的时候再看"
-        ReceiveMode.BLOCK -> "消息中心里也不出现"
+        ReceiveMode.NOTIFY -> tr("弹出通知，并显示未读红点", "Show a notification and an unread badge")
+        ReceiveMode.SILENT -> tr("不打扰，想看的时候再看", "No interruptions. Read them when you like.")
+        ReceiveMode.BLOCK -> tr("消息中心里也不出现", "Also hidden from Messages")
     }
 
 private const val HOUR = 3600_000L

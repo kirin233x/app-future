@@ -44,6 +44,22 @@ object AppLocale {
 }
 
 /**
+ * 业务文案的写法：中文和译文写在一起，`Text(tr("共 $n 件", "$n items"))`。页面、点击回调、ViewModel、校验提示里都能直接用。
+ *
+ * 语言在**调用时**决定，所以不要把结果存进会一直留着的地方（顶层 / object 的 `val`、枚举构造参数、`remember`），
+ * 否则切换语言后还是旧的。枚举这样写：
+ * ```
+ * enum class Status(private val zh: String, private val en: String) {
+ *     PAID("待发货", "Paid"); val title: String get() = tr(zh, en)
+ * }
+ * ```
+ */
+fun tr(zh: String, en: String): String = when (AppLocale.current) {
+    AppLanguage.ZH_HANS -> zh
+    AppLanguage.EN -> en
+}
+
+/**
  * 一组文案的全部语言版本。文案用「接口 + 每种语言一个实现」定义，缺一条译文、少一种语言都编译不过：
  * ```
  * interface OrderStrings { val title: String; fun total(n: Int): String }

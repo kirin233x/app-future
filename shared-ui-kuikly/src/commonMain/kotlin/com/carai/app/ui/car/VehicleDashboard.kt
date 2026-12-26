@@ -1,5 +1,6 @@
 package com.carai.app.ui.car
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.motion.Reveal
 import com.carai.app.uikit.motion.rememberRevealGroup
 import androidx.compose.runtime.LaunchedEffect
@@ -92,10 +93,10 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
     ) {
         if (!split) item(key = "hero") { Hero(graph, vehicle, status, onRefresh) }
         item(key = "controls") {
-            Reveal(index = 1, group = entry) { AppCard("快捷控车", action = "全部", onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) } }
+            Reveal(index = 1, group = entry) { AppCard(tr("快捷控车", "Quick controls"), action = tr("全部", "All"), onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls) } }
         }
         item(key = "entries") {
-            AppCard("用车", subtitle = if (vehicle.borrowed) "${vehicle.ownerName}授权给你 · ${untilText(vehicle.accessUntilMillis)}" else null) {
+            AppCard(tr("用车", "Your car"), subtitle = if (vehicle.borrowed) tr("${vehicle.ownerName}授权给你 · ${untilText(vehicle.accessUntilMillis)}", "Shared by ${vehicle.ownerName} · ${untilText(vehicle.accessUntilMillis)}") else null) {
                 EntryGrid(vehicleEntries(vehicle)) { Router.push(it.key) }
             }
         }
@@ -104,10 +105,10 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                     AppIcon(AppIcons.LOCATION, size = AppDimens.iconL, tint = AppColors.brand, filled = true)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        BodyText(status.address.ifEmpty { "暂时没有位置信息" }, maxLines = 2)
-                        HintText("车辆停放位置")
+                        BodyText(status.address.ifEmpty { tr("暂时没有位置信息", "Location is not available") }, maxLines = 2)
+                        HintText(tr("车辆停放位置", "Parked location"))
                     }
-                    AppButton("导航", variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
+                    AppButton(tr("导航", "Navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
                         navigateTo(status.latitude, status.longitude, vehicle.name)
                     }
                 }
@@ -117,8 +118,8 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         item(key = "stats") {
             AppCard {
                 StatisticRow(2) { i ->
-                    if (i == 0) Statistic("总里程", status.odometerKm, unit = "km", align = Alignment.CenterHorizontally)
-                    else Statistic("车内温度", status.cabinCelsius, unit = "°C", align = Alignment.CenterHorizontally)
+                    if (i == 0) Statistic(tr("总里程", "Total distance"), status.odometerKm, unit = "km", align = Alignment.CenterHorizontally)
+                    else Statistic(tr("车内温度", "Cabin"), status.cabinCelsius, unit = "°C", align = Alignment.CenterHorizontally)
                 }
             }
         }
@@ -127,14 +128,14 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
 
 /** 当前车能用的功能，key 是页面名。被授权的车只显示车主允许的 */
 private fun vehicleEntries(vehicle: Vehicle): List<EntryItem> = listOfNotNull(
-    EntryItem(Pages.SCENES, "用车场景", AppIcons.LAYERS).takeIf { vehicle.allows(SharePermission.CONTROL) },
-    EntryItem(Pages.CHARGE_SETTINGS, "充电设置", AppIcons.BATTERY_CHARGING).takeIf { vehicle.allows(SharePermission.CHARGE) },
-    EntryItem(Pages.CHARGING_HISTORY, "充电统计", AppIcons.CHARGE).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.TRIPS, "行程记录", AppIcons.ROUTE).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.DRIVING_REPORT, "行车报告", AppIcons.CHART).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.SENTRY_EVENTS, "哨兵记录", AppIcons.SHIELD).takeIf { vehicle.allows(SharePermission.RECORDS) && vehicle.supports(VehicleFeature.SENTRY) },
-    EntryItem(Pages.VEHICLE_SHARES, "用车授权", AppIcons.KEY).takeUnless { vehicle.borrowed },
-    EntryItem(Pages.SOFTWARE_UPDATE, "系统升级", AppIcons.DOWNLOAD).takeUnless { vehicle.borrowed },
+    EntryItem(Pages.SCENES, tr("用车场景", "Scenes"), AppIcons.LAYERS).takeIf { vehicle.allows(SharePermission.CONTROL) },
+    EntryItem(Pages.CHARGE_SETTINGS, tr("充电设置", "Charging"), AppIcons.BATTERY_CHARGING).takeIf { vehicle.allows(SharePermission.CHARGE) },
+    EntryItem(Pages.CHARGING_HISTORY, tr("充电统计", "Energy"), AppIcons.CHARGE).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.TRIPS, tr("行程记录", "Trips"), AppIcons.ROUTE).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.DRIVING_REPORT, tr("行车报告", "Report"), AppIcons.CHART).takeIf { vehicle.allows(SharePermission.RECORDS) },
+    EntryItem(Pages.SENTRY_EVENTS, tr("哨兵记录", "Sentry"), AppIcons.SHIELD).takeIf { vehicle.allows(SharePermission.RECORDS) && vehicle.supports(VehicleFeature.SENTRY) },
+    EntryItem(Pages.VEHICLE_SHARES, tr("用车授权", "Sharing"), AppIcons.KEY).takeUnless { vehicle.borrowed },
+    EntryItem(Pages.SOFTWARE_UPDATE, tr("系统升级", "Updates"), AppIcons.DOWNLOAD).takeUnless { vehicle.borrowed },
 )
 
 /** 续航大数字 + 电量条 + 车辆图 */
@@ -148,9 +149,9 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRef
     }
     Column(Modifier.fillMaxWidth().padding(top = AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Statistic("预计续航", status.rangeKm, Modifier.weight(1f), unit = "km", size = AppFonts.display * 1.6f)
+            Statistic(tr("预计续航", "Range"), status.rangeKm, Modifier.weight(1f), unit = "km", size = AppFonts.display * 1.6f)
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-                Tag(if (status.locked) "已上锁" else "未上锁", color = if (status.locked) AppColors.success else AppColors.warning, size = TagSize.MEDIUM, icon = if (status.locked) AppIcons.LOCK else AppIcons.UNLOCK, pill = true)
+                Tag(if (status.locked) tr("已上锁", "Locked") else tr("未上锁", "Unlocked"), color = if (status.locked) AppColors.success else AppColors.warning, size = TagSize.MEDIUM, icon = if (status.locked) AppIcons.LOCK else AppIcons.UNLOCK, pill = true)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                     AppIcon(if (status.charging) AppIcons.BATTERY_CHARGING else AppIcons.BATTERY, size = AppDimens.iconS, tint = energy)
                     Text("${status.batteryPercent}%", style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary, fontWeight = FontWeight.SemiBold))
@@ -168,8 +169,8 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRef
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
             AppIcon(AppIcons.REFRESH, size = 14.dp, tint = AppColors.textSecondary)
-            val updated = "更新于 ${DateTimes.relative(DateTimes.fromMillis(status.updatedAtMillis), graph.clock.now())}"
-            HintText(if (status.charging) "充电中 · 约 ${status.chargeMinutesLeft} 分钟充满 · $updated" else updated)
+            val updated = tr("更新于 ${DateTimes.relative(DateTimes.fromMillis(status.updatedAtMillis), graph.clock.now())}", "Updated ${DateTimes.relative(DateTimes.fromMillis(status.updatedAtMillis), graph.clock.now())}")
+            HintText(if (status.charging) tr("充电中 · 约 ${status.chargeMinutesLeft} 分钟充满 · $updated", "Charging · about ${status.chargeMinutesLeft} min to full · $updated") else updated)
         }
     }
 }
@@ -179,7 +180,7 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRef
 internal fun TireInfo(status: VehicleStatus) {
     if (status.tires.isEmpty()) return
     val bad = status.tires.count { !it.normal }
-    AppCard("胎压", subtitle = if (bad == 0) "四轮正常" else "$bad 个轮胎异常，请尽快检查") {
+    AppCard(tr("胎压", "Tire pressure"), subtitle = if (bad == 0) tr("四轮正常", "All tires normal") else tr("$bad 个轮胎异常，请尽快检查", "Tires needing attention: $bad. Please check soon.")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TireColumn(status.tires.getOrNull(0), status.tires.getOrNull(2), Modifier.weight(1f), Alignment.End)
             CarTopArt(Modifier.width(92.dp).padding(horizontal = AppDimens.space1), alerts = status.tires.map { !it.normal })

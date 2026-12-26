@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.paging.Paginator
 import com.carai.app.domain.community.CreatePostUseCase
 import com.carai.app.domain.community.Post
@@ -75,20 +76,20 @@ internal class SearchPage : AppPage() {
         // 还没搜时标签直接放在页面上，浅色下标签底色和页面底色几乎一样，要用卡片底色
         Column(Modifier.fillMaxSize().background(if (keyword == null) AppColors.cardBg else AppColors.pageBg)) {
             Row(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(top = topInset.dp, end = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                AppIconButton(AppIcons.BACK, "返回") { Router.back() }
-                SearchBar(input, { input = it; if (it.isEmpty()) keyword = null }, Modifier.weight(1f), if (fromMall) "搜索商品" else "搜索帖子、话题", onSearch = { search(it) }, autoFocus = keyword == null)
+                AppIconButton(AppIcons.BACK, tr("返回", "Back")) { Router.back() }
+                SearchBar(input, { input = it; if (it.isEmpty()) keyword = null }, Modifier.weight(1f), if (fromMall) tr("搜索商品", "Search products") else tr("搜索帖子、话题", "Search posts and topics"), onSearch = { search(it) }, autoFocus = keyword == null)
             }
             val q = keyword
             if (q != null) Results(q, fromMall)
             else Column(Modifier.padding(readablePadding(top = 16.dp)), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                 if (recent.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TitleText("搜索历史", Modifier.weight(1f))
-                        AppIconButton(AppIcons.DELETE, "清空历史") { scope.launch { if (overlay.confirm("清空搜索历史？")) history.clear() } }
+                        TitleText(tr("搜索历史", "Recent searches"), Modifier.weight(1f))
+                        AppIconButton(AppIcons.DELETE, tr("清空历史", "Clear history")) { scope.launch { if (overlay.confirm(tr("清空搜索历史？", "Clear search history?"))) history.clear() } }
                     }
                     ChipGroup(recent, emptySet(), { s -> s.firstOrNull()?.let { search(recent[it]) } })
                 }
-                TitleText("大家在搜")
+                TitleText(tr("大家在搜", "Popular searches"))
                 val hot = if (fromMall) HOT_PRODUCTS else CreatePostUseCase.TOPICS
                 ChipGroup(hot, emptySet(), { s -> s.firstOrNull()?.let { search(hot[it]) } })
             }
@@ -105,25 +106,25 @@ internal class SearchPage : AppPage() {
             graph.core.events.events<PostChanged>().collect { e -> posts.updateItem({ it.id == e.post.id }) { e.post } }
         }
         PostRemovedEffect(graph, posts)
-        TabPager(listOf("帖子", "商品"), Modifier.fillMaxSize(), state = rememberPagerState(if (productsFirst) 1 else 0) { 2 }) { page ->
+        TabPager(listOf(tr("帖子", "Posts"), tr("商品", "Products")), Modifier.fillMaxSize(), state = rememberPagerState(if (productsFirst) 1 else 0) { 2 }) { page ->
             if (page == 0) {
                 LaunchedEffect(posts) { posts.refresh() }
-                PagingList(posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "没有找到相关帖子", emptyAction = { AskAssistant(keyword) }) { post ->
+                PagingList(posts, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = tr("没有找到相关帖子", "No matching posts"), emptyAction = { AskAssistant(keyword) }) { post ->
                     PostRow(post, graph, { Router.push(Pages.POST_DETAIL, mapOf("id" to it.id)) }) { like(post) }
                 }
             } else {
                 LaunchedEffect(products) { products.refresh() }
-                PagingStaggeredGrid(products, key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = "没有找到相关商品", emptyAction = { AskAssistant(keyword) }) { ProductCard(it) }
+                PagingStaggeredGrid(products, key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = tr("没有找到相关商品", "No matching products"), emptyAction = { AskAssistant(keyword) }) { ProductCard(it) }
             }
         }
     }
 
     @Composable
     private fun AskAssistant(keyword: String) =
-        AppButton("问问助手", Modifier.width(180.dp), icon = AppIcons.SPARKLE, variant = ButtonVariant.Secondary) { Router.push(Pages.ASSISTANT, mapOf("q" to keyword)) }
+        AppButton(tr("问问助手", "Ask the assistant"), Modifier.width(180.dp), icon = AppIcons.SPARKLE, variant = ButtonVariant.Secondary) { Router.push(Pages.ASSISTANT, mapOf("q" to keyword)) }
 
     private companion object {
         /** 接口就绪后改为服务端下发 */
-        val HOT_PRODUCTS = listOf("充电枪", "脚垫", "手机支架", "户外电源", "遮阳帘")
+        val HOT_PRODUCTS = listOf(tr("充电枪", "Charger"), tr("脚垫", "Floor mats"), tr("手机支架", "Phone mount"), tr("户外电源", "Power station"), tr("遮阳帘", "Sunshade"))
     }
 }

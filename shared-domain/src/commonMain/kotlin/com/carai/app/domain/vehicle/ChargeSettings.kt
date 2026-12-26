@@ -1,5 +1,6 @@
 package com.carai.app.domain.vehicle
 
+import com.carai.app.core.i18n.tr
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,8 +17,8 @@ data class ChargeSettings(
 ) {
     /** 不合格时的提示，合格时为 null */
     fun error(): String? = when {
-        limitPercent !in MIN_LIMIT..MAX_LIMIT -> "充电上限只能在 $MIN_LIMIT% 到 $MAX_LIMIT% 之间"
-        scheduled && startMinute == endMinute -> "开始和结束时间不能相同"
+        limitPercent !in MIN_LIMIT..MAX_LIMIT -> tr("充电上限只能在 $MIN_LIMIT% 到 $MAX_LIMIT% 之间", "Charge limit must be between $MIN_LIMIT% and $MAX_LIMIT%")
+        scheduled && startMinute == endMinute -> tr("开始和结束时间不能相同", "Start and end times can't be the same")
         else -> null
     }
 

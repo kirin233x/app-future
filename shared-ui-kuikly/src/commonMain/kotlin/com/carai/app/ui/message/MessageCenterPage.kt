@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -101,8 +102,8 @@ internal class MessageCenterPage : AppPage() {
         fun adjust(edit: NotificationSettings.() -> Unit) {
             val before = lists.map { it.state.value.items }
             val undo = graph.message.notificationSettings.undoable(edit)
-            overlay.showSnackbar("已设置，可在通知设置里修改", "撤销", bottomOffset = bottomInset.dp) {
-                if (!undo()) return@showSnackbar overlay.toast("设置又改过了，请到通知设置里调整")
+            overlay.showSnackbar(tr("已设置，可在通知设置里修改", "Done. You can change this in notification settings."), tr("撤销", "Undo"), bottomOffset = bottomInset.dp) {
+                if (!undo()) return@showSnackbar overlay.toast(tr("设置又改过了，请到通知设置里调整", "Settings have changed since. Please adjust them in notification settings."))
                 lists.forEachIndexed { i, l -> l.update { now -> (now + before[i]).distinctBy { it.id }.sortedByDescending { it.createdAtMillis } } }
             }
         }
@@ -113,11 +114,11 @@ internal class MessageCenterPage : AppPage() {
             scope.launch {
                 val options = buildList {
                     if (!type.locked) {
-                        add(SheetAction("「${type.title}」只进消息中心", icon = AppIcons.BELL, description = "不推送，也没有红点") to { adjust { setMode(listOf(type), ReceiveMode.SILENT) } })
-                        add(SheetAction("不再接收「${type.title}」", icon = AppIcons.MUTE) to { adjust { setMode(listOf(type), ReceiveMode.BLOCK) } })
+                        add(SheetAction(tr("「${type.title}」只进消息中心", "Deliver “${type.title}” quietly"), icon = AppIcons.BELL, description = tr("不推送，也没有红点", "No push and no badge")) to { adjust { setMode(listOf(type), ReceiveMode.SILENT) } })
+                        add(SheetAction(tr("不再接收「${type.title}」", "Stop receiving “${type.title}”"), icon = AppIcons.MUTE) to { adjust { setMode(listOf(type), ReceiveMode.BLOCK) } })
                     }
-                    if (sender != null) add(SheetAction("屏蔽 ${sender.name}", icon = AppIcons.EYE_OFF, destructive = true) to { adjust { block(sender) } })
-                    add(SheetAction("通知设置", icon = AppIcons.SETTINGS) to { Router.push(Pages.NOTIFICATION_SETTINGS); Unit })
+                    if (sender != null) add(SheetAction(tr("屏蔽 ${sender.name}", "Block ${sender.name}"), icon = AppIcons.EYE_OFF, destructive = true) to { adjust { block(sender) } })
+                    add(SheetAction(tr("通知设置", "Notification settings"), icon = AppIcons.SETTINGS) to { Router.push(Pages.NOTIFICATION_SETTINGS); Unit })
                 }
                 val i = overlay.actionSheet(options.map { it.first }, type.title) ?: return@launch
                 options[i].second()
@@ -130,29 +131,29 @@ internal class MessageCenterPage : AppPage() {
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(
-                "消息中心", topInset,
+                tr("消息中心", "Messages"), topInset,
                 actions = listOf(
-                    TopBarAction("全部已读", AppIcons.CHECK) {
+                    TopBarAction(tr("全部已读", "Mark all as read"), AppIcons.CHECK) {
                         // 「只进消息中心」的类型不计入 unread，但列表里仍有未读标记
-                        if (unread.isEmpty() && lists.none { l -> l.state.value.items.any { !it.read } }) overlay.toast("没有未读消息")
+                        if (unread.isEmpty() && lists.none { l -> l.state.value.items.any { !it.read } }) overlay.toast(tr("没有未读消息", "No unread messages"))
                         else scope.launch {
                             graph.message.messages.markAllRead().onSuccess { lists.forEach { l -> l.update { old -> old.map { it.copy(read = true) } } } }.onFailure { overlay.toast(it.userMessage) }
                         }
                     },
-                    TopBarAction("通知设置", AppIcons.SETTINGS) { Router.push(Pages.NOTIFICATION_SETTINGS) },
+                    TopBarAction(tr("通知设置", "Notification settings"), AppIcons.SETTINGS) { Router.push(Pages.NOTIFICATION_SETTINGS) },
                 ),
             )
             val badges = tabs.mapIndexedNotNull { i, c -> c?.let { unread.filterKeys { t -> t.category == c }.values.sum() }?.let(Formats::badge)?.let { i to it } }.toMap()
             val initial = remember { tabs.indexOfFirst { it?.id == params.optString("category") }.coerceAtLeast(0) }
-            TabPager(tabs.map { it?.title ?: "全部" }, Modifier.weight(1f), scrollableTabs = true, state = rememberPagerState(initial) { tabs.size }, badges = badges) { index ->
+            TabPager(tabs.map { it?.title ?: tr("全部", "All") }, Modifier.weight(1f), scrollableTabs = true, state = rememberPagerState(initial) { tabs.size }, badges = badges) { index ->
                 val list = lists[index]
                 val swipe = rememberSwipeActionGroup()
                 LaunchedEffect(list) { if (!list.state.value.loaded) list.refresh() }
-                PagingList(list, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 10.dp, emptyText = "暂时没有消息") { m ->
+                PagingList(list, key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 10.dp, emptyText = tr("暂时没有消息", "No messages")) { m ->
                     Box(Modifier.clip(RoundedCornerShape(AppDimens.radiusCard))) {
                         SwipeAction(
                             m.id, swipe,
-                            listOf(SwipeActionItem("更多", AppColors.warning) { more(m) }, SwipeActionItem("删除", AppColors.danger) { delete(m) }),
+                            listOf(SwipeActionItem(tr("更多", "More"), AppColors.warning) { more(m) }, SwipeActionItem(tr("删除", "Delete"), AppColors.danger) { delete(m) }),
                         ) { MessageRow(m, DateTimes.relative(DateTimes.fromMillis(m.createdAtMillis), graph.clock.now())) { open(m) } }
                     }
                 }

@@ -3,6 +3,7 @@ package com.carai.app.ui.me
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.mask.Masker
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
@@ -43,27 +44,27 @@ internal class ProfilePage : AppPage() {
         val user = session?.user
 
         fun save(block: suspend () -> AppResult<User>) = scope.launch {
-            overlay.withLoading { block() }.onSuccess { overlay.toast("已保存") }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { block() }.onSuccess { overlay.toast(tr("已保存", "Saved")) }.onFailure { overlay.toast(it.userMessage) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("个人资料", topInset)
+            AppTopBar(tr("个人资料", "Profile"), topInset)
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 16.dp, bottom = (bottomInset + 16).dp)) {
                 item {
                     CellGroup {
-                        ListItem("头像", trailing = { Avatar(user?.avatar, user?.nickname.orEmpty()) }, onClick = {
+                        ListItem(tr("头像", "Photo"), trailing = { Avatar(user?.avatar, user?.nickname.orEmpty()) }, onClick = {
                             scope.launch {
                                 val path = pickPhotos(graph, overlay, maxCount = 1).firstOrNull() ?: return@launch
                                 save { graph.uploadRepository.image(path, UploadScene.AVATAR).flatMap { graph.user.updateProfile(avatar = it) } }
                             }
                         })
-                        ListItem("昵称", user?.nickname.orEmpty(), onClick = {
+                        ListItem(tr("昵称", "Nickname"), user?.nickname.orEmpty(), onClick = {
                             scope.launch {
-                                val spec = PromptSpec("修改昵称", initial = user?.nickname.orEmpty(), maxLength = UpdateProfileUseCase.MAX_NICKNAME, validate = UpdateProfileUseCase::nicknameError)
+                                val spec = PromptSpec(tr("修改昵称", "Edit nickname"), initial = user?.nickname.orEmpty(), maxLength = UpdateProfileUseCase.MAX_NICKNAME, validate = UpdateProfileUseCase::nicknameError)
                                 overlay.prompt(spec)?.let { save { graph.user.updateProfile(nickname = it) } }
                             }
                         })
-                        ListItem("手机号", user?.phone?.let(Masker::phone).orEmpty(), showArrow = false)
-                        ListItem("用户 ID", user?.id.orEmpty(), showArrow = false)
+                        ListItem(tr("手机号", "Phone"), user?.phone?.let(Masker::phone).orEmpty(), showArrow = false)
+                        ListItem(tr("用户 ID", "User ID"), user?.id.orEmpty(), showArrow = false)
                     }
                 }
             }

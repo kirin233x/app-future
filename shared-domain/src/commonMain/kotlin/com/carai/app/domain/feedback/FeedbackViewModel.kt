@@ -1,6 +1,7 @@
 package com.carai.app.domain.feedback
 
 import com.carai.app.core.env.EnvironmentManager
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.platform.DeviceInfo
 import com.carai.app.core.recent.DraftBox
 import com.carai.app.core.result.AppError
@@ -51,7 +52,7 @@ class FeedbackViewModel(
 
     /** [images] 为上传后的地址；[withDevice]：用户同意附带设备信息。没选类型时按内容猜一个 */
     suspend fun submit(images: List<String>, withDevice: Boolean): AppResult<Feedback> {
-        if (_submitting.value) return AppResult.Failure(AppError.Validation("正在提交，请稍候"))
+        if (_submitting.value) return AppResult.Failure(AppError.Validation(tr("正在提交，请稍候", "Submitting, please wait")))
         _submitting.value = true
         try {
             val d = draft

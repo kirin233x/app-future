@@ -1,6 +1,7 @@
 package com.carai.app.ui.order
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.order.Shipping
 import com.carai.app.ui.base.AppPage
@@ -36,7 +37,7 @@ internal class ShippingPage : AppPage() {
         val id = params.optString("id")
         val shipping = rememberResource(id) { graph.mall.orderRepository.shipping(id) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("物流信息", topInset)
+            AppTopBar(tr("物流信息", "Shipping"), topInset)
             StateView(shipping.loadState, onRetry = shipping::reload) { shipping.value?.let { ShippingInfo(it) } }
         }
     }
@@ -49,15 +50,15 @@ internal class ShippingPage : AppPage() {
                 AppCard {
                     Descriptions(
                         listOf(
-                            DescriptionItem("物流公司", s.company),
-                            DescriptionItem("运单号", s.trackingNo, onCopy = { graph.core.system.copyToClipboard(s.trackingNo); overlay.toast("已复制") }),
+                            DescriptionItem(tr("物流公司", "Carrier"), s.company),
+                            DescriptionItem(tr("运单号", "Tracking number"), s.trackingNo, onCopy = { graph.core.system.copyToClipboard(s.trackingNo); overlay.toast(tr("已复制", "Copied")) }),
                         ),
                     )
                 }
             }
             item(key = "events") {
-                AppCard("物流动态") {
-                    if (s.events.isEmpty()) HintText("刚发货，还没有物流动态")
+                AppCard(tr("物流动态", "Tracking")) {
+                    if (s.events.isEmpty()) HintText(tr("刚发货，还没有物流动态", "Just shipped. No tracking updates yet."))
                     else Timeline(s.events.mapIndexed { i, e -> TimelineItem(e.text, DateTimes.formatMillis(e.timeMillis, "MM-dd HH:mm"), state = if (i == 0) TimelineState.CURRENT else TimelineState.DONE) })
                 }
             }

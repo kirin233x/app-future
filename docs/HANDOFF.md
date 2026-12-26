@@ -84,7 +84,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 举报处理 | `POST /reports` 只负责提交；审核后台和 24 小时内处理的流程要由运营和后端提供（App Store 对用户内容的要求） |
 | 隐私协议要写明 | 本机保存浏览记录（`domain/user/BrowsingHistory.kt`）、助手把原话和查询结果发给云端大模型（[assistant](modules/assistant.md)）、评价和帖子图片会上传 |
 | 充电设置的行为说明 | `car/ChargeSettingsPage.kt` 里的说明文字是按常见做法写的，要和车端实际行为核对 |
-| 英文版 | 只有登录、设置和组件内置文案有英文，业务页仍是中文；系统语言不是中文的手机会自动用英文，看到的是中英混排。上线前要么补齐翻译，要么先只留中文（[i18n](modules/i18n.md)） |
+| 英文版 | 业务页面都有英文。还缺协议正文（法务提供）、助手对话（只支持中文）、登录校验提示；帖子、商品、菜单等内容要后端按 `Accept-Language` 返回（[i18n](modules/i18n.md)） |
 | 匿名评价 | 由服务端隐藏真实用户，App 收到什么就显示什么（[business](modules/business.md)） |
 | 埋点 / 推送 SDK | 三端 `KRTrackerModule.adapter`、Android `KRPushModule.adapter`（[tracker](modules/tracker.md)、[notify](modules/notify.md)） |
 | 开发工具箱入口 | 目前 release 包也显示（方便看组件和调试面板），上架前在 `ui/me/MeTab.kt` 改回只在 `graph.config.debug` 时显示；切换环境、覆盖远程开关仍只有调试包能用 |

@@ -2,6 +2,7 @@ package com.carai.app.ui.web
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.tr
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppTopBar
@@ -48,8 +49,8 @@ internal class WebPage : AppPage() {
             AppTopBar(
                 title, topInset, onBack = back, subtitle = state.hostHint,
                 actions = buildList {
-                    if (canShare && state.blocked == null) add(TopBarAction("分享", AppIcons.SHARE) { graph.core.system.share(title, web.url.ifEmpty { params.optString("url") }) })
-                    if (web.canGoBack) add(TopBarAction("关闭", AppIcons.CLOSE) { leave { Router.back() } })
+                    if (canShare && state.blocked == null) add(TopBarAction(tr("分享", "Share"), AppIcons.SHARE) { graph.core.system.share(title, web.url.ifEmpty { params.optString("url") }) })
+                    if (web.canGoBack) add(TopBarAction(tr("关闭", "Close"), AppIcons.CLOSE) { leave { Router.back() } })
                 },
             )
             WebContainer(

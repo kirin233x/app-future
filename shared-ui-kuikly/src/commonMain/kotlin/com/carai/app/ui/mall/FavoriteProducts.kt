@@ -3,6 +3,7 @@ package com.carai.app.ui.mall
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.paging.Paginator
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.mall.Product
@@ -25,7 +26,7 @@ internal fun FavoriteProducts(graph: AppGraph, bottomInset: Float) {
     LaunchedEffect(Unit) { list.refresh() }
     LaunchedEffect(Unit) { graph.core.events.events<ProductFavoriteChanged>().collect { list.refresh() } }
     PagingStaggeredGrid(
-        list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = "还没有收藏商品",
-        emptyAction = { AppButton("去商城看看", Modifier.width(180.dp)) { Router.toMain("mall") } },
+        list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = (bottomInset + 16).dp), emptyText = tr("还没有收藏商品", "No saved products"),
+        emptyAction = { AppButton(tr("去商城看看", "Browse the shop"), Modifier.width(180.dp)) { Router.toMain("mall") } },
     ) { ProductCard(it) }
 }

@@ -1,5 +1,6 @@
 package com.carai.app.core.location
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionManager
 import com.carai.app.core.result.AppError
@@ -80,15 +81,15 @@ class LocationService(
         } catch (e: LocationException) {
             AppResult.Failure(AppError.Platform("location_${e.code}", locationMessage(e.code)))
         } catch (e: Throwable) {
-            AppResult.Failure(AppError.Platform("location_unknown", e.message ?: "定位失败"))
+            AppResult.Failure(AppError.Platform("location_unknown", e.message ?: tr("定位失败", "Couldn't get your location")))
         }
     }
 
     private fun locationMessage(code: String) = when (code) {
-        "timeout" -> "定位超时，请到开阔地带重试"
-        "disabled" -> "系统定位服务未开启"
-        "unavailable" -> "暂时无法获取位置"
-        else -> "定位失败"
+        "timeout" -> tr("定位超时，请到开阔地带重试", "Locating timed out. Try again in an open area.")
+        "disabled" -> tr("系统定位服务未开启", "Location services are off")
+        "unavailable" -> tr("暂时无法获取位置", "Location is not available right now")
+        else -> tr("定位失败", "Couldn't get your location")
     }
 }
 

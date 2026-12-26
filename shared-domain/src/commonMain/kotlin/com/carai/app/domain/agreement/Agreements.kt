@@ -1,5 +1,6 @@
 package com.carai.app.domain.agreement
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.storage.getObject
 import com.carai.app.core.storage.putObject
@@ -11,31 +12,40 @@ import kotlinx.coroutines.flow.asStateFlow
  * 一份协议。
  * @param version 内容有实质变化时 +1，用户需要重新同意
  * @param perUser true = 按账号记录（控车、社区）；false = 按设备记录（隐私政策，登录前就要同意）
+ * @param content 正文，目前只有中文
  */
 data class Agreement(
     val id: String,
-    val title: String,
+    private val titleZh: String,
+    private val titleEn: String,
     val version: Int,
     val perUser: Boolean,
-    val summary: String,
+    private val summaryZh: String,
+    private val summaryEn: String,
     val content: String,
-)
+) {
+    val title: String get() = tr(titleZh, titleEn)
+    val summary: String get() = tr(summaryZh, summaryEn)
+}
 
 /** 全部协议。新增协议：在这里加一个 + 页面的 RouteMeta.requires 里加 `AgreementRequired(Agreements.X)`。正文为占位，上线前由法务提供 */
 object Agreements {
     val PRIVACY = Agreement(
-        id = "privacy", title = "用户协议与隐私政策", version = 1, perUser = false,
-        summary = "欢迎使用 CarAI。我们会按照《用户协议与隐私政策》收集和使用你的信息，同意后才会开启统计分析等功能。",
+        id = "privacy", titleZh = "用户协议与隐私政策", titleEn = "Terms of Use and Privacy Policy", version = 1, perUser = false,
+        summaryZh = "欢迎使用 CarAI。我们会按照《用户协议与隐私政策》收集和使用你的信息，同意后才会开启统计分析等功能。",
+        summaryEn = "Welcome to CarAI. We collect and use your information as described in the Terms of Use and Privacy Policy. Analytics and similar features start only after you agree.",
         content = "【占位文本，上线前替换为正式协议】\n\n1. 我们收集的信息：手机号、设备型号、你主动提供的内容。\n2. 使用目的：账号登录、车辆服务、改进产品。\n3. 你可以随时在「设置」中查看本政策并撤回授权。",
     )
     val CAR_CONTROL = Agreement(
-        id = "car_control", title = "远程控车服务协议", version = 1, perUser = true,
-        summary = "使用远程控车前，请确认你是车辆的所有人或已获得授权，并确保车辆周围环境安全。",
+        id = "car_control", titleZh = "远程控车服务协议", titleEn = "Remote Control Agreement", version = 1, perUser = true,
+        summaryZh = "使用远程控车前，请确认你是车辆的所有人或已获得授权，并确保车辆周围环境安全。",
+        summaryEn = "Before using remote control, make sure you own the vehicle or have permission, and that the area around it is clear.",
         content = "【占位文本，上线前替换为正式协议】\n\n1. 远程控车依赖车辆网络，指令可能存在延迟。\n2. 操作前请确认车辆周围安全，车内没有人员、宠物滞留。\n3. 请妥善保管账号，因账号外借造成的损失由用户承担。",
     )
     val COMMUNITY = Agreement(
-        id = "community", title = "社区公约", version = 1, perUser = true,
-        summary = "发帖、评论和点赞前，请先阅读并同意社区公约。",
+        id = "community", titleZh = "社区公约", titleEn = "Community Guidelines", version = 1, perUser = true,
+        summaryZh = "发帖、评论和点赞前，请先阅读并同意社区公约。",
+        summaryEn = "Please read and accept the Community Guidelines before posting, commenting or liking.",
         content = "【占位文本，上线前替换为正式协议】\n\n1. 友善交流，不发布违法、侵权、广告内容。\n2. 发布图片前请遮挡车牌、人脸等个人信息。",
     )
 

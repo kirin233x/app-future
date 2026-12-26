@@ -1,5 +1,6 @@
 package com.carai.app.domain.vehicle
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
@@ -14,19 +15,24 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** 可以授权给别人的权限。看电量、续航、车门状态不用单独授权；再授权给别人、改车辆资料只有车主能做 */
-enum class SharePermission(val id: String, val label: String, val description: String) {
-    CONTROL("control", "远程控车", "解锁、车窗、后备箱、空调和车辆模式"),
-    CHARGE("charge", "充电设置", "充电上限和预约充电"),
-    LOCATION("location", "车辆位置", "查看停在哪里，导航过去"),
-    RECORDS("records", "用车记录", "行程、充电和控车记录"),
+enum class SharePermission(val id: String, private val zh: String, private val en: String, private val descriptionZh: String, private val descriptionEn: String) {
+    CONTROL("control", "远程控车", "Remote control", "解锁、车窗、后备箱、空调和车辆模式", "Unlock, windows, trunk, climate and vehicle modes"),
+    CHARGE("charge", "充电设置", "Charging settings", "充电上限和预约充电", "Charge limit and scheduled charging"),
+    LOCATION("location", "车辆位置", "Vehicle location", "查看停在哪里，导航过去", "See where it is parked and navigate there"),
+    RECORDS("records", "用车记录", "Vehicle history", "行程、充电和控车记录", "Trips, charging and control history");
+
+    val label: String get() = tr(zh, en)
+    val description: String get() = tr(descriptionZh, descriptionEn)
 }
 
 @Serializable
-enum class ShareState(val label: String) {
-    @SerialName("pending") PENDING("等待接受"),
-    @SerialName("active") ACTIVE("使用中"),
-    @SerialName("declined") DECLINED("已拒绝"),
-    @SerialName("expired") EXPIRED("已到期"),
+enum class ShareState(private val zh: String, private val en: String) {
+    @SerialName("pending") PENDING("等待接受", "Pending"),
+    @SerialName("active") ACTIVE("使用中", "Active"),
+    @SerialName("declined") DECLINED("已拒绝", "Declined"),
+    @SerialName("expired") EXPIRED("已到期", "Expired");
+
+    val label: String get() = tr(zh, en)
 }
 
 /**
@@ -92,10 +98,10 @@ class SaveShareUseCase(private val repo: VehicleShareRepository, private val ses
     suspend operator fun invoke(vin: String, id: String, request: ShareRequest): AppResult<VehicleShare> {
         val r = request.copy(name = request.name.trim(), phone = request.phone.trim())
         val error = when {
-            id.isEmpty() && r.name.isEmpty() -> "请填写对方的称呼"
-            id.isEmpty() && !Validators.isMobile(r.phone) -> "请输入正确的手机号"
-            id.isEmpty() && r.phone == session.current?.user?.phone -> "不能授权给自己"
-            r.untilMillis != 0L && r.untilMillis <= clock.nowMillis() -> "到期时间要晚于现在"
+            id.isEmpty() && r.name.isEmpty() -> tr("请填写对方的称呼", "Enter a name for this person")
+            id.isEmpty() && !Validators.isMobile(r.phone) -> tr("请输入正确的手机号", "Enter a valid phone number")
+            id.isEmpty() && r.phone == session.current?.user?.phone -> tr("不能授权给自己", "You can't share with yourself")
+            r.untilMillis != 0L && r.untilMillis <= clock.nowMillis() -> tr("到期时间要晚于现在", "End time must be in the future")
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))

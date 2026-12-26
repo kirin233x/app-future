@@ -1,5 +1,6 @@
 package com.carai.app.ui.mall
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.components.TabRowStyle
@@ -67,7 +68,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         Box(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 16.dp, end = 16.dp, top = (insets.top + 6).dp, bottom = 8.dp)) {
-            SearchBar("", {}, placeholder = "搜索商品", onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "mall")) })
+            SearchBar("", {}, placeholder = tr("搜索商品", "Search products"), onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "mall")) })
         }
         val grid = rememberLazyStaggeredGridState()
         TabBarScrollEffect(grid)
@@ -77,18 +78,18 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
             state = grid,
             key = { it.id },
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp),
-            emptyText = "该分类暂无商品",
+            emptyText = tr("该分类暂无商品", "No products in this category"),
             header = {
                 val h = home.value
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (h != null) {
                         Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, aspectRatio = maxOf(2.4f, LocalWindowInfo.current.widthDp / 220f), showTitle = true) { openLink(it.link) }
                         if (h.notice.isNotEmpty()) NoticeBar(h.notice)
-                        AppTabRow(listOf("全部") + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true, style = TabRowStyle.CAPSULE) { i ->
+                        AppTabRow(listOf(tr("全部", "All")) + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true, style = TabRowStyle.CAPSULE) { i ->
                             category = h.categories.getOrNull(i - 1)?.id
                         }
                     } else if (home.error != null) {
-                        AppButton("首页加载失败，点击重试", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { home.reload() }
+                        AppButton(tr("首页加载失败，点击重试", "Couldn't load. Tap to retry."), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { home.reload() }
                     }
                 }
             },

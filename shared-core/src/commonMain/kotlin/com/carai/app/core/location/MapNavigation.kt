@@ -1,5 +1,6 @@
 package com.carai.app.core.location
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.net.Url
 import com.carai.app.core.platform.PlatformType
 
@@ -23,17 +24,17 @@ object MapNavigation {
         val list = mutableListOf<MapApp>()
         // 高德
         list += if (platform == PlatformType.IOS) {
-            MapApp("amap", "高德地图", "iosamap://path?sourceApplication=$SOURCE&dlat=$lat&dlon=$lng&dname=$n&dev=0&t=0")
+            MapApp("amap", tr("高德地图", "Amap"), "iosamap://path?sourceApplication=$SOURCE&dlat=$lat&dlon=$lng&dname=$n&dev=0&t=0")
         } else {
-            MapApp("amap", "高德地图", "amapuri://route/plan/?sourceApplication=$SOURCE&dlat=$lat&dlon=$lng&dname=$n&dev=0&t=0")
+            MapApp("amap", tr("高德地图", "Amap"), "amapuri://route/plan/?sourceApplication=$SOURCE&dlat=$lat&dlon=$lng&dname=$n&dev=0&t=0")
         }
         // 百度（声明 coord_type=gcj02，无需转 BD09）
-        list += MapApp("baidu", "百度地图", "baidumap://map/direction?destination=latlng:$lat,$lng%7Cname:$n&coord_type=gcj02&mode=driving&src=$SOURCE")
+        list += MapApp("baidu", tr("百度地图", "Baidu Maps"), "baidumap://map/direction?destination=latlng:$lat,$lng%7Cname:$n&coord_type=gcj02&mode=driving&src=$SOURCE")
         // 腾讯
-        list += MapApp("tencent", "腾讯地图", "qqmap://map/routeplan?type=drive&tocoord=$lat,$lng&to=$n&referer=$SOURCE")
+        list += MapApp("tencent", tr("腾讯地图", "Tencent Maps"), "qqmap://map/routeplan?type=drive&tocoord=$lat,$lng&to=$n&referer=$SOURCE")
         when (platform) {
-            PlatformType.IOS -> list += MapApp("apple", "Apple 地图", "http://maps.apple.com/?daddr=$lat,$lng&dirflg=d")
-            PlatformType.OHOS, PlatformType.ANDROID -> list += MapApp("petal", "花瓣地图", "petalmaps://navigation?daddr=$lat,$lng&type=drive")
+            PlatformType.IOS -> list += MapApp("apple", tr("Apple 地图", "Apple Maps"), "http://maps.apple.com/?daddr=$lat,$lng&dirflg=d")
+            PlatformType.OHOS, PlatformType.ANDROID -> list += MapApp("petal", tr("花瓣地图", "Petal Maps"), "petalmaps://navigation?daddr=$lat,$lng&type=drive")
             PlatformType.UNKNOWN -> Unit
         }
         return list

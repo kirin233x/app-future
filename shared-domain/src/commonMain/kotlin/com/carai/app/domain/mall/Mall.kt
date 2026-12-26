@@ -1,5 +1,6 @@
 package com.carai.app.domain.mall
 
+import com.carai.app.core.i18n.AppLocale
 import com.carai.app.core.event.EventBus
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.result.onSuccess
@@ -67,7 +68,7 @@ interface MallRepository {
 
 class RemoteMallRepository(private val http: HttpClient, private val cache: CacheStore) : MallRepository {
     override fun home(): Flow<AppResult<MallHome>> =
-        cache.load("mall:home", MallHome.serializer(), maxAgeMs = 10 * 60_000) { http.get<ApiEnvelope<MallHome>>("/mall/home").unwrap() }
+        cache.load("mall:home:${AppLocale.current.tag}", MallHome.serializer(), maxAgeMs = 10 * 60_000) { http.get<ApiEnvelope<MallHome>>("/mall/home").unwrap() }
             .map { r -> r.map { it.value } }
 
     override suspend fun products(categoryId: String?, cursor: String?, size: Int) =

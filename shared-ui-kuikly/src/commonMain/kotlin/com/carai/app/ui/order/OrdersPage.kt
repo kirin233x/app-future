@@ -3,6 +3,7 @@ package com.carai.app.ui.order
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.order.Order
@@ -46,9 +47,9 @@ internal class OrdersPage : AppPage() {
     @Composable
     override fun Content() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("我的订单", topInset)
+            AppTopBar(tr("我的订单", "My orders"), topInset)
             val initial = remember { TABS.indexOfFirst { it.id == params.optString("filter") } + 1 }
-            TabPager(listOf("全部") + TABS.map { it.title }, Modifier.weight(1f), state = rememberPagerState(initial) { TABS.size + 1 }) { OrderList(TABS.getOrNull(it - 1)) }
+            TabPager(listOf(tr("全部", "All")) + TABS.map { it.title }, Modifier.weight(1f), state = rememberPagerState(initial) { TABS.size + 1 }) { OrderList(TABS.getOrNull(it - 1)) }
         }
     }
 
@@ -60,17 +61,17 @@ internal class OrdersPage : AppPage() {
         // 状态变化会让订单换页签，直接重新拉取
         LaunchedEffect(Unit) { graph.core.events.events<OrderChanged>().collect { list.refresh() } }
         PagingList(
-            list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = "暂无订单",
-            emptyAction = if (status == null) ({ AppButton("去商城看看", Modifier.width(180.dp)) { Router.toMain("mall") } }) else null,
+            list, Modifier.fillMaxSize(), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = tr("暂无订单", "No orders"),
+            emptyAction = if (status == null) ({ AppButton(tr("去商城看看", "Browse the shop"), Modifier.width(180.dp)) { Router.toMain("mall") } }) else null,
         ) { o ->
             AppCard(onClick = { Router.push(Pages.ORDER_DETAIL, mapOf("id" to o.id)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    HintText("订单 ${o.id}", Modifier.weight(1f), maxLines = 1)
+                    HintText(tr("订单 ${o.id}", "Order ${o.id}"), Modifier.weight(1f), maxLines = 1)
                     BodyText(o.status.title)
                 }
                 OrderItemRow(o.imageUrl, o.title, o.spec, o.count, o.unitCents)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space2, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                    HintText(if (o.discountCents > 0) "已减 ${Formats.price(o.discountCents)}  合计" else "合计", maxLines = 1)
+                    HintText(if (o.discountCents > 0) tr("已减 ${Formats.price(o.discountCents)}  合计", "${Formats.price(o.discountCents)} off  Total") else tr("合计", "Total"), maxLines = 1)
                     BodyText(o.totalText, maxLines = 1)
                 }
             }
@@ -83,7 +84,7 @@ internal class OrdersPage : AppPage() {
 }
 
 /** 减免后的金额，带积分时一起显示 */
-internal val Order.totalText: String get() = Formats.price(totalCents) + if (totalPoints > 0) " + $totalPoints 积分" else ""
+internal val Order.totalText: String get() = Formats.price(totalCents) + if (totalPoints > 0) tr(" + $totalPoints 积分", " + $totalPoints points") else ""
 
 /** 订单里的商品行：图、标题、规格 × 数量、单价 */
 @Composable

@@ -1,5 +1,6 @@
 package com.carai.app.ui.order
 
+import com.carai.app.core.i18n.tr
 import com.carai.app.ui.common.rememberLeaveGuard
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
@@ -67,17 +68,17 @@ internal class AddressesPage : AppPage() {
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(if (pick) "选择收货地址" else "收货地址", topInset)
+            AppTopBar(if (pick) tr("选择收货地址", "Choose an address") else tr("收货地址", "Addresses"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(list.loadState, onRetry = list::reload) {
                     val items = list.value.orEmpty()
-                    if (items.isEmpty()) EmptyView("还没有收货地址", icon = AppIcons.LOCATION)
+                    if (items.isEmpty()) EmptyView(tr("还没有收货地址", "No addresses yet"), icon = AppIcons.LOCATION)
                     else LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(items, key = { it.id }) { a -> AddressCard(a, { if (pick) Router.back(a.id) else edit(a.id) }) { edit(a.id) } }
                     }
                 }
             }
-            BottomActionBar(bottomInset) { AppButton("新增地址", Modifier.fillMaxWidth()) { edit("") } }
+            BottomActionBar(bottomInset) { AppButton(tr("新增地址", "Add address"), Modifier.fillMaxWidth()) { edit("") } }
         }
     }
 }
@@ -89,11 +90,11 @@ private fun AddressCard(address: Address, onClick: () -> Unit, onEdit: () -> Uni
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                     BodyText("${address.recipient.name}  ${address.recipient.phone}", maxLines = 1)
-                    if (address.isDefault) Tag("默认")
+                    if (address.isDefault) Tag(tr("默认", "Default"))
                 }
                 HintText(address.recipient.address)
             }
-            AppIconButton(AppIcons.EDIT, "编辑地址", onClick = onEdit)
+            AppIconButton(AppIcons.EDIT, tr("编辑地址", "Edit address"), onClick = onEdit)
         }
     }
 }
@@ -107,7 +108,7 @@ internal class AddressEditPage : AppPage() {
         val saved = rememberResource(id) { graph.mall.addressRepository.list().map { l -> l.firstOrNull { it.id == id } ?: Address() } }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(if (id.isEmpty()) "新增地址" else "编辑地址", topInset, onBack = rememberLeaveGuard(dirty))
+            AppTopBar(if (id.isEmpty()) tr("新增地址", "Add address") else tr("编辑地址", "Edit address"), topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) { saved.value?.let { a -> Form(a) { dirty = it } } }
         }
     }
@@ -124,26 +125,26 @@ internal class AddressEditPage : AppPage() {
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                 item {
                     AppCard {
-                        AppTextField(to.name, { set(to.copy(name = it)) }, "姓名", maxLength = 20)
-                        AppTextField(to.phone, { set(to.copy(phone = it)) }, "手机号", maxLength = 11, keyboardType = KeyboardType.Number)
-                        AppTextArea(to.address, { set(to.copy(address = it)) }, "省市区、街道、门牌号", maxLength = 100, minHeight = 64.dp)
+                        AppTextField(to.name, { set(to.copy(name = it)) }, tr("姓名", "Name"), maxLength = 20)
+                        AppTextField(to.phone, { set(to.copy(phone = it)) }, tr("手机号", "Phone"), maxLength = 11, keyboardType = KeyboardType.Number)
+                        AppTextArea(to.address, { set(to.copy(address = it)) }, tr("省市区、街道、门牌号", "Province, city, street and number"), maxLength = 100, minHeight = 64.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            BodyText("设为默认地址", Modifier.weight(1f))
+                            BodyText(tr("设为默认地址", "Set as default"), Modifier.weight(1f))
                             AppSwitch(isDefault, { isDefault = it })
                         }
                     }
                 }
                 if (initial.id.isNotEmpty()) item {
-                    AppButton("删除地址", Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
+                    AppButton(tr("删除地址", "Delete address"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
                         scope.launch {
-                            if (!overlay.confirm("删除这个地址？", confirmText = "删除")) return@launch
+                            if (!overlay.confirm(tr("删除这个地址？", "Delete this address?"), confirmText = tr("删除", "Delete"))) return@launch
                             overlay.withLoading { graph.mall.addressRepository.delete(initial.id) }.onSuccess { Router.back() }.onFailure { overlay.toast(it.userMessage) }
                         }
                     }
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton("保存", Modifier.fillMaxWidth()) {
+                AppButton(tr("保存", "Save"), Modifier.fillMaxWidth()) {
                     scope.launch {
                         overlay.withLoading { graph.mall.saveAddress(Address(initial.id, to, isDefault)) }.onSuccess { Router.back(it.id) }.onFailure { overlay.toast(it.userMessage) }
                     }

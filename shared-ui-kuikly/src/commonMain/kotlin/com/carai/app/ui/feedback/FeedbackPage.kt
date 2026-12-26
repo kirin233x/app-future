@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.feedback.FeedbackDraft
@@ -67,41 +68,41 @@ internal class FeedbackPage : AppPage() {
 
         fun submit() {
             when {
-                photos.isUploading -> return overlay.toast("图片还在上传，请稍等")
-                photos.hasFailed -> return overlay.toast("有图片上传失败，请重试或删除")
+                photos.isUploading -> return overlay.toast(tr("图片还在上传，请稍等", "Images are still uploading. Please wait."))
+                photos.hasFailed -> return overlay.toast(tr("有图片上传失败，请重试或删除", "Some images failed to upload. Retry or remove them."))
             }
             scope.launch {
                 vm.submit(photos.urls, withDevice).onSuccess {
-                    if (overlay.confirm("已收到，谢谢你", "处理进度会通过消息告诉你", confirmText = "查看进度", cancelText = "好的")) Router.replace(Pages.FEEDBACK_HISTORY) else Router.back()
+                    if (overlay.confirm(tr("已收到，谢谢你", "Received. Thank you!"), tr("处理进度会通过消息告诉你", "We'll message you about the progress"), confirmText = tr("查看进度", "View progress"), cancelText = tr("好的", "OK"))) Router.replace(Pages.FEEDBACK_HISTORY) else Router.back()
                 }.onFailure { overlay.toast(it.userMessage) }
             }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("意见反馈", topInset, actions = listOf(TopBarAction("我的反馈", AppIcons.HISTORY) { Router.push(Pages.FEEDBACK_HISTORY) }))
+            AppTopBar(tr("意见反馈", "Feedback"), topInset, actions = listOf(TopBarAction(tr("我的反馈", "My feedback"), AppIcons.HISTORY) { Router.push(Pages.FEEDBACK_HISTORY) }))
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "type") {
-                    AppCard("问题类型") {
+                    AppCard(tr("问题类型", "Type")) {
                         ChipGroup(FeedbackType.entries.map { it.title }, setOfNotNull(draft.type?.ordinal), { s -> edit(draft.copy(type = s.firstOrNull()?.let { FeedbackType.entries[it] })) })
                     }
                 }
                 item(key = "content") {
-                    AppCard("描述") {
+                    AppCard(tr("描述", "Description")) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AppTextArea(draft.content, { edit(draft.copy(content = it)) }, "发生了什么？在哪个页面、做了什么操作时出现的？", maxLength = SubmitFeedbackUseCase.MAX_LENGTH, minHeight = 120.dp)
+                            AppTextArea(draft.content, { edit(draft.copy(content = it)) }, tr("发生了什么？在哪个页面、做了什么操作时出现的？", "What happened? Which page were you on and what were you doing?"), maxLength = SubmitFeedbackUseCase.MAX_LENGTH, minHeight = 120.dp)
                             Uploader(photos, onPreview = { overlay.previewImages(photos.items.map { p -> p.preview }, it) }) { scope.launch { photos.add(pickPhotos(graph, overlay, photos.remaining)) } }
                         }
                     }
                 }
                 item(key = "contact") {
-                    AppCard("联系方式") { AppTextField(draft.contact, { edit(draft.copy(contact = it)) }, "选填，手机号或微信", maxLength = 40) }
+                    AppCard(tr("联系方式", "Contact")) { AppTextField(draft.contact, { edit(draft.copy(contact = it)) }, tr("选填，手机号或微信", "Optional: phone or WeChat"), maxLength = 40) }
                 }
                 item(key = "diagnostics") {
-                    CellGroup { SwitchItem("附带设备信息", withDevice, { withDevice = it }, description = "手机型号、系统和 App 版本，帮助我们更快定位问题") }
+                    CellGroup { SwitchItem(tr("附带设备信息", "Include device info"), withDevice, { withDevice = it }, description = tr("手机型号、系统和 App 版本，帮助我们更快定位问题", "Phone model, system and app version help us find the problem faster")) }
                 }
             }
             BottomActionBar(bottomInset) {
-                AppButton("提交", Modifier.fillMaxWidth(), loading = submitting, enabled = draft.content.isNotBlank()) { submit() }
+                AppButton(tr("提交", "Submit"), Modifier.fillMaxWidth(), loading = submitting, enabled = draft.content.isNotBlank()) { submit() }
             }
         }
     }

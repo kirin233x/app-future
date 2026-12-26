@@ -76,7 +76,7 @@ object AppRuntime {
         graph.onAppStart(AppRoutes.guardPages)
         startBackground(graph.core, scope)
         graph.startBackground(scope)
-        scope.launch { graph.core.system.setShortcuts(DesktopShortcuts.menu) }
+        scope.launch { graph.core.i18n.language.collect { graph.core.system.setShortcuts(DesktopShortcuts.menu) } }
         log.i("started by host: ${graph.core.device.platformName} env=${graph.env.current.value.id}")
     }
 

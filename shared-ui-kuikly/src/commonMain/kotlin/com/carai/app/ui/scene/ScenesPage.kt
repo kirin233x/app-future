@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.tr
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onFailure
@@ -63,13 +64,13 @@ internal class ScenesPage : AppPage() {
         }
 
         fun run(scene: Scene, ask: Boolean = false) = scope.launch {
-            if (running != null) { overlay.toast("请等当前场景执行完"); return@launch }
+            if (running != null) { overlay.toast(tr("请等当前场景执行完", "Please wait for the current scene to finish")); return@launch }
             if (scene.warnings.isNotEmpty() || ask) {
-                val detail = scene.warnings.ifEmpty { listOf(scene.actions.joinToString("、") { it.label }) }.joinToString("\n")
-                if (!overlay.confirm("执行「${scene.name}」？", detail, confirmText = "执行")) return@launch
+                val detail = scene.warnings.ifEmpty { listOf(scene.actions.joinToString(tr("、", ", ")) { it.label }) }.joinToString("\n")
+                if (!overlay.confirm(tr("执行「${scene.name}」？", "Run “${scene.name}”?"), detail, confirmText = tr("执行", "Run"))) return@launch
             }
             if (scene.warnings.isNotEmpty()) {
-                val auth = graph.core.biometric.authenticateIfEnrolled("验证身份以执行「${scene.name}」")
+                val auth = graph.core.biometric.authenticateIfEnrolled(tr("验证身份以执行「${scene.name}」", "Verify your identity to run “${scene.name}”"))
                 if (auth is AppResult.Failure) {
                     if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
                     return@launch
@@ -80,8 +81,8 @@ internal class ScenesPage : AppPage() {
             val result = graph.car.scenes.run(scene) { running = scene.id to it }
             running = null
             result.onSuccess { r ->
-                if (r.failed.isEmpty()) overlay.toastSuccess("「${scene.name}」已执行")
-                else overlay.confirm("有 ${r.failed.size} 步没有成功", r.failed.joinToString("\n") { "${it.action.label}：${it.message.ifEmpty { "车辆没有执行" }}" }, confirmText = "知道了")
+                if (r.failed.isEmpty()) overlay.toastSuccess(tr("「${scene.name}」已执行", "“${scene.name}” finished"))
+                else overlay.confirm(tr("有 ${r.failed.size} 步没有成功", "Steps that failed: ${r.failed.size}"), r.failed.joinToString("\n") { tr("${it.action.label}：${it.message.ifEmpty { "车辆没有执行" }}", "${it.action.label}: ${it.message.ifEmpty { "the vehicle didn't respond" }}") }, confirmText = tr("知道了", "Got it"))
             }.onFailure { overlay.toast(it.userMessage) }
         }
 
@@ -92,43 +93,43 @@ internal class ScenesPage : AppPage() {
             val id = params.optString("run")
             if (asked || id.isEmpty()) return@LaunchedEffect
             asked = true
-            mine.firstOrNull { it.id == id }?.let { run(it, ask = true) } ?: overlay.toast("这个场景已经删除了")
+            mine.firstOrNull { it.id == id }?.let { run(it, ask = true) } ?: overlay.toast(tr("这个场景已经删除了", "This scene has been deleted"))
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar("用车场景", topInset)
+            AppTopBar(tr("用车场景", "Scenes"), topInset)
             Box(Modifier.weight(1f)) {
                 StateView(list.loadState, onRetry = list::reload) {
                     val mine = list.value.orEmpty()
                     val car = graph.vehicles.garage.value.current
                     val templates = remember(mine, car) { car?.let { SceneTemplates.forVehicle(it, mine) }.orEmpty() }
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (mine.isEmpty()) item(key = "empty") { AppCard { HintText("还没有自己的场景。可以从下面的推荐里加一个，也可以新建。") } }
+                        if (mine.isEmpty()) item(key = "empty") { AppCard { HintText(tr("还没有自己的场景。可以从下面的推荐里加一个，也可以新建。", "No scenes yet. Add a suggestion below or create your own.")) } }
                         items(mine, key = { it.id }) { s ->
                             SceneCard(s, onClick = { edit(mapOf("id" to s.id)) }) {
                                 val mineRunning = running?.takeIf { it.first == s.id }
-                                AppButton("执行", size = ButtonSize.Small, pill = true, loading = mineRunning != null) { run(s) }
+                                AppButton(tr("执行", "Run"), size = ButtonSize.Small, pill = true, loading = mineRunning != null) { run(s) }
                                 mineRunning?.second?.let { HintText("${it.doneCount} / ${it.steps.size}") }
                             }
                         }
                         if (templates.isNotEmpty()) {
-                            item(key = "templates") { SubHeader("推荐场景") }
+                            item(key = "templates") { SubHeader(tr("推荐场景", "Suggested")) }
                             items(templates, key = { "template_${it.name}" }) { t ->
                                 SceneCard(t, onClick = null) {
-                                    AppButton("添加", size = ButtonSize.Small, pill = true, variant = ButtonVariant.Secondary) { edit(mapOf("template" to t.name)) }
+                                    AppButton(tr("添加", "Add"), size = ButtonSize.Small, pill = true, variant = ButtonVariant.Secondary) { edit(mapOf("template" to t.name)) }
                                 }
                             }
                         }
                     }
                 }
             }
-            if (list.value != null) BottomActionBar(bottomInset) { AppButton("新建场景", Modifier.fillMaxWidth(), icon = AppIcons.ADD) { edit(emptyMap()) } }
+            if (list.value != null) BottomActionBar(bottomInset) { AppButton(tr("新建场景", "New scene"), Modifier.fillMaxWidth(), icon = AppIcons.ADD) { edit(emptyMap()) } }
         }
     }
 
     @Composable
     private fun SceneCard(s: Scene, onClick: (() -> Unit)?, action: @Composable () -> Unit) {
-        AppCard(s.name, subtitle = s.actions.joinToString("、") { it.label }, onClick = onClick) {
+        AppCard(s.name, subtitle = s.actions.joinToString(tr("、", ", ")) { it.label }, onClick = onClick) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                 HintText(scheduleText(s), Modifier.weight(1f))
                 action()
@@ -137,7 +138,7 @@ internal class ScenesPage : AppPage() {
     }
 
     private fun scheduleText(s: Scene): String {
-        val schedule = s.schedule ?: return "手动执行"
-        return if (schedule.enabled) "${schedule.daysText} ${minuteText(schedule.minute)} 自动执行" else "定时已关闭"
+        val schedule = s.schedule ?: return tr("手动执行", "Run manually")
+        return if (schedule.enabled) tr("${schedule.daysText} ${minuteText(schedule.minute)} 自动执行", "Runs ${schedule.daysText} at ${minuteText(schedule.minute)}") else tr("定时已关闭", "Schedule off")
     }
 }

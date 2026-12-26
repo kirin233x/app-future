@@ -1,5 +1,6 @@
 package com.carai.app.core.location
 
+import com.carai.app.core.i18n.tr
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -30,9 +31,9 @@ object Geo {
     /** 相对方向：手机朝向 [headingDegrees] 时，箭头应旋转的角度（0..360） */
     fun relativeBearing(bearing: Double, headingDegrees: Double): Double = normalize(bearing - headingDegrees)
 
-    /** 八方位文字：「东北」 */
+    /** 八方位文字：「东北」/「NE」 */
     fun directionName(bearing: Double): String {
-        val names = listOf("北", "东北", "东", "东南", "南", "西南", "西", "西北")
+        val names = tr("北,东北,东,东南,南,西南,西,西北", "N,NE,E,SE,S,SW,W,NW").split(',')
         return names[((normalize(bearing) + 22.5) / 45).toInt() % 8]
     }
 

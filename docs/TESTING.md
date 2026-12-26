@@ -5,7 +5,7 @@
 
 | 层 | 测什么 | 位置 | 运行环境 |
 |---|---|---|---|
-| 铁律检查 | 分层、是否绕过底座、三端登记是否齐全、组件有没有演示、Repository 有没有单测、测试数量、版本一致、密钥、正则转义、文档链接、文档里提到的 `graph.xxx` / `core.xxx` / 源文件是否还在 | `tools/check/rules.py` | Python，约 1 秒 |
+| 铁律检查 | 分层、是否绕过底座、三端登记是否齐全、组件有没有演示、Repository 有没有单测、测试数量、版本一致、密钥、正则转义、文档链接、文档里提到的 `graph.xxx` / `core.xxx` / 源文件是否还在、中文文案有没有配英文 | `tools/check/rules.py` | Python，约 1 秒 |
 | 能力单测 | 门面逻辑、状态机、**原生协议的收发格式** | `shared-core/src/commonTest` | JVM，几秒 |
 | 业务单测 | 登录态、前置条件、Repository、离线、GenUI | `shared-domain/src/commonTest` | JVM，几秒 |
 | Android 宿主测试 | 页面栈、进程恢复、Deep Link、数据库真实 SQL | `androidApp/src/test` | Robolectric，约 1 分钟 |
