@@ -71,7 +71,7 @@ internal val mediaDemos = DemoGroup("媒体与图形", listOf(
         code = "val web = rememberWebViewState()\nAppWebView(url, Modifier.fillMaxSize(), web,\n    onMessage = { json -> handle(json) })\nweb.evaluate(\"document.title\") { title = it }\n// 网页里：window.CarAI.postMessage(JSON.stringify({type: 'close'}))") { WebViewDemo() },
     ComponentDemo("web_container", "网页容器", "WebContainer", AppIcons.CODE, "按域名和入口开放 JS 方法，权限统一登记，打开网页时不用传回调。",
         code = "Router.openWeb(url, scene = WebScenes.ACTIVITY.id)\n// 网页里：\nconst user = await carai.call('account.profile')\ncarai.on('theme', e => setDark(e.dark))\n// App 里登记方法：\nclass OrderWebModule(..) : WebModule {\n    override val methods = listOf(WebMethod(\"order.pay\", WebScopes.APP, \"支付\") { c -> .. })\n}") { WebContainerDemo() },
-) + graphicsDemos)
+) + graphicsDemos + shareDemos)
 
 internal val demoImages = (1..9).map { "https://picsum.photos/seed/carai$it/600/400" }
 

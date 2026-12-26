@@ -2,4 +2,6 @@
 <paths>
     <!-- KRMediaModule 拍照临时文件 -->
     <cache-path name="camera" path="camera/" />
+    <!-- KRShareModule 把海报交给系统分享面板 -->
+    <cache-path name="share" path="share/" />
 </paths>

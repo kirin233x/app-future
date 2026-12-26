@@ -436,6 +436,8 @@ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag
 | **画布与图形** `Canvas` | 直线、矩形、圆、弧、多边形、曲线与渐变的画法。 | `canvas` |
 | **签名板** `SignaturePad` | 手写签名，支持撤销、清除，导出 SVG。 | `signature` |
 | **水印** `Watermark` | 平铺在内容上层，不影响点击。 | `watermark` |
+| **分享面板** `overlay.share` | 只显示能用的渠道；带「生成海报」，海报可以保存或分享出去。 | `share` |
+| **分享海报** `SharePoster` | 图片 + 标题 + 二维码；任何一块界面都能用 snapshotTarget 存成图片。 | `share_poster` |
 
 <details><summary>示例代码</summary>
 
@@ -521,6 +523,15 @@ AppButton("提交", enabled = !sign.isEmpty) { upload(sign.toSvg()) }
 
 // 水印
 Watermark("张三 8000") { ContractContent() }
+
+// 分享面板
+scope.launch { overlay.share(ShareContent.Link(url, title, description, imageUrl)) }
+scope.launch { overlay.share(ShareContent.Image(path)) }
+
+// 分享海报
+val snapshot = rememberSnapshotState()
+SharePoster(link, Modifier.snapshotTarget(snapshot))
+snapshot.capture(core).onSuccess { path -> overlay.share(ShareContent.Image(path)) }
 ```
 </details>
 

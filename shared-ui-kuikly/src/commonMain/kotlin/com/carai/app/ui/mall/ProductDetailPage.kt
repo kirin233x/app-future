@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
+import com.carai.app.core.share.ShareContent
 import com.carai.app.core.util.Formats
 import com.carai.app.core.window.WindowInfo
 import com.carai.app.domain.mall.ProductFit
@@ -40,6 +41,7 @@ import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Stepper
 import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.components.share.share
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
@@ -89,7 +91,9 @@ internal class ProductDetailPage : AppPage() {
                             graph.mall.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) i18n("common_saved_to_favorites") else i18n("common_removed_from_favorites")) }.onFailure { overlay.toast(it.userMessage) }
                         }
                     }
-                    AppIconButton(AppIcons.SHARE, i18n("common_share")) { graph.core.system.share(p.title, AppRoutes.shareUrl("/product/${p.id}"), i18n("mall_share_title")) }
+                    AppIconButton(AppIcons.SHARE, i18n("common_share")) {
+                        scope.launch { overlay.share(ShareContent.Link(AppRoutes.shareUrl("/product/${p.id}"), p.title, i18n("mall_share_title"), p.imageUrl)) }
+                    }
                 }
             }
             Box(Modifier.weight(1f)) {

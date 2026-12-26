@@ -31,7 +31,9 @@ class KRImageAdapter(context: Context) : IKRImageAdapter {
         val sized = option.needResize && option.requestWidth > 0 && option.requestHeight > 0
         val width = if (sized) option.requestWidth else Target.SIZE_ORIGINAL
         val height = if (sized) option.requestHeight else Target.SIZE_ORIGINAL
-        Glide.with(appContext).load(src).into(object : CustomTarget<Drawable>(width, height) {
+        // 本地图片会出现在海报里，存成图片时要能画到普通画布上，硬件位图不行
+        val request = Glide.with(appContext).load(src).let { if (src.startsWith("file:")) it.disallowHardwareConfig() else it }
+        request.into(object : CustomTarget<Drawable>(width, height) {
             override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) = callback(resource)
             override fun onLoadFailed(errorDrawable: Drawable?) {
                 Log.w("KRImageAdapter", "load failed: ${src.take(120)}")

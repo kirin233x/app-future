@@ -13,6 +13,8 @@ import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.map
 import com.carai.app.core.router.LinkSource
 import com.carai.app.core.router.RouteRequirement
+import com.carai.app.core.share.ShareChannel
+import com.carai.app.core.share.ShareContent
 import com.carai.app.core.web.WebCallException
 import com.carai.app.core.web.WebMethod
 import com.carai.app.core.web.WebModule
@@ -41,7 +43,9 @@ class BasicWebModule(private val core: CoreGraph) : WebModule {
         },
         WebMethod("page.open", WebScopes.BASIC, "打开链接：{url}，carai:// 只能打开对外开放的页面，https 新开一个网页") { c -> open(c.params.str("url"), c.scene.id) },
         WebMethod("system.share", WebScopes.BASIC, "系统分享：{text, url, title}") { c ->
-            core.system.share(c.params.str("text").take(MAX_TEXT), c.params.strOrNull("url"), c.params.strOrNull("title"))
+            val text = c.params.str("text").take(MAX_TEXT)
+            val title = c.params.strOrNull("title")?.take(MAX_TITLE) ?: text
+            core.share.share(ShareChannel.SYSTEM, ShareContent.Link(c.params.strOrNull("url").orEmpty(), title, text.takeIf { it != title }.orEmpty()))
         },
         WebMethod("system.copy", WebScopes.BASIC, "复制：{text}") { c -> core.system.copyToClipboard(c.params.str("text").take(MAX_TEXT)) },
         WebMethod("system.vibrate", WebScopes.BASIC, "震动：{type}，light / medium / heavy / success / warning / error") { c ->

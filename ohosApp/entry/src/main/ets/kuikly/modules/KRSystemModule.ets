@@ -1,10 +1,8 @@
 import { KRAny, KuiklyRenderBaseModule, KuiklyRenderCallback } from '@kuikly-open/render';
 import { window } from '@kit.ArkUI';
 import { pasteboard, BusinessError } from '@kit.BasicServicesKit';
-import { bundleManager, common, Want } from '@kit.AbilityKit';
+import { bundleManager, Want } from '@kit.AbilityKit';
 import { call } from '@kit.TelephonyKit';
-import { systemShare } from '@kit.ShareKit';
-import { uniformTypeDescriptor } from '@kit.ArkData';
 import { vibrator } from '@kit.SensorServiceKit';
 import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -22,7 +20,6 @@ interface SystemArgs {
   message?: string;
   phone?: string;
   url?: string;
-  title?: string;
   type?: string;
   on?: boolean;
   value?: number;
@@ -51,7 +48,7 @@ interface NetworkResult {
 /**
  * 系统能力 Module（异步，UI 线程）。协议见 docs/modules/bridge.md，共享层实现在 shared-core 的 bridge/ChannelServices.kt。
  * navigate 是全部页面跳转的唯一落点（PageStack）。
- * observe 多次回调（事件名固定 progress）；canOpenUrl / openUrl / networkType 单次回调；dial / share / vibrate 只发不收。
+ * observe 多次回调（事件名固定 progress）；canOpenUrl / openUrl / networkType 单次回调；dial / vibrate 只发不收。
  */
 export class KRSystemModule extends KuiklyRenderBaseModule {
   static readonly MODULE_NAME = 'KRSystemModule';
@@ -81,9 +78,6 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
         break;
       case 'dial':
         call.makeCall(a.phone ?? '').catch(() => {});
-        break;
-      case 'share':
-        this.share(a.text ?? '', a.url ?? '', a.title ?? '');
         break;
       case 'setKeepScreenOn':
         this.withWindow((w) => w.setWindowKeepScreenOn(a.on === true));
@@ -213,24 +207,6 @@ export class KRSystemModule extends KuiklyRenderBaseModule {
       hilog.warn(0x30, 'CarAI', 'openLink failed %{public}d', e.code);
       done(false);
     });
-  }
-
-  private share(text: string, url: string, title: string): void {
-    const ctx = AppGlobal.context;
-    if (!ctx) {
-      return;
-    }
-    const content = url.length > 0 ? `${text}\n${url}` : text;
-    const record: systemShare.SharedRecord = {
-      utd: uniformTypeDescriptor.UniformDataType.PLAIN_TEXT,
-      content: content,
-      title: title.length > 0 ? title : undefined,
-    };
-    const data = new systemShare.SharedData(record);
-    new systemShare.ShareController(data).show(ctx as common.UIAbilityContext, {
-      previewMode: systemShare.SharePreviewMode.DEFAULT,
-      selectionMode: systemShare.SelectionMode.SINGLE,
-    }).catch(() => {});
   }
 
   private vibrate(type: string): void {

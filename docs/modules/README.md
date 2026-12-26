@@ -27,6 +27,7 @@
 | 国际化 | `core.i18n` + `uikit.i18n` | [i18n.md](i18n.md) |
 | 事件总线（跨页面通知） | `core.event` | [event.md](event.md) |
 | 图片和视频选择（相册 / 拍摄 / 压缩） | `core.media` | [media.md](media.md) |
+| 分享面板、分享渠道、海报 | `core.share` + `uikit.components.share` | [share.md](share.md) |
 | 录音与播放 | `core.audio` | [audio.md](audio.md) |
 | 生物识别（指纹 / 面容） | `core.biometric` | [biometric.md](biometric.md) |
 | 安全存储（令牌、密钥） | `core.secure` | [secure.md](secure.md) |

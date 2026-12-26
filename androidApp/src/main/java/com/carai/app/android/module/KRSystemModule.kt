@@ -54,12 +54,6 @@ class KRSystemModule : KuiklyRenderBaseModule() {
                 }
             }
             "dial" -> HostRuntime.runOnMain { start(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${a.optString("phone")}"))) }
-            "share" -> HostRuntime.runOnMain {
-                val text = listOf(a.optString("text"), a.optString("url")).filter { it.isNotBlank() }.joinToString("\n")
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                if (a.optString("title").isNotBlank()) send.putExtra(Intent.EXTRA_SUBJECT, a.optString("title"))
-                start(Intent.createChooser(send, a.optString("title").ifBlank { null }))
-            }
             // 以下作用于当前页面的窗口，页面关闭后自然失效
             "setKeepScreenOn" -> windowFlag(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON, a.optBoolean("on"))
             "setSecureScreen" -> windowFlag(WindowManager.LayoutParams.FLAG_SECURE, a.optBoolean("on"))

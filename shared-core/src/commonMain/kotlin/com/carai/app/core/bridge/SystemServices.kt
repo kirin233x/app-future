@@ -20,7 +20,6 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
     override fun openAppSettings() = post("openAppSettings")
     override fun copyToClipboard(text: String) = post("copyToClipboard", "text" to text)
     override fun dial(phone: String) = post("dial", "phone" to phone)
-    override fun share(text: String, url: String?, title: String?) = post("share", "text" to text, "url" to url, "title" to title)
     override fun vibrate(type: HapticType) = post("vibrate", "type" to type.id)
     override fun setKeepScreenOn(on: Boolean) = post("setKeepScreenOn", "on" to on)
     override fun setSecureScreen(on: Boolean) = post("setSecureScreen", "on" to on)

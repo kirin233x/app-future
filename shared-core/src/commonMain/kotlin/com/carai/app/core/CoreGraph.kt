@@ -1,5 +1,8 @@
 package com.carai.app.core
 
+import com.carai.app.core.share.FakeShareService
+import com.carai.app.core.share.ShareManager
+import com.carai.app.core.share.ShareService
 import com.carai.app.core.audio.FakeAudioEngine
 import com.carai.app.core.audio.AudioEngine
 import com.carai.app.core.audio.AudioPlayer
@@ -112,6 +115,7 @@ import kotlinx.serialization.json.Json
  * | [biometric] | 指纹 / 面容验证 |
  * | [cache] | 对象缓存（TTL、LRU、按用户隔离、离线兜底） |
  * | [recorder] / [player] | 录音、播放音频 |
+ * | [share] | 分享到各渠道 |
  * | [storage] | 存储空间统计与清理 |
  * | [events] | 页面间事件 |
  * | [lifecycle] | App 前后台 |
@@ -232,6 +236,7 @@ class CoreGraph(private val platform: PlatformServices) {
     val cache: CacheStore by lazy { CacheStore(kv(KvIds.CACHE), clock, json) { currentUserId() } }
 
     /** 存储空间：按分类统计、清理 */
+    val share: ShareManager by lazy { ShareManager(platform.shareService, system, media) }
     val storage: StorageManager by lazy { StorageManager(platform.storageService, files, cache, fileLog) }
 
     val events: EventBus = EventBus()
@@ -302,6 +307,7 @@ class CoreGraph(private val platform: PlatformServices) {
             sqlEngine: SqlEngine = FakeSqlEngine(),
             storageService: StorageService = FakeStorageService(),
             audioEngine: AudioEngine = FakeAudioEngine(),
+            shareService: ShareService = FakeShareService(),
         ): CoreGraph = CoreGraph(object : PlatformServices {
             override val httpEngine = httpEngine
             override val kvFactory = kvFactory
@@ -323,6 +329,7 @@ class CoreGraph(private val platform: PlatformServices) {
             override val codeScanner = codeScanner
             override val socketEngine = socketEngine
             override val sqlEngine = sqlEngine
+            override val shareService = shareService
             override val audioEngine = audioEngine
             override val storageService = storageService
         })

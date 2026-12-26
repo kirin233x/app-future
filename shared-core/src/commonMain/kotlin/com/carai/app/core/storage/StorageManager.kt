@@ -31,8 +31,10 @@ object CacheDirs {
     const val DOWNLOAD = "download"
     /** 录音 */
     const val AUDIO = "audio"
+    /** 分享海报和海报里的图片 */
+    const val SHARE = "share"
 
-    val all = listOf(PICKED, CAMERA, DOWNLOAD, AUDIO)
+    val all = listOf(PICKED, CAMERA, DOWNLOAD, AUDIO, SHARE)
 }
 
 /** 占用情况，单位字节。[freeBytes] / [totalBytes] 是手机的剩余和总空间，取不到时为 0 */

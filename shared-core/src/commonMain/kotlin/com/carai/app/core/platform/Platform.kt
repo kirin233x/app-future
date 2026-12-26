@@ -110,8 +110,6 @@ interface SystemService {
 
     /** 拨号（跳到系统拨号盘，不直接呼出，无需权限） */
     fun dial(phone: String)
-    /** 系统分享面板 */
-    fun share(text: String, url: String? = null, title: String? = null)
     /** 震动反馈 */
     fun vibrate(type: HapticType = HapticType.LIGHT)
     /** 用外部 App / 浏览器打开链接（地图导航 scheme、http 网页）；返回是否打开成功 */
@@ -176,6 +174,7 @@ interface PlatformServices {
     val sqlEngine: com.carai.app.core.db.SqlEngine
     val storageService: com.carai.app.core.storage.StorageService
     val audioEngine: com.carai.app.core.audio.AudioEngine
+    val shareService: com.carai.app.core.share.ShareService
     /** 崩溃上报的原生出口（Bugly / Sentry 等 SDK 适配器）；null = 没有 */
     val crashSink: com.carai.app.core.crash.CrashSink? get() = null
 }
@@ -188,7 +187,6 @@ class FakeSystemService : SystemService {
     var settingsOpened = 0
     var clipboard: String? = null
     val dialed = mutableListOf<String>()
-    val shared = mutableListOf<String>()
     val haptics = mutableListOf<HapticType>()
     val openedUrls = mutableListOf<String>()
     /** canOpenUrl 返回 true 的 scheme 前缀（如 "amapuri://"） */
@@ -216,7 +214,6 @@ class FakeSystemService : SystemService {
     override fun openAppSettings() { settingsOpened++ }
     override fun copyToClipboard(text: String) { clipboard = text }
     override fun dial(phone: String) { dialed += phone }
-    override fun share(text: String, url: String?, title: String?) { shared += listOfNotNull(text, url).joinToString(" ") }
     override fun vibrate(type: HapticType) { haptics += type }
     override suspend fun canOpenUrl(url: String): Boolean = installedSchemes.any { url.startsWith(it) }
     override suspend fun openUrl(url: String): Boolean = canOpenUrl(url).also { if (it) openedUrls += url }

@@ -72,23 +72,6 @@ static UIViewController *TopController(void) {
     return nil;
 }
 
-- (id)share:(NSDictionary *)args {
-    NSDictionary *a = KRArgs(args);
-    NSMutableArray *items = [NSMutableArray array];
-    if (KRStr(a[@"text"]).length) [items addObject:KRStr(a[@"text"])];
-    NSURL *link = KRStr(a[@"url"]).length ? [NSURL URLWithString:KRStr(a[@"url"])] : nil;
-    if (link) [items addObject:link];
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (items.count == 0) return;
-        UIActivityViewController *vc = [[UIActivityViewController alloc] initWithActivityItems:items applicationActivities:nil];
-        UIViewController *top = TopController();
-        vc.popoverPresentationController.sourceView = top.view; // iPad
-        vc.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(top.view.bounds), CGRectGetMaxY(top.view.bounds), 1, 1);
-        [top presentViewController:vc animated:YES completion:nil];
-    });
-    return nil;
-}
-
 - (id)setKeepScreenOn:(NSDictionary *)args {
     BOOL on = [KRArgs(args)[@"on"] boolValue];
     dispatch_async(dispatch_get_main_queue(), ^{ [UIApplication sharedApplication].idleTimerDisabled = on; });

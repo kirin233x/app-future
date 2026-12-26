@@ -14,6 +14,7 @@ import com.carai.app.core.media.MediaSource
 import com.carai.app.core.media.PickOptions
 import com.carai.app.core.platform.HapticType
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.share.ShareContent
 import com.carai.app.core.util.Formats
 import com.carai.app.core.util.PollStep
 import com.carai.app.core.util.poll
@@ -25,6 +26,7 @@ import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.localImageUrl
+import com.carai.app.uikit.components.share.share
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
@@ -93,7 +95,9 @@ internal class CapabilityDemoPage : AppPage() {
             section("系统（SystemService）") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppButton("拨打客服", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.system.dial("4000000000") }
-                    AppButton("分享", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.system.share("来看看 CarAI", "https://example.com/share", "CarAI") }
+                    AppButton("分享", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
+                        scope.launch { overlay.share(ShareContent.Link("https://example.com/share", "CarAI", "来看看 CarAI")) }
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppButton("震动", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.system.vibrate(HapticType.MEDIUM) }

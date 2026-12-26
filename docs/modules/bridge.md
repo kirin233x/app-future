@@ -114,7 +114,6 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | navigate | 页面栈指令，见[页面栈协议](#页面栈协议) |
 | log | `{level: verbose\|debug\|info\|warn\|error, tag, message}`：宿主通道下的日志落地（Logcat / NSLog / hilog），message 已脱敏 |
 | dial | `{phone}`：打开拨号盘（不直接拨出，无需权限） |
-| share | `{text, url?, title?}`：系统分享面板 |
 | setKeepScreenOn | `{on: bool}` |
 | setSecureScreen | `{on: bool}`：禁止截屏；iOS 只能在切到后台时遮住画面 |
 | setBrightness | `{value: 0..1}`，`-1` 恢复系统亮度 |
@@ -232,6 +231,14 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 | playPause / playResume / playSeek / playStop | `{}`，seek 是 `{ms}` | 不回调 |
 
 录音和播放是进程级的，各只有一路，不属于某个 Module 实例。详见 [audio](audio.md)。
+
+## KRShareModule（异步单次）
+| 方法 | 参数 | 回调 |
+|---|---|---|
+| channels | `{}` | `{ok:true, channels:[渠道 id]}`：接了 SDK 并且装了对应 App 的，一定有 `system` |
+| share | `{channel, type: link, url, title, description, image}`（`image` 是缩略图地址，可以为空）或 `{channel, type: image, image, title}`（`image` 是本地路径） | `{ok:true}`；`{ok:false, code: unsupported\|cancelled\|failed, message}` |
+
+渠道 id 见共享层 `ShareChannel`。`im`、`copy_link`、`save_image` 在共享层处理，不会传到原生。详见 [share](share.md)。
 
 ## 崩溃文件
 原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：

@@ -3,6 +3,7 @@ package com.carai.app.ui.web
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.share.ShareContent
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppTopBar
@@ -10,6 +11,7 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.TopBarAction
 import com.carai.app.uikit.components.media.WebContainer
 import com.carai.app.uikit.components.media.rememberWebContainerState
+import com.carai.app.uikit.components.share.share
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
@@ -49,7 +51,9 @@ internal class WebPage : AppPage() {
             AppTopBar(
                 title, topInset, onBack = back, subtitle = state.hostHint,
                 actions = buildList {
-                    if (canShare && state.blocked == null) add(TopBarAction(i18n("common_share"), AppIcons.SHARE) { graph.core.system.share(title, web.url.ifEmpty { params.optString("url") }) })
+                    if (canShare && state.blocked == null) add(TopBarAction(i18n("common_share"), AppIcons.SHARE) {
+                        scope.launch { overlay.share(ShareContent.Link(web.url.ifEmpty { params.optString("url") }, title)) }
+                    })
                     if (web.canGoBack) add(TopBarAction(i18n("web_close"), AppIcons.CLOSE) { leave { Router.back() } })
                 },
             )

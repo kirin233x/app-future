@@ -317,10 +317,9 @@ class FoundationTest {
         assertFalse(sys.canOpenUrl("baidumap://x"))
         assertTrue(sys.openUrl("https://a"))
         assertEquals(NetworkType.CELLULAR, sys.networkType())
-        sys.vibrate(HapticType.SUCCESS); sys.dial("10086"); sys.share("hi", "https://a")
+        sys.vibrate(HapticType.SUCCESS); sys.dial("10086")
         assertEquals("success", parseNativeObject(ch.callsOf("KRSystemModule", "vibrate").single().params)["type"].asString())
         assertEquals("10086", parseNativeObject(ch.callsOf("KRSystemModule", "dial").single().params)["phone"].asString())
-        assertEquals("https://a", parseNativeObject(ch.callsOf("KRSystemModule", "share").single().params)["url"].asString())
 
         val picker = NativeMediaPicker(ch)
         val images = picker.pickImages(PickOptions(maxCount = 3))

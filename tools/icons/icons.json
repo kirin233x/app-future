@@ -5,7 +5,7 @@
     "CLOSE": "p:x", "SEARCH": "p:magnifying-glass", "MORE": "p:dots-three", "MORE_VERTICAL": "p:dots-three-vertical", "MENU": "p:list", "GRID": "p:squares-four",
     "ADD": "p:plus", "MINUS": "p:minus", "CHECK": "p:check", "EDIT": "p:pencil-simple", "DELETE": "p:trash", "COPY": "p:copy",
     "TO_TOP": "p:arrow-line-up", "REFRESH": "p:arrow-clockwise", "UNDO": "p:arrow-counter-clockwise", "FILTER": "p:funnel-simple", "SORT": "p:arrows-down-up", "SCAN": "p:scan", "QR_CODE": "p:qr-code",
-    "SHARE": "p:share-network", "EXPORT": "p:export", "DOWNLOAD": "p:download-simple", "UPLOAD": "p:upload-simple", "LINK": "p:link-simple", "GLOBE": "p:globe",
+    "SHARE": "p:share-network", "WECHAT": "p:wechat-logo", "MOMENTS": "p:aperture", "WEIBO": "t:brand-weibo", "DOUYIN": "p:tiktok-logo", "NOTEBOOK": "p:notebook", "EXPORT": "p:export", "DOWNLOAD": "p:download-simple", "UPLOAD": "p:upload-simple", "LINK": "p:link-simple", "GLOBE": "p:globe",
     "SETTINGS": "p:gear-six", "SLIDERS": "p:sliders-horizontal", "EYE": "p:eye", "EYE_OFF": "p:eye-slash", "CALENDAR": "p:calendar-blank", "CLOCK": "p:clock", "TIMER": "p:timer", "HISTORY": "p:clock-counter-clockwise"
   },
   "状态": {

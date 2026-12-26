@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
+import com.carai.app.core.share.ShareContent
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.AppGraph
@@ -34,6 +35,7 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PromptSpec
 import com.carai.app.uikit.components.StateView
+import com.carai.app.uikit.components.share.share
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -106,7 +108,9 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                         vm.favorite().onSuccess { overlay.toast(if (it.favorited) i18n("common_saved_to_favorites") else i18n("common_removed_from_favorites")) }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
-                AppIconButton(AppIcons.SHARE, i18n("common_share")) { graph.core.system.share(p.content, AppRoutes.shareUrl("/post/${p.id}"), i18n("community_share_title")) }
+                AppIconButton(AppIcons.SHARE, i18n("common_share")) {
+                    scope.launch { overlay.share(ShareContent.Link(AppRoutes.shareUrl("/post/${p.id}"), i18n("community_share_title"), p.content, p.images.firstOrNull().orEmpty())) }
+                }
                 if (!p.mine) AppIconButton(AppIcons.MORE, i18n("common_more")) { moderation(ReportTarget.POST, id, p.author) }
             }
         }

@@ -19,7 +19,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StorageManagerTest {
-    private val service = FakeStorageService(NativeStorageUsage(image = 100, web = 20, dirs = listOf(1, 2, 3, 4, 40), app = 1_000, free = 5, total = 9))
+    private val service = FakeStorageService(NativeStorageUsage(image = 100, web = 20, dirs = listOf(1, 2, 3, 4, 5, 40), app = 1_000, free = 5, total = 9))
     private val core = CoreGraph.forTest(storageService = service)
 
     @Test
@@ -27,9 +27,9 @@ class StorageManagerTest {
         core.cache.put("a", "x", String.serializer())
         val data = core.cache.stats().chars.toLong()
         val usage = core.storage.usage().getOrNull()!!
-        assertEquals(10, usage.sizes[StorageKind.TEMP])
+        assertEquals(15, usage.sizes[StorageKind.TEMP])
         assertEquals(40, usage.sizes[StorageKind.LOG])
-        assertEquals(1_000 - 100 - 20 - 10 - 40 - data, usage.sizes[StorageKind.OTHER])
+        assertEquals(1_000 - 100 - 20 - 15 - 40 - data, usage.sizes[StorageKind.OTHER])
         assertEquals(1_000, usage.appBytes)
         assertEquals(120, usage.of(setOf(StorageKind.IMAGE, StorageKind.WEB)))
         assertFalse(StorageKind.OTHER.clearable)
