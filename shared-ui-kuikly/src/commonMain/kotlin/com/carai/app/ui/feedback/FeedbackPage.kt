@@ -58,6 +58,7 @@ internal class FeedbackPage : AppPage() {
         val submitting by vm.submitting.collectAsState()
         var draft by remember(vm) { mutableStateOf(vm.draft) }
         var withDevice by remember { mutableStateOf(true) }
+        var withLogs by remember { mutableStateOf(true) }
         val photos = rememberUploaderState(SubmitFeedbackUseCase.MAX_IMAGES) { path, progress -> graph.uploadRepository.image(path, UploadScene.FEEDBACK, progress) }
         DisposableEffect(vm) { onDispose { vm.saveDraft() } }
 
@@ -72,7 +73,7 @@ internal class FeedbackPage : AppPage() {
                 photos.hasFailed -> return overlay.toast(i18n("common_images_failed"))
             }
             scope.launch {
-                vm.submit(photos.urls, withDevice).onSuccess {
+                vm.submit(photos.urls, withDevice, withLogs).onSuccess {
                     if (overlay.confirm(i18n("feedback_received"), i18n("feedback_submitted_hint"), confirmText = i18n("feedback_view_progress"), cancelText = i18n("feedback_ok"))) Router.replace(Pages.FEEDBACK_HISTORY) else Router.back()
                 }.onFailure { overlay.toast(it.userMessage) }
             }
@@ -98,7 +99,10 @@ internal class FeedbackPage : AppPage() {
                     AppCard(i18n("feedback_contact")) { AppTextField(draft.contact, { edit(draft.copy(contact = it)) }, i18n("feedback_contact_hint"), maxLength = 40) }
                 }
                 item(key = "diagnostics") {
-                    CellGroup { SwitchItem(i18n("feedback_include_device_info"), withDevice, { withDevice = it }, description = i18n("feedback_device_info_hint")) }
+                    CellGroup {
+                        SwitchItem(i18n("feedback_include_device_info"), withDevice, { withDevice = it }, description = i18n("feedback_device_info_hint"))
+                        SwitchItem(i18n("feedback_include_logs"), withLogs, { withLogs = it }, description = i18n("feedback_logs_hint"))
+                    }
                 }
             }
             BottomActionBar(bottomInset) {

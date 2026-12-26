@@ -40,11 +40,11 @@ enum class FeedbackStatus(private val textId: String) {
     val title: String get() = i18n(textId)
 }
 
-/** @param diagnostics 设备与版本信息，用户同意附带时才有 */
+/** @param diagnostics 设备与版本信息；[logUrl] 日志的地址。都要用户同意附带才有 */
 @Serializable
 data class FeedbackRequest(
     val type: FeedbackType, val content: String, val images: List<String> = emptyList(),
-    val contact: String = "", val diagnostics: Map<String, String> = emptyMap(),
+    val contact: String = "", val diagnostics: Map<String, String> = emptyMap(), val logUrl: String = "",
 )
 
 @Serializable

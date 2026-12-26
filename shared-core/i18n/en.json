@@ -578,6 +578,8 @@
   "feedback_contact_hint": "Optional: phone or WeChat",
   "feedback_include_device_info": "Include device info",
   "feedback_device_info_hint": "Phone model, system and app version help us find the problem faster",
+  "feedback_include_logs": "Include app logs",
+  "feedback_logs_hint": "Activity from the last 7 days, with phone numbers and similar details masked",
   "feedback_submit": "Submit",
   "feedback_type_vehicle": "Vehicle",
   "feedback_type_app": "App",

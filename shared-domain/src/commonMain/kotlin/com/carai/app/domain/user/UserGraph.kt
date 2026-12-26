@@ -26,7 +26,7 @@ class UserGraph(private val ctx: ModuleContext) : ModuleGraph() {
     val submitFeedback get() = SubmitFeedbackUseCase(feedbackRepository)
 
     /** [given]：预填的内容，没有就传空串 */
-    fun feedbackViewModel(given: String, scope: CoroutineScope) = FeedbackViewModel(given, scope, core.drafts, submitFeedback, core.device, ctx.env)
+    fun feedbackViewModel(given: String, scope: CoroutineScope) = FeedbackViewModel(given, scope, core.drafts, submitFeedback, core.device, ctx.env, core.fileLog, ctx.uploads)
 
     override val skills get() = listOf(FeedbackSkill(), PointsSkill(userRepository))
 }

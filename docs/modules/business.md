@@ -15,7 +15,7 @@
 | 我的 | `graph.user`（`UserGraph`） | `userRepository`、`browsing`（看过的帖子和商品，只存本机、按账号隔离、最多 100 条）、`feedbackRepository`、`submitFeedback(request)` | `domain.user` `feedback` |
 | 消息 | `graph.message`（`MessageGraph`） | `messages: MessageCenter`、`notificationSettings` | `domain.message` |
 
-公共的在 `graph` 上：`agreements`、`sessionManager`、`uploadRepository.image(path, scene, onProgress)`（返回地址）、`assistant`、`web`，见 [assistant](assistant.md)、[web](web.md)。
+公共的在 `graph` 上：`agreements`、`sessionManager`、`uploadRepository.image(path, scene, onProgress)`（返回地址）、`uploadRepository.logs(paths)`（日志）、`assistant`、`web`，见 [assistant](assistant.md)、[web](web.md)。
 怎么新增模块、接入助手 / 网页 / 离线 / 后台：[新增一个业务模块](../guide/add-business-feature.md)。
 
 ## 对外接口

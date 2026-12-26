@@ -578,6 +578,8 @@
   "feedback_contact_hint": "选填，手机号或微信",
   "feedback_include_device_info": "附带设备信息",
   "feedback_device_info_hint": "手机型号、系统和 App 版本，帮助我们更快定位问题",
+  "feedback_include_logs": "附带运行日志",
+  "feedback_logs_hint": "最近 7 天的运行记录，手机号等信息已打码",
   "feedback_submit": "提交",
   "feedback_type_vehicle": "车辆问题",
   "feedback_type_app": "App 问题",

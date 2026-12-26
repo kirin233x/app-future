@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
+import com.carai.app.core.storage.Paths
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.tracker.MemoryTrackerProvider
 import com.carai.app.ui.base.AppPage
@@ -80,7 +81,12 @@ internal class DebugPage : AppPage() {
                     out = core.perf.records.value.takeLast(40).joinToString("\n") { "${it.name} ${it.durationMs}ms ${it.params.values.joinToString(" ")}" }.ifEmpty { "（暂无）" }
                 }
             }
-            section("日志（最近 500 条，已脱敏）") {
+            section("日志（最近 500 条，已脱敏；INFO 以上另存文件）") {
+                AppButton("查看日志文件", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
+                    core.fileLog.flush()
+                    val dir = core.fileLog.dir
+                    out = core.files.list(dir).joinToString("\n") { "$it  ${core.files.size(Paths.join(dir, it)) / 1024} KB" }.ifEmpty { "（还没有日志文件）" }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppButton("查看", Modifier.weight(1f), variant = ButtonVariant.Secondary) {
                         out = core.memoryLog.entries().takeLast(60).joinToString("\n") {

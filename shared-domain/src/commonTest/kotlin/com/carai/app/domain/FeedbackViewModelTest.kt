@@ -1,6 +1,7 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.log.LogLevel
 import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.MockHttpEngine
@@ -23,10 +24,14 @@ import kotlin.test.assertTrue
 class FeedbackViewModelTest {
     private var offline = false
     private var sent = ""
+    private var uploadedFiles = 0
+    private var rejectUploads = false
     private val engine = MockApi.install(MockHttpEngine(), SystemClock)
     private val graph = AppGraph(
         CoreGraph.forTest(httpEngine = object : HttpEngine {
             override suspend fun execute(request: HttpRequest) = if (offline) MockHttpEngine.networkError() else {
+                request.multipart?.let { uploadedFiles = it.count { p -> p.filePath != null } }
+                if (rejectUploads && request.multipart != null) MockHttpEngine.networkError()
                 if (request.url.endsWith("/feedback")) sent = request.body!!.decodeToString()
                 engine.execute(request)
             }
@@ -61,7 +66,7 @@ class FeedbackViewModelTest {
     fun submitGuessesTypeAndDropsTheDraft() = test {
         val vm = open()
         vm.edit(FeedbackDraft(content = "空调不制冷了"))
-        val f = vm.submit(emptyList(), withDevice = false).getOrNull()!!
+        val f = vm.submit(emptyList(), withDevice = false, withLogs = false).getOrNull()!!
         assertEquals(FeedbackType.VEHICLE, f.type)
         assertTrue("空调不制冷了" in sent)
         assertFalse("platform" in sent, "用户没同意就不能带设备信息")
@@ -76,12 +81,29 @@ class FeedbackViewModelTest {
         val vm = open()
         vm.edit(FeedbackDraft(FeedbackType.APP, "页面加载太慢了"))
         offline = true
-        assertNotNull(vm.submit(emptyList(), withDevice = true).errorOrNull())
+        assertNotNull(vm.submit(emptyList(), withDevice = true, withLogs = false).errorOrNull())
         assertFalse(vm.submitting.value)
         vm.saveDraft()
         assertEquals("页面加载太慢了", open().draft.content)
         offline = false
-        assertNotNull(vm.submit(emptyList(), withDevice = true).getOrNull())
+        assertNotNull(vm.submit(emptyList(), withDevice = true, withLogs = false).getOrNull())
         assertTrue("platform" in sent && "\"env\"" in sent)
+    }
+
+    @Test
+    fun logsGoAlongOnlyWithConsentAndNeverBlockTheFeedback() = test {
+        graph.core.fileLog.log(LogLevel.INFO, "Test", "打开了充电地图", null)
+        suspend fun submit(withLogs: Boolean) = open().run {
+            edit(FeedbackDraft(content = "充电地图打不开"))
+            submit(emptyList(), withDevice = false, withLogs = withLogs).getOrNull()
+        }
+        submit(withLogs = false)
+        assertEquals(0, uploadedFiles)
+        submit(withLogs = true)
+        assertEquals(1, uploadedFiles)
+        assertTrue("\"logUrl\":\"http" in sent)
+        rejectUploads = true
+        assertNotNull(submit(withLogs = true), "日志传不上去，反馈照样能提交")
+        assertTrue("\"logUrl\":\"http" !in sent)
     }
 }

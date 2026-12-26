@@ -93,7 +93,7 @@ class MemoryLogSink(private val capacity: Int = 500, private val minLevel: LogLe
 
     override fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?) {
         if (level.priority < minLevel.priority) return
-        val text = if (throwable != null) "$message | ${throwable.message}" else message
+        val text = if (throwable != null) "$message | ${Masker.maskText(throwable.message.orEmpty())}" else message
         val entry = LogEntry(Clock.System.now().toEpochMilliseconds(), level, tag, text)
         buffer = if (buffer.size < capacity) buffer + entry else buffer.drop(buffer.size - capacity + 1) + entry
     }

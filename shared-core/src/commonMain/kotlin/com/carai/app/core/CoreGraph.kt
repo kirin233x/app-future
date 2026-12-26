@@ -9,6 +9,7 @@ import com.carai.app.core.location.FakeLocationProvider
 import com.carai.app.core.location.LocationProvider
 import com.carai.app.core.location.LocationService
 import com.carai.app.core.log.ConsoleLogSink
+import com.carai.app.core.log.FileLogSink
 import com.carai.app.core.log.Log
 import com.carai.app.core.log.LogLevel
 import com.carai.app.core.log.LogSink
@@ -87,7 +88,7 @@ import kotlinx.serialization.json.Json
  *
  * | 属性 | 能力 |
  * |---|---|
- * | [log] / [memoryLog] | 日志（自动脱敏）、内存日志 |
+ * | [memoryLog] / [fileLog] | 日志（自动脱敏，写日志用 `Logger`）：最近的在内存，INFO 以上写文件 |
  * | [kv] / [files] | MMKV 键值存储、沙盒文件 |
  * | [httpClient] | 网络（GET/POST/上传/下载，原生 OkHttp / Alamofire / 鸿蒙 http） |
  * | [router] | 路由（页面栈、拦截器、链接跳转、原生页） |
@@ -129,11 +130,14 @@ class CoreGraph(private val platform: PlatformServices) {
     /** 最近 500 条日志（调试面板 / 问题反馈） */
     val memoryLog = MemoryLogSink()
 
+    /** 写在文件里的日志，反馈时可以附带上传；AppRuntime 启动后才开始写 */
+    val fileLog = FileLogSink(files, clock)
+
     // 写时复制：Kuikly 线程与宿主主线程都会访问（见 docs/guide/native-page.md「线程」）
     private var kvCache: Map<String, KeyValueStore> = emptyMap()
 
     init {
-        Log.sinks = listOfNotNull(platform.logSink ?: ConsoleLogSink, memoryLog, CrashLogSink { crash })
+        Log.sinks = listOfNotNull(platform.logSink ?: ConsoleLogSink, memoryLog, fileLog, CrashLogSink { crash })
     }
 
     /** 当前登录用户 id，由 AppGraph 提供；缓存隔离、离线队列按它区分 */

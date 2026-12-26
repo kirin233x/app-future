@@ -12,7 +12,7 @@
 
 顺序：
 - [x] 1 DeviceInfo：deviceId、versionCode、userAgent、品牌 / 渠道
-- [ ] 2 日志落盘、轮转、反馈打包上传
+- [x] 2 日志落盘、轮转、反馈打包上传
 - [ ] 3 存储统计与清理（含图片缓存）+ 清理页面
 - [ ] 4 启动任务编排 + 按场景初始化
 - [ ] 5 录音 / 播放 `core/audio`、`pickVideos`

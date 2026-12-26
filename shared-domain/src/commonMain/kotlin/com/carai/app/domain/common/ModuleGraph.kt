@@ -7,10 +7,11 @@ import com.carai.app.core.offline.OfflineHandler
 import com.carai.app.core.web.WebModule
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.session.SessionManager
+import com.carai.app.domain.upload.UploadRepository
 import kotlinx.coroutines.CoroutineScope
 
 /** 每个业务模块都能用的公共依赖。别的业务模块不在这里，要用就在自己的 [ModuleGraph] 构造函数里写明它的对外接口（`domain/contract`） */
-class ModuleContext(val core: CoreGraph, val apiClient: HttpClient, val session: SessionManager, val env: EnvironmentManager)
+class ModuleContext(val core: CoreGraph, val apiClient: HttpClient, val session: SessionManager, val env: EnvironmentManager, val uploads: UploadRepository)
 
 /**
  * 一个业务模块的依赖容器：自己的 Repository / UseCase / ViewModel 都登记在这里，页面里 `graph.模块.xxx`。

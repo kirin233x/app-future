@@ -106,7 +106,7 @@
 ```kotlin
 // 底座（shared-core），AppRuntime 启动时安装到 Kit.core
 class CoreGraph(platform: PlatformServices) {
-    val files; val memoryLog; fun kv(id); fun httpClient(config, interceptors)
+    val files; val memoryLog; val fileLog; fun kv(id); fun httpClient(config, interceptors)
     val router; val tracker; val permissions; val location; val crypto; val theme; val system
 }
 

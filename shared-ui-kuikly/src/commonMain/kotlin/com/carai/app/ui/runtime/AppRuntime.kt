@@ -82,6 +82,7 @@ object AppRuntime {
 
     /** 进程级后台工作，走宿主通道：不依赖任何页面，页面全部关闭后继续有效 */
     private fun startBackground(core: CoreGraph, scope: CoroutineScope) {
+        core.fileLog.start(scope)
         core.crash.importNative()
         core.crash.start(scope)
         core.observeSystem()
