@@ -42,6 +42,7 @@ python3 tools/check/rules.py
 | 测试类 | 覆盖 |
 |---|---|
 | `ModuleContractTest` | 模块对外接口（`domain/contract`）和模块自己的数据一致；商品是否适配当前车 |
+| `PostDetailViewModelTest` | ViewModel 单测样板：加载、重试、每个操作、别处的变化同步过来、关闭 |
 | `HttpCacheTest` | 带请求头才存、请求不返回缓存、主动读、按用户和语言隔离、不该存的不存；对象 / JSON / 文本 / 原始响应 |
 | `DownloadAndStreamTest` `ServerClockTest` | 断线续传、杀进程后续传、内容变了重下、没有进展放弃；SSE 跨包解析、错误内容不当成事件；时间校准后重签重发一次 |
 | `HostRulesTest` `ApiHostsTest` | 域名匹配（含伪造域名）、签名、重试重新签名、证书配置传到原生、gzip 默认值 |

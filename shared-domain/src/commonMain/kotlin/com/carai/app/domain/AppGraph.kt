@@ -12,6 +12,7 @@ import com.carai.app.domain.contract.AuthorBlocked
 import com.carai.app.domain.community.CommunityApiImpl
 import com.carai.app.domain.community.DeleteCommentUseCase
 import com.carai.app.domain.community.DeletePostUseCase
+import com.carai.app.domain.community.PostDetailViewModel
 import com.carai.app.domain.community.RemoteAuthorRepository
 import com.carai.app.domain.community.ToggleFollowUseCase
 import com.carai.app.domain.community.ToggleFavoriteUseCase
@@ -373,6 +374,12 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val messageApi: MessageApi by lazy { MessageApiImpl(messages, notificationSettings) }
     val communityApi: CommunityApi by lazy { CommunityApiImpl(authorRepository) }
     val browsingApi: BrowsingApi get() = browsing
+
+    // ---- ViewModel ----
+    // 只有复杂页面才有，由页面用 rememberViewModel 创建，规范见 docs/guide/viewmodel.md
+    fun postDetailViewModel(postId: String, scope: CoroutineScope) = PostDetailViewModel(
+        postId, scope, communityRepository, browsingApi, core.events, toggleLike, toggleFavorite, deletePost, addComment, deleteComment,
+    )
 
     // ---- UseCase ----
     val saveShare get() = SaveShareUseCase(vehicleShareRepository, sessionManager, core.clock)

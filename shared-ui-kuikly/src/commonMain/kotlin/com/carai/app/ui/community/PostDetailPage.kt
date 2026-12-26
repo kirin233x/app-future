@@ -1,6 +1,5 @@
 package com.carai.app.ui.community
 
-import com.carai.app.domain.community.record
 import com.carai.app.ui.common.rememberModeration
 import com.carai.app.uikit.theme.AppDimens
 import com.tencent.kuikly.compose.ui.Alignment
@@ -12,9 +11,9 @@ import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import com.carai.app.uikit.util.rememberSafeScope
-import com.carai.app.core.paging.Paginator
+import com.carai.app.uikit.util.rememberViewModel
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.time.DateTimes
@@ -39,14 +38,11 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PagingList
 import com.carai.app.uikit.components.PromptSpec
 import com.carai.app.domain.community.AddCommentUseCase
-import com.carai.app.domain.contract.AuthorBlocked
 import com.carai.app.domain.contract.ReportTarget
 import com.carai.app.uikit.components.ButtonSize
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.carai.app.uikit.components.StateView
-import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.util.throttleClick
@@ -75,56 +71,38 @@ internal class PostDetailPage : AppPage() {
 internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInset: Float, showBack: Boolean = true, onClose: () -> Unit = { Router.back() }) {
     val scope = rememberSafeScope()
     val overlay = LocalOverlay.current
-    val post = rememberResource(id) { graph.communityRepository.post(id) }
-    val comments = remember(id) { Paginator<Comment>(scope, keyOf = { it.id }) { cursor, size -> graph.communityRepository.comments(id, cursor, size) } }
-    LaunchedEffect(comments) { comments.refresh() }
-    LaunchedEffect(post.value?.id) { post.value?.let { graph.browsingApi.record(it) } }
-    // 发布失败的内容留着，再次打开时接着写
-    var unsent by remember(id) { mutableStateOf(emptyMap<String?, String>()) }
+    val vm = rememberViewModel(id) { graph.postDetailViewModel(id, it) }
+    val state by vm.state.collectAsState()
+    LaunchedEffect(state.closed) { if (state.closed) onClose() }
 
     fun write(replyTo: Comment? = null) {
-        val p = post.value ?: return
         if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
-            val key = replyTo?.id
             val title = replyTo?.let { "回复 ${it.author.name}" } ?: "写评论"
-            val text = overlay.prompt(PromptSpec(title, initial = unsent[key].orEmpty(), placeholder = "友善的评论会让人心情变好", maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = "发布")) ?: return@launch
-            unsent = unsent + (key to text)
-            overlay.withLoading { graph.addComment(p, text, replyTo) }
-                .onSuccess { c -> unsent = unsent - key; post.update(p.copy(comments = p.comments + 1)); comments.update { listOf(c) + it } }
-                .onFailure { overlay.toast(it.userMessage) }
+            val text = overlay.prompt(PromptSpec(title, initial = vm.draft(replyTo), placeholder = "友善的评论会让人心情变好", maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = "发布")) ?: return@launch
+            overlay.withLoading { vm.comment(text, replyTo) }.onFailure { overlay.toast(it.userMessage) }
         }
     }
 
     fun delete(c: Comment) = scope.launch {
-        val p = post.value ?: return@launch
         if (!overlay.confirm("删除这条评论？", confirmText = "删除", destructive = true)) return@launch
-        overlay.withLoading { graph.deleteComment(p, c) }
-            .onSuccess { post.update(p.copy(comments = (p.comments - 1).coerceAtLeast(0))); comments.update { old -> old.filterNot { it.id == c.id } }; overlay.toast("已删除") }
-            .onFailure { overlay.toast(it.userMessage) }
+        overlay.withLoading { vm.delete(c) }.onSuccess { overlay.toast("已删除") }.onFailure { overlay.toast(it.userMessage) }
     }
 
     val moderation = rememberModeration(graph)
-    LaunchedEffect(id) {
-        graph.core.events.events<AuthorBlocked>().collect { e ->
-            if (post.value?.author?.id == e.authorId) onClose()
-            else comments.update { old -> old.filterNot { it.author.id == e.authorId } }
-        }
-    }
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         AppTopBar("帖子详情", topInset, showBack = showBack) {
-            val p = post.value ?: return@AppTopBar
+            val p = state.post ?: return@AppTopBar
             Row {
                 if (p.mine) AppIconButton(AppIcons.DELETE, "删除") {
                     scope.launch {
                         if (!overlay.confirm("删除这条动态？", "删除后不能恢复", confirmText = "删除")) return@launch
-                        overlay.withLoading { graph.deletePost(p) }
-                            .onSuccess { overlay.toast("已删除"); onClose() }.onFailure { overlay.toast(it.userMessage) }
+                        overlay.withLoading { vm.delete() }.onSuccess { overlay.toast("已删除") }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
                 AppIconButton(AppIcons.STAR, if (p.favorited) "取消收藏" else "收藏", tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
                     if (Router.ensure(LoginRequired)) scope.launch {
-                        graph.toggleFavorite(p).onSuccess { post.update(it); overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
+                        vm.favorite().onSuccess { overlay.toast(if (it.favorited) "已收藏" else "已取消收藏") }.onFailure { overlay.toast(it.userMessage) }
                     }
                 }
                 AppIconButton(AppIcons.SHARE, "分享") { graph.core.system.share(p.content, AppRoutes.shareUrl("/post/${p.id}"), "CarAI 社区") }
@@ -132,10 +110,10 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
             }
         }
         Box(Modifier.weight(1f)) {
-            StateView(post.loadState, onRetry = post::reload) {
-                val p = post.value ?: return@StateView
+            StateView(LoadState.of(state.post, state.error), onRetry = vm::load) {
+                val p = state.post ?: return@StateView
                 PagingList(
-                    comments,
+                    vm.comments,
                     key = { it.id },
                     contentPadding = readablePadding(top = 12.dp, bottom = 12.dp),
                     verticalSpacing = 12.dp,
@@ -145,7 +123,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                             AppCard {
                                 PostBody(p, graph, onLike = {
                                     if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
-                                        graph.toggleLike(p).onSuccess { post.update(it) }.onFailure { overlay.toast(it.userMessage) }
+                                        vm.like().onFailure { overlay.toast(it.userMessage) }
                                     }
                                 })
                             }
@@ -156,7 +134,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
             }
         }
         // 帖子没加载出来（已删除、断网）时没有东西可评论
-        if (post.value != null) BottomActionBar(bottomInset) { CommentEntry { write() } }
+        if (state.post != null) BottomActionBar(bottomInset) { CommentEntry { write() } }
     }
 }
 

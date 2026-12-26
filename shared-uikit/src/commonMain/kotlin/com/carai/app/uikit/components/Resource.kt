@@ -25,11 +25,7 @@ class Resource<T> internal constructor() {
 
     /** 直接给 [StateView] 用 */
     val loadState: LoadState
-        get() = when {
-            value != null -> LoadState.Content
-            error != null -> LoadState.Error(error!!)
-            else -> LoadState.Loading
-        }
+        get() = LoadState.of(value, error)
 
     fun reload() {
         error = null

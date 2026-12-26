@@ -29,6 +29,7 @@ Kuikly 页面 / 原生崩溃 ─ filesDir/crash/*.json ┘                      
 ### uikit
 | API | 说明 |
 |---|---|
+| `rememberViewModel(keys) { scope -> }`（`uikit.util`） | 创建 ViewModel，离开页面或 key 变化时取消它的协程；异常同样会上报 |
 | `rememberSafeScope(where)` | 代替 `rememberCoroutineScope()`：点击回调里的异常会上报，页面继续可用 |
 | `SafeLaunchedEffect(key, where) { }` | 代替 `LaunchedEffect` |
 

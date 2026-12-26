@@ -28,6 +28,8 @@
                shared-umbrella：伞形模块，打包成 shared.framework / libshared.so
 ```
 
+页面的状态放在哪、什么时候用 ViewModel 和 UseCase，见 [guide/viewmodel.md](guide/viewmodel.md)。
+
 **依赖方向只能向下**：
 - `shared-core` 不依赖任何人，也不依赖 Kuikly → 全部能力可在 JVM 上单测。
 - `shared-domain` 只依赖 core（不能 import `com.tencent.kuikly.*`）。

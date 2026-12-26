@@ -24,6 +24,15 @@ sealed interface LoadState {
     data class Empty(val text: String = UiStrings.now.empty) : LoadState
     data class Error(val error: AppError) : LoadState
     data object Content : LoadState
+
+    companion object {
+        /** 有内容就显示内容，没有内容才显示错误或加载中：刷新失败不清空页面 */
+        fun of(value: Any?, error: AppError?): LoadState = when {
+            value != null -> Content
+            error != null -> Error(error)
+            else -> Loading
+        }
+    }
 }
 
 /**

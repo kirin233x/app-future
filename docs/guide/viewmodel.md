@@ -1,0 +1,58 @@
+# 页面状态放哪里：直接写，还是用 ViewModel
+
+```
+页面（ui/xxx）             展示、弹提示、跳转、登录等前置条件
+   ↓
+ViewModel（domain/xxx）    可选：复杂页面的状态和操作
+   ↓
+UseCase（domain/xxx）      可选：有校验，或要组合几个步骤
+   ↓
+Repository（domain/xxx）   一个业务的接口请求和缓存
+   ↓
+graph.apiClient
+```
+
+状态往上走（`StateFlow`），操作往下走（调用方法）。每一层只认识下一层，**能不要的层就不要**。
+
+## 什么时候用 ViewModel
+
+| 页面 | 写法 |
+|---|---|
+| 进页面加载、展示，最多一两个简单操作 | 直接写：`rememberResource` / `Paginator` + Repository |
+| 有 3 个以上会改数据的操作，或 6 个以上状态，或几个状态要一起变 | 用 ViewModel |
+| 数据要给好几个页面用（车辆、登录态、未读数） | 不是 ViewModel，写成 `AppGraph` 里的全局管理类，参考 `VehicleManager` |
+
+`python3 tools/check/arch.py` 会列出该用而没用的页面。
+
+## 怎么写
+
+样板：`domain/community/PostDetailViewModel.kt`、`ui/community/PostDetailPage.kt`、`PostDetailViewModelTest.kt`。
+
+1. **ViewModel 放在 domain 对应的模块里** ✓，纯 Kotlin，不认识 Compose。页面改用原生写时也能用。
+```kotlin
+data class PostDetailState(val post: Post? = null, val error: AppError? = null, val closed: Boolean = false)
+
+class PostDetailViewModel(private val postId: String, private val scope: CoroutineScope, private val repo: CommunityRepository, …) {
+    private val _state = MutableStateFlow(PostDetailState())
+    val state: StateFlow<PostDetailState> = _state.asStateFlow()
+    init { load() }
+    fun load() { … }                                     // 加载：结果写进 state
+    suspend fun like(): AppResult<Post> = …              // 操作：返回结果，页面决定怎么提示
+}
+```
+2. 在 `AppGraph` 的「ViewModel」一节加一行创建函数，依赖都从构造函数传入。
+3. 页面里创建，`id` 变化或离开页面时自动停止：
+```kotlin
+val vm = rememberViewModel(id) { scope -> graph.postDetailViewModel(id, scope) }
+val state by vm.state.collectAsState()
+StateView(LoadState.of(state.post, state.error), onRetry = vm::load) { … }
+overlay.withLoading { vm.delete() }.onFailure { overlay.toast(it.userMessage) }
+```
+4. 写单测 ✓：加载成功、失败后重试、每个操作、别处的变化会不会同步过来。
+
+## 约定
+- 弹提示、确认框、跳转、`Router.ensure` 都在页面里，ViewModel 不碰。
+- 一份数据只有一个更新入口。样板里帖子只在收到 `PostChanged` 时更新，不在每个操作里各改一次。
+- 不写 ViewModel 基类，也不用官方的 `androidx.lifecycle.ViewModel`：这里只需要一个会自动取消的协程作用域。
+- 只影响显示的状态（弹层开没开、图片翻到第几张、输入框里的字）留在页面里。
+- 现有的简单页面不用改；以后改到它、又变复杂了，再加。
