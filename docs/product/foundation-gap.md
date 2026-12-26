@@ -16,6 +16,14 @@
 | 不知道线上快不快 | 没有数据 | 冷启动、页面打开、慢请求（[perf](../modules/perf.md)） |
 | 写到一半退出 | 内容丢失 | 草稿箱；搜索历史（[storage](../modules/storage.md)） |
 | 视频 / 二维码 / 证件页 | 不能控制屏幕 | 常亮、防截屏、亮度、横屏，离开自动还原（[util](../modules/util.md)） |
+| 用户反馈问题没有日志 | 只有控制台 | 脱敏后写文件并轮转，反馈时经同意附带（[log](../modules/log.md)） |
+| 占用空间越来越大 | 看不到也清不掉 | 按类型统计和清理，含图片缓存（[storage](../modules/storage.md)） |
+| 后台拉起时什么都初始化 | 启动代码写死 | 启动任务按阶段、依赖和拉起原因执行（[startup](../modules/startup.md)） |
+| 录音、选视频 | 没有 | [audio](../modules/audio.md)、[media](../modules/media.md) |
+| 分享到微信、微博等 | 只有系统面板 | 渠道面板、海报；SDK 有接入点，没接时返回不支持（[share](../modules/share.md)） |
+| 敏感操作验证本人 | 只有本机指纹，服务端不知道 | 设备密钥签名，服务端核对，用不了改短信（[verify](../modules/verify.md)） |
+| 开屏广告、活动弹窗 | 没有 | 后台下发，控制时间和次数（[promotion](../modules/promotion.md)） |
+| 桌面小组件 | 没有 | 三端原生显示车况（[widget](../modules/widget.md)） |
 | 保存图片 | 没有 | 大图长按保存到相册（[media](../modules/media.md)） |
 
 ## 2. 需要外部条件时再接
@@ -25,6 +33,7 @@
 |---|---|---|
 | 地图 SDK 嵌入（充电地图、车辆位置） | 高德 / 花瓣地图 Key | 原生 View，参考 [native-view](../modules/native-view.md)；复杂地图页用原生页面 |
 | 蓝牙 / NFC / UWB 数字钥匙 | 车企协议与证书 | 新 Module + 原生后台服务；凭证放 `core.secure`。不要在共享层写蓝牙状态机：后台唤醒三端差异太大 |
+| 分享渠道（微信、微博、抖音、小红书、IM） | 各开放平台账号 | 写一个 `ShareAdapter`，见 [share](../modules/share.md) |
 | 支付 | 商户号 | 新能力 `pay`：SPI 只有 `pay(orderInfo)`，结果以服务端查询为准，不信任客户端回调 |
 | 微信 / 华为账号 / Apple 登录 | 开放平台账号 | 新能力 `oauth`：原生只负责拿到授权码，换令牌走服务端 |
 | 锁屏卡片（实时活动 / 实况窗） | 产品定义 | 各端原生开发；数据由 App 写入共享目录，不能直接用 Kuikly |

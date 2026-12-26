@@ -62,6 +62,11 @@ python3 tools/check/rules.py
 | `AssistantSessionTest` `IntentModelTest` | 确认与身份验证、参数清洗、云端兜底；本地模型与训练端一致、准确率下限 |
 | `DslParserTest` `ActionAndAgentTest` | GenUI 解析容错、车控风险分级 |
 | `PageStackTest` `KRDatabaseModuleTest` | Android 页面栈与进程恢复；SQL 类型与事务回滚 |
+| `FileLogTest` `StorageManagerTest` | 日志攒批写入、按大小和天数轮转、导出时不再增长；占用分类、只清选中的 |
+| `StartupTest` `AppStartupTest` | 阶段顺序、依赖、失败只影响后继、等隐私同意；蓝牙 / 推送 / 小组件拉起时各自只执行需要的任务 |
+| `AudioVideoTest` `ShareTest` `NativeProtocolTest` | 录音到时限、中断丢弃文件、播放切换；只列可用渠道、没接 SDK 返回不支持；设备密钥和小组件协议 |
+| `VerifyTest` `PromotionTest` `VehicleWidgetTest` `DeviceIdentityTest` | 指纹签名与短信、密钥失效后关闭、按账号开通；开屏只用下载好的图、弹窗次数上限；小组件跟随车况；安装标识在同意隐私协议后才发送 |
+| `HomeWidgetsTest`（androidApp） | 小组件没数据时显示提示、有数据时显示共享层给的内容 |
 | `WebFileChooserTest`（androidApp） | 网页选文件：类型过滤、取消后能再点、不收本 App 的私有文件 |
 | `PagePreviewTest.keyboardDoesNotCoverTheField`（androidApp） | 键盘弹起后输入框露在键盘上方，收起后页面恢复 |
 | `KRAppWebViewTest`（androidApp） | 键盘弹起时网页只让出被挡住的部分 |

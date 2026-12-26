@@ -1,7 +1,7 @@
 # CarAI —— Kuikly 跨端 App 框架
 
 一份 Kotlin 代码跑 **Android / iOS / 鸿蒙**：页面用 [Kuikly](https://github.com/Tencent-TDS/KuiklyUI) Compose DSL 编写。
-工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、国际化、离线、崩溃监控、推送、扫码、数据库、长连接、远程配置、JSON 等）和[93 个通用组件](docs/modules/components.md)，
+工程底座提供 App 常用能力（路由、日志、存储、网络、脱敏、环境切换、埋点、权限、定位、加解密、主题、国际化、离线、崩溃监控、推送、扫码、数据库、长连接、远程配置、分享、录音、桌面小组件、启动任务编排、JSON 等）和[通用组件](docs/modules/components.md)，
 业务只需在这些通道上构建。也支持「逻辑跨端、页面原生」：原生页面通过 `AppHost` 调用同一份共享逻辑。内置一个「AI 入口 + 生成式 UI」车控助手作为复杂页面示例。
 
 - **用 AI 开发先看：[怎么带着 AI 开发](docs/guide/working-with-ai.md)**
@@ -30,23 +30,28 @@ androidApp/ iosApp/ ohosApp/   三端宿主：原生 KR*Module + 宿主通道 + 
 | 网络（GET/POST/上传/断点续传/流式） | `HttpClient` | OkHttp 4.12 | Alamofire 5.9 | NetworkKit http |
 | KV 存储 | `KeyValueStore` | MMKV 2.4.3 | MMKV 2.4.3 | @tencent/mmkv 2.4.3 |
 | 文件 | `FileSystem` | java.io | NSFileManager | CoreFileKit fileIo |
-| 日志 | `Log` | Logcat | NSLog | hilog |
+| 存储占用统计与清理 | `StorageManager` | java.io / Glide | NSFileManager / SDWebImage | fileIo |
+| 日志（控制台 + 文件） | `Log` | Logcat | NSLog | hilog |
 | 埋点 | `Tracker` | `TrackerAdapter` | `KRTrackerAdapter` | `TrackerAdapter` |
 | 权限 | `PermissionManager` | 运行时权限 | AVFoundation / CoreLocation / Photos / UserNotifications | abilityAccessCtrl |
 | 定位 | `LocationService` | LocationManager | CoreLocation | LocationKit |
 | 加解密 | `Crypto` / `Digest` | javax.crypto | CryptoKit / CommonCrypto / SecKey | CryptoArchitectureKit |
-| 系统（拨号 / 分享 / 震动 / 外链 / 网络类型） | `SystemService` | Intent / ConnectivityManager | UIApplication / UIActivityViewController / Network | call / systemShare / vibrator / connection |
-| 图片选择（相册 / 拍照 / 压缩） | `MediaService` | Photo Picker / 相机 Intent | PHPicker / UIImagePickerController | PhotoViewPicker / cameraPicker |
+| 系统（拨号 / 震动 / 外链 / 网络类型） | `SystemService` | Intent / ConnectivityManager | UIApplication / Network | call / vibrator / connection |
+| 分享（系统面板 + 渠道接入点） | `ShareManager` | Intent + `ShareAdapter` | UIActivityViewController + 渠道接入点 | systemShare + `ShareAdapter` |
+| 录音与播放 | `AudioRecorder` / `AudioPlayer` | MediaRecorder / MediaPlayer | AVFoundation | MediaKit |
+| 桌面小组件 | `core.homeWidgets` | AppWidget | WidgetKit | 服务卡片 |
+| 图片与视频选择（相册 / 拍摄） | `MediaService` | Photo Picker / 相机 Intent | PHPicker / UIImagePickerController | PhotoViewPicker / cameraPicker |
 | 生物识别 | `BiometricAuth` | androidx.biometric | LocalAuthentication | UserAuthenticationKit |
+| 设备密钥（敏感操作签名） | `DeviceKeyService` | Keystore | 安全隔区 | HUKS |
 | 安全存储 | `SecureStore` | Keystore | Keychain | Asset Store |
 | 通知与推送 | `Notifications` | NotificationManager + 推送 SDK 接入点 | UserNotifications / APNs | NotificationKit / PushKit |
 | 扫码 | `ScanService` | zxing | AVFoundation | ScanKit |
 | 长连接 | `SocketClient` | OkHttp | NSURLSession | NetworkKit |
 | 数据库 | `Database` | SQLite | SQLite | relationalStore |
 | 崩溃捕获 | `CrashReporter` | UncaughtExceptionHandler | NSSetUncaughtExceptionHandler | errorManager |
-| 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 / 分页 / 缓存 / 事件 / 轮询 / 地图导航 / 远程配置 / 升级检查 / 性能 / 草稿 | 纯 Kotlin | ✓ | ✓ | ✓ |
+| 脱敏 / 环境 / 路由 / 主题 / JSON / 节流防抖 / 分页 / 缓存 / 事件 / 轮询 / 地图导航 / 远程配置 / 升级检查 / 性能 / 草稿 / 启动任务编排 / 开屏与弹窗 | 纯 Kotlin | ✓ | ✓ | ✓ |
 
-App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。「我的 → 开发工具箱」里有 93 个组件的可搜索演示、每项能力的演示和调试面板（切环境仅 debug 包，看日志 / 埋点 / 崩溃记录）。
+App 启动后底部五个 Tab：**社区 / 精选 / 爱车 / 服务 / 我的**。「我的 → 开发工具箱」里有全部组件的可搜索演示、每项能力的演示和调试面板（切环境仅 debug 包，看日志 / 埋点 / 崩溃记录）。
 
 ## 快速开始
 

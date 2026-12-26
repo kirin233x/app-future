@@ -16,7 +16,7 @@ CarAI：Kuikly（Kotlin Multiplatform）跨端 App，一份 Kotlin 代码跑在 
 
 **最容易犯的错：**
 - 凭印象写 API。这里是 `com.tencent.kuikly.compose.*`，不是官方 Compose，很多 API 没有或参数不同。先在仓库里搜现有用法。
-- 自己写一个已经有的组件或工具。先查 [93 个组件](docs/modules/components.md)。
+- 自己写一个已经有的组件或工具。先查 [组件目录](docs/modules/components.md)。
 - 为了让检查通过去改检查脚本、删测试、加例外。检查报错说明代码有问题，改代码。
 - 顺手重构无关代码。只改任务需要的。
 - 同一个错误反复试。改两次还不行就停下来告诉用户。
