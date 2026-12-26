@@ -25,7 +25,6 @@
 | `CACHE_THEN_NETWORK` | 有缓存先发，再发网络结果；网络失败再发一次 Failure，页面保留数据只提示 | 车况、首页 |
 | `NETWORK_FIRST` | 先请求网络，够不着服务器时用缓存 | 分页列表 |
 | `NETWORK_ONLY` | 只请求网络，成功后写缓存 | 手动刷新 |
-| `CACHE_ONLY` | 只读缓存（哪怕过期），没有就返回 `AppError.Network` | 先渲染上次的内容 |
 
 「够不着服务器」= 断网、超时、5xx、408、429；4xx 和业务错误是明确答复，不会用缓存掩盖。请求期间切换了账号，旧账号的结果不写缓存。
 
@@ -36,7 +35,7 @@ class RemoteOrderRepository(private val http: HttpClient, cache: CacheStore) {
 }
 ```
 
-只是缓存某个接口的原样响应，不用自己写：请求带 `cache` 参数即可，见 [network.md](network.md#接口缓存)。
+只是存某个接口的原样响应、需要时自己读，不用写这些：请求时带 `HttpCache.STORE`，见 [network.md](network.md#接口缓存)。
 
 ## 离线写队列 `OfflineQueue`
 ```kotlin

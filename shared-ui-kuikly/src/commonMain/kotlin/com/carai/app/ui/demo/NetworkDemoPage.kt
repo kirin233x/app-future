@@ -11,6 +11,7 @@ import com.carai.app.core.json.asBoolean
 import com.carai.app.core.json.parseJsonOrNull
 import com.carai.app.core.json.path
 import com.carai.app.core.json.toJsonElement
+import com.carai.app.core.net.HttpCache
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.MultipartPart
@@ -108,18 +109,12 @@ internal class NetworkDemoPage : AppPage() {
                 }
             }
             section("接口缓存（存在 MMKV，断网也能显示）") {
-                AppButton("先缓存、再网络", Modifier.fillMaxWidth(), loading = busy) {
-                    scope.launch {
-                        busy = true
-                        out = ""
-                        graph.apiClient.load("/app/echo", JsonElement.serializer()).collect { r ->
-                            out += r.show { (if (it.fromCache) "【缓存 ${DateTimes.formatMillis(it.savedAtMillis, "HH:mm:ss")}】" else "【网络】") + it.value.toString().take(200) } + "\n\n"
-                        }
-                        busy = false
-                    }
+                AppButton("请求并存下来", Modifier.fillMaxWidth(), loading = busy) {
+                    run { graph.apiClient.requestJson(HttpMethod.GET, "/app/echo", headers = HttpCache.STORE).show { "【网络】" + it.toString().take(300) } }
                 }
-                AppButton("只读缓存（不发请求）", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
-                    out = graph.apiClient.cached("/app/echo", JsonElement.serializer())?.value?.toString()?.take(300) ?: "没有缓存，先点上面的按钮"
+                AppButton("读缓存（不发请求）", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
+                    val saved = graph.apiClient.cached("/app/echo", JsonElement.serializer())
+                    out = saved?.let { "【缓存，存于 ${DateTimes.formatMillis(it.savedAtMillis, "HH:mm:ss")}】" + it.value.toString().take(300) } ?: "没有缓存，先点上面的按钮"
                 }
                 AppButton("删除缓存", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { graph.apiClient.removeCached("/app/echo"); out = "已删除" }
             }

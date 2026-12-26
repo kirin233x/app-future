@@ -53,8 +53,6 @@ class HttpRequest(
     val id: String = Ids.short(),
     /** 证书配置，由 [HostRulesInterceptor] 按域名填入，不要手写 */
     val tls: TlsTrust? = null,
-    /** 缓存策略，null = 不缓存。只用于 GET */
-    val cache: HttpCache? = null,
 ) {
     /** 重试、换令牌后重发时 [id] 不变，用次数区分；[newBuilder] 出来的请求共用同一个计数 */
     private class SendCounter(var value: Int = 0)
@@ -80,7 +78,7 @@ class HttpRequest(
         fun header(name: String, value: String) = apply { headers[name] = value }
         fun removeHeader(name: String) = apply { headers.remove(name) }
         fun url(value: String) = apply { url = value }
-        fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds, src.multipart, src.downloadTo, src.onProgress, src.id, tls, src.cache)
+        fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds, src.multipart, src.downloadTo, src.onProgress, src.id, tls)
             .also { it.sends = src.sends }
     }
 
@@ -101,8 +99,6 @@ class HttpResponse(
     val body: ByteArray,
     /** 下载请求：文件保存路径 */
     val savedPath: String? = null,
-    /** 非空 = 来自缓存 */
-    val cache: CacheHit? = null,
 ) {
     val isSuccessful: Boolean get() = status in 200..299
 

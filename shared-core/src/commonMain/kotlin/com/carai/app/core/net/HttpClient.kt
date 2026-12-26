@@ -1,16 +1,11 @@
 package com.carai.app.core.net
 
-import com.carai.app.core.cache.CachePolicy
 import com.carai.app.core.cache.Cached
 import com.carai.app.core.json.AppJson
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
-import com.carai.app.core.result.getOrNull
 import com.carai.app.core.result.map
-import com.carai.app.core.result.onSuccess
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -72,9 +67,8 @@ class HttpClient(
         downloadTo: String? = null,
         timeoutSeconds: Int = config.timeoutSeconds,
         onProgress: ((TransferProgress) -> Unit)? = null,
-        cache: HttpCache? = null,
     ): AppResult<HttpResponse> {
-        require(cache == null || httpCache != null) { "这个客户端没有配置 HttpCacheInterceptor" }
+        require(httpCache != null || headers.keys.none { it.equals(HttpCache.HEADER, ignoreCase = true) }) { "这个客户端没有配置 HttpCacheInterceptor" }
         val allHeaders = LinkedHashMap(config.defaultHeaders)
         if (contentType != null) allHeaders["Content-Type"] = contentType
         allHeaders.putAll(headers)
@@ -89,7 +83,6 @@ class HttpClient(
             multipart = multipart,
             downloadTo = downloadTo,
             onProgress = onProgress,
-            cache = cache,
         )
         return try {
             val response = execute(request)
@@ -114,10 +107,9 @@ class HttpClient(
         query: Map<String, Any?> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
         body: JsonElement? = null,
-        cache: HttpCache? = null,
     ): AppResult<HttpResponse> {
         val bytes = body?.let { json.encodeToString(JsonElement.serializer(), it).encodeToByteArray() }
-        return send(method, path, query, headers, bytes, if (bytes != null) JSON_CONTENT_TYPE else null, cache = cache)
+        return send(method, path, query, headers, bytes, if (bytes != null) JSON_CONTENT_TYPE else null)
     }
 
     /** 按 [deserializer] 解析成对象 */
@@ -128,8 +120,7 @@ class HttpClient(
         query: Map<String, Any?> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
         body: JsonElement? = null,
-        cache: HttpCache? = null,
-    ): AppResult<T> = requestRaw(method, path, query, headers, body, cache).flatMap { decode(it, deserializer) }
+    ): AppResult<T> = requestRaw(method, path, query, headers, body).flatMap { decode(it, deserializer) }
 
     /** 文本，不解析 */
     suspend fun requestText(
@@ -138,8 +129,7 @@ class HttpClient(
         query: Map<String, Any?> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
         body: JsonElement? = null,
-        cache: HttpCache? = null,
-    ): AppResult<String> = requestRaw(method, path, query, headers, body, cache).map { it.bodyAsText() }
+    ): AppResult<String> = requestRaw(method, path, query, headers, body).map { it.bodyAsText() }
 
     /** JSON 树，结构不固定时用；取值见 JsonExt（`json.path("a.b[0]").asString()`） */
     suspend fun requestJson(
@@ -148,43 +138,16 @@ class HttpClient(
         query: Map<String, Any?> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
         body: JsonElement? = null,
-        cache: HttpCache? = null,
-    ): AppResult<JsonElement> = request(method, path, JsonElement.serializer(), query, headers, body, cache)
+    ): AppResult<JsonElement> = request(method, path, JsonElement.serializer(), query, headers, body)
 
-    // ---- 用缓存渲染页面 ----
+    // ---- 缓存：请求时带 HttpCache.STORE 才会存，这里主动读 ----
 
-    /**
-     * 按策略取数据，页面收到一次就刷新一次。默认先给缓存（有的话）再给网络结果；网络失败时再发一次 Failure，页面保留数据只提示。
-     * ```
-     * http.load<ApiEnvelope<Home>>("/home").unwrapData().collect { r -> r.onSuccess { home = it.value }.onFailure { toast(it.userMessage) } }
-     * ```
-     */
-    fun <T> load(
-        path: String,
-        deserializer: DeserializationStrategy<T>,
-        query: Map<String, Any?> = emptyMap(),
-        headers: Map<String, String> = emptyMap(),
-        cache: HttpCache = HttpCache(CachePolicy.CACHE_THEN_NETWORK),
-    ): Flow<AppResult<Cached<T>>> = flow {
-        suspend fun once(policy: CachePolicy) = requestRaw(HttpMethod.GET, path, query, headers, cache = cache.copy(policy = policy)).flatMap { toCached(it, deserializer) }
-        if (cache.policy == CachePolicy.CACHE_THEN_NETWORK) {
-            once(CachePolicy.CACHE_ONLY).onSuccess { emit(AppResult.Success(it)) }
-            emit(once(CachePolicy.NETWORK_ONLY))
-        } else {
-            emit(once(cache.policy))
-        }
+    /** 读这个接口上次存下的结果，不发请求、不挂起，第一帧就能渲染。没有存过或格式已变返回 null */
+    fun <T> cached(path: String, deserializer: DeserializationStrategy<T>, query: Map<String, Any?> = emptyMap()): Cached<T>? {
+        val saved = httpCache?.read(Url.build(config.resolveBaseUrl(), path, query)) ?: return null
+        val value = runCatching { json.decodeFromString(deserializer, saved.value) }.getOrElse { return null }
+        return Cached(value, fromCache = true, savedAtMillis = saved.savedAtMillis)
     }
-
-    inline fun <reified T> load(
-        path: String,
-        query: Map<String, Any?> = emptyMap(),
-        headers: Map<String, String> = emptyMap(),
-        cache: HttpCache = HttpCache(CachePolicy.CACHE_THEN_NETWORK),
-    ): Flow<AppResult<Cached<T>>> = load(path, serializer<T>(), query, headers, cache)
-
-    /** 直接读缓存，不发请求、不挂起：第一帧就能渲染上次的内容。没有缓存或格式已变返回 null */
-    fun <T> cached(path: String, deserializer: DeserializationStrategy<T>, query: Map<String, Any?> = emptyMap(), maxAgeMs: Long = HttpCache(CachePolicy.CACHE_ONLY).maxAgeMs): Cached<T>? =
-        httpCache?.peek(Url.build(config.resolveBaseUrl(), path, query), maxAgeMs)?.let { toCached(it, deserializer).getOrNull() }
 
     inline fun <reified T> cached(path: String, query: Map<String, Any?> = emptyMap()): Cached<T>? = cached(path, serializer<T>(), query)
 
@@ -192,9 +155,6 @@ class HttpClient(
     fun removeCached(path: String) {
         httpCache?.remove(Url.build(config.resolveBaseUrl(), path))
     }
-
-    private fun <T> toCached(res: HttpResponse, deserializer: DeserializationStrategy<T>): AppResult<Cached<T>> =
-        decode(res, deserializer).map { Cached(it, fromCache = res.cache != null, savedAtMillis = res.cache?.savedAtMillis ?: httpCache?.nowMillis() ?: 0, stale = res.cache?.stale ?: false) }
 
     /**
      * 上传文件（multipart/form-data）。
@@ -255,8 +215,7 @@ class HttpClient(
         path: String,
         query: Map<String, Any?> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
-        cache: HttpCache? = null,
-    ): AppResult<T> = request(HttpMethod.GET, path, serializer<T>(), query, headers, cache = cache)
+    ): AppResult<T> = request(HttpMethod.GET, path, serializer<T>(), query, headers)
 
     suspend inline fun <reified T> post(
         path: String,

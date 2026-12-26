@@ -22,8 +22,6 @@ enum class CachePolicy {
     NETWORK_FIRST,
     /** 只走网络，成功后写缓存 */
     NETWORK_ONLY,
-    /** 只读缓存（哪怕过期），不发请求；没有缓存按网络失败返回 */
-    CACHE_ONLY,
 }
 
 /**
@@ -99,8 +97,6 @@ class CacheStore private constructor(
     fun <T> get(key: String, serializer: KSerializer<T>, maxAgeMs: Long): T? =
         getEntry(key, serializer)?.takeIf { !isExpired(it, maxAgeMs) }?.value
 
-    internal fun nowMillis(): Long = clock.nowMillis()
-
     fun isExpired(entry: Cached<*>, maxAgeMs: Long): Boolean = clock.nowMillis() - entry.savedAtMillis > maxAgeMs
 
     fun remove(key: String) = table.remove(listOf(prefix + key))
@@ -140,10 +136,6 @@ class CacheStore private constructor(
                 return@flow
             }
             if (policy == CachePolicy.CACHE_THEN_NETWORK) emit(AppResult.Success(cached))
-        }
-        if (policy == CachePolicy.CACHE_ONLY) {
-            emit(cached?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Network("没有缓存")))
-            return@flow
         }
         // 请求期间可能登出或切换账号：旧账号的结果直接丢弃，不写缓存
         val target = prefix + key

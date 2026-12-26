@@ -7,24 +7,28 @@ import com.carai.app.core.crypto.Digest
 import com.carai.app.core.json.asInt
 import com.carai.app.core.json.parseJsonOrNull
 import com.carai.app.core.json.path
-import com.carai.app.core.log.Log
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.result.getOrNull
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.serialization.Serializable
-
-/** 这次 GET 请求怎么用缓存。[maxAgeMs] 内算新鲜 */
-data class HttpCache(val policy: CachePolicy, val maxAgeMs: Long = 5 * 60_000L)
-
-/** 响应来自缓存时的信息；[stale] 可能已经过时 */
-class CacheHit(val savedAtMillis: Long, val stale: Boolean)
+import kotlinx.serialization.builtins.serializer
 
 /**
- * 响应缓存：带了 [HttpRequest.cache] 的 GET 请求，按策略读写 [store]（MMKV）。放在拦截器链最前面，命中时不会触发换令牌、重试。
+ * 接口缓存的开关：GET 请求带上 [HttpCache.STORE] 这个请求头，成功的结果就存下来；不带就不存。
+ * 请求永远走网络、返回网络结果；缓存只在主动调用 [HttpClient.cached] 时读取。
+ * ```
+ * http.get<ApiEnvelope<Home>>("/home", headers = HttpCache.STORE)   // 请求并存下来
+ * http.cached<ApiEnvelope<Home>>("/home")                           // 读上次存的
+ * ```
+ */
+object HttpCache {
+    /** 值为 true 时缓存。只在 App 内部使用，不会发给服务端 */
+    const val HEADER = "X-Cache-Store"
+    val STORE: Map<String, String> = mapOf(HEADER to "true")
+}
+
+/**
+ * 把带 [HttpCache.HEADER] 的 GET 结果写进 [store]（MMKV）。放在拦截器链最前面。
  *
- * 不缓存：非 2xx、业务码不为 0、`Cache-Control: no-store`、非文本内容、超过 [maxChars]。
+ * 不存：非 2xx、业务码不为 0、`Cache-Control: no-store`、非文本内容、超过 [maxChars]。这时已有的旧缓存保留。
  *
  * @param store 按用户隔离的命名空间：登出时一起清除，切换账号互相看不到
  * @param varyBy 影响内容、但不在 URL 里的因素（语言）
@@ -34,69 +38,35 @@ class HttpCacheInterceptor(
     private val varyBy: () -> String = { "" },
     private val maxChars: Int = 500_000,
 ) : Interceptor {
-    @Serializable
-    private data class Entry(val status: Int, val type: String, val body: String)
-
     override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
         val req = chain.request
-        val cache = req.cache ?: return chain.proceed(req)
+        val name = req.headers.keys.firstOrNull { it.equals(HttpCache.HEADER, ignoreCase = true) } ?: return chain.proceed(req)
+        val request = req.newBuilder().removeHeader(name).build()
+        if (!req.headers[name].equals("true", ignoreCase = true)) return chain.proceed(request)
         require(req.method == HttpMethod.GET && !req.isDownload) { "只有普通 GET 请求能缓存" }
-        require(cache.policy != CachePolicy.CACHE_THEN_NETWORK) { "CACHE_THEN_NETWORK 有两个结果，请用 HttpClient.load" }
-        var response: HttpResponse? = null
-        var failure: NetworkException? = null
-        val result = store.fetch(key(req.url), Entry.serializer(), cache.maxAgeMs, cache.policy) {
-            try {
-                val res = chain.proceed(req).also { response = it }
-                when {
-                    !res.isSuccessful -> AppResult.Failure(AppError.Http(res.status, ""))
-                    !storable(res) -> AppResult.Failure(AppError.Parse("not cacheable"))
-                    else -> AppResult.Success(Entry(res.status, res.header("Content-Type").orEmpty(), res.bodyAsText()))
-                }
-            } catch (e: NetworkException) {
-                failure = e
-                AppResult.Failure(AppError.Network(e.message.orEmpty(), e))
-            }
+        lateinit var response: HttpResponse
+        // 借用 CacheStore 的写入逻辑：请求途中切换了账号就不写
+        store.fetch(key(req.url), String.serializer(), maxAgeMs = 0, CachePolicy.NETWORK_ONLY) {
+            response = chain.proceed(request)
+            if (storable(response)) AppResult.Success(response.bodyAsText()) else AppResult.Failure(AppError.Http(response.status, ""))
         }
-        result.getOrNull()?.takeIf { it.fromCache }?.let {
-            Log.d(LoggingInterceptor.TAG, "<-- [${req.id}] CACHE ${req.method} ${req.url.substringBefore('?')}${if (it.stale) " (stale)" else ""}")
-            return it.toResponse()
-        }
-        return response ?: throw failure ?: NetworkException("没有缓存")
+        return response
     }
 
-    internal fun nowMillis(): Long = store.nowMillis()
-
-    /** 同步读缓存，不发请求 */
-    fun peek(url: String, maxAgeMs: Long): HttpResponse? {
-        val entry = store.getEntry(key(url), Entry.serializer()) ?: return null
-        return entry.copy(stale = store.isExpired(entry, maxAgeMs)).toResponse()
-    }
+    /** 同步读，不发请求。不判断是否过期，存的时间见 [Cached.savedAtMillis] */
+    fun read(url: String): Cached<String>? = store.getEntry(key(url), String.serializer())
 
     /** 删除 [url] 开头的缓存（不含查询参数，同一接口的各种参数一起删） */
     fun remove(url: String) = store.removePrefix(url.substringBefore('?'))
-
-    private fun Cached<Entry>.toResponse() =
-        HttpResponse(value.status, mapOf("Content-Type" to value.type), value.body.encodeToByteArray(), cache = CacheHit(savedAtMillis, stale))
 
     /** 查询参数只存摘要：里面可能有坐标等个人信息 */
     private fun key(url: String) = url.substringBefore('?') + "?" + Digest.md5Hex(url.substringAfter('?', "") + "\n" + varyBy())
 
     private fun storable(res: HttpResponse): Boolean {
-        if (res.header("Cache-Control").orEmpty().contains("no-store", ignoreCase = true) || res.body.size > maxChars) return false
+        if (!res.isSuccessful || res.body.size > maxChars || res.header("Cache-Control").orEmpty().contains("no-store", ignoreCase = true)) return false
         val type = res.header("Content-Type").orEmpty().lowercase()
         if (type.isNotEmpty() && "json" !in type && "text" !in type && "xml" !in type) return false
         // 业务失败也是 HTTP 200，存下来会让页面一直显示错误
         return (parseJsonOrNull(res.bodyAsText())?.path("code")?.asInt() ?: 0) == 0
-    }
-}
-
-/** [HttpClient.load] 配合 [ApiEnvelope] 用：取出 data，业务错误转成 Failure */
-fun <T> Flow<AppResult<Cached<ApiEnvelope<T>>>>.unwrapData(): Flow<AppResult<Cached<T>>> = map { it.unwrapData() }
-
-fun <T> AppResult<Cached<ApiEnvelope<T>>>.unwrapData(): AppResult<Cached<T>> = when (this) {
-    is AppResult.Failure -> this
-    is AppResult.Success -> when (val data = AppResult.Success(value.value).unwrap()) {
-        is AppResult.Failure -> data
-        is AppResult.Success -> AppResult.Success(Cached(data.value, value.fromCache, value.savedAtMillis, value.stale))
     }
 }
