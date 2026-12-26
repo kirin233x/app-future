@@ -29,7 +29,6 @@ import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Tag
-import com.carai.app.uikit.components.overlay.keyboardPadding
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -107,7 +106,7 @@ internal class AddressEditPage : AppPage() {
         val id = params.optString("id")
         val saved = rememberResource(id) { graph.addressRepository.list().map { l -> l.firstOrNull { it.id == id } ?: Address() } }
         var dirty by remember { mutableStateOf(false) }
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(if (id.isEmpty()) "新增地址" else "编辑地址", topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) { saved.value?.let { a -> Form(a) { dirty = it } } }
         }

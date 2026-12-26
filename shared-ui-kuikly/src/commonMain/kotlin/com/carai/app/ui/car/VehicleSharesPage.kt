@@ -36,7 +36,6 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.components.Tag
-import com.carai.app.uikit.components.overlay.keyboardPadding
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -143,7 +142,7 @@ internal class VehicleShareEditPage : AppPage() {
             else graph.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation("这条授权已经移除了")) }
         }
         var dirty by remember { mutableStateOf(false) }
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(if (id.isEmpty()) "授权给别人" else "修改授权", topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) {
                 saved.value?.let { s -> Form(vin, s) { dirty = it } }

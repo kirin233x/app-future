@@ -117,6 +117,12 @@ def check_regex_escape():
                     fail(f'{f}:{i}', '正则里的 } 和 ] 要转义，否则 Android 运行时崩溃')
 
 
+def check_keyboard():
+    for f in FILES:
+        if f.startswith((UI, UIKIT)) and f.endswith('.kt') and re.search(r'\bBasicTextField\(', read(f)) and 'reportKeyboard()' not in read(f):
+            fail(f, 'BasicTextField 要挂 Modifier.reportKeyboard()，否则键盘会盖住它；一般直接用 AppTextField')
+
+
 def check_size():
     for f in FILES:
         if f.endswith(('.kt', '.m', '.swift', '.ets')):
@@ -255,7 +261,7 @@ def sensitive_changes():
     return sorted(e[3:] for e in out.split('\0') if e[3:].startswith(SENSITIVE))
 
 
-for check in (check_patterns, check_regex_escape, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs,
+for check in (check_patterns, check_regex_escape, check_keyboard, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs,
               check_skeleton, check_components, check_tests):
     check()
 sensitive = sensitive_changes()

@@ -56,7 +56,7 @@ internal fun OverlayStackContent(stack: OverlayStack) {
         key(entry.id) {
             val locals = entry.locals
             val content = entry.content
-            if (locals != null && content != null) CompositionLocalProvider(locals) { content() }
+            if (locals != null && content != null) CompositionLocalProvider(locals) { KeyboardLayer(content) }
         }
     }
 }

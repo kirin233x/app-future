@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.carai.app.uikit.components.overlay.KeyboardState
+import com.carai.app.uikit.components.overlay.KeyboardAvoidingPage
 import com.carai.app.uikit.components.overlay.LocalKeyboardState
 import com.carai.app.uikit.components.overlay.LocalOverlayStack
 import com.carai.app.uikit.components.overlay.OverlayRequest
@@ -197,7 +198,7 @@ fun OverlayHost(bottomInset: Float = 0f, content: @Composable () -> Unit) {
     DisposableEffect(controller) { onDispose { controller.close() } }
     CompositionLocalProvider(LocalOverlay provides controller, LocalOverlayStack provides stack, LocalKeyboardState provides keyboard) {
         Box(Modifier.fillMaxSize()) {
-            content()
+            KeyboardAvoidingPage(bottomInset.dp, content)
             controller.requests.Content()
             PreviewLayer(controller.previewSpec) { controller.previewSpec = null }
             SnackbarLayer(controller.snackbarSpec, bottomInset, controller::finishSnackbar)

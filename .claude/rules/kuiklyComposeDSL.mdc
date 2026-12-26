@@ -95,7 +95,7 @@ class YourPage : ComposeContainer() {
 | `Modifier.scrollable(state, orientation)` | 不可用，滚动由原生 ScrollView 驱动 |
 | `Modifier.nestedScroll(connection, dispatcher)` | 用 `Modifier.nestedScroll(scrollUp, scrollDown)`（见第八章） |
 | `Modifier.swipeable(...)` / `SwipeableState` | 用 `Modifier.draggable()` 或 `AnchoredDraggable` |
-| `Modifier.imePadding()` / `WindowInsets.ime` | 删除即可，键盘适配由原生层处理 |
+| `Modifier.imePadding()` / `WindowInsets.ime` | 删除即可：本工程由底座（`BasePage` → `KeyboardAvoidingPage`）统一处理，页面里什么都不用写 |
 | `Modifier.animateItem()`（LazyColumn / LazyRow 内） | 不可用，需删除（Grid / StaggeredGrid 中可用） |
 | `Modifier.animateItemPlacement()`（LazyColumn / LazyRow 内） | 同上 |
 | `TopAppBarScrollBehavior` | `TopAppBar` 不支持滚动折叠 |

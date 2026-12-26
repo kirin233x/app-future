@@ -15,7 +15,7 @@ import com.carai.app.ui.genui.render.Tokens
 import com.carai.app.ui.genui.render.VehicleControlPanel
 import com.carai.app.domain.genui.dsl.UiNode
 import com.carai.app.domain.genui.tools.VehicleScenario
-import com.tencent.kuikly.compose.extension.keyboardHeightChange
+import com.carai.app.uikit.components.overlay.reportKeyboard
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
 import com.tencent.kuikly.compose.foundation.clickable
@@ -53,7 +53,6 @@ private val QUICK_QUESTIONS = listOf("我的车现在怎么样", "附近有充�
 fun DemoScreen(controller: ChatController, topInset: Float, bottomInset: Float) {
     var input by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
-    var keyboardHeight by remember { mutableStateOf(0f) }
     val listState = rememberLazyListState()
     val items = controller.items
 
@@ -99,7 +98,7 @@ fun DemoScreen(controller: ChatController, topInset: Float, bottomInset: Float) 
         // 输入框
         Row(
             Modifier.fillMaxWidth().background(Tokens.cardBg)
-                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp + maxOf(bottomInset, keyboardHeight).dp),
+                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp + bottomInset.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -113,7 +112,7 @@ fun DemoScreen(controller: ChatController, topInset: Float, bottomInset: Float) 
                     onValueChange = { input = it },
                     singleLine = true,
                     textStyle = TextStyle(color = Tokens.textPrimary, fontSize = Tokens.bodySize),
-                    modifier = Modifier.fillMaxWidth().keyboardHeightChange { keyboardHeight = it.height },
+                    modifier = Modifier.fillMaxWidth().reportKeyboard(),
                 )
             }
             Box(Modifier.width(8.dp))

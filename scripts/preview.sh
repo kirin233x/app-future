@@ -7,7 +7,7 @@
 cd "$(dirname "$0")/.." || exit 1
 OUT=${OUT:-$PWD/androidApp/build/previews}; mkdir -p "$OUT"; LOG="$OUT/preview.log"
 PAGES=$(IFS=';'; echo "$*")
-./gradlew :androidApp:testDebugUnitTest --tests '*PagePreviewTest*' --rerun \
+./gradlew :androidApp:testDebugUnitTest --tests '*PagePreviewTest.capture' --rerun \
   -Ppreview.pages="$PAGES" -Ppreview.out="$OUT" -Ppreview.theme="${THEME:-light}" -Ppreview.guest="${GUEST:-0}" \
   -Ppreview.lang="${UI_LANG:-zh-Hans}" -Ppreview.skin="${SKIN:-default}" -Ppreview.font="${FONT:-standard}" -Ppreview.size="${SIZE:-}" >"$LOG" 2>&1
 CODE=$?

@@ -16,7 +16,6 @@ import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.AppTextField
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.TopBarAction
-import com.carai.app.uikit.components.overlay.keyboardPadding
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -99,7 +98,7 @@ internal class AssistantPage : AppPage() {
             text = ""
         }
         Row(
-            Modifier.fillMaxWidth().background(AppColors.cardBg).keyboardPadding(bottomInset.dp).padding(bottom = bottomInset.dp).padding(readablePadding(top = AppDimens.space2, bottom = AppDimens.space2)),
+            Modifier.fillMaxWidth().background(AppColors.cardBg).padding(bottom = bottomInset.dp).padding(readablePadding(top = AppDimens.space2, bottom = AppDimens.space2)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
             AppTextField(text, { text = it }, "说说你想做什么", Modifier.weight(1f), maxLength = MAX_INPUT, imeAction = ImeAction.Send, onImeAction = { send() })

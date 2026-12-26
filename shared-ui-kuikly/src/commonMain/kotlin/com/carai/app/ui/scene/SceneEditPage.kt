@@ -43,7 +43,6 @@ import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Stepper
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.components.TimePickerSheet
-import com.carai.app.uikit.components.overlay.keyboardPadding
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -81,7 +80,7 @@ internal class SceneEditPage : AppPage() {
             }
         }
         var dirty by remember { mutableStateOf(false) }
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(if (id.isEmpty()) "新建场景" else "修改场景", topInset, onBack = rememberLeaveGuard(dirty))
             StateView(saved.loadState, onRetry = saved::reload) {
                 saved.value?.let { s -> Form(s) { dirty = it } }

@@ -23,7 +23,6 @@ import com.carai.app.uikit.components.ChipGroup
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.Uploader
-import com.carai.app.uikit.components.overlay.keyboardPadding
 import com.carai.app.uikit.components.rememberUploaderState
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
@@ -92,7 +91,7 @@ internal class PostEditorPage : AppPage() {
         }
 
         BackHandler { leave() }
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("发动态", topInset, onBack = { leave() }) {
                 AppButton("发布", size = ButtonSize.Small, loading = submitting, enabled = content.isNotBlank() || photos.items.isNotEmpty()) { publish() }
             }

@@ -27,7 +27,6 @@ import com.carai.app.uikit.components.RatingBar
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.components.Uploader
-import com.carai.app.uikit.components.overlay.keyboardPadding
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.components.rememberUploaderState
 import com.carai.app.uikit.router.Router
@@ -75,7 +74,7 @@ internal class ReviewEditorPage : AppPage() {
             }
         }
 
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("评价商品", topInset, onBack = rememberLeaveGuard(rating > 0 || content.isNotBlank() || photos.items.isNotEmpty()))
             Box(Modifier.weight(1f)) {
                 StateView(order.loadState, onRetry = order::reload) {

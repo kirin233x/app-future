@@ -35,6 +35,8 @@
 - Compose import 是 `com.tencent.kuikly.compose.*`，只有 `androidx.compose.runtime.*` 是官方包。
 - 没有 `Popup`；浮层统一走 `OverlayPortal` / `LocalOverlay`（页面内图层），不要用 Kuikly 的 `Dialog` / `ModalBottomSheet`（独立窗口，会盖住 toast、没有退场动画）。
 - `HorizontalPager` 不能用 `Int.MAX_VALUE` 虚拟页（页码 × 页宽会溢出 Int）。
+- 键盘不用页面处理：底座让整页变矮、把正在输入的输入框滚到键盘上方，弹窗和面板自己上移。页面里不要再按键盘高度加边距，会重复。底部按钮照常留 `bottomInset`。
+- 直接用 `BasicTextField` 时必须挂 `Modifier.reportKeyboard()`（`AppTextField` 等已经带了），否则键盘会盖住它。用 `scripts/preview.sh` 的 `keyboard:300` 动作检查。
 - 输入长度限制用 `Modifier.maxLength`，不要在 `onValueChange` 里截断。
 - 参考源码与官方示例：见 `.claude/skills/kuikly-compose-ui-framework`。
 

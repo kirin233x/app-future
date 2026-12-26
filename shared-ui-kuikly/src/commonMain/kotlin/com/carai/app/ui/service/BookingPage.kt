@@ -31,7 +31,6 @@ import com.carai.app.uikit.components.DatePickerSheet
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SheetAction
-import com.carai.app.uikit.components.overlay.keyboardPadding
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.tencent.kuikly.compose.foundation.background
@@ -69,7 +68,7 @@ internal class BookingPage : AppPage() {
         var showDate by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { if (type == BookingType.MAINTENANCE && !garage.loaded) graph.vehicles.refresh() }
 
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(type.title, topInset, onBack = rememberLeaveGuard(store != null || date != null || remark.isNotBlank()))
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {

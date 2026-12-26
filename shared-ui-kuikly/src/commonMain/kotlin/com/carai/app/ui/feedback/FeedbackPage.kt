@@ -29,7 +29,6 @@ import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.components.TopBarAction
 import com.carai.app.uikit.components.Uploader
-import com.carai.app.uikit.components.overlay.keyboardPadding
 import com.carai.app.uikit.components.rememberUploaderState
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -92,7 +91,7 @@ internal class FeedbackPage : AppPage() {
             }
         }
 
-        Column(Modifier.fillMaxSize().background(AppColors.pageBg).keyboardPadding()) {
+        Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("意见反馈", topInset, actions = listOf(TopBarAction("我的反馈", AppIcons.HISTORY) { Router.push(Pages.FEEDBACK_HISTORY) }))
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "type") {

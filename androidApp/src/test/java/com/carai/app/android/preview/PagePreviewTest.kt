@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
 import com.carai.app.core.i18n.AppLanguage
@@ -30,9 +31,12 @@ import com.tencent.kuikly.core.render.android.adapter.IKRVideoView
 import com.tencent.kuikly.core.render.android.adapter.IKRVideoViewAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRVideoViewListener
 import com.tencent.kuikly.core.render.android.adapter.KuiklyRenderAdapterManager
+import com.tencent.kuikly.core.render.android.expand.component.KRTextFieldView
 import com.tencent.kuikly.core.render.android.expand.component.KRVideoPlayState
 import com.tencent.kuikly.core.render.android.expand.component.KRVideoViewContentMode
+import com.tencent.kuikly.core.render.android.expand.module.KeyboardStatusListener
 import org.json.JSONObject
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +59,33 @@ class PagePreviewTest {
     fun capture() {
         val specs = System.getProperty("preview.pages")
         assumeTrue("未指定 -Ppreview.pages", !specs.isNullOrBlank())
+        prepare()
+        specs!!.split(";").map { it.trim() }.filter { it.isNotEmpty() }.forEach(::runSpec)
+    }
+
+    /** 键盘弹起后，页面底部的输入框要露在键盘上方，收起后恢复原位 */
+    @Test
+    fun keyboardDoesNotCoverTheField() {
+        prepare()
+        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "feedback").putExtra(PageStack.EXTRA_PARAMS, "{}")).setup()
+        val root = controller.get().window.decorView
+        advance(1600)
+        val field = fields(root).last()
+        val density = root.resources.displayMetrics.density
+        fun bottom() = IntArray(2).also(field::getLocationInWindow)[1] / density + field.height / density
+        val before = bottom()
+        gesture(root, 180f, before - 8, 180f, before - 8, 60)
+        reportKeyboard(root, 330)
+        advance(1200)
+        assertTrue("输入框底边 ${bottom()} 被键盘盖住", bottom() < root.height / density - 330)
+        reportKeyboard(root, 0)
+        advance(900)
+        assertTrue("键盘收起后页面没有恢复", root.height / density - 330 < bottom())
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
+    private fun prepare() {
         // Kuikly 每帧注册 vsync：必须手动推进时钟，否则主线程永远不空闲
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(FRAME))
@@ -72,7 +103,6 @@ class PagePreviewTest {
         graph.core.i18n.select(AppLanguage.of(System.getProperty("preview.lang")) ?: AppLanguage.DEFAULT)
         graph.core.theme.setSkin(System.getProperty("preview.skin") ?: ThemeManager.DEFAULT_SKIN)
         graph.core.theme.setFontSize(FontSizeMode.of(System.getProperty("preview.font") ?: FontSizeMode.STANDARD.id))
-        specs!!.split(";").map { it.trim() }.filter { it.isNotEmpty() }.forEach(::runSpec)
     }
 
     /** `页面?参数 动作 动作…`，动作见 docs/guide/page-preview.md */
@@ -87,6 +117,7 @@ class PagePreviewTest {
         System.getProperty("preview.size")?.takeIf { it.isNotBlank() }?.let { val (w, h) = it.split('x').map(String::toInt); resize(controller, w, h) }
         advance(1600)
         var shots = 0
+        keyboard = 0
         parts.drop(1).forEach { action ->
             val arg = action.substringAfter(':', "")
             when (action.substringBefore(':')) {
@@ -106,6 +137,8 @@ class PagePreviewTest {
                 // 模拟折叠 / 展开 / 旋转：size:890x626；fold:half,x,y,w,h 上报铰链（dp）
                 "size" -> { val (w, h) = arg.split('x').map { it.toInt() }; resize(controller, w, h); advance(400) }
                 "fold" -> { fold(controller.get(), arg.split(',')); advance(200) }
+                // 模拟软键盘：keyboard:300 弹起 300dp（截图里画成灰块），keyboard:0 收起。先 tap 输入框再用
+                "keyboard" -> { keyboard = arg.toInt(); reportKeyboard(root, keyboard); advance(900) }
                 // 分段计量每帧开销：perf:名称 开始一段，perf 结束并打印
                 "perf" -> { perf?.report(); perf = if (arg.isEmpty()) null else FrameMeter(arg) }
                 "back" -> { root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)); root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)); advance(FRAME) }
@@ -147,6 +180,18 @@ class PagePreviewTest {
         val main = System.nanoTime() - start
         Thread.sleep(if (perf == null) 6 else 14)
         perf?.endFrame(main)
+    }
+
+    private var keyboard = 0
+
+    private fun fields(v: View): List<KRTextFieldView> = listOfNotNull(v as? KRTextFieldView) + if (v is ViewGroup) (0 until v.childCount).flatMap { fields(v.getChildAt(it)) } else emptyList()
+
+    /** 真机上由系统键盘触发，这里直接通知页面里的每个输入框 */
+    private fun reportKeyboard(root: View, height: Int) = fields(root).forEach { v ->
+        val listener = KRTextFieldView::class.java.getDeclaredField("keyboardStatusListener").apply { isAccessible = true }.get(v) as? KeyboardStatusListener
+        // 没有监听说明这个输入框没挂 reportKeyboard，真机上会被键盘挡住
+        if (listener == null) println("PREVIEW 警告：有输入框没有监听键盘高度")
+        listener?.onHeightChanged((height * v.resources.displayMetrics.density).toInt())
     }
 
     private var perf: FrameMeter? = null
@@ -199,7 +244,10 @@ class PagePreviewTest {
 
     private fun save(v: View, name: String) {
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        v.draw(Canvas(b))
+        val canvas = Canvas(b)
+        v.draw(canvas)
+        val top = v.height - keyboard * v.resources.displayMetrics.density
+        if (keyboard > 0) canvas.drawRect(0f, top, v.width.toFloat(), v.height.toFloat(), Paint().apply { color = 0xFFB0B4BC.toInt() })
         val f = File(System.getProperty("preview.out") ?: "build/previews", "$name.png")
         f.parentFile?.mkdirs()
         f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
