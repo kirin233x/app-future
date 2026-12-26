@@ -25,6 +25,7 @@ import com.carai.app.core.crash.HttpCrashUploader
 import com.carai.app.core.net.DedupeInterceptor
 import com.carai.app.core.net.HeadersInterceptor
 import com.carai.app.core.net.OfflineSimulator
+import com.carai.app.core.net.Url
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpConfig
@@ -60,6 +61,7 @@ import com.carai.app.domain.community.CommunityRepository
 import com.carai.app.domain.community.LikeHandler
 import com.carai.app.domain.community.RemoteCommunityRepository
 import com.carai.app.domain.community.ToggleLikeUseCase
+import com.carai.app.domain.env.ApiHosts
 import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.benefit.BenefitRepository
@@ -172,6 +174,9 @@ data class AppConfig(
     val llm: LlmConfig = LlmConfig("", "", ""),
     /** 调试包：可切环境、打 body 日志、显示调试面板 */
     val debug: Boolean = true,
+    /** 业务接口的 AK / SK，签名见 [ApiHosts]；空 = 不签名 */
+    val apiAccessKey: String = "",
+    val apiSecretKey: String = "",
 )
 
 /**
@@ -190,6 +195,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         core.tracker.enabled = false
         core.currentUserId = { sessionManager.current?.user?.id }
         core.httpLogOptions = { httpLog.options() }
+        ApiHosts.rules(config, core.clock).forEach(core.hosts::add)
     }
 
     // ---- 全局状态 ----
@@ -224,7 +230,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     /** 业务接口客户端：公共头 → 登录态（自动换令牌）→ 并发去重 → 耗时 → 崩溃轨迹 → 重试 → 日志 */
     val apiClient: HttpClient by lazy {
         val refresher = TokenRefresher(sessionManager) { authRepository.refresh(it) }
-        apiClient(AuthInterceptor(sessionManager, core.clock, refresher))
+        apiClient(AuthInterceptor(sessionManager, core.clock, refresher) { url -> Url.host(url) == Url.host(env.current.value.apiBaseUrl) })
     }
 
     /** 不带登录态：换令牌用 */

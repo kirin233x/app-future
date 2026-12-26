@@ -46,11 +46,13 @@
 ## KRHttpModule
 | 方法 | 方式 | 参数 |
 |---|---|---|
-| request | 异步多次 | `{id, method, url, headers:{}, timeout(秒), bodyBase64?, multipart?:[{name, value} | {name, filePath, fileName, contentType}], downloadTo?, progress:bool}` |
+| request | 异步多次 | `{id, method, url, headers:{}, timeout(秒), bodyBase64?, multipart?:[{name, value} | {name, filePath, fileName, contentType}], downloadTo?, progress:bool, tls?:{certificates:[PEM], pins:["sha256/…"]}}` |
 | cancel | 只发不收 | `{id}` |
 
-事件：`{event:"progress", bytes, total}`（total 未知 -1）· `{event:"complete", status, headers:{}, bodyBase64, savedPath?}` · `{event:"error", code: timeout|cancelled|network|io|invalid, message}`。
+事件：`{event:"progress", bytes, total}`（total 未知 -1）· `{event:"complete", status, headers:{}, bodyBase64, savedPath?}` · `{event:"error", code: timeout|cancelled|network|io|invalid|tls, message}`。
 multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、不回传）。HTTP 4xx/5xx 也是 complete（由共享层判断）。
+`tls` 只对这次请求的域名生效：在系统信任之外再信任 `certificates`，并要求公钥在 `pins` 里；域名和有效期照常检查，不通过返回 `code: "tls"`。
+请求头里的 `Accept-Encoding: gzip` 由原生网络库自动解压，`bodyBase64` 是解压后的内容。
 
 ## KRFileModule（同步）
 | 方法 | 参数 | 返回 |

@@ -81,6 +81,8 @@ object HostRuntime {
             put("language", system["language"])
             put("fontScale", system["fontScale"])
             put("apiBaseUrl", BuildConfig.API_BASE_URL)
+            put("apiAccessKey", BuildConfig.API_ACCESS_KEY)
+            put("apiSecretKey", BuildConfig.API_SECRET_KEY)
             put("useMockApi", BuildConfig.USE_MOCK_API.toString())
             put("debug", BuildConfig.DEBUG.toString())
             put("llmBaseUrl", BuildConfig.LLM_BASE_URL)

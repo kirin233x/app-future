@@ -7,6 +7,10 @@
 <dict>
 	<key>apiBaseUrl</key>
 	<string>https://api.example.com/v1</string>
+	<key>apiAccessKey</key>
+	<string></string>
+	<key>apiSecretKey</key>
+	<string></string>
 	<key>useMockApi</key>
 	<string>true</string>
 	<key>llmBaseUrl</key>

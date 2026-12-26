@@ -170,6 +170,7 @@ class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
             },
             "downloadTo" to request.downloadTo,
             "progress" to (request.onProgress != null),
+            "tls" to request.tls?.let { mapOf("certificates" to it.certificates, "pins" to it.pins) },
         )
         val release = channel.call(M.HTTP, "request", params) { raw ->
             val e = NativeResult(parseNativeObject(raw))
@@ -187,7 +188,7 @@ class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
                     true
                 }
                 else -> {
-                    if (cont.isActive) cont.resumeWithException(NetworkException(e.str("message").ifBlank { "网络请求失败" }))
+                    if (cont.isActive) cont.resumeWithException(e.toNetworkException())
                     true
                 }
             }
@@ -197,6 +198,11 @@ class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
             runCatching { channel.post(M.HTTP, "cancel", nativeArgs("id" to request.id)) }
         }
     }
+}
+
+private fun NativeResult.toNetworkException(): NetworkException {
+    val message = str("message").ifBlank { "网络请求失败" }
+    return if (str("code") == "tls") NetworkException("证书校验失败：$message", retryable = false) else NetworkException(message)
 }
 
 // ---------------------------------------------------------------- 文件（KRFileModule，同步）

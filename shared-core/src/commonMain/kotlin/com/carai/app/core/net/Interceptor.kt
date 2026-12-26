@@ -61,7 +61,7 @@ class RetryInterceptor(
                 val res = chain.proceed(req)
                 if (!retryable || res.status < 500 || attempt >= maxRetries) return res
             } catch (e: NetworkException) {
-                if (!retryable || attempt >= maxRetries) throw e
+                if (!retryable || !e.retryable || attempt >= maxRetries) throw e
             }
             delay(Backoff.delayMs(attempt++, initialDelayMs, random = random))
         }

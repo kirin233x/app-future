@@ -7,12 +7,18 @@ import Foundation
 final class KRAlamofireClient: NSObject {
     static let shared = KRAlamofireClient()
 
-    /// 全局 Session；证书校验、代理等在这里配置
-    private let session: Session = {
+    private let trust = KRHostTrustManager()
+
+    /// 全局 Session；gzip 由系统自动解压，证书按域名校验（KRServerTrust）
+    private lazy var session: Session = {
         let config = URLSessionConfiguration.af.default
         config.timeoutIntervalForRequest = 30
-        return Session(configuration: config)
+        return Session(configuration: config, serverTrustManager: trust)
     }()
+
+    private static let tlsErrors: Set<URLError.Code> = [
+        .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid, .secureConnectionFailed,
+    ]
 
     private var requests: [String: Request] = [:]
     private let lock = NSLock()
@@ -35,6 +41,7 @@ final class KRAlamofireClient: NSObject {
         func fail(_ error: AFError?, _ fallback: String) {
             let code: String
             if error?.isExplicitlyCancelledError == true { code = "cancelled" }
+            else if error?.isServerTrustEvaluationError == true || (error?.underlyingError as? URLError).map({ KRAlamofireClient.tlsErrors.contains($0.code) }) == true { code = "tls" }
             else if (error?.underlyingError as? URLError)?.code == .timedOut { code = "timeout" }
             else { code = "network" }
             emit(["event": "error", "code": code, "message": error?.localizedDescription ?? fallback])
@@ -47,6 +54,9 @@ final class KRAlamofireClient: NSObject {
         guard let url = URL(string: urlString) else {
             emit(["event": "error", "code": "invalid", "message": "URL 无效：\(urlString)"])
             return
+        }
+        if let tls = params["tls"] as? [String: Any], let host = url.host {
+            trust.update(host: host, certificates: tls["certificates"] as? [String] ?? [], pins: tls["pins"] as? [String] ?? [])
         }
         let modifier: Session.RequestModifier = { $0.timeoutInterval = timeout }
 

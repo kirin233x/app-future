@@ -13,6 +13,8 @@ import com.carai.app.core.log.Log
 import com.carai.app.core.log.LogLevel
 import com.carai.app.core.log.LogSink
 import com.carai.app.core.log.MemoryLogSink
+import com.carai.app.core.net.HostRules
+import com.carai.app.core.net.HostRulesInterceptor
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpEngine
@@ -134,16 +136,19 @@ class CoreGraph(private val platform: PlatformServices) {
     fun kv(id: String = KvIds.DEFAULT): KeyValueStore =
         kvCache[id] ?: platform.kvFactory.open(id).also { kvCache = kvCache + (id to it) }
 
+    /** 按域名的请求头（AK / 签名）和证书，启动时登记，对下面创建的所有客户端生效 */
+    val hosts = HostRules()
+
     /** 请求日志打印什么，由 AppGraph 按包类型和调试面板的开关提供 */
     var httpLogOptions: () -> HttpLogOptions = { HttpLogOptions(LogLevel.INFO, headers = false, body = false) }
 
-    /** 创建 HTTP 客户端；拦截器顺序即执行顺序（外层在前），日志在最里层 */
+    /** 创建 HTTP 客户端；拦截器顺序即执行顺序（外层在前），最里层固定是域名规则和日志 */
     fun httpClient(
         config: HttpConfig,
         interceptors: List<Interceptor> = emptyList(),
         engine: HttpEngine = httpEngine,
         logOptions: () -> HttpLogOptions = { httpLogOptions() },
-    ): HttpClient = HttpClient(engine, config, interceptors, json, listOf(LoggingInterceptor(logOptions)))
+    ): HttpClient = HttpClient(engine, config, interceptors, json, listOf(HostRulesInterceptor(hosts), LoggingInterceptor(logOptions)))
 
     val router: AppRouter by lazy {
         AppRouter(platform.navigator, clock).also { r ->

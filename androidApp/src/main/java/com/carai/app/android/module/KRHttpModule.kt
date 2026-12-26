@@ -23,10 +23,12 @@ import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * 网络 Module（OkHttp）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）：
- * - request：{id, method, url, headers, timeout, bodyBase64?, multipart?, downloadTo?, progress}
+ * - request：{id, method, url, headers, timeout, bodyBase64?, multipart?, downloadTo?, progress, tls?}
  *   回调多次：progress / complete / error
  * - cancel：{id}
  */
@@ -55,7 +57,7 @@ class KRHttpModule : KuiklyRenderBaseModule() {
 
         val call = try {
             val headers = Headers.Builder().apply {
-                args.optJSONObject("headers")?.let { h -> h.keys().forEach { add(it, h.optString(it)) } }
+                args.optJSONObject("headers")?.let { h -> h.keys().forEach { if (!isGzip(it, h.optString(it))) add(it, h.optString(it)) } }
             }.build()
             val contentType = headers["Content-Type"]?.toMediaTypeOrNull()
             var body: RequestBody? = when {
@@ -68,7 +70,7 @@ class KRHttpModule : KuiklyRenderBaseModule() {
                 body = ProgressBody(body) { sent, total -> emit("progress", "bytes" to sent, "total" to total) }
             }
             val request = Request.Builder().url(args.optString("url")).headers(headers).method(method, body).build()
-            client.newBuilder().callTimeout(timeout, TimeUnit.SECONDS).readTimeout(timeout, TimeUnit.SECONDS).build().newCall(request)
+            clientFor(request.url.host, args.optJSONObject("tls")).newBuilder().callTimeout(timeout, TimeUnit.SECONDS).readTimeout(timeout, TimeUnit.SECONDS).build().newCall(request)
         } catch (e: Exception) {
             emit("error", "code" to "invalid", "message" to (e.message ?: "请求参数错误"))
             return
@@ -80,6 +82,7 @@ class KRHttpModule : KuiklyRenderBaseModule() {
                 val code = when {
                     call.isCanceled() -> "cancelled"
                     e is InterruptedIOException -> "timeout"
+                    e is SSLHandshakeException || e is SSLPeerUnverifiedException -> "tls"
                     else -> "network"
                 }
                 emit("error", "code" to code, "message" to (e.message ?: code))
@@ -121,6 +124,14 @@ class KRHttpModule : KuiklyRenderBaseModule() {
                 }
             }
         })
+    }
+
+    /** gzip 由 OkHttp 自己加并解压；手写了这个请求头，OkHttp 就不解压了 */
+    private fun isGzip(name: String, value: String) = name.equals("Accept-Encoding", ignoreCase = true) && !value.equals("identity", ignoreCase = true)
+
+    private fun clientFor(host: String, tls: JSONObject?): OkHttpClient {
+        fun list(key: String) = tls?.optJSONArray(key)?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
+        return if (tls == null) client else HttpTls.client(client, host, list("certificates"), list("pins"))
     }
 
     private fun buildMultipart(args: JSONObject): RequestBody {
@@ -166,7 +177,7 @@ class KRHttpModule : KuiklyRenderBaseModule() {
     companion object {
         const val MODULE_NAME = "KRHttpModule"
 
-        /** 全局共享连接池；需要证书校验 / 抓包代理等在这里配置 */
+        /** 全局共享连接池；抓包代理等在这里配置，证书见 [HttpTls] */
         val client: OkHttpClient by lazy {
             OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
         }

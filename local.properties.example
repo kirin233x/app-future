@@ -3,6 +3,9 @@ sdk.dir=/path/to/Android/sdk
 
 # 业务接口（Android 宿主读取；iOS 见 iosApp/iosApp/AppConfig.example.plist，鸿蒙见 rawfile/app_config.example.json）
 app.apiBaseUrl=https://api.example.com/v1
+# 业务接口签名用的 AK / SK，不需要签名就留空
+app.apiAccessKey=
+app.apiSecretKey=
 # 后端未就绪时用共享层内置的 MockApi（验证码 123456）
 app.useMockApi=true
 

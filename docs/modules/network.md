@@ -41,7 +41,8 @@
 | 内置 | 作用 |
 |---|---|
 | `HeadersInterceptor { map }` | 动态公共头 |
-| `AuthInterceptor(session)`（domain） | 注入 `Authorization`，401 自动登出 |
+| `AuthInterceptor(..)`（domain） | 注入 `Authorization`，401 统一换令牌后重发，见「令牌刷新」；只发给业务域名 |
+| `HostRulesInterceptor`（自动） | 按域名加请求头、证书，见「按域名配置」 |
 | `LoggingInterceptor { HttpLogOptions(..) }` | 请求日志，见「请求日志」；`core.httpClient` 已自动加在最里层，不用自己加 |
 | `RetryInterceptor(maxRetries = 2, initialDelayMs = 300, retryPost = false)` | 传输异常与 5xx 指数退避 + 随机抖动重试；只重试 GET 和带 `Idempotency-Key`（`IDEMPOTENCY_KEY_HEADER`）的写请求，上传不重试 |
 | `DedupeInterceptor()` | 相同的 GET 同时发出时只请求一次；下载、带进度的请求除外 |
@@ -65,6 +66,35 @@
 - 所有 `core.httpClient(..)` 创建的客户端都自动打日志；大模型客户端不打内容（对话里可能有个人信息）。
 - 开关：调试面板「网络日志」（`graph.httpLog`）：请求头、内容、是否脱敏，重启后保持。**正式包固定只打印请求行和结果行，必须脱敏。**
 - 脱敏规则见 [mask.md](mask.md)。关闭脱敏只影响本机控制台。
+
+### 按域名配置：AK / 签名、自签名证书
+都登记在 `domain/env/ApiHosts.kt` 的 `rules`，对所有客户端生效，**业务代码不用管**：
+```kotlin
+HostRule(listOf("api.x.com", "*.y.com"), headers = { req -> mapOf("X-Channel" to "app") })       // 专属请求头
+HostRule(listOf("inner.x.com"), tls = TlsTrust(certificates = listOf(INNER_CA_PEM)))              // 自签名证书 / 内部 CA
+HostRule(listOf("pay.x.com"), tls = TlsTrust(pins = listOf("sha256/在用的…", "sha256/备用的…")))   // 公钥固定
+```
+| 规则 | 说明 |
+|---|---|
+| 域名 | `api.x.com` 只匹配自己；`*.x.com` 匹配所有子域名，不含 `x.com` |
+| 请求头 | 每次发送前计算，重试会重新签名；调用方自己写了同名请求头时以调用方为准；默认只给 https 加（`allowHttp = true` 放开） |
+| AK / SK | 已接好：填 `app.apiAccessKey` / `app.apiSecretKey`（iOS、鸿蒙同名键去掉 `app.`）就会给业务域名签名。**SK 只参与计算、不发送**；签名格式在 `AkSkSigner`，按服务端约定修改 |
+| 自签名证书 | PEM 文本写进代码即可（证书是公开的；**私钥不能放**，会直接报错）。只是额外信任这张证书，域名、有效期照常检查，所以证书的 SAN 里要有这个域名或 IP |
+| 公钥固定 | 至少写两个，否则服务器换密钥后旧版 App 全部断网。要固定**服务器自己的证书**（鸿蒙只比对它，Android / iOS 也接受 CA） |
+
+算公钥：
+```bash
+openssl s_client -connect pay.x.com:443 -servername pay.x.com </dev/null | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
+```
+没有「跳过证书校验」的开关：那等于没有 https。证书不通过时返回 `AppError.Network("证书校验失败…")`，不会重试。
+
+限制：
+- **打进 App 的 SK 能被反编译拿到**，只能拦住随手调接口的人；真正的权限要靠登录令牌。权限大的密钥（云服务主账号等）放服务端。
+- 服务端重定向到别的域名时，系统网络库会把自定义请求头一起带过去；需要签名的接口不要跨域名重定向。
+- 证书配置只对 HTTP 请求生效，网页（WebView）、图片加载、WebSocket 仍用系统校验。
+
+### 压缩
+普通请求默认带 `Accept-Encoding: gzip`，三端自动解压，拿到的就是原文。下载默认 `identity`：压缩后没有总长度，进度条没法显示；文件本来也压不动。需要时在 `headers` 里自己写。
 
 ### 错误
 所有方法不抛业务异常，返回 `AppResult`。失败时 `AppError`：`Network`（断网 / 超时）、`Http(status, body)`、`Business(code, msg)`、`Unauthorized`、`Parse`。UI 展示用 `error.userMessage`。
@@ -94,17 +124,17 @@ val job = scope.launch { client.download(...) }; job.cancel()
 ## 原生实现
 | 端 | 文件 | 说明 |
 |---|---|---|
-| Android | `androidApp/.../module/KRHttpModule.kt` | OkHttp 全局 `client`（连接池 / 证书 / 代理在这里配） |
-| iOS | `iosApp/iosApp/Modules/KRHttpModule.m` + `Swift/KRAlamofireClient.swift` | Alamofire `Session` |
-| 鸿蒙 | `ohosApp/.../modules/KRHttpModule.ets` | `http.createHttp()`；上传 `multiFormDataList`，下载 `requestInStream` 流式写文件。PATCH 以 POST + `X-HTTP-Method-Override` 发送 |
+| Android | `androidApp/.../module/KRHttpModule.kt` | OkHttp 全局 `client`（连接池 / 代理在这里配）；证书在 `HttpTls.kt` |
+| iOS | `iosApp/iosApp/Modules/KRHttpModule.m` + `Swift/KRAlamofireClient.swift` | Alamofire `Session`；证书在 `Swift/KRServerTrust.swift` |
+| 鸿蒙 | `ohosApp/.../modules/KRHttpModule.ets` | `http.createHttp()`；上传 `multiFormDataList`，下载 `requestInStream` 流式写文件。证书写到沙盒 `files/certs/` 后传 `caPath`。PATCH 以 POST + `X-HTTP-Method-Override` 发送 |
 
 协议详见 [bridge.md](bridge.md#krhttpmodule)。
 
 ## 测试
 `MockHttpEngine().on(HttpMethod.GET, "/path") { MockHttpEngine.json(200, "...") }`，会模拟进度回调与下载结果。路径带参数用模板 `route(HttpMethod.GET, "/posts/{id}") { req -> … }`，`req.path("id")` / `query()` / `header()` / `bodyText` 取值。参考 `CapabilityTest.httpBaseUrlFollowsEnvironmentAndUploadDownload`。
 
-## 令牌刷新
-`AuthInterceptor` 在令牌快过期时先换新再发请求，收到 401 时换新后重试一次；多个请求同时遇到过期只换一次。换不到（`refreshToken` 失效）才登出，网络失败不登出。接口 `POST /auth/refresh {refreshToken}` → `{token, refreshToken, expiresIn, refreshExpiresIn}`（秒）；登录接口返回同样的字段。
+## 令牌刷新（401）
+`AuthInterceptor` 在令牌快过期时先换新再发请求，收到 401 时换新后重试一次；多个请求同时遇到过期**只换一次**：先到的去换，其余等结果；换完之后才收到旧令牌 401 的请求，直接用新令牌重发，不会再换。发起换令牌的页面关闭了也会换完。令牌只发给当前环境的业务域名，下载 CDN 文件、请求第三方地址不会带上。换不到（`refreshToken` 失效）才登出，网络失败不登出。接口 `POST /auth/refresh {refreshToken}` → `{token, refreshToken, expiresIn, refreshExpiresIn}`（秒）；登录接口返回同样的字段。
 
 ## 离线
 网络状态、缓存策略、离线写队列见 [cache.md](cache.md)。公共头自动带 `Accept-Language`（[i18n.md](i18n.md)）。

@@ -25,6 +25,8 @@ android {
 
         // 业务接口：app.apiBaseUrl / app.useMockApi（后端未就绪时默认走共享层的 MockApi）
         buildConfigField("String", "API_BASE_URL", "\"${llmProp("app.apiBaseUrl").ifBlank { "https://api.example.com/v1" }}\"")
+        buildConfigField("String", "API_ACCESS_KEY", "\"${llmProp("app.apiAccessKey")}\"")
+        buildConfigField("String", "API_SECRET_KEY", "\"${llmProp("app.apiSecretKey")}\"")
         buildConfigField("boolean", "USE_MOCK_API", llmProp("app.useMockApi").ifBlank { "true" })
         buildConfigField("String", "LLM_BASE_URL", "\"${llmProp("llm.baseUrl")}\"")
         buildConfigField("String", "LLM_API_KEY", "\"${llmProp("llm.apiKey")}\"")
@@ -54,6 +56,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "3g"
+            // Robolectric 用的 TLS 实现（与真机相同）在新版 JDK 上当服务器时要反射访问 java.net
+            it.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
             listOf("preview.pages", "preview.out", "preview.theme", "preview.guest", "preview.lang", "preview.skin", "preview.font", "preview.size").forEach { k ->
                 providers.gradleProperty(k).orNull?.let { v -> it.systemProperty(k, v) }
             }

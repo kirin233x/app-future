@@ -4,6 +4,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { ModuleSupport } from './ModuleSupport';
+import { AppGlobal } from '../AppGlobal';
 
 interface MultipartArg {
   name: string;
@@ -11,6 +12,12 @@ interface MultipartArg {
   filePath?: string;
   fileName?: string;
   contentType?: string;
+}
+
+/** 按域名的证书配置：额外信任的 PEM 证书、公钥固定 sha256/<Base64> */
+interface TlsArg {
+  certificates?: string[];
+  pins?: string[];
 }
 
 interface RequestArgs {
@@ -23,6 +30,7 @@ interface RequestArgs {
   multipart?: MultipartArg[];
   downloadTo?: string;
   progress?: boolean;
+  tls?: TlsArg;
 }
 
 interface HttpEvent {
@@ -46,6 +54,10 @@ interface HttpEvent {
 export class KRHttpModule extends KuiklyRenderBaseModule {
   static readonly MODULE_NAME = 'KRHttpModule';
   private static readonly ERR_TIMEOUT = 2300028;
+  /** 证书不可信、公钥不匹配（libcurl 错误码 + 2300000） */
+  private static readonly ERR_TLS: number[] = [2300035, 2300051, 2300060, 2300077, 2300090];
+  /** 已写入沙盒的证书：内容 → 文件路径 */
+  private static certFiles: Map<string, string> = new Map();
   private requests: Map<string, http.HttpRequest> = new Map();
   private cancelled: Set<string> = new Set();
 
@@ -102,6 +114,8 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
         this.cancelled.delete(id);
       } else if (err.code === KRHttpModule.ERR_TIMEOUT) {
         code = 'timeout';
+      } else if (KRHttpModule.ERR_TLS.includes(err.code)) {
+        code = 'tls';
       }
       const e: HttpEvent = { event: 'error', code: code, message: err.message ?? code };
       emit(e);
@@ -120,6 +134,18 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
       readTimeout: timeoutMs,
       expectDataType: http.HttpDataType.ARRAY_BUFFER,
     };
+
+    if (args.tls) {
+      try {
+        KRHttpModule.applyTls(options, args.tls);
+      } catch (e) {
+        this.requests.delete(id);
+        httpRequest.destroy();
+        const ev: HttpEvent = { event: 'error', code: 'tls', message: '证书写入失败' };
+        emit(ev);
+        return;
+      }
+    }
 
     if (args.multipart && args.multipart.length > 0) {
       // 上传
@@ -165,6 +191,35 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
       httpRequest.destroy();
       onError(err);
     });
+  }
+
+  /** caPath 只接受文件路径，设置后系统证书仍然有效；公钥固定只比对服务器自己的证书 */
+  private static applyTls(options: http.HttpRequestOptions, tls: TlsArg): void {
+    const pem = (tls.certificates ?? []).join('\n');
+    if (pem.length > 0) {
+      let path = KRHttpModule.certFiles.get(pem);
+      if (!path) {
+        const dir = `${AppGlobal.filesDir}/certs`;
+        if (!fs.accessSync(dir)) {
+          fs.mkdirSync(dir, true);
+        }
+        path = `${dir}/${KRHttpModule.certFiles.size}.pem`;
+        const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+        try {
+          fs.writeSync(file.fd, pem);
+        } finally {
+          fs.closeSync(file);
+        }
+        KRHttpModule.certFiles.set(pem, path);
+      }
+      options.caPath = path;
+    }
+    if (tls.pins && tls.pins.length > 0) {
+      options.certificatePinning = tls.pins.map((pin: string) => {
+        const item: http.CertificatePinning = { publicKeyHash: pin.substring('sha256/'.length), hashAlgorithm: 'SHA-256' };
+        return item;
+      });
+    }
   }
 
   private download(id: string, httpRequest: http.HttpRequest, url: string, options: http.HttpRequestOptions,

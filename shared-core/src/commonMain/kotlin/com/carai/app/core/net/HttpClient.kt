@@ -65,6 +65,8 @@ class HttpClient(
         val allHeaders = LinkedHashMap(config.defaultHeaders)
         if (contentType != null) allHeaders["Content-Type"] = contentType
         allHeaders.putAll(headers)
+        // 下载不压缩：压缩后服务端不给总长度，进度条没法显示；安装包、图片、视频本来也压不动
+        if (allHeaders.keys.none { it.equals(ACCEPT_ENCODING, ignoreCase = true) }) allHeaders[ACCEPT_ENCODING] = if (downloadTo == null) "gzip" else "identity"
         val request = HttpRequest(
             method = method,
             url = Url.build(config.resolveBaseUrl(), path, query),
@@ -197,6 +199,7 @@ class HttpClient(
         request(HttpMethod.DELETE, path, serializer<T>(), query, headers)
 
     companion object {
+        private const val ACCEPT_ENCODING = "Accept-Encoding"
         const val JSON_CONTENT_TYPE = "application/json; charset=utf-8"
     }
 }

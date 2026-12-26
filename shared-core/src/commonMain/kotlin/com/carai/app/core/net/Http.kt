@@ -51,6 +51,8 @@ class HttpRequest(
     val onProgress: ((TransferProgress) -> Unit)? = null,
     /** 请求 ID：日志关联、取消原生请求用 */
     val id: String = Ids.short(),
+    /** 证书配置，由 [HostRulesInterceptor] 按域名填入，不要手写 */
+    val tls: TlsTrust? = null,
 ) {
     /** 重试、换令牌后重发时 [id] 不变，用次数区分；[newBuilder] 出来的请求共用同一个计数 */
     private class SendCounter(var value: Int = 0)
@@ -71,11 +73,12 @@ class HttpRequest(
         val headers: MutableMap<String, String> = src.headers.toMutableMap()
         var body: ByteArray? = src.body
         var timeoutSeconds: Int = src.timeoutSeconds
+        internal var tls: TlsTrust? = src.tls
 
         fun header(name: String, value: String) = apply { headers[name] = value }
         fun removeHeader(name: String) = apply { headers.remove(name) }
         fun url(value: String) = apply { url = value }
-        fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds, src.multipart, src.downloadTo, src.onProgress, src.id)
+        fun build() = HttpRequest(method, url, headers.toMap(), body, timeoutSeconds, src.multipart, src.downloadTo, src.onProgress, src.id, tls)
             .also { it.sends = src.sends }
     }
 
@@ -107,8 +110,11 @@ class HttpResponse(
     override fun toString(): String = "HTTP $status (${body.size} bytes${savedPath?.let { ", saved $it" } ?: ""})"
 }
 
-/** 传输层失败（连不上、超时、证书、文件读写失败等），HTTP 非 2xx 不属于此类 */
-class NetworkException(message: String, cause: Throwable? = null) : Exception(message, cause)
+/**
+ * 传输层失败（连不上、超时、证书、文件读写失败等），HTTP 非 2xx 不属于此类。
+ * [retryable] false：重试也不会成功（证书不受信任）
+ */
+class NetworkException(message: String, cause: Throwable? = null, val retryable: Boolean = true) : Exception(message, cause)
 
 /**
  * 网络引擎（SPI）。shared-core 不关心底层实现：

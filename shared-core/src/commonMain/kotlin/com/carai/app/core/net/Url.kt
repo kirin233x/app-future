@@ -39,6 +39,17 @@ object Url {
         return bytes.toByteArray().decodeToString()
     }
 
+    /** 小写域名，不含端口；取不到返回空。`https://a.com@b.com/` 的域名是 b.com */
+    fun host(url: String): String {
+        if ("://" !in url) return ""
+        val authority = url.substringAfter("://").takeWhile { it != '/' && it != '?' && it != '#' && it != '\\' }.substringAfterLast('@')
+        return (if (authority.startsWith("[")) authority.substringBefore(']') + "]" else authority.substringBefore(':')).lowercase()
+    }
+
+    /** 以 / 开头的路径，不含查询参数 */
+    fun path(url: String): String =
+        "/" + url.substringAfter("://").substringBefore('?').substringBefore('#').substringAfter('/', "")
+
     /** 查询参数：null 值跳过，集合值展开为同名多参数 */
     fun query(params: Map<String, Any?>): String =
         params.flatMap { (k, v) ->

@@ -42,6 +42,8 @@ python3 tools/check/rules.py
 | 测试类 | 覆盖 |
 |---|---|
 | `ModuleContractTest` | 模块对外接口（`domain/contract`）和模块自己的数据一致；商品是否适配当前车 |
+| `HostRulesTest` `ApiHostsTest` | 域名匹配（含伪造域名）、签名、重试重新签名、证书配置传到原生、gzip 默认值 |
+| `KRHttpModuleTest` `HttpTlsTest`（androidApp） | 真实连接：gzip 解压、上传、下载；自签名证书、公钥固定、额外证书不对其他域名生效 |
 | `HttpLogTest` | 请求 key、逐行脱敏、关闭脱敏只影响控制台、正式包强制脱敏、字段规则表 |
 | `NetTest` `SerializationTest` | URL、请求头、错误归一化、重试；服务端字段类型不符、缺失、坏元素 |
 | `OfflineTest` | 缓存淘汰、用户隔离、请求合并、离线队列顺序与重启恢复 |
@@ -49,7 +51,7 @@ python3 tools/check/rules.py
 | `ChannelTest` `FoundationTest` `PlatformExtTest` | 全部原生协议；分页、轮询、媒体；安全存储、推送、扫码、长连接重连与心跳、数据库升级、远程配置、版本比较 |
 | `CapabilityTest` `CrashTest` | 摘要、脱敏、环境、权限、坐标；崩溃脱敏合并、授权前不上传 |
 | `FormTest` `I18nThemeTest` `KvTimeUtilTest` `MediaUtilTest` `DisplayMathTest` `WindowInfoTest` `LifecycleTest` | 表单校验、语言与字号、时间、二维码、断点与折痕、前后台 |
-| `AuthTest` `SessionSecurityTest` | 登录、401、并发刷新只换一次、网络失败不登出、旧数据迁移、密钥库损坏 |
+| `AuthTest` `SessionSecurityTest` | 登录、401、并发和迟到的 401 只换一次令牌、网络失败不登出、令牌只发给业务域名、旧数据迁移、密钥库损坏 |
 | `AppGraphTest` `CarAppTest` `InfraTest` `NativeApiTest` | 环境切换、协议、车辆、点赞同步、离线、原生页面接口 |
 | `WebBridgeTest` `WebTest` | 网页方法的权限、凭证、事件、限频；域名规则、登录票据 |
 | `MessageTest` | 消息、免打扰、屏蔽、偏好同步；反馈、发帖 |
