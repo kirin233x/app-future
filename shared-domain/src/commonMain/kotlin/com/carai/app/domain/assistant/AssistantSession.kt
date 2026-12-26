@@ -263,10 +263,22 @@ class AssistantSession(
 
     private suspend fun askCloud(input: String, otherwise: () -> Unit) {
         val agent = cloud() ?: return otherwise()
-        when (val r = thinking { agent.ask(input) }) {
-            is CloudResult.Answer ->
-                if (r.card != null) add { AssistantMessage.Card(it, r.text, r.card, r.data, AnswerSource.CLOUD) }
-                else add { AssistantMessage.Reply(it, r.text.ifEmpty { "我没想好怎么回答，换个说法试试" }, source = AnswerSource.CLOUD) }
+        // 「思考中」原地变成回答，边生成边显示；没有得到文字回答就收起来
+        val id = add { AssistantMessage.Thinking(it) }
+        fun answer(text: String) = AssistantMessage.Reply(id, text, source = AnswerSource.CLOUD)
+        var kept = false
+        val result = try {
+            agent.ask(input) { text -> update(if (text.isEmpty()) AssistantMessage.Thinking(id) else answer(text)) }.also { r ->
+                if (r is CloudResult.Answer && r.card == null) {
+                    update(answer(r.text.ifEmpty { "我没想好怎么回答，换个说法试试" }))
+                    kept = true
+                }
+            }
+        } finally {
+            if (!kept) remove(id)
+        }
+        when (val r = result) {
+            is CloudResult.Answer -> if (r.card != null) add { AssistantMessage.Card(it, r.text, r.card, r.data, AnswerSource.CLOUD) }
             is CloudResult.Act -> for (c in r.calls) if (!invoke(c, input, AnswerSource.CLOUD)) break
             is CloudResult.Failed -> { log.w("cloud: ${r.message.take(200)}"); otherwise() }
         }
@@ -305,7 +317,7 @@ class AssistantSession(
 
     private suspend fun <T> thinking(block: suspend () -> T): T {
         val id = add { AssistantMessage.Thinking(it) }
-        try { return block() } finally { _messages.value = _messages.value.filter { it.id != id } }
+        try { return block() } finally { remove(id) }
     }
 
     private suspend fun exclusive(block: suspend () -> Unit) {
@@ -322,6 +334,8 @@ class AssistantSession(
         _messages.value = (_messages.value + build(id)).takeLast(MAX_MESSAGES)
         return id
     }
+
+    private fun remove(id: Int) { _messages.value = _messages.value.filter { it.id != id } }
 
     private fun update(m: AssistantMessage) { _messages.value = _messages.value.map { if (it.id == m.id) m else it } }
 

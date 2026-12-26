@@ -38,7 +38,8 @@ class CloudAgent(
 
     fun clear() { history = emptyList() }
 
-    suspend fun ask(question: String): CloudResult {
+    /** @param onText 边生成边回调到目前为止的回答；空字符串表示还在想（查询数据、生成卡片） */
+    suspend fun ask(question: String, onText: (String) -> Unit): CloudResult {
         val tools = registry.toToolRegistry()
         val messages = mutableListOf<JsonElement>()
         messages += LlmClient.message("system", prompt(components))
@@ -46,7 +47,7 @@ class CloudAgent(
         messages += LlmClient.message("user", question)
         var data = DataContext()
         repeat(MAX_ROUNDS) {
-            val turn = when (val r = llm.chat(messages, tools.toOpenAiTools())) {
+            val turn = when (val r = llm.chat(messages, tools.toOpenAiTools()) { onText(if (isCard(it)) "" else it.trim().take(MAX_TEXT)) }) {
                 is AppResult.Failure -> return CloudResult.Failed(r.error.message)
                 is AppResult.Success -> r.value
             }
@@ -60,6 +61,7 @@ class CloudAgent(
                 remember(question, "已交给客户端执行：" + actions.joinToString { it.name })
                 return CloudResult.Act(actions)
             }
+            onText("")
             messages += turn.message
             for ((raw, call) in calls) {
                 val (key, result) = query(call)
@@ -83,9 +85,11 @@ class CloudAgent(
         }
     }
 
+    private fun isCard(text: String) = text.trimStart().let { it.startsWith("{") || it.startsWith("`") }
+
     private fun answer(content: String, parser: DslParser, data: DataContext): CloudResult {
         val text = content.trim()
-        if (!text.startsWith("{") && !text.startsWith("```")) return CloudResult.Answer(text.take(MAX_TEXT))
+        if (!isCard(text)) return CloudResult.Answer(text.take(MAX_TEXT))
         val card = parser.parse(text).root ?: return CloudResult.Failed("卡片内容不完整，请换个说法再试")
         return CloudResult.Answer("", card, data)
     }

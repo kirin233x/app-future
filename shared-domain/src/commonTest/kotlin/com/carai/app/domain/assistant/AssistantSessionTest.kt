@@ -18,6 +18,10 @@ import com.carai.app.domain.router.LoginRequired
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Instant
 import kotlinx.serialization.json.JsonObject
+import com.carai.app.core.net.HttpResponse
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -299,15 +303,43 @@ class AssistantSessionTest {
 
     private fun cloud(vararg replies: String): CloudAgent {
         val queue = ArrayDeque(replies.toList())
-        val engine = MockHttpEngine().route(HttpMethod.POST, "/chat/completions") { MockHttpEngine.json(200, queue.removeFirst()) }
+        val engine = MockHttpEngine().route(HttpMethod.POST, "/chat/completions") { HttpResponse(200, mapOf("Content-Type" to "text/event-stream"), queue.removeFirst().encodeToByteArray()) }
         val http = HttpClient(engine, HttpConfig(baseUrlProvider = { "https://llm.test" }))
         return CloudAgent(LlmClient(LlmConfig("https://llm.test", "k", "m"), http), registry) { it.requires.isEmpty() || allowed }
     }
 
     private fun call(name: String, args: String = "{}") =
-        """{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"$name","arguments":"${args.replace("\"", "\\\"")}"}}]}}]}"""
+        sse("""{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"$name","arguments":""}}]}""") +
+            args.chunked(3).joinToString("") { sse("""{"tool_calls":[{"index":0,"function":{"arguments":${JsonPrimitive(it)}}}]}""") } + DONE
 
-    private fun say(text: String) = """{"choices":[{"message":{"role":"assistant","content":"${text.replace("\"", "\\\"")}"}}]}"""
+    private fun say(text: String) = text.chunked(2).joinToString("") { sse("""{"content":${JsonPrimitive(it)}}""") } + DONE
+
+    private fun sse(delta: String) = "data: {\"choices\":[{\"delta\":$delta}]}\n\n"
+
+    /** 回答边生成边显示，始终是同一条消息；卡片的 JSON 不能露出来 */
+    @Test
+    fun cloudAnswerGrowsInPlace() = runTest(UnconfinedTestDispatcher()) {
+        val s = session(cloud(say("今天适合洗车"), say("{\"type\":\"Column\"}")))
+        val seen = mutableListOf<AssistantMessage>()
+        val job = backgroundScope.launch { s.messages.collect { seen += it.last() } }
+        s.send("今天适合洗车吗朋友")
+        val replies = seen.filterIsInstance<AssistantMessage.Reply>().filter { it.source == AnswerSource.CLOUD }
+        assertEquals("今天", replies.first().text)
+        assertEquals("今天适合洗车", replies.last().text)
+        assertEquals(1, replies.map { it.id }.distinct().size)
+        s.send("今天适合洗车吗朋友")
+        assertFalse(seen.any { it is AssistantMessage.Reply && "Column" in it.text })
+        job.cancel()
+    }
+
+    /** 说到一半断了：不留半句话，按没有云端处理 */
+    @Test
+    fun brokenCloudAnswerIsDropped() = runTest {
+        val s = session(cloud(sse("""{"content":"今天适"}""")))
+        s.send("今天适合洗车吗朋友")
+        assertFalse(s.messages.value.any { it is AssistantMessage.Reply && it.text.startsWith("今天适") })
+        assertIs<AssistantMessage.Reply>(s.last)
+    }
 
     @Test
     fun cloudCannotSkipConfirmation() = runTest {
@@ -381,4 +413,6 @@ class AssistantSessionTest {
             })
         }
     }
+
+    private companion object { const val DONE = "data: [DONE]\n\n" }
 }

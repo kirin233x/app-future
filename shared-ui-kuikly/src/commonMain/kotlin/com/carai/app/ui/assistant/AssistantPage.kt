@@ -53,6 +53,9 @@ internal class AssistantPage : AppPage() {
 
         // 看最后一条是谁，不看条数：「思考中」换成回复时条数不变
         LaunchedEffect(messages.lastOrNull()?.id) { if (messages.size > 1) list.animateScrollToItem(messages.size - 1) }
+        // 回答边生成边变长，每长一行左右跟着滚一次
+        val lines = (messages.lastOrNull() as? AssistantMessage.Reply)?.text?.length?.div(CHARS_PER_LINE) ?: 0
+        LaunchedEffect(lines) { if (busy && lines > 0) list.scrollToItem(messages.size - 1) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(
@@ -106,5 +109,8 @@ internal class AssistantPage : AppPage() {
         }
     }
 
-    private companion object { const val MAX_INPUT = 200 }
+    private companion object {
+        const val MAX_INPUT = 200
+        const val CHARS_PER_LINE = 18
+    }
 }
