@@ -36,6 +36,7 @@ Box(Modifier.throttleClick(1000) { sendCommand() })
 | API | 说明 |
 |---|---|
 | `AppClock`（`graph.clock`） | 注入时钟，不要直接 `Clock.System.now()`；单测用 `FixedClock` |
+| `ServerClock`（`core.serverClock`） | 服务器时间，由业务接口的响应头 `Date` 自动校准；活动倒计时、签名用它，用户改手机时间也不影响 |
 | `DateTimes.format(instant, "yyyy-MM-dd HH:mm:ss")` / `formatMillis` / `parse` / `parseIso` | 格式化 / 解析（鸿蒙也可用） |
 | `DateTimes.relative(instant, now)` | 刚刚 / 5 分钟前 / 昨天 12:00 |
 | `DateTimes.formatDuration(ms)` | 01:02:03 |

@@ -40,6 +40,7 @@ import com.carai.app.core.storage.KeyValueStoreFactory
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.theme.ThemeManager
 import com.carai.app.core.time.AppClock
+import com.carai.app.core.time.ServerClock
 import com.carai.app.core.time.SystemClock
 import com.carai.app.core.tracker.LogTrackerProvider
 import com.carai.app.core.tracker.Tracker
@@ -114,6 +115,9 @@ import kotlinx.serialization.json.Json
 class CoreGraph(private val platform: PlatformServices) {
     val json: Json = AppJson
     val clock: AppClock get() = platform.clock
+
+    /** 服务器时间：签名、活动倒计时用；手机时间不准也对得上 */
+    val serverClock: ServerClock by lazy { ServerClock(clock) }
     val device: DeviceInfo get() = platform.deviceInfo
     val httpEngine: HttpEngine get() = platform.httpEngine
     val files: FileSystem get() = platform.fileSystem

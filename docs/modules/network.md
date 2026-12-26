@@ -46,6 +46,7 @@
 | `HttpCacheInterceptor(store, varyBy)` | 接口缓存；放在最前面 |
 | `HostRulesInterceptor`（自动） | 按域名加请求头、证书，见「按域名配置」 |
 | `LoggingInterceptor { HttpLogOptions(..) }` | 请求日志，见「请求日志」；`core.httpClient` 已自动加在最里层，不用自己加 |
+| `ServerTimeInterceptor(serverClock, clock, accepts)` | 校准服务器时间，见「服务器时间」 |
 | `RetryInterceptor(maxRetries = 2, initialDelayMs = 300, retryPost = false)` | 传输异常与 5xx 指数退避 + 随机抖动重试；只重试 GET 和带 `Idempotency-Key`（`IDEMPOTENCY_KEY_HEADER`）的写请求，上传不重试 |
 | `DedupeInterceptor()` | 相同的 GET 同时发出时只请求一次；下载、带进度的请求除外 |
 | `CrashHttpInterceptor(crash)` | 请求记进崩溃轨迹（只有方法、路径、状态码） |
@@ -165,6 +166,9 @@ val job = scope.launch { client.download(...) }; job.cancel()
 
 ## 令牌刷新（401）
 `AuthInterceptor` 在令牌快过期时先换新再发请求，收到 401 时换新后重试一次；多个请求同时遇到过期**只换一次**：先到的去换，其余等结果；换完之后才收到旧令牌 401 的请求，直接用新令牌重发，不会再换。发起换令牌的页面关闭了也会换完。令牌只发给当前环境的业务域名，下载 CDN 文件、请求第三方地址不会带上。换不到（`refreshToken` 失效）才登出，网络失败不登出。接口 `POST /auth/refresh {refreshToken}` → `{token, refreshToken, expiresIn, refreshExpiresIn}`（秒）；登录接口返回同样的字段。
+
+## 服务器时间
+业务接口每次返回都用响应头 `Date` 校准 `core.serverClock`（`ServerTimeInterceptor`），AK / SK 签名的时间戳取自它。手机时间不准导致 401 / 403 时，校准后重新签名、自动再发一次；仍被拒绝才走换令牌。CDN 缓存的响应（`Age` 大于 0）和其他域名不参与校准。
 
 ## 离线
 网络状态、缓存策略、离线写队列见 [cache.md](cache.md)。公共头自动带 `Accept-Language`（[i18n.md](i18n.md)）。
