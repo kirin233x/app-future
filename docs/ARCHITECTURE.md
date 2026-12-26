@@ -10,7 +10,7 @@
 │                    AppPage = BasePage + 路由表；runtime/AppRuntime 共享运行时    │
 ├───────────────────────────────────┬──────────────────────────────────────┤
 │ shared-domain   业务域（纯 Kotlin）  │ shared-uikit   底座 UI 层（Kuikly）        │
-│ Model / Repository / UseCase       │ bridge/  Kuikly 通道 + 通道路由             │
+│ Model Repository UseCase ViewModel │ bridge/  Kuikly 通道 + 通道路由             │
 │ SessionManager / Settings          │ page/    BasePage、Kit 全局入口           │
 │ 环境列表 / 路由前置条件 / AppGraph        │ router/  Router 门面                     │
 │                                    │ theme/   深浅色调色板                     │

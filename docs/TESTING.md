@@ -5,7 +5,7 @@
 
 | 层 | 测什么 | 位置 | 运行环境 |
 |---|---|---|---|
-| 铁律检查 | 分层、是否绕过底座、三端登记是否齐全、组件有没有演示、Repository 有没有单测、测试数量、版本一致、密钥、正则转义、文档链接 | `tools/check/rules.py` | Python，约 1 秒 |
+| 铁律检查 | 分层、是否绕过底座、三端登记是否齐全、组件有没有演示、Repository 有没有单测、测试数量、版本一致、密钥、正则转义、文档链接、文档里提到的 `graph.xxx` / `core.xxx` / 源文件是否还在 | `tools/check/rules.py` | Python，约 1 秒 |
 | 能力单测 | 门面逻辑、状态机、**原生协议的收发格式** | `shared-core/src/commonTest` | JVM，几秒 |
 | 业务单测 | 登录态、前置条件、Repository、离线、GenUI | `shared-domain/src/commonTest` | JVM，几秒 |
 | Android 宿主测试 | 页面栈、进程恢复、Deep Link、数据库真实 SQL | `androidApp/src/test` | Robolectric，约 1 分钟 |
@@ -43,6 +43,7 @@ python3 tools/check/rules.py
 |---|---|
 | `ModuleContractTest` | 模块对外接口（`domain/contract`）和模块自己的数据一致；商品是否适配当前车 |
 | `PostDetailViewModelTest` | ViewModel 单测样板：加载、重试、每个操作、别处的变化同步过来、关闭 |
+| `GarageViewModelTest` `BookingViewModelTest` `FeedbackViewModelTest` | 车库与邀请；选车不影响当前车、换城市清空门店、防重复提交；草稿自动保存与恢复、提交后不再存回 |
 | `HttpCacheTest` | 带请求头才存、请求不返回缓存、主动读、按用户和语言隔离、不该存的不存；对象 / JSON / 文本 / 原始响应 |
 | `DownloadAndStreamTest` `ServerClockTest` | 断线续传、杀进程后续传、内容变了重下、没有进展放弃；SSE 跨包解析、错误内容不当成事件；时间校准后重签重发一次 |
 | `HostRulesTest` `ApiHostsTest` | 域名匹配（含伪造域名）、签名、重试重新签名、证书配置传到原生、gzip 默认值 |
@@ -86,6 +87,7 @@ python3 tools/check/rules.py
 | 新接口 / Repository | 成功、业务错误、断网各一条 |
 | 全局状态 | 登出或换账号后清空；旧请求晚到不覆盖 |
 | 新原生能力 | 协议测试（方法名、参数、成功 / 取消 / 失败）+ 真机清单加一行 |
+| 新 ViewModel | 加载失败后重试、每个操作、提交失败后内容还在、别处的变化同步过来 |
 | 新路由 | 前置条件；`exported` 页面对缺失和非法参数的处理 |
 | 修 bug | 先写能复现的测试 |
 | UI | 浅色、深色、`SIZE=890x626` 各截一次图；长文案看 `UI_LANG=en FONT=xlarge` |

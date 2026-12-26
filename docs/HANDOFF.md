@@ -11,6 +11,7 @@
 | 测试怎么分层、测了什么、真机要测什么 | [TESTING](TESTING.md) |
 | 某个能力怎么用 | [modules/](modules/README.md) |
 | 加业务 / 加原生能力 / 写原生页面 | [guide/](guide/)：`add-business-feature`、`add-native-capability`、`native-page` |
+| 页面状态放哪、什么时候用 ViewModel | [viewmodel](guide/viewmodel.md) |
 | 一个业务要用另一个业务的数据或界面 | [模块交互规范](guide/module-interaction.md) |
 | UI 规范 | [组件规范](guide/component-guidelines.md)、[动效](guide/motion.md)、[大屏适配](guide/adaptive-layout.md) |
 | 产品规划与还缺什么 | [car-app-plan](product/car-app-plan.md)、[foundation-gap](product/foundation-gap.md) |
@@ -67,7 +68,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 ## 5. 工程现状
 **已在 Linux 上验证**：共享层单测、Android 打包与宿主测试、鸿蒙 Kotlin 编译、Android 渲染的页面截图。
 
-**没有验证过的**：最近几批改动（折叠屏、动效、图标、15 个 Module 里新增的 5 个、桌面快捷方式、充电进度通知）的 iOS 编译、鸿蒙 ArkTS 编译与打包、三端真机。第一次在本地编译这两端时可能要修少量编译错误，按 [TESTING](TESTING.md) 的真机清单过一遍。
+**没有验证过的**：最近几批改动（折叠屏、动效、图标、15 个 Module 里新增的 5 个、桌面快捷方式、充电进度通知、网络的证书配置 / 断点续传 / 流式响应）的 iOS 编译、鸿蒙 ArkTS 编译与打包、三端真机。第一次在本地编译这两端时可能要修少量编译错误，按 [TESTING](TESTING.md) 的真机清单过一遍。
 
 **占位、接入前要换掉的**
 | 内容 | 位置 |

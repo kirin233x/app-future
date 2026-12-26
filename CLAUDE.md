@@ -39,7 +39,7 @@ shared-core/        能力层（纯 Kotlin，不依赖 Kuikly）：每个能力 
    ↑                  paging cache event media biometric secure notify scan db config update perf recent window lifecycle
    ↑                  bridge：NativeChannel 协议实现（15 个原生 Module）+ NativeApi（原生页面 JSON 接口）
    ├──────────────┐
-shared-domain/    shared-uikit/      domain：业务（Model/Repository/UseCase、登录态、环境列表、AppGraph、host/NativeEndpoints、GenUI 引擎）
+shared-domain/    shared-uikit/      domain：业务（Model/Repository/UseCase/ViewModel、每个模块的 XxxGraph、AppGraph、登录态、环境列表、host/NativeEndpoints、GenUI 引擎）
    ↑              ↑                  uikit：Kuikly 底座（bridge/ Kuikly 通道 + 通道路由、BasePage、Kit、Router、主题、通用组件）
    └──────┬───────┘
 shared-ui-kuikly/   页面（AppPage、主 Tab、工具箱演示、调试面板、登录、GenUI）+ runtime/AppRuntime（全进程一份的共享运行时）
@@ -150,6 +150,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 
 完整示例见 [docs/guide/add-business-feature.md](docs/guide/add-business-feature.md)。
 1. `shared-domain/.../vehicle/`：`@Serializable` Model → `VehicleRepository` 接口 + `RemoteVehicleRepository(http: HttpClient)` → UseCase。
+   状态和操作多的页面再加 `XxxViewModel`，同样放在这里（[viewmodel.md](docs/guide/viewmodel.md)）。
 2. 后端未就绪：在 `api/mock/XxxMock.kt` 加一条 `route(HttpMethod.GET, "/vehicles/{vin}") { req -> ok(...) }`（新文件在 `MockApi.install` 登记），`AppConfig.useMockApi = true` 时生效。
 3. 在本模块的 `XxxGraph`（继承 `ModuleGraph`）里 `val orderRepository: OrderRepository by lazy { RemoteOrderRepository(ctx.apiClient) }`。**不写进 `AppGraph`** ✓：那里只有公共设施和模块清单（`car` / `mall` / `community` / `service` / `user` / `message`），新模块加一行并列进 `modules`。
 4. `commonTest` 用 `CoreGraph.forTest()` + `MockHttpEngine` 写单测（参考 `AuthTest`、`AppGraphTest`）。
@@ -197,7 +198,7 @@ internal class OrderPage : AppPage() {
 - 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
 - 跳转：`Router.push(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。
 - 产品规划（社区 / 精选 / 爱车 / 服务 / 我的 的页面与能力拆解、路线图）：[docs/product/car-app-plan.md](docs/product/car-app-plan.md)。
-- 参考实现：`main/MainPage.kt`（五个 Tab 的拼装，增删 Tab 只改 `mainTabs`）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`toolbox/`（演示入口）、`toolbox/catalog/`（组件目录，每个组件一个演示，新增组件必须登记）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`message/`（分页 + 左滑 + 偏好设置）、`feedback/` `community/PostEditorPage.kt`（表单 + 传图 + 草稿）、`assistant/`（助手）、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（动态卡片渲染）。
+- 参考实现：`main/MainPage.kt`（五个 Tab 的拼装，增删 Tab 只改 `mainTabs`）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`community/PostDetailPage.kt` `service/BookingPage.kt` `feedback/FeedbackPage.kt` `car/GaragePage.kt`（用 ViewModel 的页面）、`toolbox/`（演示入口）、`toolbox/catalog/`（组件目录，每个组件一个演示，新增组件必须登记）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`message/`（分页 + 左滑 + 偏好设置）、`community/PostEditorPage.kt`（发帖：选图 + 话题 + 草稿）、`assistant/`（助手）、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（动态卡片渲染）。
 
 ### 页面用原生写（逻辑仍共享）
 地图、相机、已有原生页等不适合 Kuikly 的页面：页面用原生写，逻辑照样写在 domain，原生页面经 `AppHost` 调用（与 Kuikly 页面同一份登录态 / 环境 / 主题 / 埋点）。

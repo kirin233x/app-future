@@ -4,7 +4,7 @@
 
 | 模块 | 包 / 位置 | 文档 |
 |---|---|---|
-| 网络（GET / POST / 上传 / 下载） | `core.net` + `core.bridge` | [network.md](network.md) |
+| 网络（GET / POST / 上传 / 断点续传 / 流式 / 证书） | `core.net` + `core.bridge` | [network.md](network.md) |
 | 存储（MMKV / 文件） | `core.storage` | [storage.md](storage.md) |
 | 日志 | `core.log` | [log.md](log.md) |
 | 脱敏 | `core.mask` | [mask.md](mask.md) |

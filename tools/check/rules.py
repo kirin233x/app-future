@@ -245,6 +245,34 @@ def check_docs():
             fail(f, '没有加进 docs/modules/README.md')
 
 
+# 文档里为了讲步骤编的名字，代码里没有
+DOC_EXAMPLES = {'xxx', 'xxxApi', 'mallApi', 'vehicle'}
+DOC_EXAMPLE_FILES = re.compile(r'Xxx|TripRecord|VehicleGraph|VehicleListPage|MallApiImpl|^Scan\.kt$|MockHttpEngine')
+
+
+def check_doc_references():
+    """文档里提到的 graph.xxx、core.xxx、源文件必须真的存在：代码改名或删除后，过时的说明会误导人和 AI"""
+    def members(f):
+        return set(re.findall(r'^    (?:override )?(?:suspend )?(?:val|fun) (?:<[^>]*> )?(\w+)', read(f), re.M))
+    graph = modules.DOMAIN + 'AppGraph.kt'
+    app = members(graph) | {'core', 'config'}
+    owners = {name: members(next(f for f in FILES if f.endswith(f'/{cls}.kt'))) for name, cls in re.findall(r'^    val (\w+) by lazy \{ (\w+Graph)\(', read(graph), re.M)}
+    core = members(CORE + 'commonMain/kotlin/com/carai/app/core/CoreGraph.kt')
+    core |= {f.split('/app/core/')[1].split('/')[0] for f in FILES if f.startswith(CORE) and '/app/core/' in f}
+    core |= {m for f in FILES if f.startswith(UIKIT) and f.endswith('.kt') for m in re.findall(r'\bfun CoreGraph\.(\w+)', read(f))}
+    names = {os.path.basename(f) for f in FILES}
+    for f in FILES:
+        if not f.endswith('.md') or f.startswith(('.claude/skills/kuikly', 'intent-model/', 'tools/')):
+            continue
+        for i, line in enumerate(read(f).split('\n'), 1):
+            wrong = [f'graph.{a}' for a in re.findall(r'\bgraph\.([a-z]\w*)', line) if a not in app | DOC_EXAMPLES]
+            wrong += [f'graph.{a}.{b}' for a, b in re.findall(r'\bgraph\.(\w+)\.(\w+)', line) if a in owners and b not in owners[a] and not b.startswith('xxx')]
+            wrong += [f'core.{a}' for a in re.findall(r'(?<![\w./])core\.([a-z]\w*)', line) if a not in core and not a.startswith('xxx')]
+            wrong += [n for n in re.findall(r'(?<![\w*])(\w+\.(?:kt|ets|m|swift|py|sh))\b', line) if n not in names and not DOC_EXAMPLE_FILES.search(n)]
+            for w in wrong:
+                fail(f'{f}:{i}', f'文档过时：代码里没有 {w}')
+
+
 def check_skeleton():
     for f in FILES:
         if f.startswith(SHARED) and f.endswith('.kt'):
@@ -292,7 +320,7 @@ def sensitive_changes():
     return sorted(e[3:] for e in out.split('\0') if e[3:].startswith(SENSITIVE))
 
 
-for check in (check_patterns, check_regex_escape, check_keyboard, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs,
+for check in (check_patterns, check_regex_escape, check_keyboard, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs, check_doc_references,
               check_skeleton, check_components, check_tests, check_modules, check_project_deps):
     check()
 sensitive = sensitive_changes()

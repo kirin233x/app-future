@@ -11,14 +11,14 @@
 - 架构说明：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 模块接口文档：[docs/modules/](docs/modules/README.md)
 - 产品规划：[车控 App 页面与能力拆解](docs/product/car-app-plan.md) · [底座差距盘点](docs/product/foundation-gap.md)
-- 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md) · [模块之间怎么交互](docs/guide/module-interaction.md) · [原生页面调共享逻辑](docs/guide/native-page.md)
+- 扩展指南：[新增原生能力](docs/guide/add-native-capability.md) · [新增业务](docs/guide/add-business-feature.md) · [模块之间怎么交互](docs/guide/module-interaction.md) · [什么时候用 ViewModel](docs/guide/viewmodel.md) · [原生页面调共享逻辑](docs/guide/native-page.md)
 - Kuikly 开发 skills：`.claude/skills/`
 
 ## 工程结构
 
 ```
 shared-core/        能力层（纯 Kotlin）：每个能力的 SPI 接口 + 门面 + Fake，CoreGraph 容器
-shared-domain/      业务域（纯 Kotlin）：AppGraph、登录态、环境列表、Repository/UseCase、MockApi、GenUI 引擎
+shared-domain/      业务域（纯 Kotlin）：AppGraph + 每个业务模块的 XxxGraph、登录态、环境列表、Repository / UseCase / ViewModel、MockApi、助手、GenUI 引擎
 shared-uikit/       Kuikly 底座：Kuikly 通道（bridge/）、BasePage、路由门面、深浅色主题、通用组件
 shared-ui-kuikly/   页面：主 Tab、工具箱（每项能力的演示）、调试面板、登录、GenUI
 shared-umbrella/    伞形导出模块：iOS shared.framework / 鸿蒙 libshared.so；宿主入口 AppHost
@@ -27,7 +27,7 @@ androidApp/ iosApp/ ohosApp/   三端宿主：15 个原生 KR*Module + 宿主通
 
 | 能力 | 共享层入口 | Android | iOS | 鸿蒙 |
 |---|---|---|---|---|
-| 网络（GET/POST/上传/下载） | `HttpClient` | OkHttp 4.12 | Alamofire 5.9 | NetworkKit http |
+| 网络（GET/POST/上传/断点续传/流式） | `HttpClient` | OkHttp 4.12 | Alamofire 5.9 | NetworkKit http |
 | KV 存储 | `KeyValueStore` | MMKV 2.4.3 | MMKV 2.4.3 | @tencent/mmkv 2.4.3 |
 | 文件 | `FileSystem` | java.io | NSFileManager | CoreFileKit fileIo |
 | 日志 | `Log` | Logcat | NSLog | hilog |
