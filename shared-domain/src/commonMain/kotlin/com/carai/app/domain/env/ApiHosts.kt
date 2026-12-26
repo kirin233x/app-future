@@ -12,6 +12,7 @@ import com.carai.app.domain.AppConfig
  * 自签名的接口加一条（证书是公开内容，可以写在代码里；私钥不能）：
  * ```
  * HostRule(listOf("inner.x.com"), tls = TlsTrust(certificates = listOf(INNER_CA_PEM)))
+ * HostRule(listOf("dev.x.com"), tls = TlsTrust.SKIP)                      // 不校验，只在调试包生效
  * ```
  */
 object ApiHosts {

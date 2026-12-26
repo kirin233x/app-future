@@ -170,7 +170,7 @@ class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
             },
             "downloadTo" to request.downloadTo,
             "progress" to (request.onProgress != null),
-            "tls" to request.tls?.let { mapOf("certificates" to it.certificates, "pins" to it.pins) },
+            "tls" to request.tls?.let { mapOf("certificates" to it.certificates, "pins" to it.pins, "skipVerify" to it.skipVerify) },
         )
         val release = channel.call(M.HTTP, "request", params) { raw ->
             val e = NativeResult(parseNativeObject(raw))

@@ -41,6 +41,8 @@ export function withGlobalConfig(context: Context, pageData: KRRecord | null): K
   Object.keys(conf).forEach((k) => {
     data[k] = String(conf[k]);
   });
+  // 不传的话共享层按调试包处理：正式包也能切环境、跳过证书校验
+  data['debug'] = String(context.applicationInfo.debug);
   data['deviceModel'] = `${deviceInfo.manufacture} ${deviceInfo.productModel}`;
   // 系统深色 / 语言 / 字号的初始值；之后的变化由 KRSystemModule.observe 推送
   const system = SystemObserver.configState();

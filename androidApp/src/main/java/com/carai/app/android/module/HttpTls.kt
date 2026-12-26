@@ -24,6 +24,16 @@ internal object HttpTls {
             }.build()
         }
 
+    /** 不校验证书和域名。正式包里 [trustEverything] 为 null，照常校验 */
+    fun unverified(base: OkHttpClient): OkHttpClient {
+        val trust = trustEverything() ?: return base
+        return clients.getOrPut(listOf("*")) {
+            base.newBuilder().sslSocketFactory(sslContext(trust).socketFactory, trust).hostnameVerifier { _, _ -> true }.build()
+        }
+    }
+
+    private fun sslContext(trust: X509TrustManager) = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
+
     private fun OkHttpClient.Builder.trust(base: OkHttpClient, host: String, certificates: List<String>) {
         val system = trustManager(null)
         val extra = trustManager(KeyStore.getInstance(KeyStore.getDefaultType()).apply {
@@ -32,8 +42,7 @@ internal object HttpTls {
             certificates.flatMap { factory.generateCertificates(it.trim().byteInputStream()) }.forEachIndexed { i, c -> setCertificateEntry("ca$i", c) }
         })
         val either = EitherTrustManager(system, extra)
-        val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(either), null) }
-        sslSocketFactory(context.socketFactory, either)
+        sslSocketFactory(sslContext(either).socketFactory, either)
         // 重定向到别的域名时，额外的证书不算数
         hostnameVerifier { name, session ->
             base.hostnameVerifier.verify(name, session) && (name.equals(host, ignoreCase = true) || system.trusts(session.peerCertificates.map { it as X509Certificate }))

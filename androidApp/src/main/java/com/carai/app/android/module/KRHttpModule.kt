@@ -131,7 +131,7 @@ class KRHttpModule : KuiklyRenderBaseModule() {
 
     private fun clientFor(host: String, tls: JSONObject?): OkHttpClient {
         fun list(key: String) = tls?.optJSONArray(key)?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
-        return if (tls == null) client else HttpTls.client(client, host, list("certificates"), list("pins"))
+        return if (tls == null) client else if (tls.optBoolean("skipVerify")) HttpTls.unverified(client) else HttpTls.client(client, host, list("certificates"), list("pins"))
     }
 
     private fun buildMultipart(args: JSONObject): RequestBody {

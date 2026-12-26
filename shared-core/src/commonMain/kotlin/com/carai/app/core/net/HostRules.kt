@@ -28,13 +28,13 @@ class HostRule(
 }
 
 /**
- * 证书校验配置，原生端执行。两项都写时都要通过；域名是否匹配、是否过期照常检查。
+ * 证书校验配置，原生端执行。证书和公钥都写时都要通过；域名是否匹配、是否过期照常检查。完全不校验用 [SKIP]。
  *
  * @param certificates 额外信任的证书（PEM 文本）：自签名证书本身，或签发它的内部 CA。系统信任的证书仍然有效
  * @param pins 公钥固定：`sha256/` + 公钥 SHA-256 的 Base64。证书链里要有其中一个，否则拒绝连接；至少写两个（在用的 + 备用的）
  */
-class TlsTrust(val certificates: List<String> = emptyList(), val pins: List<String> = emptyList()) {
-    init {
+class TlsTrust private constructor(val certificates: List<String>, val pins: List<String>, val skipVerify: Boolean) {
+    constructor(certificates: List<String> = emptyList(), pins: List<String> = emptyList()) : this(certificates, pins, false) {
         require(certificates.isNotEmpty() || pins.isNotEmpty()) { "certificates 和 pins 不能都为空" }
         certificates.forEach {
             require("PRIVATE KEY" !in it) { "只放证书，不能把私钥打进 App" }
@@ -46,8 +46,11 @@ class TlsTrust(val certificates: List<String> = emptyList(), val pins: List<Stri
         }
     }
 
-    private companion object {
-        const val PIN_PREFIX = "sha256/"
+    companion object {
+        private const val PIN_PREFIX = "sha256/"
+
+        /** 跳过校验：什么证书都接受，中间人可以看到并修改全部内容。只在调试包生效，正式包按系统默认校验 */
+        val SKIP = TlsTrust(emptyList(), emptyList(), skipVerify = true)
     }
 }
 
@@ -55,6 +58,18 @@ class TlsTrust(val certificates: List<String> = emptyList(), val pins: List<Stri
 class HostRules {
     @Volatile
     private var rules: List<HostRule> = emptyList()
+
+    /** 是否允许跳过证书校验，由 AppGraph 按包类型设置，正式包为 false */
+    var allowSkipVerify: Boolean = false
+
+    /** 调试面板的开关：所有域名都跳过 */
+    var skipAll: () -> Boolean = { false }
+
+    internal fun tlsFor(url: String): TlsTrust? = when {
+        !url.startsWith("https://", ignoreCase = true) -> null
+        allowSkipVerify && skipAll() -> TlsTrust.SKIP
+        else -> matching(url).firstNotNullOfOrNull { it.tls }?.takeIf { !it.skipVerify || allowSkipVerify }
+    }
 
     fun add(rule: HostRule) {
         rules = rules + rule
@@ -68,7 +83,9 @@ class HostRulesInterceptor(private val rules: HostRules) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
         val req = chain.request
         val matched = rules.matching(req.url)
-        if (matched.isEmpty()) return chain.proceed(req)
+        val tls = rules.tlsFor(req.url)
+        if (matched.isEmpty() && tls == null) return chain.proceed(req)
+        if (tls?.skipVerify == true) Log.w("Http", "已跳过 ${Url.host(req.url)} 的证书校验（仅调试包）")
         val builder = req.newBuilder()
         val secure = req.url.startsWith("https://", ignoreCase = true)
         matched.forEach { rule ->
@@ -79,7 +96,7 @@ class HostRulesInterceptor(private val rules: HostRules) : Interceptor {
             }
             provider(req).forEach { (k, v) -> if (builder.headers.keys.none { it.equals(k, ignoreCase = true) }) builder.header(k, v) }
         }
-        builder.tls = matched.firstNotNullOfOrNull { it.tls }
+        builder.tls = tls
         return chain.proceed(builder.build())
     }
 }

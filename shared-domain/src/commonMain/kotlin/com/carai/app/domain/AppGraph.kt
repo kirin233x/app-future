@@ -30,7 +30,7 @@ import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpCacheInterceptor
 import com.carai.app.core.net.HttpConfig
-import com.carai.app.core.net.HttpLogSettings
+import com.carai.app.core.net.HttpDebugSettings
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.net.RetryInterceptor
 import com.carai.app.core.net.ApiEnvelope
@@ -195,7 +195,9 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
         // 合规：确认用户已同意隐私协议之前不采集埋点，见 onAppStart
         core.tracker.enabled = false
         core.currentUserId = { sessionManager.current?.user?.id }
-        core.httpLogOptions = { httpLog.options() }
+        core.httpLogOptions = { httpDebug.options() }
+        core.hosts.allowSkipVerify = config.debug
+        core.hosts.skipAll = { httpDebug.skipTlsVerify }
         ApiHosts.rules(config, core.clock).forEach(core.hosts::add)
     }
 
@@ -225,10 +227,10 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- 网络 ----
     private val apiEngine: HttpEngine by lazy { if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300), core.clock) else core.httpEngine }
 
-    /** 请求日志开关（调试面板里改） */
-    val httpLog by lazy { HttpLogSettings(core.kv(KvIds.SETTINGS), config.debug) }
+    /** 请求日志、跳过证书校验的开关（调试面板里改） */
+    val httpDebug by lazy { HttpDebugSettings(core.kv(KvIds.SETTINGS), config.debug) }
 
-    /** 业务接口客户端：缓存（请求带 cache 参数时）→ 公共头 → 登录态（自动换令牌）→ 并发去重 → 耗时 → 崩溃轨迹 → 重试 → 日志 */
+    /** 业务接口客户端：存缓存（带 HttpCache.STORE 时）→ 公共头 → 登录态（自动换令牌）→ 并发去重 → 耗时 → 崩溃轨迹 → 重试 → 日志 */
     val apiClient: HttpClient by lazy {
         val refresher = TokenRefresher(sessionManager) { authRepository.refresh(it) }
         apiClient(AuthInterceptor(sessionManager, core.clock, refresher) { url -> Url.host(url) == Url.host(env.current.value.apiBaseUrl) })
@@ -253,7 +255,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     /** 大模型客户端：绝对 URL、长超时；对话内容不打日志 */
     val llmClient: HttpClient by lazy {
-        core.httpClient(HttpConfig(timeoutSeconds = 90), logOptions = { httpLog.options().copy(body = false) })
+        core.httpClient(HttpConfig(timeoutSeconds = 90), logOptions = { httpDebug.options().copy(body = false) })
     }
 
     // ---- 远程配置、升级、推送、长连接 ----

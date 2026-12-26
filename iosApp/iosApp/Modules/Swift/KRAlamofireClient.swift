@@ -55,9 +55,7 @@ final class KRAlamofireClient: NSObject {
             emit(["event": "error", "code": "invalid", "message": "URL 无效：\(urlString)"])
             return
         }
-        if let tls = params["tls"] as? [String: Any], let host = url.host {
-            trust.update(host: host, certificates: tls["certificates"] as? [String] ?? [], pins: tls["pins"] as? [String] ?? [])
-        }
+        if let host = url.host { trust.update(host: host, tls: params["tls"] as? [String: Any]) }
         let modifier: Session.RequestModifier = { $0.timeoutInterval = timeout }
 
         let req: Request

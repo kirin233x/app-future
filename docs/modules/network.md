@@ -66,7 +66,7 @@
 - 标签是 `Http`。重试、换令牌后重发是 `[k3FaT9x#2]`，搜 `k3FaT9x` 能看到所有次。结尾有三种：状态码、`FAILED`、`CANCELLED`。
 - 长内容分成多行 `body` / `body+1`…，超过 `maxBodyChars`（8000）截断；图片、音视频、文件只打印大小。
 - 所有 `core.httpClient(..)` 创建的客户端都自动打日志；大模型客户端不打内容（对话里可能有个人信息）。
-- 开关：调试面板「网络日志」（`graph.httpLog`）：请求头、内容、是否脱敏，重启后保持。**正式包固定只打印请求行和结果行，必须脱敏。**
+- 开关：调试面板「网络」（`graph.httpDebug`）：请求头、内容、是否脱敏，重启后保持。**正式包固定只打印请求行和结果行，必须脱敏。**
 - 脱敏规则见 [mask.md](mask.md)。关闭脱敏只影响本机控制台。
 
 ### 接口缓存
@@ -109,7 +109,14 @@ HostRule(listOf("pay.x.com"), tls = TlsTrust(pins = listOf("sha256/在用的…"
 ```bash
 openssl s_client -connect pay.x.com:443 -servername pay.x.com </dev/null | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
 ```
-没有「跳过证书校验」的开关：那等于没有 https。证书不通过时返回 `AppError.Network("证书校验失败…")`，不会重试。
+**跳过证书校验**（联调用）：
+- 全部域名：调试面板「网络 → 跳过证书校验」，重启后保持，用完关掉。
+- 单个域名：`HostRule(listOf("dev.x.com"), tls = TlsTrust.SKIP)`。
+- **只在调试包生效，正式包按系统默认校验**：跳过之后，同一个 Wi-Fi 里的人就能看到并修改全部内容，包括登录令牌。安卓正式包里不含这段代码，应用市场扫描不会报「信任所有证书」。正式环境的自签名接口请登记证书。
+- 鸿蒙需要系统 API 18（5.1）以上，低版本返回失败；请改为登记证书。
+- 跳过时日志里每个请求都有一行警告。
+
+证书不通过时返回 `AppError.Network("证书校验失败…")`，不会重试。
 
 限制：
 - **打进 App 的 SK 能被反编译拿到**，只能拦住随手调接口的人；真正的权限要靠登录令牌。权限大的密钥（云服务主账号等）放服务端。

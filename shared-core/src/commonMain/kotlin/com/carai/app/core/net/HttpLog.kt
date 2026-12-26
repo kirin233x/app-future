@@ -3,7 +3,6 @@ package com.carai.app.core.net
 import com.carai.app.core.log.Log
 import com.carai.app.core.log.LogLevel
 import com.carai.app.core.mask.Masker
-import com.carai.app.core.storage.KeyValueStore
 import kotlinx.coroutines.CancellationException
 import kotlin.time.TimeSource
 
@@ -19,36 +18,6 @@ data class HttpLogOptions(
     val mask: Boolean = true,
     val maxBodyChars: Int = 8_000,
 )
-
-/** 调试包可在调试面板里改、重启后保持；正式包固定：只有请求行和结果行，必须脱敏 */
-class HttpLogSettings(private val kv: KeyValueStore, private val debug: Boolean) {
-    var headers: Boolean
-        get() = debug && kv.getBoolean(HEADERS, true)
-        set(value) = save(HEADERS, value)
-    var body: Boolean
-        get() = debug && kv.getBoolean(BODY, true)
-        set(value) = save(BODY, value)
-    var mask: Boolean
-        get() = !debug || kv.getBoolean(MASK, true)
-        set(value) = save(MASK, value)
-
-    // 每个请求都要读，不能每次都查 KV
-    private var current: HttpLogOptions? = null
-
-    fun options(): HttpLogOptions =
-        current ?: HttpLogOptions(if (debug) LogLevel.DEBUG else LogLevel.INFO, headers, body, mask).also { current = it }
-
-    private fun save(key: String, value: Boolean) {
-        kv.putBoolean(key, value)
-        current = null
-    }
-
-    private companion object {
-        const val HEADERS = "http_log_headers"
-        const val BODY = "http_log_body"
-        const val MASK = "http_log_mask"
-    }
-}
 
 /**
  * 请求日志。放在拦截器链的最里层，打印的就是真正发出去的内容，重试的每一次都有记录。

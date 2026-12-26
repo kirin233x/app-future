@@ -77,7 +77,7 @@ internal class NetworkDemoPage : AppPage() {
                 AppButton("自签名证书（应当被拒绝）", Modifier.fillMaxWidth(), loading = busy, variant = ButtonVariant.Secondary) {
                     run {
                         when (val r = httpbin.requestRaw(HttpMethod.GET, "https://self-signed.badssl.com/")) {
-                            is AppResult.Success -> "异常：没有登记证书却连上了（${r.value.status}）"
+                            is AppResult.Success -> (if (graph.httpDebug.skipTlsVerify) "已连上：调试面板里打开了跳过证书校验" else "异常：没有登记证书却连上了") + "（${r.value.status}）"
                             is AppResult.Failure -> (if ("证书" in r.error.message) "已拒绝，符合预期。登记证书后可访问，见 domain/env/ApiHosts.kt\n" else "没连上，无法判断：\n") + r.error.message
                         }
                     }

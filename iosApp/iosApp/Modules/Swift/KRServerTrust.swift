@@ -5,18 +5,30 @@ import Security
 
 /// 按域名选择证书校验方式：没有配置的域名返回 nil，走系统默认校验
 final class KRHostTrustManager: ServerTrustManager {
-    private var rules: [String: KRServerTrust] = [:]
+    private var rules: [String: ServerTrustEvaluating] = [:]
     private let lock = NSLock()
 
     init() {
         super.init(allHostsMustBeEvaluated: false, evaluators: [:])
     }
 
-    /// 每次请求前按共享层给的配置更新（配置没变就不重建）
-    func update(host: String, certificates: [String], pins: [String]) {
+    /// 每次请求前按共享层给的配置更新（没变就不重建）；nil = 恢复系统默认校验
+    func update(host: String, tls: [String: Any]?) {
         lock.lock(); defer { lock.unlock() }
         let key = host.lowercased()
-        if let old = rules[key], old.certificates == certificates, old.pins == pins { return }
+        guard let tls = tls else {
+            rules[key] = nil
+            return
+        }
+        #if DEBUG
+        if (tls["skipVerify"] as? NSNumber)?.boolValue == true {
+            rules[key] = DisabledTrustEvaluator()
+            return
+        }
+        #endif
+        let certificates = tls["certificates"] as? [String] ?? []
+        let pins = tls["pins"] as? [String] ?? []
+        if let old = rules[key] as? KRServerTrust, old.certificates == certificates, old.pins == pins { return }
         rules[key] = KRServerTrust(certificates: certificates, pins: pins)
     }
 

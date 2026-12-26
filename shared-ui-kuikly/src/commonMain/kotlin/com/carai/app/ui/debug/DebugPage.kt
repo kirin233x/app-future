@@ -70,7 +70,7 @@ internal class DebugPage : AppPage() {
                     }, onClick = { graph.remoteConfig.override(key.name, null) })
                 }
             }
-            section("网络日志") { NetworkSection(graph) { out = it } }
+            section("网络") { NetworkSection(graph) { out = it } }
             section("通知联调") { MessageSection(graph) }
             section("助手联调") { AssistantSection(graph) }
             section("卡片联调") { CardSection(graph) }

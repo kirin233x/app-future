@@ -19,20 +19,24 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 
-/** 请求日志：打印什么、是否脱敏、按请求 key 或接口路径过滤 */
+/** 请求日志：打印什么、是否脱敏、是否校验证书、按请求 key 或接口路径过滤 */
 @Composable
 internal fun NetworkSection(graph: AppGraph, onOutput: (String) -> Unit) {
     val overlay = LocalOverlay.current
-    val log = graph.httpLog
+    val log = graph.httpDebug
     var headers by remember { mutableStateOf(log.headers) }
     var body by remember { mutableStateOf(log.body) }
     var mask by remember { mutableStateOf(log.mask) }
+    var skipTls by remember { mutableStateOf(log.skipTlsVerify) }
     var filter by remember { mutableStateOf("") }
 
     ListItem("打印请求头", showArrow = false, trailing = { AppSwitch(headers, { log.headers = it; headers = log.headers }) })
     ListItem("打印参数和内容", showArrow = false, trailing = { AppSwitch(body, { log.body = it; body = log.body }) })
     ListItem("脱敏", subtitle = "关闭只影响电脑上看到的控制台日志，这里始终脱敏；正式包不能关", showArrow = false, trailing = {
         AppSwitch(mask, { log.mask = it; mask = log.mask })
+    })
+    ListItem("跳过证书校验", subtitle = "联调自签名接口用，对所有域名生效；用完请关掉，正式包无效", showArrow = false, trailing = {
+        AppSwitch(skipTls, { log.skipTlsVerify = it; skipTls = log.skipTlsVerify })
     })
     AppTextField(filter, { filter = it }, "请求 key 或接口路径，不填看全部")
     fun lines() = graph.core.memoryLog.entries().filter { it.tag == LoggingInterceptor.TAG }.joinToString("\n") { it.message }.let { filterRequests(it, filter.trim()) }

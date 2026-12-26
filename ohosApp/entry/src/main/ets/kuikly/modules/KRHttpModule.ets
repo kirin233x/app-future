@@ -1,6 +1,6 @@
 import { KRAny, KuiklyRenderBaseModule, KuiklyRenderCallback } from '@kuikly-open/render';
 import { http } from '@kit.NetworkKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { ModuleSupport } from './ModuleSupport';
@@ -18,6 +18,8 @@ interface MultipartArg {
 interface TlsArg {
   certificates?: string[];
   pins?: string[];
+  /** 不校验证书；共享层只在调试包传 */
+  skipVerify?: boolean;
 }
 
 interface RequestArgs {
@@ -141,7 +143,7 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
       } catch (e) {
         this.requests.delete(id);
         httpRequest.destroy();
-        const ev: HttpEvent = { event: 'error', code: 'tls', message: '证书写入失败' };
+        const ev: HttpEvent = { event: 'error', code: 'tls', message: (e as Error).message };
         emit(ev);
         return;
       }
@@ -195,6 +197,15 @@ export class KRHttpModule extends KuiklyRenderBaseModule {
 
   /** caPath 只接受文件路径，设置后系统证书仍然有效；公钥固定只比对服务器自己的证书 */
   private static applyTls(options: http.HttpRequestOptions, tls: TlsArg): void {
+    if (tls.skipVerify) {
+      if (deviceInfo.sdkApiVersion < 18) {
+        throw new Error('跳过证书校验需要鸿蒙 5.1（API 18）以上，请改为登记证书');
+      }
+      // 低版本 SDK 的类型里没有这个字段，不能直接写 options.remoteValidation
+      const extra = options as Object as Record<string, Object>;
+      extra['remoteValidation'] = 'skip';
+      return;
+    }
     const pem = (tls.certificates ?? []).join('\n');
     if (pem.length > 0) {
       let path = KRHttpModule.certFiles.get(pem);

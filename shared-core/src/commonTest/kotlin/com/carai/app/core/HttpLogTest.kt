@@ -13,7 +13,7 @@ import com.carai.app.core.mask.Masker
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpLogOptions
-import com.carai.app.core.net.HttpLogSettings
+import com.carai.app.core.net.HttpDebugSettings
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.LoggingInterceptor
 import com.carai.app.core.net.MockHttpEngine
@@ -98,9 +98,11 @@ class HttpLogTest {
 
     @Test
     fun releaseAlwaysMasksAndHidesDetails() {
-        val s = HttpLogSettings(InMemoryKeyValueStore(), debug = false)
+        val s = HttpDebugSettings(InMemoryKeyValueStore(), debug = false)
         s.mask = false
         s.headers = true
+        s.skipTlsVerify = true
+        assertFalse(s.skipTlsVerify)
         assertEquals(HttpLogOptions(LogLevel.INFO, headers = false, body = false, mask = true), s.options())
     }
 

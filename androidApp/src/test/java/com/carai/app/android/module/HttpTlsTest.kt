@@ -94,6 +94,14 @@ class HttpTlsTest {
         assertThrows(SSLException::class.java) { get(HttpTls.client(base, "localhost", emptyList(), listOf(server.pin))) }
     }
 
+    /** 调试包：什么证书都能连，但不影响没开跳过的客户端 */
+    @Test
+    fun unverifiedAcceptsAnythingAndIsIsolated() {
+        assertEquals(200, get(HttpTls.unverified(base)))
+        assertEquals(200, get(HttpTls.unverified(base), other.port))
+        assertThrows(SSLException::class.java) { get(base) }
+    }
+
     @Test
     fun extraCertificateIsNotTrustedForOtherHosts() {
         assertThrows(SSLException::class.java) { get(HttpTls.client(base, "inner.x.com", listOf(server.pem), emptyList())) }

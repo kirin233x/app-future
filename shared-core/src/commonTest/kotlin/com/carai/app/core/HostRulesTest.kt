@@ -105,6 +105,22 @@ class HostRulesTest {
     }
 
     @Test
+    fun skipVerifyOnlyWorksWhenAllowed() = runTest {
+        core.hosts.add(HostRule(listOf("dev.x.com"), tls = TlsTrust.SKIP))
+        core.hosts.add(HostRule(listOf("inner.x.com"), tls = TlsTrust(listOf(pem))))
+        core.hosts.skipAll = { true }
+        // 正式包：两种写法都不生效，其他证书配置不受影响
+        assertNull(sent("https://dev.x.com/a").tls)
+        assertNull(sent("https://other.com/a").tls)
+        assertEquals(listOf(pem), sent("https://inner.x.com/a").tls?.certificates)
+        core.hosts.allowSkipVerify = true
+        listOf("https://dev.x.com/a", "https://other.com/a", "https://inner.x.com/a").forEach { assertEquals(true, sent(it).tls?.skipVerify, it) }
+        core.hosts.skipAll = { false }
+        assertEquals(true, sent("https://dev.x.com/a").tls?.skipVerify)
+        assertNull(sent("https://other.com/a").tls)
+    }
+
+    @Test
     fun invalidTlsConfigIsRejected() {
         assertFailsWith<IllegalArgumentException> { TlsTrust() }
         assertFailsWith<IllegalArgumentException> { TlsTrust(listOf("abc")) }
