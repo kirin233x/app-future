@@ -12,7 +12,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 
 /**
- * 按语言的日期 / 数字格式。页面里 `LocalFormats.current.relative(...)`，其它地方 `core.i18n.formats`。
+ * 按语言的日期 / 数字格式。页面里 `AppFormats.current.relative(...)`，其它地方 `core.i18n.formats`。
  * 需要固定格式（接口参数、文件名）时用 `DateTimes.format`，不要用这里的方法。
  */
 interface LocaleFormats {

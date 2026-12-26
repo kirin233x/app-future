@@ -1,7 +1,6 @@
 package com.carai.app.ui.service
 
 import com.carai.app.uikit.window.readablePadding
-import com.tencent.kuikly.compose.ui.graphics.Color
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.CellGroup
@@ -48,7 +47,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
                 h.groups.forEach { group ->
                     item(key = group.title) {
                         AppCard(group.title) {
-                            EntryGrid(group.entries.map { EntryItem(it.key, it.title, AppIcons.of(it.icon), badge = it.badge, tint = entryTint(it.icon)) }) { item ->
+                            EntryGrid(group.entries.map { EntryItem(it.key, it.title, AppIcons.of(it.icon), badge = it.badge) }) { item ->
                                 graph.core.tracker.click("service_entry", mapOf("key" to item.key))
                                 openLink(group.entries.first { it.key == item.key }.link)
                             }
@@ -66,13 +65,4 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
             }
         }
     }
-}
-
-/** 高频入口用语义色区分，其余跟随品牌色 */
-@Composable
-private fun entryTint(icon: String): Color? = when (icon) {
-    "charge", "charging_station" -> AppColors.success
-    "wrench" -> AppColors.warning
-    "rescue" -> AppColors.danger
-    else -> null
 }
