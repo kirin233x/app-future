@@ -38,9 +38,19 @@ python3 tools/check/rules.py
 ```
 只跑一个测试类：加 `--tests '*AuthTest'`。报告在各模块的 `build/reports/tests/`。`PagePreviewTest` 不传页面时显示为跳过，是正常的。第一次跑 Robolectric 会从 Maven 下载 Android 运行时。
 
+### 造故障
+都只在测试源集里，正式包没有：
+| 要模拟 | 用什么 |
+|---|---|
+| 旧响应晚到、服务器没有响应、超时、错误码、取消 | `support/FaultyBackend`（domain 测试）：`holdResponse` / `holdRequest` / `fail` / `reply` |
+| 原生不回调、回调两次、取消后才回调 | `FakeNativeChannel`：不登记处理函数就是不回调；把 `emit` 存下来想什么时候调就什么时候调 |
+| 时间流逝、过期 | `FixedClock.advanceMillis` |
+| 整机断网 | `core.network.update(NetworkType.NONE)`；手动调试用调试面板的模拟断网（只在调试包） |
+
 ## 3. 现有覆盖
 | 测试类 | 覆盖 |
 |---|---|
+| `FaultyBackendTest` | 测试设施自检：乱序、超时、错误响应、没有响应、取消都能稳定造出来 |
 | `ModuleContractTest` | 模块对外接口（`domain/contract`）和模块自己的数据一致；商品是否适配当前车 |
 | `PostDetailViewModelTest` | ViewModel 单测样板：加载、重试、每个操作、别处的变化同步过来、关闭 |
 | `GarageViewModelTest` `BookingViewModelTest` `FeedbackViewModelTest` | 车库与邀请；选车不影响当前车、换城市清空门店、防重复提交；草稿自动保存与恢复、提交后不再存回 |

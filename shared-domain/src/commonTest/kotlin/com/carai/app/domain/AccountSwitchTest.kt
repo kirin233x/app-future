@@ -1,22 +1,16 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
-import com.carai.app.core.net.HttpEngine
-import com.carai.app.core.net.HttpRequest
-import com.carai.app.core.net.HttpResponse
-import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.storage.KvIds
-import com.carai.app.core.time.SystemClock
-import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.User
+import com.carai.app.domain.support.FaultyBackend
 import com.carai.app.domain.vehicle.ControlCommand
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -37,24 +31,10 @@ import kotlin.test.assertTrue
 /** 操作进行中换了账号、换了车，或者从两个入口同时操作 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountSwitchTest {
-    private val requests = mutableListOf<String>()
-    private val backend = MockApi.install(MockHttpEngine(), SystemClock)
+    private val backend = FaultyBackend()
+    private val requests get() = backend.requests
 
-    /** 「方法 地址」里包含它的请求还没到服务器就停住，等 [release] */
-    private var hold: String? = null
-    private val release = CompletableDeferred<Unit>()
-
-    private val graph = AppGraph(
-        CoreGraph.forTest(httpEngine = object : HttpEngine {
-            override suspend fun execute(request: HttpRequest): HttpResponse {
-                val name = "${request.method} ${request.url.substringAfter(".com")}"
-                requests += name
-                if (hold?.let { it in name } == true) release.await()
-                return backend.execute(request)
-            }
-        }),
-        AppConfig(useMockApi = false),
-    ).apply { onAppStart(GuardPages("login", "agreement", "bind")) }
+    private val graph = AppGraph(CoreGraph.forTest(httpEngine = backend), AppConfig(useMockApi = false)).apply { onAppStart(GuardPages("login", "agreement", "bind")) }
 
     private val vehicles get() = graph.vehicles
     private val vins get() = vehicles.garage.value.vehicles.map { it.vin }
@@ -68,16 +48,16 @@ class AccountSwitchTest {
     /** 请求停在半路时重新登录，再放行旧请求，新登录的数据不能被改动 */
     private fun lateResult(path: String, next: String, action: suspend () -> AppResult<*>) = runTest {
         signIn("u1")
-        hold = path
+        val gate = backend.holdRequest(path)
         val old = async { action() }
         runCurrent()
-        hold = null
+        gate.stop()
         graph.sessionManager.logout()
         signIn(next)
         val garage = vehicles.garage.value
         val current = graph.core.kv(KvIds.SETTINGS).getString("current_vin")
         val sent = requests.size
-        release.complete(Unit)
+        gate.release()
         old.await()
         assertEquals(garage, vehicles.garage.value)
         assertEquals(current, graph.core.kv(KvIds.SETTINGS).getString("current_vin"))
@@ -115,7 +95,7 @@ class AccountSwitchTest {
     @Test
     fun manyThreadsStillSendOneCommand() = runTest {
         signIn("u1")
-        hold = "/commands"
+        val gate = backend.holdRequest("/commands")
         withContext(Dispatchers.Default) {
             val all = List(200) { async { vehicles.control(ControlCommand.LOCK) } }
             while (all.count { it.isCompleted } < all.size - 1) yield()
@@ -132,14 +112,14 @@ class AccountSwitchTest {
         val first = vehicles.garage.value.current!!.vin
         val second = vehicles.bind("LCARA100000000009").getOrNull()!!.vin
         vehicles.select(first)
-        hold = "/commands"
+        val gate = backend.holdRequest("/commands")
         val slow = async { vehicles.control(ControlCommand.LOCK) }
         runCurrent()
-        hold = null
+        gate.stop()
         vehicles.select(second)
         assertNotNull(vehicles.control(ControlCommand.LOCK).getOrNull())
         assertEquals(listOf(first), vehicles.running.value.map { it.vin }, "只释放自己的")
-        release.complete(Unit)
+        gate.release()
         assertNotNull(slow.await().getOrNull())
         assertTrue(vehicles.running.value.isEmpty())
         assertEquals(second, vehicles.status.value!!.vin, "另一辆车的结果不能盖住当前车的车况")
@@ -150,14 +130,14 @@ class AccountSwitchTest {
     fun lateReadReceiptIsDropped() = runTest {
         val messages = graph.message.messages
         signIn("u1")
-        hold = "/messages/read"
+        val gate = backend.holdRequest("/messages/read")
         val old = async { messages.markAllRead() }
         runCurrent()
         graph.sessionManager.logout()
         signIn("u2")
         assertTrue(messages.refreshUnread().getOrNull()!! > 0)
         val unread = messages.unread.value
-        release.complete(Unit)
+        gate.release()
         old.await()
         assertEquals(unread, messages.unread.value)
     }
@@ -166,7 +146,7 @@ class AccountSwitchTest {
     @Test
     fun finishedCommandOnlyReleasesItself() = runTest {
         signIn("u1")
-        hold = "/commands"
+        val gate = backend.holdRequest("/commands")
         val old = launch { vehicles.control(ControlCommand.LOCK) }
         runCurrent()
         graph.sessionManager.logout()
@@ -176,7 +156,7 @@ class AccountSwitchTest {
         assertEquals(1, vehicles.running.value.size)
         old.cancelAndJoin()
         assertEquals(1, vehicles.running.value.size)
-        release.complete(Unit)
+        gate.release()
         assertNotNull(new.await().getOrNull())
         assertTrue(vehicles.running.value.isEmpty())
     }
