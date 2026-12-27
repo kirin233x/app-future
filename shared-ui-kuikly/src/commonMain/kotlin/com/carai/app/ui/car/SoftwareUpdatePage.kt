@@ -2,24 +2,26 @@ package com.carai.app.ui.car
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
-import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.result.flatMap
+import com.carai.app.core.result.getOrElse
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Formats
+import com.carai.app.domain.ota.InstallPlan
 import com.carai.app.domain.ota.SoftwareUpdate
 import com.carai.app.domain.ota.UpdateState
 import com.carai.app.domain.ota.VehicleSoftware
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.approve
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
@@ -69,35 +71,43 @@ internal class SoftwareUpdatePage : AppPage() {
     override fun Content() {
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
-        val repo = graph.car.vehicleSoftwareRepository
-        val soft = rememberResource { graph.vehicles.currentOwned().flatMap { repo.software(it.vin) } }
+        val software = graph.car.software
+        val garage by graph.vehicles.garage.collectAsState()
+        // 换了车就重新加载；下面的操作都带上它，只作用于页面上显示的这辆
+        val vin = garage.current?.vin.orEmpty()
+        val soft = rememberResource(vin) { software.current() }
         var picking by remember { mutableStateOf(false) }
 
         // 下载、安装期间定时查进度；查询失败时保留旧进度，下次再查
         val update = soft.value?.update
-        LaunchedEffect(update) {
+        LaunchedEffect(soft, update) {
             if (update?.state?.busy != true) return@LaunchedEffect
             while (true) {
                 delay(POLL_MS)
-                graph.vehicles.currentOwned().flatMap { repo.software(it.vin) }.onSuccess { soft.update(it) }
+                software.current().onSuccess { soft.update(it) }
             }
         }
 
-        fun change(done: String? = null, action: suspend (vin: String) -> AppResult<VehicleSoftware>) = scope.launch {
-            overlay.withLoading { graph.vehicles.currentOwned().flatMap { action(it.vin) } }
+        fun change(done: String? = null, action: suspend () -> AppResult<VehicleSoftware>) = scope.launch {
+            overlay.withLoading { action() }
                 .onSuccess { soft.update(it); if (done != null) overlay.toast(done) }
                 .onFailure { overlay.toast(it.userMessage) }
         }
 
-        fun install(u: SoftwareUpdate, atMillis: Long) = scope.launch {
-            val title = if (atMillis == 0L) i18n("car_confirm_install_now", u.version) else i18n("car_confirm_install_at", timeText(atMillis))
-            if (!overlay.confirm(title, i18n("car_install_warning", u.installMinutes), confirmText = i18n("car_install"))) return@launch
-            val auth = graph.core.biometric.authenticateIfEnrolled(i18n("car_verify_to_install"))
-            if (auth is AppResult.Failure) {
-                if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
-                return@launch
-            }
-            change(if (atMillis == 0L) null else i18n("car_scheduled")) { repo.install(it, u.version, atMillis) }
+        fun install(plan: InstallPlan, title: String, warning: String, done: String?) = scope.launch {
+            val order = software.order(vin, plan).getOrElse { overlay.toast(it.userMessage); return@launch }
+            val approval = overlay.approve(graph, order, title, warning, i18n("car_verify_to_install"), confirmText = if (plan is InstallPlan.Once) i18n("car_install") else i18n("car_turn_on")) ?: return@launch
+            change(done) { software.install(order, approval) }
+        }
+
+        fun installNow(u: SoftwareUpdate) = install(InstallPlan.Once(u.version), i18n("car_confirm_install_now", u.version), i18n("car_install_warning", u.installMinutes), done = null)
+
+        fun installAt(u: SoftwareUpdate, atMillis: Long) =
+            install(InstallPlan.Once(u.version, atMillis), i18n("car_confirm_install_at", timeText(atMillis)), i18n("car_install_warning", u.installMinutes), i18n("car_scheduled"))
+
+        fun setAutoInstall(on: Boolean) {
+            if (on) install(InstallPlan.EveryNight, i18n("car_confirm_auto_update"), i18n("car_auto_update_warning"), done = null)
+            else change { software.turnOffAutoInstall(vin) }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -117,7 +127,7 @@ internal class SoftwareUpdatePage : AppPage() {
                         s.update?.let { u -> item(key = "update") { UpdateCard(u) } }
                         item(key = "auto") {
                             CellGroup(footer = i18n("car_update_conditions")) {
-                                SwitchItem(i18n("car_auto_update"), s.autoInstall, { on -> change { repo.setAutoInstall(it, on) } }, description = i18n("car_auto_update_hint"))
+                                SwitchItem(i18n("car_auto_update"), s.autoInstall, ::setAutoInstall, description = i18n("car_auto_update_hint"))
                             }
                         }
                     }
@@ -125,8 +135,8 @@ internal class SoftwareUpdatePage : AppPage() {
             }
             if (update != null && !update.state.busy) BottomActionBar(bottomInset) {
                 Actions(
-                    update, onDownload = { change { repo.download(it, update.version) } }, onInstall = { install(update, 0) },
-                    onSchedule = { picking = true }, onCancel = { change(i18n("car_schedule_cancelled")) { repo.cancelSchedule(it) } },
+                    update, onDownload = { change { software.download(vin, update.version) } }, onInstall = { installNow(update) },
+                    onSchedule = { picking = true }, onCancel = { change(i18n("car_schedule_cancelled")) { software.cancelSchedule(vin) } },
                 )
             }
         }
@@ -136,7 +146,7 @@ internal class SoftwareUpdatePage : AppPage() {
             val night: LocalDateTime = now.date.plus(1, DateTimeUnit.DAY).atTime(NIGHT_HOUR, 0)
             DateTimePickerSheet(picking, night, min = now, max = now.date.plus(DAYS_AHEAD, DateTimeUnit.DAY).atTime(23, 59), onDismiss = { picking = false }, title = i18n("car_when_to_install"), minuteStep = 10) { t ->
                 picking = false
-                install(update, t.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())
+                installAt(update, t.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())
             }
         }
     }

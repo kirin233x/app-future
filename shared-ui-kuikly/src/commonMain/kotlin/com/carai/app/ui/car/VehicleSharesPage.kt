@@ -10,17 +10,19 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
+import com.carai.app.core.result.getOrElse
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.time.DateTimes
-import com.carai.app.domain.vehicle.SaveShareUseCase
 import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.ShareRequest
+import com.carai.app.domain.vehicle.ShareService
 import com.carai.app.domain.vehicle.ShareState
 import com.carai.app.domain.vehicle.VehicleShare
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.approve
 import com.carai.app.ui.common.rememberLeaveGuard
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -85,7 +87,7 @@ internal class VehicleSharesPage : AppPage() {
         val scope = rememberSafeScope()
         val list = rememberResource(car?.vin) {
             val loaded = if (graph.vehicles.garage.value.loaded) AppResult.Success(graph.vehicles.garage.value) else graph.vehicles.refresh()
-            loaded.flatMap { g -> g.current?.takeUnless { it.borrowed }?.let { graph.car.vehicleShareRepository.shares(it.vin) } ?: AppResult.Success(emptyList()) }
+            loaded.flatMap { g -> g.current?.takeUnless { it.borrowed }?.let { graph.car.shares.list(it.vin) } ?: AppResult.Success(emptyList()) }
         }
         fun edit(id: String) = scope.launch {
             if (Router.pushForResult<Boolean>(Pages.VEHICLE_SHARE_EDIT, mapOf("vin" to car?.vin.orEmpty(), "id" to id)) == true) list.reload()
@@ -140,7 +142,7 @@ internal class VehicleShareEditPage : AppPage() {
         val saved = rememberResource(id) {
             // 默认只给控车：位置和记录涉及隐私，由车主自己打开
             if (id.isEmpty()) AppResult.Success(VehicleShare("", permissions = listOf(SharePermission.CONTROL.id)))
-            else graph.car.vehicleShareRepository.shares(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(i18n("car_share_gone"))) }
+            else graph.car.shares.list(vin).flatMap { l -> l.firstOrNull { it.id == id }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(i18n("car_share_gone"))) }
         }
         var dirty by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -160,25 +162,28 @@ internal class VehicleShareEditPage : AppPage() {
         var picking by remember { mutableStateOf(false) }
         fun set(s: VehicleShare) { draft = s; onDirty(s != initial) }
 
-        /** 授权等于把车交给别人，和远程解锁一样要验证身份 */
+        /** 授权等于把车交给别人，和远程解锁一样：先让车主看清给谁什么权限，再验证身份 */
         fun save() = scope.launch {
-            val auth = graph.core.biometric.authenticateIfEnrolled(i18n("car_verify_to_share"))
-            if (auth is AppResult.Failure) { overlay.toast(auth.error.userMessage); return@launch }
-            overlay.withLoading { graph.car.saveShare(vin, initial.id, ShareRequest(draft.name, draft.phone, draft.permissions, draft.untilMillis)) }
+            val order = graph.car.shares.order(vin, initial.id, ShareRequest(draft.name, draft.phone, draft.permissions, draft.untilMillis))
+                .getOrElse { overlay.toast(it.userMessage); return@launch }
+            val r = order.request
+            val title = if (isNew) i18n("car_confirm_share", r.name) else i18n("car_confirm_edit_share", r.name)
+            val approval = overlay.approve(graph, order, title, i18n("car_share_summary", r.phone, permissionText(r.permissions), untilText(r.untilMillis)), i18n("car_verify_to_share")) ?: return@launch
+            overlay.withLoading { graph.car.shares.save(order, approval) }
                 .onSuccess { overlay.toast(if (isNew) i18n("car_invitation_sent") else i18n("car_saved_now")); Router.back(true) }
                 .onFailure { overlay.toast(it.userMessage) }
         }
 
         fun revoke() = scope.launch {
             if (!overlay.confirm(i18n("car_confirm_remove_share", initial.name), i18n("car_remove_share_hint"), confirmText = i18n("car_remove_access_short"), destructive = true)) return@launch
-            overlay.withLoading { graph.car.vehicleShareRepository.revoke(vin, initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { graph.car.shares.revoke(vin, initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
         }
 
         Column(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                 item(key = "who") {
                     if (isNew) AppCard(i18n("car_share_with")) {
-                        AppTextField(draft.name, { set(draft.copy(name = it)) }, i18n("car_share_name_hint"), maxLength = SaveShareUseCase.MAX_NAME)
+                        AppTextField(draft.name, { set(draft.copy(name = it)) }, i18n("car_share_name_hint"), maxLength = ShareService.MAX_NAME)
                         AppTextField(draft.phone, { set(draft.copy(phone = it)) }, i18n("car_share_phone_hint"), maxLength = 11, keyboardType = KeyboardType.Number)
                     } else CellGroup { ListItem(initial.name, initial.phone, icon = AppIcons.USER) }
                 }

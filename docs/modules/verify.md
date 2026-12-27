@@ -1,16 +1,24 @@
 # 敏感操作验证 `graph.verifier`
 
 ## 职责
-授权用车、解绑、支付这类操作前，向**服务端**证明是本人在操作。开通了指纹验证就按一下指纹，没开通或指纹用不了时用短信验证码。
+解绑、支付这类操作前，向**服务端**证明是本人在操作。开通了指纹验证就按一下指纹，没开通或指纹用不了时用短信验证码。
 
 | 要做什么 | 用哪个 |
 |---|---|
-| 服务端必须确认是本人（授权用车、解绑、支付、改手机号） | 这里 |
-| 控车、执行用车场景：手机上确认本人，执行时由 domain 检查 | `graph.approver`，见下一节 |
+| 服务端必须确认是本人（解绑、支付、改手机号；授权用车等后端支持后也接上） | 这里 |
+| 控车、执行用车场景、安装车辆系统、授权用车：手机上确认本人，执行时由 domain 检查 | `graph.approver`，见下一节 |
 | 只想弹一次系统验证，不涉及执行什么 | [biometric](biometric.md) |
 
-## 控车确认 `graph.approver`
-高风险指令（`ControlCommand.warning` 不为空）和含这些指令的场景，没有凭据就执行不了，检查在 `VehicleManager.control` 和 `SceneService.run` 里，页面、助手都绕不过去。
+## 操作确认 `graph.approver`
+没有凭据就执行不了，检查在 domain 里，页面、助手都绕不过去：
+
+| 操作 | 准备 → 执行 |
+|---|---|
+| 高风险指令（`ControlCommand.warning` 不为空） | `graph.vehicles.order(command)` → `control(order, approval)` |
+| 含高风险指令的场景 | `graph.car.scenes.order(scene)` → `run(order, approval)` |
+| 安装车辆系统、打开夜间自动升级 | `graph.car.software.order(vin, plan)` → `install(order, approval)` |
+| 新增或修改用车授权 | `graph.car.shares.order(vin, id, request)` → `save(order, approval)` |
+
 ```kotlin
 val order = graph.vehicles.order(command).getOrElse { .. }        // 固定哪次登录、哪辆车、什么参数
 val approval = overlay.approve(graph, order, 标题, 后果, "验证身份以解锁") ?: return@launch   // ui/common/Approve.kt：弹窗 + 指纹
@@ -19,7 +27,8 @@ graph.vehicles.control(order, approval)
 - 凭据（`Approval`）只能由 `Approver` 发出，只对那一个 `order` 有效，1 分钟过期。期间换了车、重新登录、改了参数都会被拒绝，提示重新操作。
 - 助手的确认卡片走同一套：`AssistantFunction` 写 `target = { vehicles.order(command) }`，执行时带上 `call.approval`。
 - 控车按钮直接用 `rememberVehicleControl(graph)`，上面的步骤都在里面。
-- **它只证明手机这边是本人。** 控车接口的最终鉴权在服务端；后端支持后，可以在这里再接下面的一次性凭证。
+- 新的高风险操作照这个写：`order` 里固定 `session.loginId`、车架号和全部参数（data class），执行时重新 `order` 一遍，和传入的不相等、或 `approval.covers(order, now)` 不成立就拒绝；直接发请求的 Repository 在 `XxxGraph` 里写成 `internal`。测试照 `ControlApprovalTest`。
+- **它只证明手机这边是本人。** 这些接口的最终鉴权在服务端；后端支持后，可以在这里再接下面的一次性凭证。
 
 ## 用法
 下面都是 `graph.verifier`。页面里只用一个函数，验证码弹窗、改用短信、提示开通都由它处理：

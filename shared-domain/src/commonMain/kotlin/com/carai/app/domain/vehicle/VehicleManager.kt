@@ -223,6 +223,10 @@ class VehicleManager(
     suspend fun currentOwned(): AppResult<Vehicle> =
         current { if (it.borrowed) AppResult.Failure(AppError.Validation(i18n("vehicle_owner_only"))) else null }
 
+    /** 同上，并且还是用户看着的那辆 [vin]：中途换了车就失败，不会做到另一辆车上 */
+    suspend fun currentOwned(vin: String): AppResult<Vehicle> =
+        currentOwned().flatMap { if (it.vin == vin) AppResult.Success(it) else outdated() }
+
     private suspend fun current(check: (Vehicle) -> AppResult.Failure?): AppResult<Vehicle> {
         if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
         val vehicle = _garage.value.current ?: return noVehicle()

@@ -7,10 +7,12 @@ import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.map
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.util.Validators
 import com.carai.app.domain.session.SessionManager
+import com.carai.app.domain.verify.Approval
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -70,7 +72,7 @@ data class ShareInvite(
 /** 自己的车什么都能做；被授权的车看 [Vehicle.permissions]。服务端也必须检查，这里只负责提前告诉用户 */
 fun Vehicle.allows(permission: SharePermission): Boolean = !borrowed || permission.id in permissions
 
-/** 用车授权。被授权的车和自己的车一起出现在 `VehicleManager.garage` 里，`borrowed = true` */
+/** 用车授权的接口，车主这边由 [ShareService] 检查后调用，页面只用它。被授权的车和自己的车一起出现在 `VehicleManager.garage` 里，`borrowed = true` */
 interface VehicleShareRepository {
     suspend fun shares(vin: String): AppResult<List<VehicleShare>>
     suspend fun invite(vin: String, request: ShareRequest): AppResult<VehicleShare>
@@ -93,9 +95,23 @@ class RemoteVehicleShareRepository(private val http: HttpClient) : VehicleShareR
     override suspend fun decline(id: String) = http.post<ApiEnvelope<Boolean>>("/vehicle-invites/$id/decline").unwrap().map { }
 }
 
-/** 新增授权（[id] 为空）或修改：校验后再提交。修改时不看姓名和手机号 */
-class SaveShareUseCase(private val repo: VehicleShareRepository, private val session: SessionManager, private val clock: AppClock) {
-    suspend operator fun invoke(vin: String, id: String, request: ShareRequest): AppResult<VehicleShare> {
+/** 准备好的授权，见 [ShareService.order]。[id] 为空是新增 */
+data class ShareOrder(val loginId: Long?, val vin: String, val id: String, val request: ShareRequest)
+
+/** 车主把车授权给别人。参数里的 `vin` 是页面上正显示的那辆车，中途换了车会失败 */
+class ShareService(
+    private val repo: VehicleShareRepository,
+    private val vehicles: VehicleManager,
+    private val session: SessionManager,
+    private val clock: AppClock,
+) {
+    suspend fun list(vin: String): AppResult<List<VehicleShare>> = vehicles.currentOwned(vin).flatMap { repo.shares(vin) }
+
+    /** 收回授权，立即生效。只会减少权限，不用验证身份 */
+    suspend fun revoke(vin: String, id: String): AppResult<Unit> = vehicles.currentOwned(vin).flatMap { repo.revoke(vin, id) }
+
+    /** 准备新增（[id] 为空）或修改：检查填写的内容，固定是哪次登录、哪辆车、给谁什么权限。修改时不看姓名和手机号 */
+    suspend fun order(vin: String, id: String, request: ShareRequest): AppResult<ShareOrder> = vehicles.currentOwned(vin).flatMap {
         val r = request.copy(name = request.name.trim(), phone = request.phone.trim())
         val error = when {
             id.isEmpty() && r.name.isEmpty() -> i18n("vehicle_name_required")
@@ -104,8 +120,17 @@ class SaveShareUseCase(private val repo: VehicleShareRepository, private val ses
             r.untilMillis != 0L && r.untilMillis <= clock.nowMillis() -> i18n("vehicle_end_time_past")
             else -> null
         }
-        if (error != null) return AppResult.Failure(AppError.Validation(error))
-        return if (id.isEmpty()) repo.invite(vin, r) else repo.update(vin, id, ShareUpdate(r.permissions, r.untilMillis))
+        if (error != null) AppResult.Failure(AppError.Validation(error)) else AppResult.Success(ShareOrder(session.loginId, vin, id, r))
+    }
+
+    /** 授权等于把车交给别人：准备之后换了车、换了登录，或没有有效的 [approval]，都不会提交 */
+    suspend fun save(order: ShareOrder, approval: Approval): AppResult<VehicleShare> = order(order.vin, order.id, order.request).flatMap { now ->
+        val (_, vin, id, r) = order
+        when {
+            now != order || !approval.covers(order, clock.nowMillis()) -> AppResult.Failure(AppError.Validation(i18n("vehicle_confirm_outdated")))
+            id.isEmpty() -> repo.invite(vin, r)
+            else -> repo.update(vin, id, ShareUpdate(r.permissions, r.untilMillis))
+        }
     }
 
     companion object {

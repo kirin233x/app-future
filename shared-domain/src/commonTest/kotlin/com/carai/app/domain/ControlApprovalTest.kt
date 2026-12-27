@@ -20,12 +20,16 @@ import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.AssistantSession
 import com.carai.app.domain.assistant.ConfirmState
+import com.carai.app.domain.ota.InstallPlan
 import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.scene.Scene
 import com.carai.app.domain.scene.SceneAction
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.User
 import com.carai.app.domain.vehicle.ControlCommand
+import com.carai.app.domain.vehicle.SharePermission
+import com.carai.app.domain.vehicle.ShareRequest
+import com.carai.app.domain.verify.Approval
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Instant
 import kotlin.test.Test
@@ -34,18 +38,19 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** 高风险控车：不管从页面、助手还是场景进来，用户确认的是什么，执行的就只能是什么 */
+/** 控车、场景、安装车辆系统、授权用车：不管从哪里进来，用户确认的是什么，执行的就只能是什么 */
 class ControlApprovalTest {
     private val clock = FixedClock(Instant.parse("2026-12-27T00:00:00Z"))
     private val biometric = FakeBiometricService()
     private val backend = MockApi.install(MockHttpEngine(), clock)
 
-    /** 真正发到车上的：地址里带着车架号 */
+    /** 真正发出去的高风险操作：地址里带着车架号 */
     private val sent = mutableListOf<String>()
+    private val risky = listOf("/commands", "/run", "/software/install", "/software/auto-install", "/shares")
     private val graph = AppGraph(
         CoreGraph.forTest(clock = clock, biometricService = biometric, httpEngine = object : HttpEngine {
             override suspend fun execute(request: HttpRequest) = backend.execute(request).also {
-                if (request.method == HttpMethod.POST && ("/commands" in request.url || "/run" in request.url)) sent += request.url
+                if (request.method != HttpMethod.GET && risky.any { it in request.url }) sent += request.url
             }
         }),
         AppConfig(useMockApi = false),
@@ -61,7 +66,10 @@ class ControlApprovalTest {
     }
 
     /** 换到另一辆车，返回换之前的那辆 */
-    private suspend fun switchCar(): String = current.also { assertNotNull(vehicles.bind("LCARA100000000009").getOrNull()) }
+    private suspend fun switchCar(): String = current.also {
+        val another = "LCARA100000000009"
+        if (vehicles.garage.value.vehicles.any { it.vin == another }) vehicles.select(another) else assertNotNull(vehicles.bind(another).getOrNull())
+    }
 
     @Test
     fun riskyCommandsNeedApprovalFromAnyEntrance() = runTest {
@@ -171,5 +179,85 @@ class ControlApprovalTest {
         vehicles.select(old)
         assertTrue(scenes.order(scene).flatMap { scenes.run(it, approval) }.getOrNull()!!.failed.isEmpty())
         assertTrue(old in sent.single())
+    }
+
+    /** 换车、重新登录、过期后，[order] 都不能再执行；同意的是 [other] 也不行。最后换一份有效的，只发给原来那辆车 */
+    private suspend fun <T : Any> onlyRunsWhatWasApproved(other: suspend () -> T, order: suspend () -> T, run: suspend (T, Approval) -> AppResult<*>) {
+        suspend fun approve(o: T) = graph.approver.approve(o, "").getOrNull()!!
+        suspend fun rejected(o: T, a: Approval, why: String) = assertIs<AppError.Validation>(run(o, a).errorOrNull(), why)
+        val first = order()
+        rejected(first, approve(other()), "同意的是别的内容")
+        val old = switchCar()
+        rejected(first, approve(first), "换了车")
+        vehicles.select(old)
+        val late = approve(first)
+        clock.advanceMillis(61_000)
+        rejected(first, late, "过期")
+        val again = approve(first)
+        graph.sessionManager.logout(); signIn(); vehicles.select(old)
+        rejected(first, again, "同一账号重新登录过")
+        assertTrue(sent.isEmpty(), "$sent")
+
+        val now = order()
+        assertNotNull(run(now, approve(now)).getOrNull())
+        assertTrue(old in sent.single(), "$sent")
+    }
+
+    @Test
+    fun softwareIsInstalledOnlyOnTheCarTheUserConfirmed() = runTest {
+        signIn()
+        val vin = current
+        val software = graph.car.software
+        val version = software.current().getOrNull()!!.update!!.version
+        software.download(vin, version)
+        repeat(4) { software.current() }
+        onlyRunsWhatWasApproved(
+            other = { software.order(vin, InstallPlan.Once(version, clock.nowMillis() + 3_600_000)).getOrNull()!! },
+            order = { software.order(vin, InstallPlan.Once(version)).getOrNull()!! },
+            run = software::install,
+        )
+        sent.clear()
+        onlyRunsWhatWasApproved(
+            other = { software.order(vin, InstallPlan.Once(version)).getOrNull()!! },
+            order = { software.order(vin, InstallPlan.EveryNight).getOrNull()!! },
+            run = software::install,
+        )
+        assertTrue(software.current().getOrNull()!!.autoInstall)
+    }
+
+    @Test
+    fun carIsSharedOnlyAsTheUserConfirmed() = runTest {
+        signIn()
+        val vin = current
+        val shares = graph.car.shares
+        val request = ShareRequest("小李", "13800000001", listOf(SharePermission.CONTROL.id))
+        onlyRunsWhatWasApproved(
+            other = { shares.order(vin, "", request.copy(phone = "13800000002")).getOrNull()!! },
+            order = { shares.order(vin, "", request).getOrNull()!! },
+            run = shares::save,
+        )
+        sent.clear()
+        val id = shares.list(vin).getOrNull()!!.first().id
+        onlyRunsWhatWasApproved(
+            other = { shares.order(vin, id, request).getOrNull()!! },
+            order = { shares.order(vin, id, request.copy(permissions = SharePermission.entries.map { it.id })).getOrNull()!! },
+            run = shares::save,
+        )
+    }
+
+    /** 页面上还是换车之前的内容时，点哪个按钮都不能作用到新车上；参数里带来的车架号也不可信 */
+    @Test
+    fun ownerActionsAreOnlyForTheCurrentOwnCar() = runTest {
+        signIn()
+        val old = switchCar()
+        val software = graph.car.software
+        val shares = graph.car.shares
+        for (vin in listOf(old, "LSOMEONEELSE00001", "")) {
+            listOf(
+                software.order(vin, InstallPlan.EveryNight), software.download(vin, "3.2.0"), software.cancelSchedule(vin), software.turnOffAutoInstall(vin),
+                shares.order(vin, "", ShareRequest("小李", "13800000001", emptyList())), shares.revoke(vin, "s1"), shares.list(vin),
+            ).forEachIndexed { i, r -> assertIs<AppError.Validation>(r.errorOrNull(), "$vin 第 $i 个") }
+        }
+        assertTrue(sent.isEmpty(), "$sent")
     }
 }

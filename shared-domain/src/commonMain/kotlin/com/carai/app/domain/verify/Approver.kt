@@ -11,7 +11,7 @@ class Approval internal constructor(private val target: Any, private val expires
 }
 
 /**
- * 高风险操作（解锁、开窗、执行含这些步骤的场景）在手机上验证本人，得到执行时要出示的 [Approval]。
+ * 高风险操作（解锁、开窗、执行含这些步骤的场景、安装车辆系统、把车授权给别人）在手机上验证本人，得到执行时要出示的 [Approval]。
  * 要不要验证、凭据对不对，由执行操作的 domain 代码检查，页面和助手都绕不过去。
  * ```
  * val order = graph.vehicles.order(command)                 // 先固定：哪次登录、哪辆车、什么指令

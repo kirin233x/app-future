@@ -8,7 +8,7 @@
 
 | 模块 | 入口 | 主要内容 | 包 |
 |---|---|---|---|
-| 爱车 | `graph.car`（`CarGraph`）；车辆用 `graph.vehicles` | `vehicles`、`scenes`、`tripRepository`、`chargingHistoryRepository`、`sentryRepository`、`vehicleShareRepository`、`vehicleSoftwareRepository` | `domain.vehicle` 等 |
+| 爱车 | `graph.car`（`CarGraph`）；车辆用 `graph.vehicles` | `vehicles`、`scenes`、`tripRepository`、`chargingHistoryRepository`、`sentryRepository`、`shares`、`software` | `domain.vehicle` 等 |
 | 社区 | `graph.community`（`CommunityGraph`） | `communityRepository`、`authorRepository`、`toggleLike(post)`、`createPost(draft)`、`addComment(post, text)`、`postDetailViewModel` | `domain.community` |
 | 精选 | `graph.mall`（`MallGraph`） | `mallRepository`、`reviewRepository`、`orderRepository`、`addressRepository`、`benefitRepository` | `domain.mall` `order` `benefit` |
 | 服务 | `graph.service`（`ServiceGraph`） | `serviceRepository`、`createBooking(...)` | `domain.service` |
@@ -40,11 +40,18 @@
 | `order(command, temperature?)` | 准备一条指令：固定登录、车辆、参数，并检查权限和车型 |
 | `control(order, approval?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
 
-新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [控车确认](verify.md#控车确认-graphapprover)。
+新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [操作确认](verify.md#操作确认-graphapprover)。
 
 **只有部分车型有的功能**（加热、除霜、哨兵、宠物 / 露营模式）登记在 `VehicleFeature`：车辆接口的 `features` 说支持哪些，车况的 `active` 说哪些开着。不支持的不显示，`control` 也会拒绝；助手按清单自动生成「打开 / 关闭」两个功能。
 
-### 用车授权 `vehicleShareRepository`、`saveShare(...)`、`acceptInvite(id)`
+### 用车授权 `shares: ShareService`、`acceptInvite(id)`
+| 接口 | 说明 |
+|---|---|
+| `list(vin)` / `revoke(vin, id)` | 发出去的授权；收回立即生效，不用验证身份 |
+| `order(vin, id, request)` / `save(order, approval)` | 新增（`id` 为空）或修改，必须带 [`approval`](verify.md#操作确认-graphapprover) |
+
+`vin` 是页面上显示的那辆车，中途换了车或不是自己的车会失败。接口层 `vehicleShareRepository` 是 `internal`，页面调不到。
+
 车主按 `SharePermission`（控车、充电设置、位置、用车记录）和期限授权给别人的手机号；对方在「我的车辆」接受后，车出现在他的 `garage` 里，`borrowed = true`。
 
 - 用到某项权限的页面先看 `vehicle.allows(SharePermission.X)`，不允许就不显示；`VehicleManager` 的方法也会检查并给出原因。**服务端必须再检查一遍**，并在到期时收回。
@@ -56,7 +63,7 @@
 | 接口 | 说明 |
 |---|---|
 | `mine()` / `save(scene)` / `delete(id)` | 当前车的场景，按车保存在服务端 |
-| `order(scene)` / `run(order, approval?) { progress -> }` | 有高风险步骤的要带 [`approval`](verify.md#控车确认-graphapprover)。服务端依次下发，App 只查询进度，离开页面不影响执行；有步骤失败时仍返回成功，看 `SceneRun.failed` |
+| `order(scene)` / `run(order, approval?) { progress -> }` | 有高风险步骤的要带 [`approval`](verify.md#操作确认-graphapprover)。服务端依次下发，App 只查询进度，离开页面不影响执行；有步骤失败时仍返回成功，看 `SceneRun.failed` |
 
 - 场景里能用的操作就是 `ControlCommand`，加了新指令这里自动能选，不用改页面。
 - 有 `warning` 的指令：手动执行前先确认并验证身份；不能放进定时场景；助手遇到会打开页面，不直接执行。
@@ -69,10 +76,16 @@
 - `trips(vin, cursor, size)` / `trip(vin, id)` / `delete(vin, id)`。行程含去过的地方，只存服务端，不缓存。行程轨迹图要接地图 SDK 后再加。
 - 两者都需要 `SharePermission.RECORDS`。
 
-### 车辆系统升级 `vehicleSoftwareRepository`
-- 只有车主能用：车架号从 `vehicles.currentOwned()` 取。App 自己的升级是 `graph.updates`，两者无关。
-- `software / download / install(vin, version, atMillis) / cancelSchedule / setAutoInstall` 都返回最新的 `VehicleSoftware`。`UpdateState.busy` 时页面每 3 秒查一次进度。
-- 安装期间车不能用：页面先说明后果，再验证身份；服务端仍要检查挡位、电量、车内是否有人。不给助手开放安装，只能打开页面。
+### 车辆系统升级 `software: SoftwareService`
+| 接口 | 说明 |
+|---|---|
+| `current()` | 当前车的系统版本和可以升级的版本 |
+| `download(vin, version)` / `cancelSchedule(vin)` / `turnOffAutoInstall(vin)` | `vin` 是页面上显示的那辆车，中途换了车会失败 |
+| `order(vin, plan)` / `install(order, approval)` | 必须带 [`approval`](verify.md#操作确认-graphapprover)。`InstallPlan.Once(version, atMillis)` 装一个版本（0 = 马上），`InstallPlan.EveryNight` 打开夜间自动升级 |
+
+- 只有车主能用。App 自己的升级是 `graph.updates`，两者无关。
+- 除 `order` 外都返回最新的 `VehicleSoftware`。`UpdateState.busy` 时页面每 3 秒查一次进度。
+- 安装期间车不能用：页面先说明后果，再验证身份，没有凭据 `install` 会拒绝。自动升级打开后不再逐个询问，所以打开时也要确认。服务端仍要检查挡位、电量、车内是否有人。不给助手开放安装，只能打开页面。
 
 ### 哨兵事件 `sentryRepository`
 - `events(vin, cursor, size) / event(vin, id) / delete(vin, id)`，需要 `SharePermission.RECORDS`；打开详情就算已读。

@@ -40,7 +40,7 @@ P0 建议在接入真实生产业务前完成，P1 纳入近期迭代，P2 按�
 
 **建议**　统一由 Domain 的控车服务决定风险和验证要求，页面与助手负责展示交互。确认前固定会话、VIN、指令和参数，提交前重新检查上下文。评估复用 [SensitiveVerifier.kt L1–45](https://github.com/kirin233x/app-future/blob/95eba6c17a65db34620fd41590fd17d084a269f8/shared-domain/src/commonMain/kotlin/com/carai/app/domain/verify/SensitiveVerifier.kt#L1-L45)，服务端负责最终鉴权和凭证校验。
 
-**处理结果**　属实，已修。`VehicleManager.order` 先固定登录、车辆、指令和参数，`control` 对高风险指令强制检查 `Approval`（只对这一条有效，1 分钟过期）。页面、助手、用车场景共用一套，场景原来也有同样的问题。测试 `ControlApprovalTest`。
+**处理结果**　属实，已修。`VehicleManager.order` 先固定登录、车辆、指令和参数，`control` 对高风险指令强制检查 `Approval`（只对这一条有效，1 分钟过期）。页面、助手、用车场景共用一套，场景原来也有同样的问题。之后「车辆系统升级」和「用车授权」也改成了同一套。测试 `ControlApprovalTest`。
 
 `SensitiveVerifier` 已评估，这次没接：它要服务端发放并核对一次性凭证，控车接口还没有这个约定。**现在的凭据只证明手机这边是本人，服务端仍要自己鉴权**，接法写在 [verify.md](docs/modules/verify.md)。
 

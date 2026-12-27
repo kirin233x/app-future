@@ -2,6 +2,7 @@ package com.carai.app.domain
 
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.errorOrNull
+import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.SharePermission
@@ -18,24 +19,27 @@ import kotlin.test.assertTrue
 class VehicleShareTest {
     private val request = ShareRequest(" 小李 ", "13800000001", listOf(SharePermission.CONTROL.id))
 
+    private suspend fun AppGraph.share(vin: String, id: String, request: ShareRequest) =
+        car.shares.order(vin, id, request).flatMap { o -> approver.approve(o, "").flatMap { car.shares.save(o, it) } }
+
     @Test
     fun ownerInvitesChangesAndRevokes() = runTest {
         val g = ownerGraph()
         val vin = g.vehicles.garage.value.current!!.vin
-        suspend fun list() = g.car.vehicleShareRepository.shares(vin).getOrNull()!!
+        suspend fun list() = g.car.shares.list(vin).getOrNull()!!
         val before = list().size
-        val share = g.car.saveShare(vin, "", request).getOrNull()!!
+        val share = g.share(vin, "", request).getOrNull()!!
         assertEquals("小李", share.name)
         assertEquals(ShareState.PENDING, share.state)
         assertFalse("13800000001" in share.phone, "手机号要脱敏")
-        assertTrue(g.car.saveShare(vin, "", request).errorOrNull() != null, "同一个人不能重复邀请")
+        assertTrue(g.share(vin, "", request).errorOrNull() != null, "同一个人不能重复邀请")
 
         // 修改时不需要手机号
         val until = g.clock.nowMillis() + 1_000
-        val changed = g.car.saveShare(vin, share.id, ShareRequest("", "", emptyList(), until)).getOrNull()!!
+        val changed = g.share(vin, share.id, ShareRequest("", "", emptyList(), until)).getOrNull()!!
         assertEquals(emptyList<String>() to until, changed.permissions to changed.untilMillis)
 
-        g.car.vehicleShareRepository.revoke(vin, share.id)
+        g.car.shares.revoke(vin, share.id)
         assertEquals(before, list().size)
     }
 
@@ -46,7 +50,7 @@ class VehicleShareTest {
         listOf(
             request.copy(name = " "), request.copy(phone = "123"), request.copy(phone = g.sessionManager.current!!.user.phone),
             request.copy(untilMillis = g.clock.nowMillis() - 1),
-        ).forEach { assertIs<AppError.Validation>(g.car.saveShare(vin, "", it).errorOrNull(), "$it") }
+        ).forEach { assertIs<AppError.Validation>(g.share(vin, "", it).errorOrNull(), "$it") }
     }
 
     /** 被授权的车只能做车主允许的事 */

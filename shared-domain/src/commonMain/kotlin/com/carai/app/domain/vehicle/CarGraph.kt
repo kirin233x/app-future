@@ -12,6 +12,7 @@ import com.carai.app.domain.common.ModuleGraph
 import com.carai.app.domain.contract.CarApi
 import com.carai.app.domain.contract.MessageApi
 import com.carai.app.domain.ota.RemoteVehicleSoftwareRepository
+import com.carai.app.domain.ota.SoftwareService
 import com.carai.app.domain.ota.VehicleSoftwareRepository
 import com.carai.app.domain.report.DrivingReportRepository
 import com.carai.app.domain.report.DrivingReportSkill
@@ -40,20 +41,24 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     /** 桌面小组件「车况」 */
     val widget by lazy { VehicleWidget(vehicles, ctx.session, core.homeWidgets, core.i18n.language, core.clock) }
 
-    val sceneRepository: SceneRepository by lazy { RemoteSceneRepository(ctx.apiClient) }
+    // internal：执行场景、授权、安装前的检查在下面的 Service 里，页面不能跳过它们直接调接口
+    internal val sceneRepository: SceneRepository by lazy { RemoteSceneRepository(ctx.apiClient) }
+    internal val vehicleShareRepository: VehicleShareRepository by lazy { RemoteVehicleShareRepository(ctx.apiClient) }
+    internal val vehicleSoftwareRepository: VehicleSoftwareRepository by lazy { RemoteVehicleSoftwareRepository(ctx.apiClient) }
 
     /** 当前车的用车场景 */
     val scenes by lazy { SceneService(sceneRepository, vehicles, ctx.session, core.clock) }
-    val vehicleShareRepository: VehicleShareRepository by lazy { RemoteVehicleShareRepository(ctx.apiClient) }
+
+    /** 车主把当前车授权给别人；收到的邀请在 [garageViewModel] */
+    val shares by lazy { ShareService(vehicleShareRepository, vehicles, ctx.session, core.clock) }
 
     /** 车辆系统升级；App 自己的升级是 `graph.updates` */
-    val vehicleSoftwareRepository: VehicleSoftwareRepository by lazy { RemoteVehicleSoftwareRepository(ctx.apiClient, core.clock) }
+    val software by lazy { SoftwareService(vehicleSoftwareRepository, vehicles, ctx.session, core.clock) }
     val sentryRepository: SentryRepository by lazy { RemoteSentryRepository(ctx.apiClient) }
     val tripRepository: TripRepository by lazy { RemoteTripRepository(ctx.apiClient) }
     val chargingHistoryRepository: ChargingHistoryRepository by lazy { RemoteChargingHistoryRepository(ctx.apiClient) }
     val drivingReportRepository: DrivingReportRepository by lazy { RemoteDrivingReportRepository(ctx.apiClient) }
 
-    val saveShare get() = SaveShareUseCase(vehicleShareRepository, ctx.session, core.clock)
     val acceptInvite get() = AcceptInviteUseCase(vehicleShareRepository, vehicles)
 
     fun garageViewModel(scope: CoroutineScope) = GarageViewModel(scope, vehicles, vehicleShareRepository, acceptInvite)

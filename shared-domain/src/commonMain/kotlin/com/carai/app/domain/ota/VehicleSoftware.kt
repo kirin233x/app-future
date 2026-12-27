@@ -1,13 +1,10 @@
 package com.carai.app.domain.ota
 
-import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
-import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.time.AppClock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -50,7 +47,7 @@ data class InstallRequest(val version: String, val atMillis: Long = 0)
 @Serializable
 data class AutoInstallRequest(val enabled: Boolean)
 
-/** 车辆系统升级。都返回最新状态，页面直接替换。只有车主能用，车架号从 `VehicleManager.currentOwned` 取 */
+/** 车辆系统升级的接口。都返回最新状态。谁能用、装之前要不要确认由 [SoftwareService] 检查，页面只用它 */
 interface VehicleSoftwareRepository {
     suspend fun software(vin: String): AppResult<VehicleSoftware>
     suspend fun download(vin: String, version: String): AppResult<VehicleSoftware>
@@ -60,13 +57,12 @@ interface VehicleSoftwareRepository {
     suspend fun setAutoInstall(vin: String, enabled: Boolean): AppResult<VehicleSoftware>
 }
 
-class RemoteVehicleSoftwareRepository(private val http: HttpClient, private val clock: AppClock) : VehicleSoftwareRepository {
+class RemoteVehicleSoftwareRepository(private val http: HttpClient) : VehicleSoftwareRepository {
     override suspend fun software(vin: String) = http.get<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software").unwrap()
     override suspend fun download(vin: String, version: String) =
         http.post<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software/download", jsonBody(InstallRequest(version))).unwrap()
-    override suspend fun install(vin: String, version: String, atMillis: Long): AppResult<VehicleSoftware> =
-        if (atMillis != 0L && atMillis <= clock.nowMillis()) AppResult.Failure(AppError.Validation(i18n("ota_install_time_past")))
-        else http.post<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software/install", jsonBody(InstallRequest(version, atMillis))).unwrap()
+    override suspend fun install(vin: String, version: String, atMillis: Long) =
+        http.post<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software/install", jsonBody(InstallRequest(version, atMillis))).unwrap()
     override suspend fun cancelSchedule(vin: String) = http.delete<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software/schedule").unwrap()
     override suspend fun setAutoInstall(vin: String, enabled: Boolean) =
         http.put<ApiEnvelope<VehicleSoftware>>("/vehicles/$vin/software/auto-install", jsonBody(AutoInstallRequest(enabled))).unwrap()
