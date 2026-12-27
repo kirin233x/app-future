@@ -9,7 +9,7 @@
 | `AppVideo` | Kuikly 内置 `VideoView`（`KRVideoView`），由宿主提供播放器 | `view/SystemVideoView.kt`（MediaPlayer + TextureView），`MainApplication` 注册 | `Views/KRVideoHandler.m`（AVPlayer），`+load` 自动注册 | `views/AppKRVideoAdapter.ets`（ArkUI Video），`EntryAbility` 注册 |
 | `AppWebView` | `components/media/WebNativeView.kt`（`KRAppWebView`） | `view/KRAppWebView.kt`（WebView），`KuiklyRenderActivity.registerExternalRenderView` 注册 | `Views/KRAppWebView.m`（WKWebView），类名即视图名，自动发现 | `views/KRAppWebView.ets`（ArkWeb），`KuiklyViewDelegate` 注册 |
 
-> 验证情况：Android 已编译；iOS / 鸿蒙代码对照 Kuikly 2.32.0 渲染层头文件编写，**尚未编译，也没有上真机**。
+> 验证情况：Android、iOS 已编译；鸿蒙代码对照 Kuikly 2.32.0 渲染层编写，**尚未编译**。三端都没有上真机。
 
 ## 视频 AppVideo
 

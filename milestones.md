@@ -129,10 +129,10 @@
 | F04 | 待复审 | `0282e18` → `931bf57` | `core.memory`；图片、装饰动画 | `MemoryPressureTest`、`SystemObserverTest`、真实首页测试，[M2](docs/milestones/M2.md) | 真机内存数字待外验 |
 | F13 | 待复审 | `931bf57` → `188262b` | `overlay.showError`，`Resource` 与分页列表 | `FoundationTest`、断网截图，[M2](docs/milestones/M2.md) | 权限弹窗待真机；还原提交即回滚 |
 | F11 | 待复审 | `44d6d7a` → `64ff54e` | `RequestOrder`、`DedupeInterceptor.FRESH`；车况、车库、未读数 | `DataSyncTest`，[M3](docs/milestones/M3.md) | 接口没有可靠版本号，按请求先后判断 |
-| F14 | 待复审 | `64ff54e` → `8a66175` | `core.keptFiles`、开屏图检查、空间不足提示 | `StorageManagerTest`、`PromotionTest`，[M3](docs/milestones/M3.md) | 没有使用方，未建通用资源包；iOS 待编译 |
+| F14 | 待复审 | `64ff54e` → `8a66175` | `core.keptFiles`、开屏图检查、空间不足提示 | `StorageManagerTest`、`PromotionTest`，[M3](docs/milestones/M3.md) | 没有使用方，未建通用资源包；iOS 已在 CI 编译，待真机 |
 | F10 | 待复审 | `346ca05` → `c18ccad` | `graph.uploads`；发帖选图 | `UploadQueueTest`、截图，[M3](docs/milestones/M3.md) | 后台持续传输、后端幂等待外验 |
 | F06 | 待复审 | `c6d0cd0` → `8a9512c` | 曝光规则在 core，社区、精选已接 | `ExposureTest`、真实首页测试，[M4](docs/milestones/M4.md) | 还原提交即回滚 |
-| F05 | 待复审 | `8a9512c` → `a83164e` | `AppImage` 与三端图片加载 | `KRImageAdapterTest`、`ImageStatsTest`，[M4](docs/milestones/M4.md) | iOS、鸿蒙原生代码未编译，内存峰值待外验 |
+| F05 | 待复审 | `8a9512c` → `a83164e` | `AppImage` 与三端图片加载 | `KRImageAdapterTest`、`ImageStatsTest`，[M4](docs/milestones/M4.md) | iOS 已在 CI 编译，鸿蒙 ArkTS 未编译，内存峰值待外验 |
 | F07 | 待复审 | `a83164e` → `78d5616`，修正 `7151c6f` | `core.imagePrefetch`，社区推荐流 | `ImagePrefetchTest`、真实首页测试，[M4](docs/milestones/M4.md) | 流量字节数拿不到；不传 `cover` 即关闭 |
 | F08 | 待复审 | `78d5616` → `939df4f` | `core.restore`，主 Tab、社区、精选 | `PageRestoreTest`、真实首页测试，[M4](docs/milestones/M4.md) | 三端真机杀进程待外验 |
 | F12 | 待复审 | `939df4f` → `4396690` | `PromptQueue`，所有弹窗、升级、活动 | `PromptQueueTest`、`PromotionTest`，[M5](docs/milestones/M5.md) | 还原提交即回滚 |
