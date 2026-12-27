@@ -6,6 +6,7 @@ import com.carai.app.core.time.AppClock
 import com.carai.app.domain.contract.CarApi
 import com.carai.app.domain.contract.CarBrief
 import com.carai.app.domain.contract.CarGarage
+import com.carai.app.domain.contract.Place
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -19,7 +20,7 @@ class VehicleCarApi(private val vehicles: VehicleManager, private val clock: App
 
     override fun destinationTarget(): CarBrief? = vehicles.garage.value.current?.takeIf { it.allows(SharePermission.CONTROL, clock.nowMillis()) && it.supports(VehicleAbility.DESTINATION) }?.toBrief()
 
-    override suspend fun sendDestination(name: String, latitude: Double, longitude: Double) = vehicles.sendDestination(Destination(name, latitude, longitude))
+    override suspend fun sendDestination(place: Place) = vehicles.sendDestination(place.gcj02.let { Destination(place.name, it.latitude, it.longitude) })
 
     private fun Vehicle.toBrief() = CarBrief(vin, name, model, plate)
     private fun GarageState.toBrief() = CarGarage(loaded, vehicles.map { it.toBrief() }, current?.toBrief())

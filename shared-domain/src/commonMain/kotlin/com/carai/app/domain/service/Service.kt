@@ -12,6 +12,8 @@ import com.carai.app.core.result.map
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.common.PageDto
+import com.carai.app.domain.contract.Place
+import com.carai.app.domain.contract.PlaceSource
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -42,10 +44,15 @@ data class ChargingStation(
     val totalPiles: Int,
     val centsPerKwh: Long,
     val fast: Boolean = true,
-)
+) {
+    /** 坐标有问题时为 null，不能导航 */
+    val place: Place? get() = Place.fromApi(name, address, PlaceSource.STATION, latitude, longitude)
+}
 
 @Serializable
-data class Store(val id: String, val name: String, val address: String, val phone: String = "")
+data class Store(val id: String, val name: String, val address: String, val phone: String = "", val latitude: Double? = null, val longitude: Double? = null) {
+    val place: Place? get() = Place.fromApi(name, address, PlaceSource.STORE, latitude, longitude)
+}
 
 @Serializable
 enum class BookingType(val id: String, internal val textId: String) {

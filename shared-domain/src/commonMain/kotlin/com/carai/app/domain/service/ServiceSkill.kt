@@ -1,8 +1,6 @@
 package com.carai.app.domain.service
 
 import com.carai.app.core.i18n.i18nZh
-import com.carai.app.core.location.LocationOptions
-import com.carai.app.core.location.LocationService
 import com.carai.app.core.platform.SystemService
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
@@ -20,7 +18,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /** 助手的服务功能：充电站、预约、客服 */
-class ServiceSkill(private val repo: ServiceRepository, private val location: LocationService, private val system: SystemService) : AssistantSkill {
+class ServiceSkill(private val repo: ServiceRepository, private val places: PlaceService, private val system: SystemService) : AssistantSkill {
     override val id = "service"
     override val group = SkillGroup.SERVICE
 
@@ -73,10 +71,8 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
 
     private suspend fun charging(filter: StationFilter, elsewhere: Boolean): AssistantReply {
         // 对话里不能干等，室内没信号时尽快退回默认位置
-        val located = location.lastLocation?.let { AppResult.Success(it) } ?: location.current(LocationOptions(timeoutMs = LOCATE_TIMEOUT_MS))
-        val here = located.getOrNull()
-        val lat = here?.latitude ?: DEFAULT_LAT
-        val lng = here?.longitude ?: DEFAULT_LNG
+        val located = places.recent()?.let { AppResult.Success(it) } ?: places.locate(LOCATE_TIMEOUT_MS)
+        val (lat, lng) = (located.getOrNull() ?: places.default).gcj02
         val all = when (val r = repo.chargingStations(lat, lng)) {
             is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
             is AppResult.Success -> r.value
@@ -112,8 +108,6 @@ class ServiceSkill(private val repo: ServiceRepository, private val location: Lo
         val PLACE = Regex("公司|单位|家附近|我家|高速")
         const val MAX_STATIONS = 4
         const val LOCATE_TIMEOUT_MS = 5_000L
-        const val DEFAULT_LAT = 22.5405
-        const val DEFAULT_LNG = 113.9345
         /** 按钮把条件带到列表页，不用重新选 */
         fun card(filter: StationFilter) = """
             {"type":"Column","children":[

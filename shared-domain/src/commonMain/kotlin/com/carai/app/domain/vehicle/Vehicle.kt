@@ -48,6 +48,8 @@ data class VehicleStatus(
     val tires: List<TirePressure> = emptyList(),
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
+    /** 位置误差（米），未知为 -1 */
+    val locationAccuracy: Double = -1.0,
     val address: String = "",
     /** 开着的可选功能，取值见 [VehicleFeature.id] */
     val active: List<String> = emptyList(),

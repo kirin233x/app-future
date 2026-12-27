@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.time.DateTimes
+import com.carai.app.core.util.Formats
 import com.carai.app.core.window.WindowInfo
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.Freshness
@@ -18,6 +19,7 @@ import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.allows
 import com.carai.app.domain.vehicle.expired
 import com.carai.app.domain.vehicle.freshness
+import com.carai.app.domain.vehicle.place
 import com.carai.app.domain.vehicle.reportedAt
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.common.BodyText
@@ -112,17 +114,20 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
                 EntryGrid(vehicleEntries(vehicle, now)) { Router.push(it.key) }
             }
         }
-        val place = status.freshness(StatusPart.LOCATION, now)
+        val place = status.place(vehicle.name)
         if (vehicle.allows(SharePermission.LOCATION, now)) item(key = "location") {
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                     AppIcon(AppIcons.LOCATION, size = AppDimens.iconL, tint = AppColors.brand, filled = true)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        BodyText(status.address.takeIf { it.isNotEmpty() && place != Freshness.UNKNOWN } ?: i18n("car_no_location"), maxLines = 2)
-                        HintText(i18n("car_parked_location").let { if (place == Freshness.STALE) withTime(it, status, StatusPart.LOCATION) else it })
+                        BodyText(place?.address?.ifEmpty { null } ?: i18n("car_no_location"), maxLines = 2)
+                        // 误差大的说清楚，不然用户会按着错的位置找
+                        val rough = place != null && place.location.accuracy > ROUGH_METERS
+                        val label = if (rough) i18n("car_parked_nearby", Formats.distance(place.location.accuracy)) else i18n("car_parked_location")
+                        HintText(if (status.freshness(StatusPart.LOCATION, now) == Freshness.STALE) withTime(label, status, StatusPart.LOCATION) else label)
                     }
-                    if (place != Freshness.UNKNOWN) AppButton(i18n("common_navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
-                        navigateTo(status.latitude, status.longitude, vehicle.name)
+                    if (place != null) AppButton(i18n("common_navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
+                        navigateTo(place)
                     }
                 }
             }
@@ -193,6 +198,8 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: 
         }
     }
 }
+
+private const val ROUGH_METERS = 100.0
 
 /** 首屏上看得到的几块 */
 private val MAIN_PARTS = listOf(StatusPart.ENERGY, StatusPart.DOORS)

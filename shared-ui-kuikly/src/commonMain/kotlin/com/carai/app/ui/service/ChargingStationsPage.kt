@@ -10,6 +10,7 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Formats
+import com.carai.app.domain.contract.PlaceSource
 import com.carai.app.domain.service.StationFilter
 import com.carai.app.domain.service.StationWish
 import com.carai.app.ui.base.AppPage
@@ -56,14 +57,13 @@ internal class ChargingStationsPage : AppPage() {
         val navigateTo = rememberMapLauncher(graph)
         val overlay = LocalOverlay.current
         // 先按上次 / 默认位置出列表，定位成功后只重算距离：定位可能要等授权或搜星，不能让整页空等
-        val location = graph.core.location
-        val initial = remember { location.lastLocation }
+        val places = graph.service.places
+        val initial = remember { places.recent() ?: places.default }
         var here by remember { mutableStateOf(initial) }
         LaunchedEffect(Unit) {
-            location.current().onSuccess { here = it }.onFailure { if (here == null) overlay.toast(i18n("service_default_area", it.userMessage)) }
+            places.locate().onSuccess { here = it }.onFailure { if (here.source == PlaceSource.DEFAULT) overlay.toast(i18n("service_default_area", it.userMessage)) }
         }
-        val lat = here?.latitude ?: DEFAULT_LAT
-        val lng = here?.longitude ?: DEFAULT_LNG
+        val (lat, lng) = here.gcj02
         val stations = rememberResource { graph.service.serviceRepository.chargingStations(lat, lng) }
         LaunchedEffect(here) { if (here !== initial) stations.reload() }
         var filter by remember { mutableStateOf(StationWish.parse(params.optString("filter"))) }
@@ -93,17 +93,12 @@ internal class ChargingStationsPage : AppPage() {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Statistic(i18n("service_free_of", s.totalPiles), s.freePiles.toDouble(), Modifier.weight(1f), size = AppFonts.title * 1.2f, color = if (s.freePiles > 0) AppColors.success else AppColors.textSecondary)
                                 Statistic(i18n("service_per_kwh"), s.centsPerKwh / 100.0, Modifier.weight(1f), prefix = "¥", decimals = 2, size = AppFonts.title * 1.2f)
-                                AppButton(i18n("common_navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Medium, icon = AppIcons.NAVIGATE, pill = true) { navigateTo(s.latitude, s.longitude, s.name) }
+                                s.place?.let { place -> AppButton(i18n("common_navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Medium, icon = AppIcons.NAVIGATE, pill = true) { navigateTo(place) } }
                             }
                         }
                     }
                 }
             }
         }
-    }
-
-    private companion object {
-        const val DEFAULT_LAT = 22.5405
-        const val DEFAULT_LNG = 113.9345
     }
 }

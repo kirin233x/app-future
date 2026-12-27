@@ -14,6 +14,7 @@ import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.service.BookingType
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.rememberLeaveGuard
+import com.carai.app.ui.common.rememberMapLauncher
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
@@ -57,6 +58,7 @@ internal class BookingPage : AppPage() {
         val vm = rememberViewModel(type) { graph.service.bookingViewModel(type, it) }
         val state by vm.state.collectAsState()
         val vehicle = state.vehicle
+        val navigateTo = rememberMapLauncher(graph)
         var remark by remember { mutableStateOf("") }
         var showCity by remember { mutableStateOf(false) }
         var showDate by remember { mutableStateOf(false) }
@@ -89,6 +91,7 @@ internal class BookingPage : AppPage() {
                                     .onFailure { overlay.showError(it) }
                             }
                         })
+                        state.store?.place?.let { place -> ListItem(i18n("service_go_to_store"), place.address, icon = AppIcons.NAVIGATE, onClick = { navigateTo(place) }) }
                         ListItem(i18n("service_date"), state.date?.let { DateTimes.format(it) } ?: i18n("service_select"), icon = AppIcons.CALENDAR, onClick = { showDate = true })
                     }
                 }

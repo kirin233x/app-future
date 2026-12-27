@@ -58,7 +58,7 @@ internal fun MockHttpEngine.installService(clock: AppClock) {
     val stores = HashMap<String, Store>()
     route(HttpMethod.GET, "/stores") { req ->
         val city = req.query("city").orEmpty()
-        ok(listOf("体验中心", "授权服务中心", "交付中心").mapIndexed { i, n -> Store("$city-$i", "CarAI $city$n", "${city}示例大道 ${100 + i} 号", "4000000000").also { stores[it.id] = it } })
+        ok(listOf("体验中心", "授权服务中心", "交付中心").mapIndexed { i, n -> Store("$city-$i", "CarAI $city$n", "${city}示例大道 ${100 + i} 号", "4000000000", 22.53 + 0.01 * i, 113.94 + 0.01 * i).also { stores[it.id] = it } })
     }
     val today = DateTimes.today(clock = clock)
     val bookings = mutableListOf(

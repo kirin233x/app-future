@@ -23,6 +23,6 @@ interface CarApi {
     /** 现在能把目的地发到哪辆车；没有车、或车主没授权控车时为 null */
     fun destinationTarget(): CarBrief?
 
-    /** 把目的地发到当前车的导航，坐标为 GCJ-02 */
-    suspend fun sendDestination(name: String, latitude: Double, longitude: Double): AppResult<Unit>
+    /** 把目的地发到当前车的导航 */
+    suspend fun sendDestination(place: Place): AppResult<Unit>
 }

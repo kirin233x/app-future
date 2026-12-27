@@ -36,12 +36,14 @@
 | `status: StateFlow<VehicleStatus?>` | 当前车车况，先缓存后网络。读任何一块之前先看 `status.freshness(StatusPart.X, now)`，见下面「车况新不新」 |
 | `running: StateFlow<List<RunningCommand>>` | 执行中的指令，含别的车；按钮 loading 用 `running.of(vin)`，页面里是 `runningCommands(graph, vin)` |
 | `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 退出或重新登录时状态自动清空，之前发起的请求晚到的结果会被丢弃；同一次登录里先发出、后返回的结果也不会盖掉新的。已经知道车况变了时用 `refreshStatus(fresh = true)` |
-| `sendDestination(Destination)` | 把目的地发到车机，由车上的人确认后才开始导航。页面用 `rememberMapLauncher(graph)`，已经带这一项 |
+| `sendDestination(Destination)` | 把目的地发到车机，由车上的人确认后才开始导航。页面用 `rememberMapLauncher(graph)`，已经带这一项；传 `Place`，不传经纬度 |
 | `order(command, temperature?)` | 准备一条指令：固定登录、车辆、参数，并检查现在能不能执行 |
 | `control(order, approval?)` | 下发 → 受理 → 成功 / 失败 / 结果未知，结束后刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
 | `checkResult(order)` | 结果未知（`error.isCommandUnknown`）时再查一次，不会重新下发 |
 
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [操作确认](verify.md#操作确认-graphapprover)。
+
+**位置**统一用 `contract/Place`：手机 `graph.service.places.locate()`、车辆 `status.place(name)`、充电站和门店的 `place`。来源在 `source`，坐标系、精度、时间在 `location`；取坐标用 `gcj02`。接口里的坐标约定都是 GCJ-02，不合法或 (0, 0) 时 `place` 为 null，就不给导航按钮。`DEFAULT` 是定位不了时的默认位置，不是用户的位置，界面上要说明。
 
 **指令的结果**（`CommandSender`）：手机给每条指令生成一个 id，作为幂等键发出去。
 - 查结果时断一下网不算失败；下发时回复丢了，用 id 去查，服务端没有这条才算失败。
