@@ -15,6 +15,7 @@ import com.carai.app.domain.common.PageDto
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * 服务宫格的一项，由服务端下发：入口增减、排序、灰度不用发版。
@@ -26,8 +27,9 @@ data class ServiceEntry(val key: String, val title: String, val icon: String = "
 @Serializable
 data class ServiceGroup(val title: String, val entries: List<ServiceEntry>)
 
+/** @param floor 运营楼层，用 `OpsCard.parse` 检查后才能显示；写成什么样都不影响其他内容 */
 @Serializable
-data class ServiceHome(val notice: String = "", val groups: List<ServiceGroup> = emptyList(), val hotline: String = "")
+data class ServiceHome(val notice: String = "", val groups: List<ServiceGroup> = emptyList(), val hotline: String = "", val floor: JsonElement? = null)
 
 @Serializable
 data class ChargingStation(

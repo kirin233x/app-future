@@ -22,5 +22,5 @@ internal fun MockHttpEngine.installApp() {
 }
 
 private val MOCK_CONFIG = AppJson.parseToJsonElement(
-    """{"app_update":{"latest":"0.1.0","minSupported":"","notes":"1. 车况实时推送\n2. 折叠屏双栏布局\n3. 修复已知问题","url":"https://example.com/download"},"scan_enabled":true,"experiments":[{"id":"community_layout","variants":{"grid":100}}]}""",
+    """{"app_update":{"latest":"0.1.0","minSupported":"","notes":"1. 车况实时推送\n2. 折叠屏双栏布局\n3. 修复已知问题","url":"https://example.com/download"},"scan_enabled":true,"experiments":[{"id":"community_layout","variants":{"grid":100}},{"id":"service_floor","variants":{"on":100}}]}""",
 ) as JsonObject

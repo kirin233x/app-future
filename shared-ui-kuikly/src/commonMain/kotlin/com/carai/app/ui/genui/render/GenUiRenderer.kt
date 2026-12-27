@@ -40,8 +40,8 @@ import com.tencent.kuikly.compose.ui.unit.sp
 /** 渲染时由宿主提供的能力 */
 class RenderEnv(
     val onAction: (ActionBinding, label: String) -> Unit,
-    /** 车控面板（业务大组件）由页面提供，key 用于保存面板状态 */
-    val controlPanel: @Composable (command: String?, key: String) -> Unit,
+    /** 车控面板（业务大组件）由页面提供，不提供就不显示，key 用于保存面板状态 */
+    val controlPanel: @Composable (command: String?, key: String) -> Unit = { _, _ -> },
 )
 
 private val registry = ComponentRegistry.default()

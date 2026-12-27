@@ -76,6 +76,8 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 图表用 `Chart`，和 `List` 一样绑定数组：`{"type":"Chart","props":{"title":"每天里程","source":"$ref:driving_report.days","label":"$ref:item.label","value":"$ref:item.distance","unit":" km","variant":"bar"}}`，`variant` 可选 `bar` / `line`。例子见 `DrivingReportSkill`。
 
+服务页的运营楼层用同一套引擎，但权限表是单独的，见 [ops-card](../guide/ops-card.md)。
+
 原来的演示页留在工具箱里（`Pages.GENUI`）。
 
 ## 隐私

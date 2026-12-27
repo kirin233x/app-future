@@ -8,11 +8,13 @@ import android.view.View
 import android.view.ViewGroup
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
+import com.carai.app.core.config.Experiments
 import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.lifecycle.MemoryPressure
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.tracker.MemoryTrackerProvider
 import com.carai.app.core.tracker.TrackType
+import com.carai.app.domain.config.AppExperiments
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.User
 import com.carai.app.ui.runtime.AppRuntime
@@ -26,6 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /** 在 JVM 上渲染真实的 Kuikly 页面并截图，不需要手机 / 模拟器。用法见 docs/guide/page-preview.md 与 scripts/preview.sh */
 internal class PagePreviewTest : PageTest() {
@@ -132,6 +136,36 @@ internal class PagePreviewTest : PageTest() {
         advance(DWELL)
         assertEquals("切走以后", before, events.events.count { it.name == "post" })
         assertTrue("轮播图", events.events.any { it.name == "mall_banner" })
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
+    /** 服务页的运营楼层：看到才算曝光，按钮打开预约页，后台关掉立刻消失 */
+    @Test
+    fun opsFloorOpensLinksAndCanBeTurnedOff() {
+        prepare()
+        val events = MemoryTrackerProvider()
+        val graph = AppRuntime.graph
+        graph.core.tracker.addProvider(events)
+        val floor = Experiments.forceKey(AppExperiments.SERVICE_FLOOR).name
+        graph.remoteConfig.override(floor, "on")
+        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, """{"tab":"service"}""")).setup()
+        val root = controller.get().window.decorView
+        advance(1_600)
+        fun shown() = screenReaderNodes(root).any { "冬季用车准备" in it.label }
+        assertTrue("楼层", shown())
+        advance(DWELL)
+        assertEquals(1, events.events.count { it.type == TrackType.EXPOSURE && it.name == "service_floor" })
+
+        shadowOf(RuntimeEnvironment.getApplication()).clearNextStartedActivities()
+        gesture(root, 196f, 353f, 196f, 353f, 60)
+        advance(300)
+        assertEquals("booking", shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity?.getStringExtra(PageStack.EXTRA_PAGE))
+
+        graph.remoteConfig.override(floor, "off")
+        advance(300)
+        assertTrue("关掉以后", !shown() && screenReaderNodes(root).any { "充电地图" in it.label })
+        graph.remoteConfig.override(floor, null)
         controller.pause().stop().destroy()
         advance(100)
     }

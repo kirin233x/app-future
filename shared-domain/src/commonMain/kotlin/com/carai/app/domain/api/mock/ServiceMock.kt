@@ -1,6 +1,7 @@
 package com.carai.app.domain.api.mock
 
 import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.json.AppJson
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
@@ -27,6 +28,7 @@ internal fun MockHttpEngine.installService(clock: AppClock) {
     route(HttpMethod.GET, "/service/home") {
         ok(ServiceHome(
             notice = mockText("节假日充电高峰，建议错峰出行", "Chargers are busy over the holidays. Consider off-peak hours."), hotline = "4000000000",
+            floor = AppJson.parseToJsonElement(FLOOR),
             groups = listOf(
                 ServiceGroup(mockText("用车服务", "Driving"), listOf(
                     ServiceEntry("charging", mockText("充电地图", "Charging"), "charging_station", link = "carai://charging_stations"),
@@ -86,3 +88,13 @@ internal fun MockHttpEngine.installService(clock: AppClock) {
         }
     }
 }
+
+private val FLOOR get() = """{"version":1,"id":"winter_check","ui":{"type":"Column","children":[
+  {"type":"Text","props":{"text":"${mockText("冬季用车准备", "Get ready for winter")}","style":"title"}},
+  {"type":"Text","props":{"text":"${mockText("到店免费检测 {{items}} 项，活动到 {{end}}", "Free {{items}}-point check until {{end}}")}","style":"caption"}},
+  {"type":"List","props":{"source":"${'$'}ref:tips"},"children":[{"type":"ListItem","props":{"title":"{{item.name}}","subtitle":"{{item.tip}}"},"action":{"tool":"open_link","args":{"link":"carai://booking?type=maintenance"}}}]},
+  {"type":"Button","props":{"label":"${mockText("预约到店", "Book a visit")}"},"action":{"tool":"open_link","args":{"link":"carai://booking?type=maintenance"}}}
+]},"data":{"items":18,"end":"2026-12-31","tips":[
+  {"name":"${mockText("胎压", "Tyre pressure")}","tip":"${mockText("气温每降 10 度，胎压约降 0.1 bar", "Drops about 0.1 bar per 10°C")}"},
+  {"name":"${mockText("电池预热", "Battery warm-up")}","tip":"${mockText("出发前 20 分钟开启，充电更快", "Start 20 minutes before leaving to charge faster")}"}
+]}}"""

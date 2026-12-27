@@ -7,5 +7,8 @@ object AppExperiments {
     /** 社区推荐流：两列瀑布流（默认）/ 单列列表 */
     val COMMUNITY_LAYOUT = Experiment("community_layout", listOf("grid", "list"))
 
-    val all = listOf(COMMUNITY_LAYOUT)
+    /** 服务页的运营楼层：不显示（默认）/ 显示 */
+    val SERVICE_FLOOR = Experiment("service_floor", listOf("off", "on"))
+
+    val all = listOf(COMMUNITY_LAYOUT, SERVICE_FLOOR)
 }

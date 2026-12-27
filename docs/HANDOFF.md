@@ -82,6 +82,8 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 网页域名规则 | `shared-domain/.../web/AppWeb.kt` 的 `WebSites`，也可用远程配置下发（[web](modules/web.md)） |
 | 网页免登录 | 后端要提供 `POST /auth/web-ticket`（[web](modules/web.md)） |
 | 敏感操作验证 | 后端按 [verify](modules/verify.md) 提供接口并核对签名；目前只有 Mock，业务接口还没有要求凭证 |
+| 服务页运营楼层 | 后端按 [ops-card](guide/ops-card.md) 在 `/service/home` 下发 `floor`，并在 `/app/config` 打开实验 `service_floor`；现在是 Mock |
+| 灰度实验 | 后端按 [config](modules/config.md) 的「实验」下发 `experiments`，曝光数据收 `experiment_exposure` |
 | 开屏 / 首页弹窗 | 后端按 [promotion](modules/promotion.md) 提供 `/app/promotions`；现在是 Mock 的示例活动 |
 | 桌面小组件 | iOS 两个 target 选同一个 Team 并开通 App Group；iOS、鸿蒙在 App 没运行时不更新，要等接推送，见 [widget](modules/widget.md) |
 | 通知屏蔽 | 推送要由服务端按用户的通知设置过滤，App 只能过滤前台消息（[business](modules/business.md)） |

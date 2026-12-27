@@ -133,6 +133,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 数据库 | `core.database(name, migrations)`，升级脚本只追加；几十条以内用 cache | [database](docs/modules/database.md) |
 | 远程配置 / 升级 | `graph.remoteConfig[Flags.X]`，开关登记在 `domain/config/Flags.kt`；`graph.updates` | [config](docs/modules/config.md) |
 | 灰度实验 | `graph.experiments`，登记在 `domain/config/AppExperiments.kt`，看到了才调 `exposed(..)`；不能用来关安全校验 | [config](docs/modules/config.md) |
+| 运营楼层 | 后台用 JSON 配一块界面：`OpsCard.parse` 检查后用 `RenderNode` 画，只能打开链接，有任何问题整块不显示；目前只在服务页 | [ops-card](docs/guide/ops-card.md) |
 | 启动任务 | `StartupTask(name, stage, reasons, after, needsPrivacy)` 登记，宿主调 `AppHost.launch(原因)`；耗时看调试面板 | [startup](docs/modules/startup.md) |
 | 性能 | `core.perf.trace("x")`；启动 / 页面 / 慢请求自动采集 | [perf](docs/modules/perf.md) |
 | 内存压力 | `core.memory.level`：让出能重新加载的东西；图片和装饰动画已处理 | [util](docs/modules/util.md) |

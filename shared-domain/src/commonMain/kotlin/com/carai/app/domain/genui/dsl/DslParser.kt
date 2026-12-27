@@ -32,6 +32,8 @@ enum class LiteralDigitPolicy {
     MASK,
     /** 只打日志 */
     WARN,
+    /** 允许：内容是后台配的，不是模型编的 */
+    ALLOW,
 }
 
 data class ParserConfig(
@@ -53,11 +55,14 @@ class DslParser(
 ) {
     private val json = Json { isLenient = true }
 
-    fun parse(raw: String): ParseResult {
+    fun parse(raw: String): ParseResult = parse { extractJson(raw, it) }
+
+    fun parse(element: JsonElement): ParseResult = parse { element }
+
+    private fun parse(read: (MutableList<ParseIssue>) -> JsonElement?): ParseResult {
         val issues = mutableListOf<ParseIssue>()
         val root = try {
-            val element = extractJson(raw, issues)
-            element?.let { parseRoot(it, issues) }
+            read(issues)?.let { parseRoot(it, issues) }
         } catch (t: Throwable) {
             issues += ParseIssue("root", "解析异常：${t.message}", fatal = true)
             null
@@ -256,6 +261,7 @@ class DslParser(
     private fun literal(text: String, path: String, issues: MutableList<ParseIssue>): TemplatePart.Literal {
         if (text.none { it.isDigit() }) return TemplatePart.Literal(text)
         return when (config.literalDigits) {
+            LiteralDigitPolicy.ALLOW -> TemplatePart.Literal(text)
             LiteralDigitPolicy.WARN -> {
                 issues += ParseIssue(path, "文本中包含模型直接写出的数字：\"$text\"")
                 TemplatePart.Literal(text)

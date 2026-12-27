@@ -1,10 +1,19 @@
 package com.carai.app.ui.service
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.json.asString
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.config.AppExperiments
+import com.carai.app.domain.genui.OpsCard
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.genui.render.RenderEnv
+import com.carai.app.ui.genui.render.RenderNode
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppTopBar
@@ -21,15 +30,19 @@ import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.util.exposure
+import com.carai.app.uikit.util.rememberExposure
 import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 服务：入口全部由服务端下发，点击按 link 走路由 */
@@ -43,8 +56,12 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
             val h = home.value ?: return@StateView
             val list = rememberLazyListState()
             TabBarScrollEffect(list)
+            val floorOn by remember { graph.experiments.flow(AppExperiments.SERVICE_FLOOR) }.collectAsState(graph.experiments[AppExperiments.SERVICE_FLOOR])
+            val floor = remember(h, floorOn) { if (floorOn == "on") OpsCard.parse(h.floor) else null }
+            LaunchedEffect(floor) { if (!floor?.reason.isNullOrEmpty()) graph.core.tracker.track("ops_card_rejected", mapOf("place" to "service", "reason" to floor?.reason)) }
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = readablePadding(720.dp, top = 16.dp, bottom = insets.bottom.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (h.notice.isNotEmpty()) item { NoticeBar(h.notice) }
+                floor?.card?.let { card -> item(key = "floor") { ServiceFloor(graph, card, insets.bottom.dp, openLink) } }
                 h.groups.forEach { group ->
                     item(key = group.title) {
                         AppCard(group.title) {
@@ -65,5 +82,23 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
                 }
             }
         }
+    }
+}
+
+/** 运营楼层：内容后台配置，点击只能打开链接 */
+@Composable
+private fun ServiceFloor(graph: AppGraph, card: OpsCard, bottomInset: Dp, openLink: (String?) -> Unit) {
+    val exposure = rememberExposure(card.id) {
+        graph.core.tracker.exposure("service_floor", mapOf("id" to card.id))
+        graph.experiments.exposed(AppExperiments.SERVICE_FLOOR)
+    }
+    val env = remember(card) {
+        RenderEnv({ action, _ ->
+            graph.core.tracker.click("service_floor", mapOf("id" to card.id))
+            openLink(action.args["link"].asString())
+        })
+    }
+    Box(Modifier.fillMaxWidth().exposure(exposure, card.id, bottomInset)) {
+        AppCard { RenderNode(card.root, card.data, env, card.id) }
     }
 }

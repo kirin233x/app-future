@@ -82,10 +82,7 @@ internal fun CardBubble(m: AssistantMessage.Card, onAct: (FunctionCall, String) 
     val act by rememberUpdatedState(onAct)
     // 车控面板是旧 GenUI 演示专用的，助手的控车走确认卡片，见 ComponentRegistry.without
     val env = remember {
-        RenderEnv(
-            onAction = { action, label -> act(FunctionCall(action.tool, action.args.mapNotNull { (k, v) -> v.asString()?.let { k to it } }.toMap()), label) },
-            controlPanel = { _, _ -> },
-        )
+        RenderEnv({ action, label -> act(FunctionCall(action.tool, action.args.mapNotNull { (k, v) -> v.asString()?.let { k to it } }.toMap()), label) })
     }
     Reveal {
         Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
