@@ -77,7 +77,8 @@ import com.tencent.kuikly.compose.ui.unit.dp
  * @param emptyAction 空列表下方的引导按钮（如「去发布」）
  * @param header 列表头（Banner、筛选栏），在首屏 loading / 空态时也会显示
  * @param prefetch 距离底部还剩几项时开始加载下一页
- * @param restoreKey 传了就在 App 被系统回收后回到原来的位置，全局唯一；要同时传 [key]
+ * @param restoreKey 传了就在 App 被系统回收后回到原来的位置，全局唯一；要同时传 [key]。
+ * 同一个 [paginator] 换成 [PagingStaggeredGrid] 显示时也接着看同一条
  */
 @Composable
 fun <T> PagingList(
@@ -103,7 +104,7 @@ fun <T> PagingList(
     if (restoreKey != null && key != null) RestoreScroll(
         restoreKey, paginator, key,
         // 数据前面有下拉刷新和表头，后面有一项底部状态
-        ScrollPosition({ state.firstVisibleItemIndex - state.before(paginator) }, { state.firstVisibleItemScrollOffset }, { state.isScrollInProgress }) { i, offset -> state.scrollToItem(state.before(paginator) + i, offset) },
+        ScrollPosition({ state.firstVisibleItemIndex - state.before(paginator) }, { state.firstVisibleItemScrollOffset }, { i -> state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == state.before(paginator) + i }?.size ?: 0 }, { state.isScrollInProgress }) { i, offset -> state.scrollToItem(state.before(paginator) + i, offset) },
     )
 
     // 下拉刷新占第 0 项（高度为 0），它后面也会有一份间距：从顶部内边距里扣掉，保证首项离顶部正好是 contentPadding
@@ -172,7 +173,7 @@ fun <T> PagingStaggeredGrid(
     val before = if (header == null) 0 else 1
     if (restoreKey != null && key != null) RestoreScroll(
         restoreKey, paginator, key,
-        ScrollPosition({ state.firstVisibleItemIndex - before }, { state.firstVisibleItemScrollOffset }, { state.isScrollInProgress }) { i, offset -> state.scrollToItem(before + i, offset) },
+        ScrollPosition({ state.firstVisibleItemIndex - before }, { state.firstVisibleItemScrollOffset }, { i -> state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == before + i }?.size?.height ?: 0 }, { state.isScrollInProgress }) { i, offset -> state.scrollToItem(before + i, offset) },
     )
     if (cover != null) {
         PrefetchImages(paginator, { s.items.map(cover) }) {

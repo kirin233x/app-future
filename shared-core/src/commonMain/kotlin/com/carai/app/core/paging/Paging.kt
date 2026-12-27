@@ -74,6 +74,9 @@ class Paginator<T>(
     private val _state = MutableStateFlow(PagingState<T>())
     val state: StateFlow<PagingState<T>> = _state.asStateFlow()
 
+    /** 界面上看到了哪一项。同一份数据换一种排版显示（单列换双列）时，新的列表从这里接着看；由列表组件读写 */
+    var anchor: ListAnchor? = null
+
     private var nextKey: String? = null
     private var generation = 0
     private var job: Job? = null
