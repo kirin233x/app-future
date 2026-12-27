@@ -36,7 +36,9 @@ import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.exposure
 import com.carai.app.uikit.util.pressable
+import com.carai.app.uikit.util.rememberExposure
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
@@ -76,6 +78,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
         }
         val grid = rememberLazyStaggeredGridState()
         TabBarScrollEffect(grid)
+        val exposure = rememberExposure { urls -> graph.core.tracker.exposure("mall_banner", mapOf("links" to home.value?.banners.orEmpty().filter { it.imageUrl in urls }.joinToString(",") { it.link.orEmpty() })) }
         PagingStaggeredGrid(
             products,
             Modifier.weight(1f),
@@ -87,7 +90,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
                 val h = home.value
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (h != null) {
-                        if (promos && h.banners.isNotEmpty()) Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, aspectRatio = maxOf(2.4f, LocalWindowInfo.current.widthDp / 220f), showTitle = true) { openLink(it.link) }
+                        if (promos && h.banners.isNotEmpty()) Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, aspectRatio = maxOf(2.4f, LocalWindowInfo.current.widthDp / 220f), showTitle = true, itemModifier = { Modifier.exposure(exposure, it.imageUrl, insets.bottom.dp) }) { openLink(it.link) }
                         if (promos && h.notice.isNotEmpty()) NoticeBar(h.notice)
                         AppTabRow(listOf(i18n("common_all")) + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true, style = TabRowStyle.CAPSULE) { i ->
                             category = h.categories.getOrNull(i - 1)?.id

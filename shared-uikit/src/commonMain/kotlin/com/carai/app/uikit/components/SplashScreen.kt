@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
+import com.carai.app.uikit.components.overlay.CoversPage
 import com.carai.app.uikit.components.overlay.blockTouches
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -56,6 +57,7 @@ fun SplashScreen(
     var leaving by remember { mutableStateOf(false) }
     val alpha = remember { Animatable(1f) }
     val finish by rememberUpdatedState(onFinish)
+    CoversPage()
     LaunchedEffect(Unit) {
         while (left > 0 && !leaving) { delay(1000); left-- }
         leaving = true

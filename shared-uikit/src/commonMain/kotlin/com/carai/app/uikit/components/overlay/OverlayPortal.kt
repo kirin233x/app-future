@@ -60,3 +60,13 @@ internal fun OverlayStackContent(stack: OverlayStack) {
         }
     }
 }
+
+/** 不经过浮层栈、但盖住了整个页面的内容（开屏）用它登记，页面据此暂停曝光统计 */
+@Composable
+internal fun CoversPage() {
+    val stack = LocalOverlayStack.current
+    DisposableEffect(stack) {
+        val entry = OverlayEntry(Any()).also(stack.entries::add)
+        onDispose { stack.entries.remove(entry) }
+    }
+}

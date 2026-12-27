@@ -29,6 +29,7 @@ data class BannerItem(val imageUrl: String, val link: String? = null, val title:
  * 自定义内容的轮播用 [Swiper]。
  * @param showTitle 底部显示 [BannerItem.title]，带渐变遮罩保证可读
  * @param peek > 0 时为卡片式：露出两侧相邻图片
+ * @param itemModifier 加在每一张上，如曝光：`Modifier.exposure(exposure, it.link)`
  */
 @Composable
 fun Banner(
@@ -41,6 +42,7 @@ fun Banner(
     showTitle: Boolean = false,
     initialPage: Int = 0,
     onPageChange: (Int) -> Unit = {},
+    itemModifier: @Composable (BannerItem) -> Modifier = { Modifier },
     onClick: (BannerItem) -> Unit = {},
 ) {
     if (items.isEmpty()) return
@@ -51,7 +53,7 @@ fun Banner(
         autoPlayMs = autoPlayMs, peek = peek, sideScale = if (card) 0.92f else 1f, indicator = indicator, initialPage = initialPage, onPageChange = onPageChange,
     ) { i ->
         val item = items[i]
-        Box((if (card) Modifier.clip(shape) else Modifier).fillMaxSize().clickable { onClick(item) }) {
+        Box(itemModifier(item).let { if (card) it.clip(shape) else it }.fillMaxSize().clickable { onClick(item) }) {
             AppImage(item.imageUrl, Modifier.fillMaxSize())
             if (showTitle && item.title != null) {
                 Box(

@@ -22,6 +22,17 @@
 | `enabled` | 总开关（如用户未同意隐私协议时关闭） |
 | `addProvider(p)` / `removeProvider(name)` | 增删通道 |
 
+### 内容曝光（uikit）
+`tracker.exposure(..)` 只负责发。「用户真的看到了」由 `rememberExposure` 判断：露出不少于一半、连续 1 秒（`ExposureRule` 可改），同一个 id 只算一次，凑够 20 条或 3 秒后一起给出。
+```kotlin
+val exposure = rememberExposure(feed) { ids -> graph.core.tracker.exposure("post", mapOf("ids" to ids.joinToString(","))) }
+PostCard(post, Modifier.exposure(exposure, post.id, bottomInset))   // bottomInset：底部被导航栏盖住的高度
+```
+- id 用内容 id，不用列表下标。第一个参数变了（换账号、换数据源）重新开始算；页面关掉再打开也重新算。
+- 切到后台、被新页面盖住、切走 Tab、有弹窗 / 面板 / 大图 / 开屏 / 加载遮罩时暂停，回来重新计时。
+- 识别不了的遮挡：页面里自己叠的悬浮按钮、系统弹窗（权限、分享面板）、分屏时别的 App、画中画。前一种用 `enabled = false` 告诉它。
+- 已接：社区三个列表（`post`）、精选轮播（`mall_banner`）。`Banner` 用 `itemModifier` 接。
+
 ### TrackerProvider（通道 SPI）
 ```kotlin
 interface TrackerProvider {
@@ -58,4 +69,4 @@ graph.core.tracker.track("order_pay", mapOf("amount" to 99, "channel" to "wx"))
 查看事件：「我的 → 调试面板 → 埋点」。
 
 ## 测试
-`CapabilityTest.trackerFansOutWithCommonParams`、`AppGraphTest.loginRequiredRoutesRedirectAndTrackerGetsUserId`。
+`CapabilityTest.trackerFansOutWithCommonParams`、`AppGraphTest.loginRequiredRoutesRedirectAndTrackerGetsUserId`；曝光：`ExposureTest`（比例、时长、去重、批量），`PagePreviewTest.onlyPostsTheUserStoppedAtAreExposed`（真实首页：滑过、大图遮挡、切 Tab）。

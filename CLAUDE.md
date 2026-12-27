@@ -107,7 +107,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 日志 | `Logger("Tag")`，自动脱敏；INFO 以上写文件 `core.fileLog`，意见反馈时经用户同意附带上传 | [log](docs/modules/log.md) |
 | 脱敏 | `Masker.phone/idCard/vin/plate/...`；哪些字段怎么脱敏在 `MaskField.DEFAULTS` 加一行 | [mask](docs/modules/mask.md) |
 | 环境 | `graph.env`：`current: StateFlow`、`switchTo(id)`（现网 / 镜像 / 预发布，仅 debug 包可切，切换后登出） | [env](docs/modules/env.md) |
-| 埋点 | `core.tracker.track/click/exposure`，原生 `TrackerAdapter` 接 SDK；页面 PV 由 BasePage 自动上报 | [tracker](docs/modules/tracker.md) |
+| 埋点 | `core.tracker.track/click/exposure`，原生 `TrackerAdapter` 接 SDK；页面 PV 由 BasePage 自动上报；列表曝光用 `rememberExposure` + `Modifier.exposure(..)` | [tracker](docs/modules/tracker.md) |
 | 权限 | `core.permissions.require(Permission.CAMERA)` | [permission](docs/modules/permission.md) |
 | 定位 | `core.location.current()`，`CoordinateConverter` WGS84/GCJ02/BD09 | [location](docs/modules/location.md) |
 | 加解密 | `core.crypto`：AES-GCM/CBC、RSA（原生）；`Digest` MD5/SHA/HMAC、`Codec`（纯 Kotlin） | [crypto](docs/modules/crypto.md) |

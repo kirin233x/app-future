@@ -55,7 +55,9 @@ import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.exposure
 import com.carai.app.uikit.util.pressable
+import com.carai.app.uikit.util.rememberExposure
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
@@ -131,14 +133,15 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
                     return@TabPager
                 }
                 LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
+                val exposure = rememberExposure(feed) { ids -> graph.core.tracker.exposure("post", mapOf("channel" to channel.id, "ids" to ids.joinToString(","))) }
                 if (channel == FeedChannel.RECOMMEND) {
                     val grid = rememberLazyStaggeredGridState()
                     TabBarScrollEffect(grid)
-                    PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding) { PostCard(it, open) { onLike(it) } }
+                    PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding) { PostCard(it, Modifier.exposure(exposure, it.id, insets.bottom.dp), open) { onLike(it) } }
                 } else {
                     val list = rememberLazyListState()
                     TabBarScrollEffect(list)
-                    PagingList(feed, state = list, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp) { PostRow(it, graph, open) { onLike(it) } }
+                    PagingList(feed, state = list, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp) { Box(Modifier.exposure(exposure, it.id, insets.bottom.dp)) { PostRow(it, graph, open) { onLike(it) } } }
                 }
             }
         }
@@ -178,8 +181,8 @@ internal fun rememberLikeAction(graph: AppGraph): (Post) -> Unit {
 
 /** 瀑布流卡片 */
 @Composable
-private fun PostCard(post: Post, onOpen: (Post) -> Unit, onLike: () -> Unit) {
-    Column(Modifier.pressable { onOpen(post) }.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg)) {
+private fun PostCard(post: Post, modifier: Modifier, onOpen: (Post) -> Unit, onLike: () -> Unit) {
+    Column(modifier.pressable { onOpen(post) }.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.cardBg)) {
         post.images.firstOrNull()?.let { AppImage(it, Modifier.fillMaxWidth().aspectRatio(1f)) }
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BodyText(post.content, maxLines = if (post.images.isEmpty()) 5 else 2)

@@ -24,6 +24,8 @@ import com.carai.app.core.lifecycle.MemoryPressure
 import com.carai.app.core.theme.FontSizeMode
 import com.carai.app.core.theme.ThemeManager
 import com.carai.app.core.theme.ThemeMode
+import com.carai.app.core.tracker.MemoryTrackerProvider
+import com.carai.app.core.tracker.TrackType
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.User
@@ -119,6 +121,46 @@ class PagePreviewTest {
         tapTab(root, 0)
         advance(1200)
         assertTrue("切回来要重新显示", images(root).count { !it.isOffScreen(root) } >= community.size - 2)
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
+    /** 真实首页：滑过去的、切走的 Tab、弹层下面的不算看到，停住看的才算 */
+    @Test
+    fun onlyPostsTheUserStoppedAtAreExposed() {
+        prepare()
+        val events = MemoryTrackerProvider()
+        AppRuntime.graph.core.tracker.addProvider(events)
+        fun exposed(prefix: String) = events.events.filter { it.type == TrackType.EXPOSURE && it.name == "post" }
+            .flatMap { (it.params["ids"] as String).split(',') }.filter { it.startsWith(prefix) }.map { it.substringAfterLast('-').toInt() }
+        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, """{"tab":"community"}""")).setup()
+        val root = controller.get().window.decorView
+        // 停留时间按真实时钟算，每帧约 6 毫秒
+        advance(DWELL)
+        val first = exposed("recommend")
+        assertTrue("首屏 $first", first.isNotEmpty() && first.max() < 10)
+
+        repeat(4) { gesture(root, 200f, 640f, 200f, 160f, 120); advance(100) }
+        advance(DWELL)
+        val stopped = exposed("recommend") - first.toSet()
+        assertTrue("停下的地方 $stopped", stopped.isNotEmpty() && stopped.min() > first.max() + 10)
+        assertEquals("每条只算一次", exposed("recommend").distinct(), exposed("recommend"))
+
+        // 资讯：还没看够 1 秒就点开大图
+        gesture(root, 330f, 95f, 330f, 95f, 60)
+        advance(700)
+        gesture(root, 100f, 320f, 100f, 320f, 60)
+        advance(DWELL)
+        assertTrue("大图下面的 ${exposed("news")}", exposed("news").isEmpty())
+        gesture(root, 100f, 420f, 100f, 420f, 60)
+        advance(DWELL)
+        assertTrue("关掉大图后", 0 in exposed("news"))
+
+        tapTab(root, 1)
+        val before = events.events.count { it.name == "post" }
+        advance(DWELL)
+        assertEquals("切走以后", before, events.events.count { it.name == "post" })
+        assertTrue("轮播图", events.events.any { it.name == "mall_banner" })
         controller.pause().stop().destroy()
         advance(100)
     }
@@ -309,7 +351,10 @@ class PagePreviewTest {
         println("PREVIEW ${f.absolutePath}")
     }
 
-    private companion object { const val FRAME = 16L }
+    private companion object {
+        const val FRAME = 16L
+        const val DWELL = 13_000L
+    }
 }
 
 /** 预览不联网：按 URL 生成稳定的渐变色块代替图片；文件名以 fail / loading 开头的分别模拟加载失败、一直加载中 */
