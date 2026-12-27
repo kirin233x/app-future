@@ -140,7 +140,8 @@ object AppRuntime {
             llm = LlmConfig(param("llmBaseUrl").orEmpty(), param("llmApiKey").orEmpty(), param("llmModel").orEmpty()),
             apiAccessKey = param("apiAccessKey").orEmpty(),
             apiSecretKey = param("apiSecretKey").orEmpty(),
-            debug = param("debug").let { if (it.isNullOrBlank()) default.debug else it.isTrue() },
+            // 宿主漏传时按正式包处理：调试包能跳过证书校验、切换环境，不能是默认值
+            debug = param("debug").isTrue(),
         )
     }
 
