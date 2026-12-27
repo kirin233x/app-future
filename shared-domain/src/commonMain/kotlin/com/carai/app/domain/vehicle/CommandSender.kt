@@ -34,7 +34,7 @@ private const val NOT_FOUND = 40401
  *
  * @param channels 按优先顺序排列，用第一个有授权并且连得上的
  */
-internal class CommandSender(private val channels: List<CommandChannel>, private val ledger: CommandLedger) {
+internal class CommandSender(private val channels: List<CommandChannel>, private val ledger: CommandLedger, private val userId: () -> String?) {
     private val _running = MutableStateFlow<List<RunningCommand>>(emptyList())
     val running: StateFlow<List<RunningCommand>> = _running.asStateFlow()
 
@@ -51,7 +51,7 @@ internal class CommandSender(private val channels: List<CommandChannel>, private
             ledger.find(order.operationId)?.let { return settle(it).toResult() }
             earlier(order)?.let { return it }
             if (!active()) return ended()
-            val operation = ledger.open(order)
+            val operation = ledger.open(order, userId())
             if (!active()) { ledger.drop(operation.id); return ended() }
             return execute(vehicle, operation, active)?.let { ledger.settle(operation.id, it) }.toResult()
         } finally {

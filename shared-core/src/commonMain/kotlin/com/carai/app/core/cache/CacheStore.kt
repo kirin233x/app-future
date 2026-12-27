@@ -75,6 +75,17 @@ class CacheStore private constructor(
 
     fun <T> put(key: String, value: T, serializer: KSerializer<T>) = write(prefix + key, value, serializer)
 
+    /**
+     * 写入期间另一条线程可能退出或换了账号：[valid] 返回 false 时不写，写完才变成 false 的删掉刚写的，
+     * 不会把旧账号的数据留在手机上，也不会写进新账号里
+     */
+    fun <T> putIf(key: String, value: T, serializer: KSerializer<T>, valid: () -> Boolean) {
+        val target = prefix + key
+        if (!valid() || target != prefix + key) return
+        write(target, value, serializer)
+        if (!valid() || target != prefix + key) table.remove(listOf(target))
+    }
+
     private fun <T> write(fullKey: String, value: T, serializer: KSerializer<T>) {
         val env = CacheEnvelope(clock.nowMillis(), json.encodeToJsonElement(serializer, value), version)
         table.put(fullKey, json.encodeToString(CacheEnvelope.serializer(), env))
@@ -141,7 +152,10 @@ class CacheStore private constructor(
         val target = prefix + key
         when (val r = fetch()) {
             is AppResult.Success -> {
-                if (target == prefix + key) write(target, r.value, serializer)
+                if (target == prefix + key) {
+                    write(target, r.value, serializer)
+                    if (target != prefix + key) table.remove(listOf(target))
+                }
                 emit(AppResult.Success(Cached(r.value, fromCache = false, savedAtMillis = clock.nowMillis())))
             }
             is AppResult.Failure ->

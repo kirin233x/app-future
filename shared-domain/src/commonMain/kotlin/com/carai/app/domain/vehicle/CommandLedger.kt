@@ -5,6 +5,7 @@ import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.storage.getObject
 import com.carai.app.core.storage.putObject
 import com.carai.app.core.time.AppClock
+import com.carai.app.domain.session.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
@@ -20,6 +21,7 @@ import kotlinx.serialization.Transient
 internal data class CommandOperation(
     val id: String,
     val loginId: Long?,
+    val userId: String?,
     val vin: String,
     val request: ControlRequest,
     val startedAt: Long,
@@ -58,9 +60,11 @@ private val PAIRS = listOf(
  * 没有结果的写在本地，App 被系统结束后再打开仍然知道；有结果的只留在内存里，[KEEP_MS] 或 [CAPACITY] 条之后丢掉，
  * **丢掉之后再问就是「不知道」，不能当成成功**。退出登录时 [clear]。
  */
-internal class CommandLedger(private val kv: KeyValueStore, private val clock: AppClock, loginId: Long?) {
+internal class CommandLedger(private val kv: KeyValueStore, private val clock: AppClock, session: Session?) {
     private val all = MutableStateFlow(
-        kv.getObject<List<CommandOperation>>(KEY).orEmpty().filter { it.loginId == loginId && age(it) in 0 until UNSETTLED_KEEP_MS },
+        // loginId 只在一次运行里有效，重启后还是这个账号就算同一次登录；退出时已经 clear 过
+        kv.getObject<List<CommandOperation>>(KEY).orEmpty()
+            .filter { it.userId == session?.user?.id && age(it) in 0 until UNSETTLED_KEEP_MS }.map { it.copy(loginId = session?.loginId) },
     )
 
     fun find(id: String): CommandOperation? =
@@ -71,8 +75,8 @@ internal class CommandLedger(private val kv: KeyValueStore, private val clock: A
         all.value.filter { it.outcome == null && it.loginId == order.loginId && it.vin == order.vin && it.request.command in order.command.sameTarget }.reversed()
 
     /** 下发之前就记下：之后不管是断网、关页面还是进程没了，都知道有这一条 */
-    fun open(order: ControlOrder): CommandOperation {
-        val new = CommandOperation(order.operationId, order.loginId, order.vin, ControlRequest(order.command, order.temperature), clock.nowMillis())
+    fun open(order: ControlOrder, userId: String?): CommandOperation {
+        val new = CommandOperation(order.operationId, order.loginId, userId, order.vin, ControlRequest(order.command, order.temperature), clock.nowMillis())
         edit { list ->
             val kept = list.filter { age(it) in 0 until (if (it.outcome == null) UNSETTLED_KEEP_MS else KEEP_MS) }
                 .map { if (it.vin == new.vin && it.request.command in new.request.command.sameTarget) it.copy(superseded = true) else it }

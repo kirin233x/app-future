@@ -6,16 +6,15 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
+import com.carai.app.core.secure.InMemorySecureStore
+import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.time.FixedClock
 import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.support.FaultyBackend
 import com.carai.app.domain.session.User
-import com.carai.app.domain.vehicle.CloudChannel
 import com.carai.app.domain.vehicle.ControlCommand
-import com.carai.app.domain.vehicle.RemoteVehicleRepository
-import com.carai.app.domain.vehicle.VehicleManager
 import com.carai.app.domain.vehicle.isCommandUnknown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +37,10 @@ import kotlin.test.assertTrue
 class CommandOperationTest {
     private val clock = FixedClock(Instant.parse("2026-12-27T00:00:00Z"))
     private val backend = FaultyBackend()
-    private val graph = AppGraph(CoreGraph.forTest(clock = clock, httpEngine = backend), AppConfig(useMockApi = false))
+    private val disk = InMemoryKeyValueStoreFactory()
+    private val secure = InMemorySecureStore()
+    private fun newGraph() = AppGraph(CoreGraph.forTest(clock = clock, httpEngine = backend, kvFactory = disk, secureStore = secure), AppConfig(useMockApi = false))
+    private val graph = newGraph()
     private val vehicles = graph.vehicles
 
     /** 每次下发用的幂等键 */
@@ -136,13 +138,13 @@ class CommandOperationTest {
         assertEquals("车门没关好", vehicles.checkResult(first).errorOrNull()?.userMessage)
     }
 
-    /** App 被系统结束后再打开 */
-    private fun restarted() = RemoteVehicleRepository(graph.apiClient).let { repo ->
-        VehicleManager(repo, graph.sessionManager, graph.core.cache, graph.core.kv(KvIds.SETTINGS), clock, listOf(CloudChannel(repo) { true }))
-    }
+    /** App 被系统结束后再打开：全部对象重新创建，只剩手机上存的 */
+    private suspend fun restarted() = newGraph().vehicles.also { it.refresh() }
 
     @Test
     fun unsettledCommandSurvivesProcessDeath() = test {
+        // 这次运行里是第二次登录，重启后又从第一次数起
+        signIn()
         unknown(ControlCommand.LOCK)
         val pending = answer("pending")
         assertTrue(restarted().control(ControlCommand.LOCK).errorOrNull()!!.isCommandUnknown)

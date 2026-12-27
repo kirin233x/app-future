@@ -2,7 +2,7 @@ package com.carai.app.domain.vehicle
 
 import com.carai.app.core.cache.CacheStore
 import com.carai.app.core.i18n.i18n
-import com.carai.app.core.net.RequestOrder
+import com.carai.app.core.net.OrderedState
 import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -15,10 +15,7 @@ import com.carai.app.core.util.Ids
 import com.carai.app.core.util.Validators
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.verify.Approval
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /**
  * 一条准备好的控车指令，见 [VehicleManager.order]。
@@ -32,8 +29,8 @@ data class ControlOrder(val loginId: Long?, val vin: String, val command: Contro
  * 车辆的全局状态（单一数据源）：车库、当前车、当前车车况、执行中的指令。
  * 爱车 Tab、控车页、服务预约、路由前置条件都读这里；退出或重新登录时自动清空。
  *
- * 每个异步操作开始时记下是第几次登录，写结果一律经过 [ifSameLogin]：重新登录之后才返回的旧结果会被丢弃。
- * 同一次登录里，先发出、后返回的结果由 [order] 丢弃：车况按车架号区分，车库是 [GARAGE]。
+ * 全部数据放在一个 [State] 里原子地换，重新登录就整个换掉。每个异步操作开始时记下是第几次登录，
+ * 写结果时和 [State.login] 对不上就丢弃；同一次登录里，先发出、后返回的结果由 [OrderedState] 丢弃：车况按车架号区分，车库是 [GARAGE]。
  */
 class VehicleManager(
     private val repo: VehicleRepository,
@@ -46,68 +43,63 @@ class VehicleManager(
     /** 按账号隔离，退出登录时由 AppGraph 统一清掉 */
     private val cache = cache.namespace("vehicle", perUser = true)
 
-    private val _garage = MutableStateFlow(GarageState())
-    val garage: StateFlow<GarageState> = _garage.asStateFlow()
+    /** [latest] 是这次运行中每辆车最新的车况，本地缓存按它写 */
+    private data class State(
+        val login: Long?,
+        val garage: GarageState = GarageState(),
+        val status: VehicleStatus? = null,
+        val latest: Map<String, VehicleStatus> = emptyMap(),
+    )
 
-    private val _status = MutableStateFlow<VehicleStatus?>(null)
+    private val data = OrderedState(State(session.loginId))
+
+    val garage: StateFlow<GarageState> = data.view { it.garage }
+
     /** 当前车的车况；先是缓存，刷新成功后为最新（看 updatedAtMillis） */
-    val status: StateFlow<VehicleStatus?> = _status.asStateFlow()
+    val status: StateFlow<VehicleStatus?> = data.view { it.status }
 
-    private val sender = CommandSender(channels, CommandLedger(kv, clock, session.loginId))
+    private val sender = CommandSender(channels, CommandLedger(kv, clock, session.current)) { session.current?.user?.id }
     /** 执行中的指令，含不是当前车的。按钮的 loading 用 `running.of(vin)` */
     val running: StateFlow<List<RunningCommand>> = sender.running
 
-    private val order = RequestOrder()
-    private var login: Long? = session.loginId
-
     init {
         session.addListener { s ->
-            if (s?.loginId != login) {
-                login = s?.loginId
-                reset()
+            if (s?.loginId != data.value.login) {
+                data.update { State(s?.loginId) }
+                sender.reset()
             }
         }
     }
 
-    private fun reset() {
-        _garage.value = GarageState()
-        _status.value = null
-        sender.reset()
-    }
-
-    /** 还是 [loginId] 那次登录才执行 [write]。写到一半在另一条线程换了登录时，清掉刚写的 */
-    private fun ifSameLogin(loginId: Long?, write: () -> Unit) {
-        if (session.loginId != loginId) return
-        write()
-        if (session.loginId != loginId) reset()
-    }
+    /** 还是 [loginId] 那次登录才改 */
+    private fun State.ifLogin(loginId: Long?, change: State.() -> State): State? = if (login == loginId) change() else null
 
     suspend fun refresh(): AppResult<GarageState> {
         val loginId = session.loginId
         repeat(REFRESH_TRIES) {
-            val ticket = order.start()
+            val ticket = data.start()
             when (val r = repo.vehicles()) {
                 is AppResult.Failure -> return r
                 is AppResult.Success -> {
-                    var written = false
-                    ifSameLogin(loginId) { if (order.accept(GARAGE, ticket)) { setVehicles(r.value); written = true } }
-                    if (written || session.loginId != loginId) return AppResult.Success(_garage.value)
+                    val written = data.commit(GARAGE, ticket) { s -> s.ifLogin(loginId) { withVehicles(r.value) } }
+                    if (written || session.loginId != loginId) return AppResult.Success(garage.value)
                     // 请求途中绑定、解绑、改名了：这份列表可能是之前的，重新拉一份
                 }
             }
         }
-        return AppResult.Success(_garage.value)
+        return AppResult.Success(garage.value)
     }
 
     fun select(vin: String) {
-        kv.putString(KEY_CURRENT, vin)
-        _garage.value = _garage.value.copy(currentVin = vin)
-        showCachedStatus()
+        data.update { it.withCurrent(vin) }
+        saveCurrent()
     }
+
+    private fun saveCurrent() = data.settled({ it.garage.currentVin }) { kv.putString(KEY_CURRENT, it) }
 
     /** [fresh]：已经知道车况变了（推送、场景执行完），不能用变化之前发出的请求 */
     suspend fun refreshStatus(fresh: Boolean = false): AppResult<VehicleStatus> {
-        val car = _garage.value.current ?: return noVehicle()
+        val car = garage.value.current ?: return noVehicle()
         val loginId = session.loginId
         if (car.expired(clock.nowMillis())) return invalid(i18n("vehicle_access_expired"))
         return loadStatus(car.vin, loginId, fresh)
@@ -116,7 +108,7 @@ class VehicleManager(
     /** 准备一条指令：固定是哪次登录、哪辆车、什么参数，并检查能不能执行。给用户确认的和最后执行的都是它 */
     suspend fun order(command: ControlCommand, temperature: Double? = null): AppResult<ControlOrder> =
         currentFor(SharePermission.CONTROL).flatMap { vehicle ->
-            vehicle.blocked(command, _status.value, clock.nowMillis())?.let { invalid(it.message) }
+            vehicle.blocked(command, status.value, clock.nowMillis())?.let { invalid(it.message) }
                 ?: AppResult.Success(ControlOrder(session.loginId, vehicle.vin, command, temperature))
         }
 
@@ -139,7 +131,7 @@ class VehicleManager(
         }
         if (now != order || (order.command.warning != null && approval?.covers(order, clock.nowMillis()) != true)) return outdated()
         val (loginId, vin) = order
-        val vehicle = _garage.value.vehicles.firstOrNull { it.vin == vin } ?: return outdated()
+        val vehicle = garage.value.vehicles.firstOrNull { it.vin == vin } ?: return outdated()
         return finish(vin, loginId, sender.send(vehicle, order) { session.loginId == loginId })
     }
 
@@ -161,17 +153,21 @@ class VehicleManager(
     }
 
     /** 指令执行后的车况。刷新失败不代表指令失败：原来的车况里会被指令改变的部分改成「没有上报」 */
-    private suspend fun latestStatus(vin: String, loginId: Long?): VehicleStatus = when (val r = loadStatus(vin, loginId, fresh = true)) {
-        is AppResult.Success -> r.value
-        is AppResult.Failure -> {
-            val old = _status.value?.takeIf { it.vin == vin } ?: VehicleStatus(vin, 0, 0.0, 0.0)
-            old.copy(reported = old.reported - CONTROLLED).also { s -> ifSameLogin(loginId) { publish(s) } }
+    private suspend fun latestStatus(vin: String, loginId: Long?): VehicleStatus {
+        val ticket = data.start()
+        return when (val r = loadStatus(vin, loginId, fresh = true, ticket)) {
+            is AppResult.Success -> r.value
+            is AppResult.Failure -> {
+                fun State.doubted(): VehicleStatus = (latest[vin] ?: status?.takeIf { it.vin == vin } ?: VehicleStatus(vin, 0, 0.0, 0.0)).let { it.copy(reported = it.reported - CONTROLLED) }
+                publish(vin, loginId, ticket) { doubted() }
+                data.value.let { it.latest[vin] ?: it.doubted() }
+            }
         }
     }
 
     private fun statusIsLive(): Boolean {
-        val s = _status.value ?: return false
-        return s.vin == _garage.value.current?.vin && listOf(StatusPart.MOTION, StatusPart.ENERGY).all { s.freshness(it, clock.nowMillis()) == Freshness.LIVE }
+        val s = status.value ?: return false
+        return s.vin == garage.value.current?.vin && listOf(StatusPart.MOTION, StatusPart.ENERGY).all { s.freshness(it, clock.nowMillis()) == Freshness.LIVE }
     }
 
     /** 把目的地发到当前车的导航 */
@@ -185,7 +181,7 @@ class VehicleManager(
 
     /** [vin] 用读到设置时的那辆车，避免中途换车后存到另一辆上 */
     suspend fun saveChargeSettings(vin: String, settings: ChargeSettings): AppResult<ChargeSettings> =
-        (settings.error() ?: _garage.value.vehicles.firstOrNull { it.vin == vin }?.denial(SharePermission.CHARGE, clock.nowMillis()))?.let(::invalid)
+        (settings.error() ?: garage.value.vehicles.firstOrNull { it.vin == vin }?.denial(SharePermission.CHARGE, clock.nowMillis()))?.let(::invalid)
             ?: repo.saveChargeSettings(vin, settings).also { recheckAccess(it) }
 
     suspend fun bind(vin: String): AppResult<Vehicle> {
@@ -193,11 +189,8 @@ class VehicleManager(
         if (!VIN_REGEX.matches(code)) return invalid(i18n("vehicle_invalid_vin"))
         val loginId = session.loginId
         return repo.bind(code).onSuccess { v ->
-            ifSameLogin(loginId) {
-                order.accept(GARAGE, order.start())
-                setVehicles(_garage.value.vehicles.filterNot { it.vin == v.vin } + v)
-                select(v.vin)
-            }
+            val added = data.edit(GARAGE) { s -> s.ifLogin(loginId) { withVehicles(garage.vehicles.filterNot { it.vin == v.vin } + v).withCurrent(v.vin) } }
+            if (added) saveCurrent()
         }
     }
 
@@ -208,45 +201,42 @@ class VehicleManager(
         if (error != null) return invalid(error)
         val loginId = session.loginId
         return repo.update(vin, request).onSuccess { new ->
-            ifSameLogin(loginId) {
-                order.accept(GARAGE, order.start())
-                _garage.update { g -> g.copy(vehicles = g.vehicles.map { if (it.vin == vin) new else it }) }
-            }
+            data.edit(GARAGE) { s -> s.ifLogin(loginId) { copy(garage = garage.copy(vehicles = garage.vehicles.map { if (it.vin == vin) new else it })) } }
         }
     }
 
     suspend fun unbind(vin: String): AppResult<Boolean> {
         val loginId = session.loginId
         return repo.unbind(vin).onSuccess {
-            ifSameLogin(loginId) {
-                order.accept(GARAGE, order.start())
-                setVehicles(_garage.value.vehicles.filterNot { it.vin == vin })
-            }
+            data.edit(GARAGE) { s -> s.ifLogin(loginId) { withVehicles(garage.vehicles.filterNot { it.vin == vin }) } }
         }
     }
 
-    private fun setVehicles(list: List<Vehicle>) {
-        _garage.value = GarageState(loaded = true, vehicles = list, currentVin = kv.getString(KEY_CURRENT))
-        showCachedStatus()
-    }
+    private fun State.withVehicles(list: List<Vehicle>) = copy(garage = GarageState(loaded = true, vehicles = list, currentVin = garage.currentVin ?: kv.getString(KEY_CURRENT))).withKnownStatus()
 
-    private fun showCachedStatus() {
+    private fun State.withCurrent(vin: String) = copy(garage = garage.copy(currentVin = vin)).withKnownStatus()
+
+    /** 换了车：先显示这辆车已知的车况 */
+    private fun State.withKnownStatus(): State {
         // 授权到期后不再显示别人的车况，缓存里的也不行
-        val vin = _garage.value.current?.takeUnless { it.expired(clock.nowMillis()) }?.vin
-        if (vin != null && _status.value?.vin == vin) return
-        _status.value = vin?.let { cache.getEntry(statusKey(it), VehicleStatus.serializer())?.value }
+        val vin = garage.current?.takeUnless { it.expired(clock.nowMillis()) }?.vin
+        if (vin != null && status?.vin == vin) return this
+        return copy(status = vin?.let { latest[it] ?: cache.getEntry(statusKey(it), VehicleStatus.serializer())?.value })
     }
 
     /** 返回的是这次查到的；[status] 里已经有更晚发出的结果时不再写 */
-    private suspend fun loadStatus(vin: String, loginId: Long?, fresh: Boolean): AppResult<VehicleStatus> {
-        val ticket = order.start()
-        return repo.status(vin, fresh).onSuccess { s -> ifSameLogin(loginId) { if (order.accept(vin, ticket)) publish(s) } }.also { recheckAccess(it) }
-    }
+    private suspend fun loadStatus(vin: String, loginId: Long?, fresh: Boolean, ticket: Long = data.start()): AppResult<VehicleStatus> =
+        repo.status(vin, fresh).onSuccess { s -> publish(vin, loginId, ticket) { s } }.also { recheckAccess(it) }
 
-    private fun publish(s: VehicleStatus) {
-        cache.put(statusKey(s.vin), s, VehicleStatus.serializer())
-        // 请求期间切换了车辆：只写缓存，不覆盖当前车的车况
-        if (_garage.value.current?.vin == s.vin) _status.value = s
+    private fun publish(vin: String, loginId: Long?, ticket: Long, status: State.() -> VehicleStatus) {
+        val written = data.commit(vin, ticket) { now ->
+            now.ifLogin(loginId) {
+                val s = status()
+                // 请求期间切换了车辆：不覆盖当前车的车况
+                copy(latest = latest + (vin to s), status = if (garage.current?.vin == vin) s else this.status)
+            }
+        }
+        if (written) data.settled({ s -> s.latest[vin].takeIf { s.login == loginId } }) { cache.putIf(statusKey(vin), it, VehicleStatus.serializer()) { session.loginId == loginId } }
     }
 
     private fun statusKey(vin: String) = "status:$vin"
@@ -266,8 +256,8 @@ class VehicleManager(
         currentOwned().flatMap { if (it.vin == vin) AppResult.Success(it) else outdated() }
 
     private suspend fun current(denial: (Vehicle) -> String?): AppResult<Vehicle> {
-        if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
-        val vehicle = _garage.value.current ?: return noVehicle()
+        if (!garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
+        val vehicle = garage.value.current ?: return noVehicle()
         return denial(vehicle)?.let(::invalid) ?: AppResult.Success(vehicle)
     }
 

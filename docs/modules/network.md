@@ -210,12 +210,17 @@ val job = scope.launch { client.download(...) }; job.cancel()
 业务接口每次返回都用响应头 `Date` 校准 `core.serverClock`（`ServerTimeInterceptor`），AK / SK 签名的时间戳取自它。手机时间不准导致 401 / 403 时，校准后重新签名、自动再发一次；仍被拒绝才走换令牌。CDN 缓存的响应（`Age` 大于 0）和其他域名不参与校准。
 
 ## 旧响应晚到
-同一份数据的几个请求可能乱序返回。会写进全局状态的刷新用 `RequestOrder` 判断能不能写（`VehicleManager`、`MessageCenter` 已接）：
+同一份数据的几个请求可能乱序返回。会写进全局状态的数据放在 `OrderedState` 里（`VehicleManager`、`MessageCenter`、`NotificationSettings` 已接），「能不能写」和「写进去」是一次原子操作，Kuikly 页面和原生页面在两条线程上同时用也不会乱：
 ```kotlin
-val ticket = order.start()                                    // 发请求之前
-repo.status(vin).onSuccess { if (order.accept(vin, ticket)) state.value = it }
+private val data = OrderedState(State(session.loginId))
+val status = data.view { it.status }                          // 给页面看的 StateFlow
+
+val ticket = data.start()                                     // 发请求之前
+repo.status(vin).onSuccess { s -> data.commit(vin, ticket) { now -> if (now.login == loginId) now.copy(status = s) else null } }
+data.edit(GARAGE) { it.copy(vehicles = it.vehicles + new) }    // 本地改了数据：之前发出的请求随即作废
+data.settled({ it.status }) { cache.put(..) }                  // 写成功以后再写存储、角标，最后留下的一定是最新的
 ```
-本地直接改了数据也要 `accept(key, start())`，之前发出的刷新随即作废。只比较请求的先后，不比较手机时间；接口以后带了可靠的版本号，改成比较版本号。
+不要写成「先判断，再赋值」两步：判断完可能被另一条线程插进来，旧数据照样盖掉新的。`change` 里只算新值，不写存储、不发请求。只比较请求的先后，不比较手机时间；接口以后带了可靠的版本号，改成比较版本号。
 `rememberResource`、`Paginator` 自己会取消或丢弃旧结果，不需要它。
 
 ## 离线

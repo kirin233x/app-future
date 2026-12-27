@@ -1,6 +1,7 @@
 package com.carai.app.domain.message
 
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.net.OrderedState
 import com.carai.app.core.offline.OfflineHandler
 import com.carai.app.core.offline.OfflineQueue
 import com.carai.app.core.offline.OfflineTask
@@ -12,9 +13,7 @@ import com.carai.app.core.storage.putObject
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.session.SessionManager
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.toLocalDateTime
 
 /**
@@ -30,39 +29,39 @@ class NotificationSettings(
     /** 新屏蔽了一个人（参数是 TA 的 id），不管是从帖子、消息中心还是助手屏蔽的 */
     private val onBlocked: (senderId: String) -> Unit = {},
 ) {
-    private var uid: String? = session.current?.user?.id
-    private val _prefs = MutableStateFlow(load())
-    val prefs: StateFlow<NotificationPrefs> = _prefs.asStateFlow()
+    /** 偏好和它属于谁放在一起换：写存储时用的一定是同一个人的位置 */
+    private data class State(val uid: String?, val prefs: NotificationPrefs)
+
+    private val data = OrderedState(load(session.current?.user?.id))
+    val prefs: StateFlow<NotificationPrefs> = data.view { it.prefs }
 
     init {
-        session.addListener { s ->
-            if (s?.user?.id != uid) {
-                uid = s?.user?.id
-                _prefs.value = load()
-            }
-        }
+        session.addListener { s -> data.update { if (s?.user?.id == it.uid) it else load(s?.user?.id) } }
     }
 
     /** 从服务端拉取；本机有还没提交的改动时跳过，避免把用户刚改的盖掉 */
     suspend fun refresh(): AppResult<NotificationPrefs> {
-        val owner = uid ?: return AppResult.Success(_prefs.value)
-        if (offline.hasPending(SyncPrefsHandler.MERGE_KEY)) return AppResult.Success(_prefs.value)
-        return repo.prefs().onSuccess { if (owner == uid && !offline.hasPending(SyncPrefsHandler.MERGE_KEY)) save(it) }
+        val owner = data.value.uid ?: return AppResult.Success(prefs.value)
+        val ticket = data.start()
+        if (offline.hasPending(SyncPrefsHandler.MERGE_KEY)) return AppResult.Success(prefs.value)
+        return repo.prefs().onSuccess { new ->
+            if (data.commit(PREFS, ticket) { s -> s.copy(prefs = new).takeIf { s.uid == owner && !offline.hasPending(SyncPrefsHandler.MERGE_KEY) } }) save(owner)
+        }
     }
 
     fun update(change: (NotificationPrefs) -> NotificationPrefs) {
-        val next = change(_prefs.value)
-        if (next == _prefs.value) return
-        save(next)
-        if (uid != null) offline.enqueue(SyncPrefsHandler.TYPE, next, NotificationPrefs.serializer(), SyncPrefsHandler.MERGE_KEY)
+        if (!data.edit(PREFS) { s -> change(s.prefs).takeIf { it != s.prefs }?.let { s.copy(prefs = it) } }) return
+        val now = data.value
+        save(now.uid)
+        if (now.uid != null) offline.enqueue(SyncPrefsHandler.TYPE, now.prefs, NotificationPrefs.serializer(), SyncPrefsHandler.MERGE_KEY)
     }
 
     /** 改设置并返回「撤销」；撤销时如果设置又被改过就不动，返回 false */
     fun undoable(edit: NotificationSettings.() -> Unit): () -> Boolean {
-        val old = _prefs.value
+        val old = prefs.value
         edit()
-        val new = _prefs.value
-        return { (_prefs.value == new).also { if (it) update { old } } }
+        val new = prefs.value
+        return { (prefs.value == new).also { if (it) update { old } } }
     }
 
     fun setMode(types: Collection<MessageType>, mode: ReceiveMode) = update { it.withMode(types, mode) }
@@ -96,16 +95,14 @@ class NotificationSettings(
         return (if (today) i18n("message_today_prefix") else i18n("message_tomorrow_prefix")) + DateTimes.formatMillis(until, "HH:mm")
     }
 
-    private fun save(p: NotificationPrefs) {
-        _prefs.value = p
-        kv.putObject(key(), p)
-    }
+    private fun save(uid: String?) = data.settled({ s -> s.prefs.takeIf { s.uid == uid } }) { kv.putObject(key(uid), it) }
 
-    private fun load(): NotificationPrefs = kv.getObject<NotificationPrefs>(key()) ?: NotificationPrefs()
+    private fun load(uid: String?) = State(uid, kv.getObject<NotificationPrefs>(key(uid)) ?: NotificationPrefs())
 
-    private fun key() = "notify.prefs.${uid ?: "guest"}"
+    private fun key(uid: String?) = "notify.prefs.${uid ?: "guest"}"
 
     private companion object {
+        const val PREFS = "prefs"
         const val DAY_MINUTES = 24 * 60
     }
 }
