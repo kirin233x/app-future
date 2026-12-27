@@ -67,6 +67,17 @@ class PromotionTest {
         assertEquals(2, downloads.size, "下好的不重复下")
     }
 
+    /** 连着要登录的 Wi-Fi 时，下载会「成功」，内容却是登录页 */
+    @Test
+    fun aFileWithTheWrongSizeIsNeverShown() = runTest {
+        splash(Promotion("a", "u1", imageBytes = 9_999))
+        launch().finishStartup()
+        assertNull(launch().takeSplash())
+        splash(Promotion("a", "u1", imageBytes = 2))
+        launch().finishStartup()
+        assertNotNull(launch().takeSplash())
+    }
+
     @Test
     fun onlyActiveOnesAreShownInOrder() = runTest {
         splash(

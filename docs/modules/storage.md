@@ -48,6 +48,7 @@
 | `usage(): AppResult<StorageUsage>` | 按 `StorageKind` 分类的字节数、手机剩余和总空间；目录在后台线程遍历 |
 | `clear(kinds)` | 清理选中的分类 |
 | `cleanOldTempFiles()` | 删 3 天前的临时文件，启动后空闲时自动执行 |
+| `explain(error): AppError` | 选图、下载失败时调用：手机剩余不到 50 MB 时换成「存储空间不足」，否则原样返回 |
 
 | 分类 | 内容 |
 |---|---|
@@ -59,6 +60,21 @@
 | `OTHER` | 其余全部，不能清理 |
 
 新功能要写临时文件时，在 `CacheDirs` 加一个目录名并写到 `Paths.join(files.cacheDir, CacheDirs.XXX)`，统计和自动清理就都有了。
+
+### 还要用的文件 `core.keptFiles`
+`CacheDirs` 里的文件 3 天后自动删除，系统缺空间时也会删。没传完的照片这类还要用的，移到 `KeptFiles`：
+| 方法 | 说明 |
+|---|---|
+| `keep(owner, path): String?` | 移到 `filesDir/kept/归属/`，返回新文件名；失败返回 null |
+| `path(owner, name)` | 当前的绝对路径。本地只存归属和文件名：iOS 更新 App 后绝对路径会变 |
+| `release(owner)` / `release(owner, name)` | 用完必须删除，不会自动过期 |
+| `sweep(alive)` | 删掉没人认领的，启动时由使用方调用 |
+
+清理缓存、自动清理都不会碰这里。
+
+### 下载到本地再用的资源
+先下到临时名字，检查大小，再 `move` 到正式名字，坏文件不会顶掉能用的。大文件用 `download(resume = true)`，已包含这几步；开屏图见 [promotion](promotion.md)。
+
 用户入口：设置 → 存储空间（`StoragePage`）。大小显示用 `Formats.fileSize(bytes)`。
 
 ### 草稿与最近使用 `core.recent`

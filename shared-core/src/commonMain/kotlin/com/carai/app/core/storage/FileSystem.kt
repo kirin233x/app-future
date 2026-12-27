@@ -28,7 +28,7 @@ interface FileSystem {
     /** 文件字节数；不存在返回 -1。目录的大小用 `core.storage` 统计（在后台线程算） */
     fun size(path: String): Long
 
-    /** 目录下的文件名（不含路径）；目录不存在返回空 */
+    /** 目录下的文件和子目录的名字（不含路径）；目录不存在返回空 */
     fun list(dir: String): List<String>
 
     fun mkdirs(dir: String): Boolean
@@ -72,6 +72,9 @@ class InMemoryFileSystem(
         val children = files.filterKeys { it.startsWith("$path/") }
         return if (children.isEmpty()) -1 else children.values.sumOf { it.encodeToByteArray().size.toLong() }
     }
-    override fun list(dir: String) = files.keys.filter { Paths.parent(it) == dir.trimEnd('/') }.map { Paths.fileName(it) }
+    override fun list(dir: String): List<String> {
+        val root = dir.trimEnd('/') + "/"
+        return files.keys.filter { it.startsWith(root) }.map { it.removePrefix(root).substringBefore('/') }.distinct()
+    }
     override fun mkdirs(dir: String) = true
 }

@@ -18,6 +18,6 @@ internal suspend fun pickPhotos(graph: AppGraph, overlay: OverlayController, max
     }
     return when (result) {
         is AppResult.Success -> result.value.map { it.path }
-        is AppResult.Failure -> { overlay.showError(result.error); emptyList() }
+        is AppResult.Failure -> { overlay.showError(graph.core.storage.explain(result.error)); emptyList() }
     }
 }

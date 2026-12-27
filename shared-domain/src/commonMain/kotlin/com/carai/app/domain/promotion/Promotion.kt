@@ -27,6 +27,8 @@ data class Promotion(
     val intervalHours: Int = 24,
     /** 开屏停留几秒 */
     val seconds: Int = 3,
+    /** 图片文件的字节数，0 = 不检查。对不上的不展示（没下完、连着要登录的 Wi-Fi 时下到的是网页） */
+    val imageBytes: Long = 0,
 ) {
     fun isActive(now: Long) = now >= startMs && (endMs == 0L || now < endMs)
 }

@@ -3,17 +3,23 @@ package com.carai.app.core
 import com.carai.app.core.bridge.FakeNativeChannel
 import com.carai.app.core.bridge.NativeStorageService
 import com.carai.app.core.log.LogLevel
+import com.carai.app.core.result.AppError
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
+import com.carai.app.core.storage.CacheDirs
 import com.carai.app.core.storage.FakeStorageService
 import com.carai.app.core.storage.NativeStorageUsage
+import com.carai.app.core.storage.Paths
 import com.carai.app.core.storage.StorageKind
+import com.carai.app.core.storage.StorageManager
 import com.carai.app.core.util.Formats
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -52,6 +58,40 @@ class StorageManagerTest {
         assertTrue(core.fileLog.export().isEmpty())
         core.storage.cleanOldTempFiles()
         assertTrue(service.cleaned.last().olderThanMs > 0)
+    }
+
+    @Test
+    fun keptFilesSurviveCleaningUntilReleased() {
+        val files = core.files
+        val kept = core.keptFiles
+        val picked = Paths.join(files.cacheDir, CacheDirs.PICKED, "a.jpg")
+        files.writeText(picked, "photo")
+        val name = assertNotNull(kept.keep("post.1", picked))
+        assertTrue(name.endsWith(".jpg"))
+        assertFalse(files.exists(picked), "是移动，不占两份空间")
+        files.delete(files.cacheDir)
+        assertEquals("photo", files.readText(kept.path("post.1", name)))
+        assertEquals(name, kept.keep("post.1", kept.path("post.1", name)), "重复调用不再移动")
+        assertNull(kept.keep("post.1", picked), "文件没了")
+
+        files.writeText(picked, "other")
+        val orphan = assertNotNull(kept.keep("post.2", picked))
+        kept.sweep(alive = setOf("post.1"))
+        assertFalse(files.exists(kept.path("post.2", orphan)))
+        assertTrue(files.exists(kept.path("post.1", name)))
+        kept.release("post.1")
+        assertFalse(files.exists(kept.path("post.1", name)))
+        assertFailsWith<IllegalArgumentException> { kept.release("..") }
+    }
+
+    @Test
+    fun fullStorageIsExplained() = runTest {
+        val error = AppError.Network("write failed")
+        assertEquals(StorageManager.NO_SPACE, assertIs<AppError.Platform>(core.storage.explain(error)).code)
+        service.usage = NativeStorageUsage(0, 0, emptyList(), 0, free = 1L shl 30, total = 2L shl 30)
+        assertEquals(error, core.storage.explain(error))
+        service.usage = NativeStorageUsage(0, 0, emptyList(), 0, free = 0, total = 0)
+        assertEquals(error, core.storage.explain(error), "取不到剩余空间时不乱说")
     }
 
     @Test

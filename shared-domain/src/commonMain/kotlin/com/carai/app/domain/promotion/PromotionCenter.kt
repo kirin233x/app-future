@@ -74,9 +74,10 @@ class PromotionCenter(
         for (p in wanted) {
             val path = imagePath(p)
             if (files.exists(path)) continue
-            // 先下到临时名字，下完再改名，避免下次启动用到半张图
+            // 先下到临时名字，检查过再改名：下次启动不会用到半张图或坏的图
             val part = "$path.part"
-            if (download(p.imageUrl, part) is AppResult.Success) files.move(part, path) else files.delete(part)
+            val ok = download(p.imageUrl, part) is AppResult.Success && files.size(part).let { it > 0 && (p.imageBytes == 0L || it == p.imageBytes) }
+            if (!ok || !files.move(part, path)) files.delete(part)
         }
     }
 

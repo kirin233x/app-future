@@ -5,6 +5,7 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.log.FileLogSink
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.getOrNull
 
 /** 占用空间的内容分类 */
 enum class StorageKind(val clearable: Boolean) {
@@ -83,7 +84,21 @@ class StorageManager(private val service: StorageService, private val files: Fil
     /** 删掉 3 天前的临时文件。启动后空闲时自动执行，用户不用管 */
     suspend fun cleanOldTempFiles(): AppResult<Unit> = service.clean(tempDirs, olderThanMs = TEMP_KEEP_MS)
 
-    private companion object { const val TEMP_KEEP_MS = 3 * 86_400_000L }
+    /** 存文件失败时调用：手机快满了就换成能看懂的原因。平时不查，统计空间要遍历目录 */
+    suspend fun explain(error: AppError): AppError {
+        if (error is AppError.Cancelled) return error
+        val free = service.usage(emptyList()).getOrNull()?.freeBytes() ?: return error
+        return if (free < LOW_SPACE) AppError.Platform(NO_SPACE, i18n("core_no_space")) else error
+    }
+
+    /** 取不到时返回 null */
+    private fun NativeStorageUsage.freeBytes() = free.takeIf { total > 0 }
+
+    companion object {
+        const val NO_SPACE = "no_space"
+        private const val TEMP_KEEP_MS = 3 * 86_400_000L
+        private const val LOW_SPACE = 50L shl 20
+    }
 }
 
 /** 单测 / 预览 */

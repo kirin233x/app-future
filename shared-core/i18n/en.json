@@ -45,6 +45,7 @@
   "core_save_failed": "Couldn't save",
   "core_share_unsupported": "Sharing here isn't supported yet",
   "core_device_key_lost": "Your fingerprint or face data has changed. Please set it up again",
+  "core_no_space": "Your phone is almost out of storage. Free up some space and try again",
   "core_storage_failed": "Something went wrong. Please try again",
   "core_pick_videos_failed": "Couldn't pick videos",
   "core_video_too_large": "Videos can't be larger than {0}",

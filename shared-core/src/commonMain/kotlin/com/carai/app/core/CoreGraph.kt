@@ -101,6 +101,7 @@ import com.carai.app.core.secure.InstallAwareSecureStore
 import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.offline.OfflineQueue
 import com.carai.app.core.startup.LaunchGuard
+import com.carai.app.core.storage.KeptFiles
 import com.carai.app.core.util.Ids
 import kotlinx.serialization.json.Json
 
@@ -127,7 +128,7 @@ import kotlinx.serialization.json.Json
  * | [cache] | 对象缓存（TTL、LRU、按用户隔离、离线兜底） |
  * | [recorder] / [player] | 录音、播放音频 |
  * | [share] | 分享到各渠道 |
- * | [storage] | 存储空间统计与清理 |
+ * | [storage] / [keptFiles] | 存储空间统计与清理 / 还要用的文件 |
  * | [events] | 页面间事件 |
  * | [lifecycle] / [memory] | App 前后台、内存压力 |
  * | [secure] | 系统级安全存储（Keystore / Keychain / 关键资产） |
@@ -261,6 +262,8 @@ class CoreGraph(private val platform: PlatformServices) {
 
     /** 存储空间：按分类统计、清理 */
     val share: ShareManager by lazy { ShareManager(platform.shareService, system, media) }
+    /** 还要用、不能被自动清理的文件 */
+    val keptFiles: KeptFiles by lazy { KeptFiles(files) }
     val storage: StorageManager by lazy { StorageManager(platform.storageService, files, cache, fileLog) }
 
     val events: EventBus = EventBus()

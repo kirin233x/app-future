@@ -14,7 +14,7 @@ suspend fun CoreGraph.saveImageToAlbum(url: String): AppResult<Unit> {
     val target = Paths.join(files.cacheDir, CacheDirs.DOWNLOAD, "${Ids.short()}.$ext")
     return when (val r = httpClient(HttpConfig()).download(url, target)) {
         is AppResult.Success -> try { media.saveToAlbum(r.value) } finally { files.delete(target) }
-        is AppResult.Failure -> r
+        is AppResult.Failure -> AppResult.Failure(storage.explain(r.error)).also { files.delete(target) }
     }
 }
 

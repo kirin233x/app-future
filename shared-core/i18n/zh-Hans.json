@@ -45,6 +45,7 @@
   "core_save_failed": "保存失败",
   "core_share_unsupported": "暂不支持分享到这里",
   "core_device_key_lost": "指纹或面容有变化，请重新开通",
+  "core_no_space": "手机存储空间不足，请清理后重试",
   "core_storage_failed": "统计或清理失败，请重试",
   "core_pick_videos_failed": "选择视频失败",
   "core_video_too_large": "视频不能超过 {0}",
