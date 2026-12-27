@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -21,6 +22,7 @@ import com.carai.app.android.host.PageStack
 import com.carai.app.core.i18n.AppLanguage
 import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.lifecycle.MemoryPressure
+import com.carai.app.core.storage.KvIds
 import com.carai.app.core.theme.FontSizeMode
 import com.carai.app.core.theme.ThemeManager
 import com.carai.app.core.theme.ThemeMode
@@ -208,6 +210,50 @@ class PagePreviewTest {
         val before = prefetched.size
         repeat(3) { gesture(root, 200f, 300f, 200f, 640f, 300); advance(300) }
         assertEquals("往回滑", before, prefetched.size)
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
+    /** 折叠展开、系统重建、进程被杀，都回到刚才看的那条帖子 */
+    @Test
+    fun comesBackToTheSamePost() {
+        prepare()
+        fun open(saved: Bundle? = null) = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, "{}")).let { if (saved == null) it.setup() else it.setup(saved) }
+        // 存盘的内容就是界面上的位置
+        fun saved(): JSONObject {
+            AppRuntime.graph.core.restore.save()
+            return JSONObject(AppRuntime.graph.core.kv(KvIds.RECENT).getString("page_restore")).getJSONObject("values")
+        }
+        fun top() = JSONObject(saved().getString("community.recommend")).let { it.getString("id") to it.getInt("offset") }
+        var controller = open()
+        advance(2_000)
+        var root = controller.get().window.decorView
+        tapTab(root, 0)
+        advance(3_000)
+        repeat(3) { gesture(root, 200f, 640f, 200f, 260f, 200); advance(1_500) }
+        val before = top()
+        assertTrue("$before", before.first.substringAfterLast('-').toInt() > 4)
+
+        resize(controller, 890, 626)
+        advance(1_500)
+        assertEquals("展开后", before.first, top().first)
+        resize(controller, 390, 844)
+        advance(1_500)
+        assertEquals("折叠后", before.first, top().first)
+
+        controller.pause().stop().destroy()
+        advance(100)
+        controller = open(Bundle())
+        advance(5_000)
+        assertEquals("community", saved().getString("main.tab"))
+        assertEquals("重建后", before, top())
+        controller.pause().stop().destroy()
+        advance(100)
+
+        // 用户自己重新打开的，从头开始
+        controller = open()
+        advance(3_000)
+        assertEquals("car", saved().getString("main.tab"))
         controller.pause().stop().destroy()
         advance(100)
     }

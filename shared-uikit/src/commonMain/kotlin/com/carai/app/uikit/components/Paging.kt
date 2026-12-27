@@ -20,6 +20,8 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.PrefetchImages
+import com.carai.app.uikit.util.RestoreScroll
+import com.carai.app.uikit.util.ScrollPosition
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.Canvas
@@ -75,6 +77,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
  * @param emptyAction 空列表下方的引导按钮（如「去发布」）
  * @param header 列表头（Banner、筛选栏），在首屏 loading / 空态时也会显示
  * @param prefetch 距离底部还剩几项时开始加载下一页
+ * @param restoreKey 传了就在 App 被系统回收后回到原来的位置，全局唯一；要同时传 [key]
  */
 @Composable
 fun <T> PagingList(
@@ -87,6 +90,7 @@ fun <T> PagingList(
     emptyText: String = i18n("ui_empty"),
     emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 3,
+    restoreKey: String? = null,
     header: (LazyListScope.() -> Unit)? = null,
     itemContent: @Composable LazyItemScope.(T) -> Unit,
 ) {
@@ -95,6 +99,12 @@ fun <T> PagingList(
     RefreshErrorToast(s)
     val pullState = rememberPullToRefreshState(s.refreshing && s.items.isNotEmpty())
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }) { paginator.loadMore() }
+
+    if (restoreKey != null && key != null) RestoreScroll(
+        restoreKey, paginator, key,
+        // 数据前面有下拉刷新和表头，后面有一项底部状态
+        ScrollPosition({ state.firstVisibleItemIndex - state.before(paginator) }, { state.firstVisibleItemScrollOffset }, { state.isScrollInProgress }) { i, offset -> state.scrollToItem(state.before(paginator) + i, offset) },
+    )
 
     // 下拉刷新占第 0 项（高度为 0），它后面也会有一份间距：从顶部内边距里扣掉，保证首项离顶部正好是 contentPadding
     val dir = LocalLayoutDirection.current
@@ -119,6 +129,8 @@ fun <T> PagingList(
     }
 }
 
+private fun LazyListState.before(paginator: Paginator<*>) = layoutInfo.totalItemsCount - paginator.state.value.items.size - 1
+
 /** 有内容时刷新失败：保留内容，只提示 */
 @Composable
 private fun RefreshErrorToast(state: PagingState<*>) {
@@ -133,6 +145,7 @@ fun adaptiveColumns(minItemWidth: Dp = 200.dp, max: Int = 5): Int = GridMath.col
 /**
  * 瀑布流分页（社区、商品），手机两列，折叠屏展开 / 平板自动加列。Kuikly 的下拉刷新只支持 LazyColumn，瀑布流用顶部 Tab 再次点击 / 刷新按钮调用
  * `paginator.refresh()`；加载更多、空态、错误与 [PagingList] 一致。[header] 占满整行（Banner、分类），加载中也显示。
+ * @param restoreKey 同 [PagingList]
  * @param cover 一项的封面地址，传了就在往下滑时提前下载下一屏的封面
  */
 @Composable
@@ -147,6 +160,7 @@ fun <T> PagingStaggeredGrid(
     emptyText: String = i18n("ui_empty"),
     emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 4,
+    restoreKey: String? = null,
     cover: ((T) -> String?)? = null,
     header: (@Composable () -> Unit)? = null,
     itemContent: @Composable LazyStaggeredGridItemScope.(T) -> Unit,
@@ -155,8 +169,12 @@ fun <T> PagingStaggeredGrid(
     ReportPageLoad(s)
     RefreshErrorToast(s)
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0 }) { paginator.loadMore() }
+    val before = if (header == null) 0 else 1
+    if (restoreKey != null && key != null) RestoreScroll(
+        restoreKey, paginator, key,
+        ScrollPosition({ state.firstVisibleItemIndex - before }, { state.firstVisibleItemScrollOffset }, { state.isScrollInProgress }) { i, offset -> state.scrollToItem(before + i, offset) },
+    )
     if (cover != null) {
-        val before = if (header == null) 0 else 1
         PrefetchImages(paginator, { s.items.map(cover) }) {
             val shown = state.layoutInfo.visibleItemsInfo
             if (shown.isEmpty()) IntRange.EMPTY else (shown.minOf { it.index } - before)..(shown.maxOf { it.index } - before)

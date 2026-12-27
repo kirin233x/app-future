@@ -101,6 +101,7 @@ import com.carai.app.core.secure.InstallAwareSecureStore
 import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.offline.OfflineQueue
 import com.carai.app.core.perf.ImagePrefetch
+import com.carai.app.core.recent.PageRestore
 import com.carai.app.core.startup.LaunchGuard
 import com.carai.app.core.storage.KeptFiles
 import com.carai.app.core.util.Ids
@@ -252,6 +253,11 @@ class CoreGraph(private val platform: PlatformServices) {
     val launchGuard: LaunchGuard = LaunchGuard(files) { "${device.appVersion}/${device.versionCode}" }
 
     val drafts: DraftBox by lazy { DraftBox(kv(KvIds.RECENT), clock) { currentUserId() } }
+
+    /** 被系统回收后回到原来的 Tab、筛选、列表位置 */
+    val restore: PageRestore by lazy {
+        PageRestore(kv(KvIds.RECENT), clock) { currentUserId() }.also { lifecycle.onLeave(it::save) }
+    }
 
     private var recentLists: Map<String, RecentList> = emptyMap()
 

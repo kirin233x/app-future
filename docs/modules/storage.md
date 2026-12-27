@@ -80,7 +80,7 @@
 ### 草稿与最近使用 `core.recent`
 | 入口 | 说明 |
 |---|---|
-| `core.drafts.save / load / remove(key, .., serializer)` | 草稿箱：按登录用户隔离，30 天作废；输入时配合防抖保存，提交成功后删除 |
+| `core.drafts.save / load / remove(key, .., serializer)` | 草稿箱：按登录用户隔离，30 天作废；输入时配合防抖保存，提交成功后删除。位置恢复见下文 |
 | `graph.searchHistory(scene)`（`RecentList`） | 搜索历史：新的在前、去重、最多 10 条；`items` 是 StateFlow |
 
 ## 用法示例
@@ -111,6 +111,23 @@ MMKV 在宿主启动时初始化：`MainApplication` / `AppDelegate` / `EntryAbi
 
 ## 测试
 `InMemoryKeyValueStore` / `InMemoryKeyValueStoreFactory` / `InMemoryFileSystem`，`CoreGraph.forTest()` 默认使用。
+
+## 位置恢复 `core.restore`
+App 在后台被系统回收后，30 分钟内再打开，回到原来的 Tab、频道、分类和列表位置。
+
+| 要恢复什么 | 写法 |
+|---|---|
+| 一个选择（筛选、频道） | `var category by rememberRestored("mall.category")`；取出来的值可能已经下架，用之前检查 |
+| 分页列表的位置 | `PagingList` / `PagingStaggeredGrid` 传 `restoreKey`（同时传 `key`） |
+| 底部 Tab | 主页已接好 |
+
+- 记的是**哪一项**加滑出去的像素，不是第几项：前面插了新内容不会错位；那一项被删掉时，按原来的顺序找最近的一项。不在第一页时接着加载，最多 5 页，找不到就停在最上面。
+- 切到后台时才存盘，读一次就作废；换账号、超过 30 分钟都不恢复。所以恢复出来的页面就算崩溃，下次也不会再进去。
+- 只放「在看哪里」。表单用 `core.drafts`；令牌、待确认的操作（控车、支付、提交）不能放，也不会恢复确认框。
+- 三端差异：Android 系统会重建整个页面栈，需要登录的页面如果登录已失效就回到主页；iOS、鸿蒙只恢复主页，不恢复打开过的二级页面。
+- 有恢复目标时不展示开屏图。
+
+测试：`PageRestoreTest`、`PagePreviewTest.comesBackToTheSamePost`。
 
 ## 注意
 - `BasePage.willInit` 阶段不能读写（Module 未初始化），放进 `LaunchedEffect`。

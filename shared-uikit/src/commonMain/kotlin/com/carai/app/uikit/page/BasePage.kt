@@ -74,6 +74,9 @@ abstract class BasePage : ComposeContainer() {
     @Composable
     protected abstract fun Content()
 
+    /** 这个页面是系统重建的，不是用户刚打开的 */
+    protected val isRestored: Boolean get() = params.optBoolean(RouteParams.RESTORED)
+
     /** setContent 之前调用（只做内存里的初始化，不能调原生 Module）。此时 Kit 已安装 */
     protected open fun onSetup() {}
 
@@ -86,6 +89,7 @@ abstract class BasePage : ComposeContainer() {
         if (!Kit.isInstalled) {
             Kit.install(CoreGraph(kuiklyPlatformServices(pageData.toDeviceInfo())))
         }
+        if (isRestored) core.restore.recreate()
         load = PageLoad(trackPageName, core.perf, core.tracer.resume(params.optString(RouteParams.TRACE)) ?: core.tracer.start("open $trackPageName"))
         onSetup()
         setContent {

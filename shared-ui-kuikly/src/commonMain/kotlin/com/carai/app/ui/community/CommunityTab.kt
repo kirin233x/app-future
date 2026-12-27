@@ -58,6 +58,7 @@ import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.exposure
 import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.util.rememberExposure
+import com.carai.app.uikit.util.rememberRestored
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
@@ -75,6 +76,7 @@ import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import com.tencent.kuikly.compose.foundation.pager.rememberPagerState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
@@ -125,7 +127,9 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
                 AppIconButton(AppIcons.ADD, i18n("community_new_post")) { Router.push(Pages.POST_EDITOR) }
             }
             OfflineBanner(graph.community.communityRepository.feedStaleSince.collectAsState().value)
-            TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg)) { index ->
+            var channelId by rememberRestored("community.channel")
+            val pager = rememberPagerState(remember { FeedChannel.entries.indexOfFirst { it.id == channelId }.coerceAtLeast(0) }) { FeedChannel.entries.size }
+            TabPager(FeedChannel.entries.map { it.title }, Modifier.weight(1f).background(AppColors.pageBg), state = pager, onPageChanged = { channelId = FeedChannel.entries[it].id }) { index ->
                 val feed = feeds[index]
                 val channel = FeedChannel.entries[index]
                 if (channel == FeedChannel.FOLLOWING && session == null) {
@@ -137,11 +141,11 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
                 if (channel == FeedChannel.RECOMMEND) {
                     val grid = rememberLazyStaggeredGridState()
                     TabBarScrollEffect(grid)
-                    PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding, cover = { it.images.firstOrNull() }) { PostCard(it, Modifier.exposure(exposure, it.id, insets.bottom.dp), open) { onLike(it) } }
+                    PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding, restoreKey = "community.${channel.id}", cover = { it.images.firstOrNull() }) { PostCard(it, Modifier.exposure(exposure, it.id, insets.bottom.dp), open) { onLike(it) } }
                 } else {
                     val list = rememberLazyListState()
                     TabBarScrollEffect(list)
-                    PagingList(feed, state = list, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp) { Box(Modifier.exposure(exposure, it.id, insets.bottom.dp)) { PostRow(it, graph, open) { onLike(it) } } }
+                    PagingList(feed, state = list, key = { it.id }, contentPadding = padding, verticalSpacing = 12.dp, restoreKey = "community.${channel.id}") { Box(Modifier.exposure(exposure, it.id, insets.bottom.dp)) { PostRow(it, graph, open) { onLike(it) } } }
                 }
             }
         }

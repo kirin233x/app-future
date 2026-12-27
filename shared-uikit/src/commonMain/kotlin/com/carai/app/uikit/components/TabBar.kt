@@ -158,6 +158,7 @@ private fun FlatTabBar(items: List<TabItem>, selectedKey: String, bottomInset: F
  * TabScaffold(tabs, bottomInset) { key -> when (key) { "home" -> HomeTab(); ... } }
  * ```
  * 窗口够宽（折叠屏展开、平板）或很矮（手机横屏）时自动换成左侧导航，[adaptive] = false 关闭；内容区不重建，滚动位置和输入都保留。
+ * [onSelected] 每次换 Tab 都回调，第一次显示时也会。
  * [requestedKey] 是外部要求切到的 Tab（如 Router.toMain("me")），切换后回调 [onRequestHandled]；不触发 [onTabChanged]，它只表示用户点击。
  */
 @Composable
@@ -166,6 +167,7 @@ fun TabScaffold(
     bottomInset: Float = 0f,
     initialKey: String = items.first().key,
     onTabChanged: (TabItem) -> Unit = {},
+    onSelected: (key: String) -> Unit = {},
     requestedKey: String? = null,
     onRequestHandled: () -> Unit = {},
     style: TabBarStyle = TabBarStyle.FLOATING,
@@ -195,6 +197,7 @@ fun TabScaffold(
         }
         onRequestHandled()
     }
+    LaunchedEffect(selected.value) { onSelected(selected.value) }
     // 两种形态共用同一个内容节点，只改边距：折叠 / 展开时各 Tab 的状态才不会丢
     val flatBar = if (!rail && style == TabBarStyle.FLAT) AppDimens.tabBarHeight + bottomInset.dp + 1.dp else 0.dp
     Box(Modifier.fillMaxSize()) {

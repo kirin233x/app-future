@@ -10,6 +10,8 @@ object RouteParams {
     const val SOURCE = "_source"
     /** 打开这个页面的那次操作（`core.tracer`） */
     const val TRACE = "_trace"
+    /** 页面不是用户打开的，是系统重建的（只有 Android 会） */
+    const val RESTORED = "_restored"
 
     fun isReserved(name: String) =
         name.startsWith("_") || name == REDIRECT || name == REDIRECT_PARAMS || name == REDIRECT_TRANSITION

@@ -135,7 +135,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 性能 | `core.perf.trace("x")`；启动 / 页面 / 慢请求自动采集 | [perf](docs/modules/perf.md) |
 | 内存压力 | `core.memory.level`：让出能重新加载的东西；图片和装饰动画已处理 | [util](docs/modules/util.md) |
 | 全链路追踪 | 打开页面自动记录；自己记用 `core.tracer.start("x")` + `scope.launch(trace)`，不放令牌、VIN、正文 | [trace](docs/modules/trace.md) |
-| 草稿 / 搜索历史 | `core.drafts`、`graph.searchHistory(scene)` | [storage](docs/modules/storage.md) |
+| 草稿 / 搜索历史 / 位置恢复 | `core.drafts`、`graph.searchHistory(scene)`；App 被系统回收后回到原来的筛选用 `rememberRestored(key)`，列表位置传 `restoreKey` | [storage](docs/modules/storage.md) |
 | 屏幕控制 | `KeepScreenOn` / `SecureScreen` / `ScreenBrightness` / `LockOrientation` / `rememberPageVisible`（离开页面自动还原） | [util](docs/modules/util.md) |
 | 分页 | `Paginator(scope, keyOf) { key, size -> repo.page(key, size) }` + UI `PagingList` / `PagingStaggeredGrid`（传 `cover` 会提前下载下一屏封面） | [paging](docs/modules/paging.md) |
 | 缓存 | `core.cache.load(key, serializer, maxAgeMs, CachePolicy.CACHE_THEN_NETWORK) { fetch }` | [cache](docs/modules/cache.md) |

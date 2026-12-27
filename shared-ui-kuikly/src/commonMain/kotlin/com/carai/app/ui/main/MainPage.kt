@@ -64,18 +64,20 @@ internal class MainPage : AppPage() {
             SafeHome(graph, topInset, bottomInset)
             return
         }
-        // 带着目标 Tab 进来的（外部链接、快捷方式）不展示开屏，直接到用户要去的地方
-        var splash by remember { mutableStateOf(if (params.optString("tab").isEmpty()) graph.promotions.takeSplash() else null) }
+        // 链接要去的 Tab 优先，其次是被系统回收前停留的
+        val target = remember { listOf(params.optString("tab"), graph.core.restore.take(TAB)).firstOrNull { key -> mainTabs.any { it.key == key } } }
+        // 有目标 Tab 的（外部链接、快捷方式、恢复）不展示开屏，直接到用户要去的地方
+        var splash by remember { mutableStateOf(if (target == null) graph.promotions.takeSplash() else null) }
         if (splash == null) {
             UpdatePrompt(graph)
             HomePopup(graph)
         }
-        val initial = params.optString("tab").takeIf { key -> mainTabs.any { it.key == key } } ?: "car"
         val insets = MainInsets(topInset, TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset, LocalWindowInfo.current.navPlacement))
         val items = mainTabs.map { TabItem(it.key, it.title(), it.icon, badge = it.badge(graph)) }
         val requested by graph.core.router.mainTab.collectAsState()
         TabScaffold(
-            items, bottomInset, initialKey = initial,
+            items, bottomInset, initialKey = target ?: "car",
+            onSelected = { graph.core.restore.put(TAB, it) },
             onTabChanged = { graph.core.tracker.click("main_tab", mapOf("tab" to it.key)) },
             requestedKey = requested, onRequestHandled = graph.core.router::consumeMainTab,
         ) { key ->
@@ -83,4 +85,6 @@ internal class MainPage : AppPage() {
         }
         splash?.let { HomeSplash(graph, it, topInset, bottomInset) { splash = null } }
     }
+
+    private companion object { const val TAB = "main.tab" }
 }

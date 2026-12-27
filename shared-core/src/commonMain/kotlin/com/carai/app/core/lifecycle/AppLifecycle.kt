@@ -14,6 +14,7 @@ class AppLifecycle(private val clock: AppClock) {
     val foreground: StateFlow<Boolean> = _foreground.asStateFlow()
 
     private var leftAtMs = 0L
+    private var leaving: List<() -> Unit> = emptyList()
     private var listeners: List<(awayMs: Long) -> Unit> = emptyList()
 
     /** 回到前台时回调，参数是离开的毫秒数；返回取消函数 */
@@ -22,11 +23,14 @@ class AppLifecycle(private val clock: AppClock) {
         return { listeners = listeners - listener }
     }
 
+    /** 切到后台时回调。随后进程可能被回收，只做很快的本地保存 */
+    fun onLeave(listener: () -> Unit) { leaving = leaving + listener }
+
     fun update(foreground: Boolean) {
         if (foreground == _foreground.value) return
         _foreground.value = foreground
         val now = clock.now().toEpochMilliseconds()
-        if (!foreground) { leftAtMs = now; return }
+        if (!foreground) { leftAtMs = now; leaving.forEach { it() }; return }
         val away = (now - leftAtMs).coerceAtLeast(0)
         listeners.forEach { it(away) }
     }

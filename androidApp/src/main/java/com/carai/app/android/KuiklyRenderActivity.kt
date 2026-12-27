@@ -108,11 +108,13 @@ open class KuiklyRenderActivity : RouteActivity() {
         setContentView(R.layout.activity_kuikly)
         setupImmersive()
         val container = findViewById<ViewGroup>(R.id.kuikly_container)
-        delegator.onAttach(container, "", pageName, createPageData())
+        delegator.onAttach(container, "", pageName, createPageData(restored = savedInstanceState != null))
     }
 
-    private fun createPageData(): Map<String, Any> {
+    private fun createPageData(restored: Boolean): Map<String, Any> {
         val data = pageParams.toMap()
+        // 共享层 RouteParams.RESTORED
+        if (restored) data["_restored"] = true
         // 全局配置与 AppRuntime 启动配置同一份（HostRuntime.globalConfig）
         data.putAll(HostRuntime.globalConfig(this).toMap())
         return data

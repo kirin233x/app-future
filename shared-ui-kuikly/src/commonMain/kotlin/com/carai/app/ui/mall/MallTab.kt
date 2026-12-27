@@ -39,6 +39,7 @@ import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.exposure
 import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.util.rememberExposure
+import com.carai.app.uikit.util.rememberRestored
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
@@ -65,12 +66,14 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     val home = rememberResourceFlow { graph.mall.mallRepository.home() }
     val promos by remember { graph.remoteConfig.flow(Flags.MALL_PROMOS) }.collectAsState(graph.remoteConfig[Flags.MALL_PROMOS])
-    var category by remember { mutableStateOf<String?>(null) }
+    var category by rememberRestored("mall.category")
     val products = remember(category) {
         val id = category
         Paginator<Product>(scope, keyOf = { it.id }) { cursor, size -> graph.mall.mallRepository.products(id, cursor, size) }
     }
     LaunchedEffect(products) { products.refresh() }
+    // 恢复出来的分类可能已经下架
+    LaunchedEffect(home.value) { home.value?.let { h -> if (h.categories.none { it.id == category }) category = null } }
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         Box(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 16.dp, end = 16.dp, top = (insets.top + 6).dp, bottom = 8.dp)) {
