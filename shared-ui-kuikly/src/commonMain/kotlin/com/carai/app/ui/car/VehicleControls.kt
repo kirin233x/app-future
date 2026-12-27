@@ -26,6 +26,7 @@ import com.carai.app.domain.vehicle.Support
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.blocked
 import com.carai.app.domain.vehicle.freshness
 import com.carai.app.domain.vehicle.isOn
 import com.carai.app.domain.vehicle.of
@@ -103,7 +104,7 @@ internal val ControlCommand.icon: IconData
 internal fun comfortControls(vehicle: Vehicle): List<ControlSpec> =
     VehicleFeature.entries.filter { it.group == FeatureGroup.COMFORT && vehicle.supports(it) }.map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }, StatusPart.FEATURES, { f.label }) }
 
-/** 这款车支持的模式，每个一行开关；升级系统后才有的也列出来，不能点 */
+/** 这款车支持的模式，每个一行开关；升级系统后才有的也列出来，不能点。现在不能开的写明原因 */
 @Composable
 internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long) {
     val modes = VehicleFeature.entries.filter { it.group == FeatureGroup.MODE && vehicle.support(it) != Support.No }
@@ -113,11 +114,12 @@ internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
     val freshness = status.freshness(StatusPart.FEATURES, now)
     CellGroup(i18n("car_vehicle_modes")) {
         modes.forEach { f ->
-            val update = vehicle.support(f) as? Support.NeedsUpdate
+            val on = freshness != Freshness.UNKNOWN && status.isOn(f)
+            val blocked = vehicle.blocked(if (on) f.off else f.on, status, now)
             SwitchItem(
-                if (freshness == Freshness.LIVE) f.label else withTime(f.label, status, StatusPart.FEATURES), freshness != Freshness.UNKNOWN && status.isOn(f), { on -> control(if (on) f.on else f.off, null) },
-                description = update?.let { i18n("car_available_after_update", it.version) } ?: f.description,
-                enabled = update == null, loading = f.on in running || f.off in running,
+                if (freshness == Freshness.LIVE) f.label else withTime(f.label, status, StatusPart.FEATURES), on, { control(if (it) f.on else f.off, null) },
+                description = blocked?.message ?: f.description,
+                enabled = blocked == null, loading = f.on in running || f.off in running,
             )
         }
     }

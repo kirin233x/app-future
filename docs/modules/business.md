@@ -37,12 +37,14 @@
 | `running: StateFlow<List<RunningCommand>>` | 执行中的指令，含别的车；按钮 loading 用 `running.of(vin)`，页面里是 `runningCommands(graph, vin)` |
 | `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 退出或重新登录时状态自动清空，之前发起的请求晚到的结果会被丢弃；同一次登录里先发出、后返回的结果也不会盖掉新的。已经知道车况变了时用 `refreshStatus(fresh = true)` |
 | `sendDestination(Destination)` | 把目的地发到车机，由车上的人确认后才开始导航。页面用 `rememberMapLauncher(graph)`，已经带这一项 |
-| `order(command, temperature?)` | 准备一条指令：固定登录、车辆、参数，并检查权限和车型 |
+| `order(command, temperature?)` | 准备一条指令：固定登录、车辆、参数，并检查现在能不能执行 |
 | `control(order, approval?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
 
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [操作确认](verify.md#操作确认-graphapprover)。
 
-**车况新不新**：接口的 `reported` 写每一块（`StatusPart`：电量、门窗、空调、胎压、里程、位置、可选功能）是车什么时候上报的。
+**现在能不能执行**只问 `vehicle.blocked(command, status, now)`：依次看授权、车型能力、车况（行驶中不能开锁和开后备箱、电量低不能开哨兵），返回哪一类原因和给用户看的话。新条件加在 `Operability.kt`，按钮、助手、下发前的检查同时生效。`control` 在提交前会再判断一次，车况不够新就先刷新；判断不了的交给服务端，**服务端和车必须自己再检查**。
+
+**车况新不新**：接口的 `reported` 写每一块（`StatusPart`：电量、门窗、空调、胎压、里程、位置、是否在行驶、可选功能）是车什么时候上报的。
 - 10 分钟内是 `LIVE`；更早的是 `STALE`，只能连时间一起显示；没有的是 `UNKNOWN`，字段里是默认值，不能显示也不能判断。缓存里的旧车况按同样的规则变成过期。
 - 不是 `LIVE` 时，开关按钮不猜「反过来」是哪一个，让用户选；助手不说「车况正常」，也不在旧温度上加减。
 - 页面里的当前时间用 `rememberNow(graph)`，一直开着的页面也会变成过期。

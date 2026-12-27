@@ -118,7 +118,7 @@ class VehicleManager(
     /** 准备一条指令：固定是哪次登录、哪辆车、什么参数，并检查能不能执行。给用户确认的和最后执行的都是它 */
     suspend fun order(command: ControlCommand, temperature: Double? = null): AppResult<ControlOrder> =
         currentFor(SharePermission.CONTROL).flatMap { vehicle ->
-            vehicle.unsupportedReason(command)?.let(::invalid)
+            vehicle.blocked(command, _status.value, clock.nowMillis())?.let { invalid(it.message) }
                 ?: AppResult.Success(ControlOrder(session.loginId, vehicle.vin, command, temperature))
         }
 
@@ -128,9 +128,11 @@ class VehicleManager(
 
     /**
      * 下发指令并等待执行结果，成功后刷新车况。同一辆车的同一条指令执行中会被拒绝。
-     * 准备之后换了车、换了登录，或高风险指令没有有效的 [approval]，都不会下发。
+     * 准备之后换了车、换了登录、车开走了，或高风险指令没有有效的 [approval]，都不会下发。
      */
     suspend fun control(order: ControlOrder, approval: Approval? = null): AppResult<VehicleStatus> {
+        // 用户确认可能花了一会儿：要看车况的指令，车况不够新就先刷新，下面再检查一遍。刷新失败由服务端判断
+        if (order.command.dependsOnStatus && !statusIsLive()) refreshStatus()
         val now = when (val r = order(order.command, order.temperature)) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -146,6 +148,11 @@ class VehicleManager(
         } finally {
             _running.update { list -> list.filterNot { it === mine } }
         }
+    }
+
+    private fun statusIsLive(): Boolean {
+        val s = _status.value ?: return false
+        return s.vin == _garage.value.current?.vin && listOf(StatusPart.MOTION, StatusPart.ENERGY).all { s.freshness(it, clock.nowMillis()) == Freshness.LIVE }
     }
 
     /** 同一辆车的同一条指令正在执行时返回 null */

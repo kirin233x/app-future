@@ -83,6 +83,7 @@ internal class VehicleControlPage : AppPage() {
                         AppCard {
                             CarSideArt(Modifier.fillMaxWidth().padding(horizontal = AppDimens.space5, vertical = AppDimens.space2), lightsOn = !s.locked && s.freshness(StatusPart.DOORS, now) == Freshness.LIVE)
                             garage.current?.let { VehicleControls(graph, s, allControls(it), now) }
+                            if (s.driving && s.freshness(StatusPart.MOTION, now) == Freshness.LIVE) HintText(i18n("car_driving_hint"))
                         }
                     }
                     val vehicle = garage.current

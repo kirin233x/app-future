@@ -16,6 +16,8 @@ enum class StatusPart(val id: String) {
     TIRES("tires"),
     MILEAGE("mileage"),
     LOCATION("location"),
+    /** 是不是在行驶 */
+    MOTION("motion"),
     /** 加热、除霜、哨兵、宠物 / 露营模式，见 [VehicleFeature] */
     FEATURES("features"),
 }

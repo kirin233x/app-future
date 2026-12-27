@@ -38,6 +38,7 @@ data class VehicleStatus(
     val odometerKm: Double,
     val charging: Boolean = false,
     val chargeMinutesLeft: Int = 0,
+    val driving: Boolean = false,
     val locked: Boolean = true,
     val trunkOpen: Boolean = false,
     val windowsOpen: Boolean = false,
