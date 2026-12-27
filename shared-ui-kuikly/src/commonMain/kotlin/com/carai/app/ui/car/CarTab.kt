@@ -143,9 +143,17 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
         AppIconButton(AppIcons.SPARKLE, i18n("common_assistant"), Modifier.overlayAnchor(assistant)) { Router.push(Pages.ASSISTANT) }
         AppIconButton(AppIcons.MORE, i18n("common_more")) {
             scope.launch {
-                when (overlay.actionSheet(listOf(SheetAction(i18n("car_manage_vehicles"), icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) i18n("car_return_vehicle") else i18n("car_remove_vehicle"), icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {
-                    0 -> Router.push(Pages.GARAGE)
-                    1 -> unbindVehicle(overlay, current, graph.vehicles::unbind)
+                // 能不能发送和目的地接口用同一个判断
+                val send = graph.carApi.destinationTarget() != null
+                val actions = listOfNotNull(
+                    SheetAction(i18n("car_send_destination"), icon = AppIcons.NAVIGATE).takeIf { send },
+                    SheetAction(i18n("car_manage_vehicles"), icon = AppIcons.SETTINGS),
+                    SheetAction(if (current.borrowed) i18n("car_return_vehicle") else i18n("car_remove_vehicle"), icon = AppIcons.LINK, destructive = true),
+                )
+                when (overlay.actionSheet(actions, Masker.vin(current.vin))?.let { if (send) it else it + 1 }) {
+                    0 -> Router.push(Pages.PLACE_PICKER, mapOf("go" to 1))
+                    1 -> Router.push(Pages.GARAGE)
+                    2 -> unbindVehicle(overlay, current, graph.vehicles::unbind)
                 }
             }
         }

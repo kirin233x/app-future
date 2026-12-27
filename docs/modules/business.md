@@ -44,6 +44,7 @@
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [操作确认](verify.md#操作确认-graphapprover)。
 
 **位置**统一用 `contract/Place`：手机 `graph.service.places.locate()`、车辆 `status.place(name)`、充电站和门店的 `place`。来源在 `source`，坐标系、精度、时间在 `location`；取坐标用 `gcj02`。接口里的坐标约定都是 GCJ-02，不合法或 (0, 0) 时 `place` 为 null，就不给导航按钮。`DEFAULT` 是定位不了时的默认位置，不是用户的位置，界面上要说明。
+要用户选地点时打开 `Router.pushForResult<Place>(Pages.PLACE_PICKER)`：可以搜名称或整段地址，不给定位权限也能用。搜索和地址解析由服务端调地图服务商（`GET /places`），App 里不放地图密钥。
 
 **指令的结果**（`CommandSender`）：手机给每条指令生成一个 id，作为幂等键发出去。
 - 查结果时断一下网不算失败；下发时回复丢了，用 id 去查，服务端没有这条才算失败。
@@ -157,7 +158,7 @@
 | 行车报告 | `GET /vehicles/{vin}/driving-report?period=week\|month` |
 | 订单 | `POST /orders`（`requestId` 去重，金额由服务端算）、`GET /orders/coupons?productId&count`（本单可用的券和减免金额，减得最多的在前）、`GET /orders?status`、`GET /orders/{id}`、`POST /orders/{id}/cancel`、`POST /orders/{id}/confirm`（确认收货）、`GET /orders/{id}/shipping`（动态新的在前）、`POST /orders/{id}/review`（每单一次，完成后才能评价，返回带 `reviewed` 的订单；`anonymous` 时服务端不得下发真实用户）；下单带 `couponId` 占用券，取消订单退回；支付未接入 |
 | 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}`（带 `reviewCount`、`rating`，登录后带 `favorited`）、`GET /products/{id}/reviews`、`PUT /products/{id}/favorite`、`GET /user/favorite-products` |
-| 服务 | `GET /service/home`（`floor` 是运营楼层，见 [ops-card](../guide/ops-card.md)）、`GET /charging-stations`、`GET /stores`、`POST /bookings`、`GET /bookings`（新的在前；`status` 直接显示，能否改期、取消看 `cancellable`）、`POST /bookings/{id}/cancel`、`PUT /bookings/{id}`（`{date}` 改期，状态回到待确认） |
+| 服务 | `GET /service/home`（`floor` 是运营楼层，见 [ops-card](../guide/ops-card.md)）、`GET /charging-stations`、`GET /stores`（带 `latitude` / `longitude` 才能导航）、`GET /places?keyword=&lat=&lng=`（地点搜索与地址解析）、`POST /bookings`、`GET /bookings`（新的在前；`status` 直接显示，能否改期、取消看 `cancellable`）、`POST /bookings/{id}/cancel`、`PUT /bookings/{id}`（`{date}` 改期，状态回到待确认） |
 | 用户 | `GET /user/assets` |
 | 长连接（没有 Mock） | `/realtime`，见 [socket](socket.md) |
 

@@ -49,6 +49,7 @@ object Pages {
     const val VEHICLE_SHARE_EDIT = "vehicle_share_edit"  // vin；id 可选，不传为新增；有改动时交回 true
     const val BIND_VEHICLE = "bind_vehicle"    // vin 可选，预填车架号
     const val CHARGING_STATIONS = "charging_stations"
+    const val PLACE_PICKER = "place_picker"      // 选好后交回 Place；go=1：选完直接导航或发送到车；q 直接搜索
     const val BOOKING = "booking"                // type=maintenance|test_drive
     const val GENUI = "genui"
     const val SEARCH = "search"                  // scene=community|mall；q 可选，直接搜索
@@ -150,6 +151,7 @@ object AppRoutes {
             RouteMeta(Pages.VEHICLE_SHARES, "用车授权", requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.VEHICLE_SHARE_EDIT, "修改授权", requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.BIND_VEHICLE, "绑定车辆", requires = setOf(LoginRequired)),
+            RouteMeta(Pages.PLACE_PICKER, "选择地点"),
             RouteMeta(Pages.CHARGING_STATIONS, "充电站", exported = true, links = listOf("/charging")),
             RouteMeta(Pages.BOOKING, "预约", exported = true, links = listOf("/booking/:type"), requires = setOf(LoginRequired)),
             RouteMeta(Pages.SEARCH, "搜索", transition = RouteTransition.FADE),

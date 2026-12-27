@@ -9,10 +9,11 @@ import kotlinx.coroutines.CoroutineScope
 class ServiceGraph(private val ctx: ModuleContext, private val carApi: CarApi) : ModuleGraph() {
     private val core = ctx.core
 
+    internal val placeRepository: PlaceRepository by lazy { RemotePlaceRepository(ctx.apiClient) }
     val serviceRepository: ServiceRepository by lazy { RemoteServiceRepository(ctx.apiClient) }
 
-    /** 「附近」指哪里：手机位置、默认位置 */
-    val places by lazy { PlaceService(core.location, core.clock) }
+    /** 「附近」指哪里：手机位置、搜索到的地点、默认位置 */
+    val places by lazy { PlaceService(core.location, placeRepository, core.clock) }
 
     val createBooking get() = CreateBookingUseCase(serviceRepository, core.clock)
     val rescheduleBooking get() = RescheduleBookingUseCase(serviceRepository, core.clock)

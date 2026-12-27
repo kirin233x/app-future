@@ -15,6 +15,7 @@ import com.carai.app.domain.service.BookingDate
 import com.carai.app.domain.service.BookingRequest
 import com.carai.app.domain.service.BookingType
 import com.carai.app.domain.service.ChargingStation
+import com.carai.app.domain.service.FoundPlace
 import com.carai.app.domain.service.ServiceEntry
 import com.carai.app.domain.service.ServiceGroup
 import com.carai.app.domain.service.ServiceHome
@@ -54,6 +55,10 @@ internal fun MockHttpEngine.installService(clock: AppClock) {
         ok(listOf("科技园超充站", "万象城地下充电站", "滨海公交场站", "海岸城慢充站", "体育中心充电站").mapIndexed { i, name ->
             ChargingStation("s$i", name, "示例路 ${i * 12 + 8} 号", lat + 0.006 * (i + 1), lng - 0.004 * i, freePiles = (i * 3 + 3) % 7, totalPiles = 8 + i, centsPerKwh = 98L + i * 15, fast = i != 3)
         })
+    }
+    route(HttpMethod.GET, "/places") { req ->
+        val words = req.query("keyword").orEmpty()
+        ok(PLACES.filter { words in it.name || words in it.address || it.address in words })
     }
     val stores = HashMap<String, Store>()
     route(HttpMethod.GET, "/stores") { req ->
@@ -98,3 +103,10 @@ private val FLOOR get() = """{"version":1,"id":"winter_check","ui":{"type":"Colu
   {"name":"${mockText("胎压", "Tyre pressure")}","tip":"${mockText("气温每降 10 度，胎压约降 0.1 bar", "Drops about 0.1 bar per 10°C")}"},
   {"name":"${mockText("电池预热", "Battery warm-up")}","tip":"${mockText("出发前 20 分钟开启，充电更快", "Start 20 minutes before leaving to charge faster")}"}
 ]}}"""
+
+private val PLACES = listOf(
+    FoundPlace("深圳湾公园", "深圳市南山区滨海大道", 22.5186, 113.9460),
+    FoundPlace("科技园", "深圳市南山区科苑路 15 号", 22.5405, 113.9345),
+    FoundPlace("深圳北站", "深圳市龙华区致远中路 28 号", 22.6097, 114.0291),
+    FoundPlace("宝安国际机场", "深圳市宝安区领航四路", 22.6393, 113.8107),
+)

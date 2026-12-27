@@ -5,6 +5,8 @@ import com.carai.app.core.location.CoordType
 import com.carai.app.core.location.FakeLocationProvider
 import com.carai.app.core.location.Location
 import com.carai.app.core.location.LocationException
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.time.FixedClock
@@ -69,6 +71,32 @@ class PlaceTest {
         provider.error = LocationException("disabled", "")
         assertNull(places.locate().getOrNull())
         assertEquals(PlaceSource.DEFAULT, places.default.source)
+    }
+
+    /** 不给定位权限也能搜地点，选的结果能导航、能发到车 */
+    @Test
+    fun pickedPlaceWorksWithoutLocationPermission() = runTest {
+        provider.error = LocationException("denied", "")
+        val g = ownerGraph()
+        assertNull(places.recent())
+        val byName = g.service.places.search(" 科技园 ", null).getOrNull()!!.single()
+        assertEquals(PlaceSource.SEARCH, byName.source)
+        val byAddress = g.service.places.search("深圳市南山区科苑路 15 号", null).getOrNull()!!.single()
+        assertEquals(byName, byAddress)
+        assertNotNull(g.carApi.sendDestination(byName).getOrNull())
+        assertTrue(g.service.places.search("不存在的地方", null).getOrNull()!!.isEmpty())
+    }
+
+    /** 有的结果没有坐标，选了也去不了，不给用户看 */
+    @Test
+    fun resultsWithoutCoordinatesAreDropped() = runTest {
+        val engine = MockHttpEngine().route(HttpMethod.GET, "/places") {
+            assertEquals(listOf("a", null, null), listOf(it.query("keyword"), it.query("lat"), it.query("lng")))
+            MockHttpEngine.json(200, """{"code":0,"data":[{"name":"有","latitude":1.0,"longitude":2.0},{"name":"没有"},{"name":"错的","latitude":100.0,"longitude":2.0}]}""")
+        }
+        val service = AppGraph(CoreGraph.forTest(httpEngine = engine), AppConfig(useMockApi = false)).service
+        assertEquals(3, service.placeRepository.search("a", null, null).getOrNull()!!.size)
+        assertEquals(listOf("有"), service.places.search("a", null).getOrNull()!!.map { it.name })
     }
 
     private companion object {

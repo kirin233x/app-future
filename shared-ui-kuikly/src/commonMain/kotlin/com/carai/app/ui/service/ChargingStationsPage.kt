@@ -10,6 +10,7 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Formats
+import com.carai.app.domain.contract.Place
 import com.carai.app.domain.contract.PlaceSource
 import com.carai.app.domain.service.StationFilter
 import com.carai.app.domain.service.StationWish
@@ -26,14 +27,17 @@ import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.ChipGroup
 import com.carai.app.uikit.components.EmptyView
+import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Statistic
 import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -48,6 +52,7 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
+import kotlinx.coroutines.launch
 
 /** 附近充电站列表（地图 SDK 接入后在顶部嵌入地图） */
 @Page(Pages.CHARGING_STATIONS)
@@ -56,12 +61,14 @@ internal class ChargingStationsPage : AppPage() {
     override fun Content() {
         val navigateTo = rememberMapLauncher(graph)
         val overlay = LocalOverlay.current
+        val scope = rememberSafeScope()
         // 先按上次 / 默认位置出列表，定位成功后只重算距离：定位可能要等授权或搜星，不能让整页空等
         val places = graph.service.places
         val initial = remember { places.recent() ?: places.default }
         var here by remember { mutableStateOf(initial) }
         LaunchedEffect(Unit) {
-            places.locate().onSuccess { here = it }.onFailure { if (here.source == PlaceSource.DEFAULT) overlay.toast(i18n("service_default_area", it.userMessage)) }
+            // 定位期间用户可能已经自己选了地点，不能盖掉
+            places.locate().onSuccess { if (here === initial) here = it }.onFailure { if (here.source == PlaceSource.DEFAULT) overlay.toast(i18n("service_default_area", it.userMessage)) }
         }
         val (lat, lng) = here.gcj02
         val stations = rememberResource { graph.service.serviceRepository.chargingStations(lat, lng) }
@@ -70,6 +77,11 @@ internal class ChargingStationsPage : AppPage() {
         val shown = remember(stations.value, lat, lng, filter) { filter.apply(stations.value.orEmpty(), lat, lng) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("common_chargers_nearby"), topInset)
+            Column(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(readablePadding())) {
+                ListItem(i18n("service_near_place", here.name), i18n("service_change_place"), icon = AppIcons.LOCATION, onClick = {
+                    scope.launch { Router.pushForResult<Place>(Pages.PLACE_PICKER)?.let { here = it } }
+                })
+            }
             // 筛选条跟顶栏连成一片：标签的底色和页面底色太接近，直接放在页面上看不清
             val selected = buildSet { if (filter.fastOnly) add(0); if (filter.freeOnly) add(1); if (filter.cheapest) add(2) }
             ChipGroup(
