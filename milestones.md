@@ -1,6 +1,6 @@
 # app-future 公共底座里程碑计划
 
-基线 [466bddf](https://github.com/kirin233x/app-future/commit/466bddfcb1f9eff7fbecd900c1b8b5d9452b1d03) · 2026-12-27 · 状态：计划，尚未开始实施
+基线 [466bddf](https://github.com/kirin233x/app-future/commit/466bddfcb1f9eff7fbecd900c1b8b5d9452b1d03) · 2026-12-27 · 状态：实施中，进度见文末
 
 目标：让 Android、iOS、HarmonyOS 共用一套可验证的业务能力。保留现有模块和两套 Kotlin 工具链，优先扩展已有实现。20 项公共能力编号 F01–F20 沿用原盘点编号，实际执行按本文从上到下。另列 10 项车主领域能力 V01–V10。本文跟踪新增工作，[review.md](review.md) 保留上一轮问题和证据。
 
@@ -114,11 +114,14 @@
 
 ## 进度与证据（执行 Agent 持续追加）
 
-当前下一项：B01。任务完成后同步更新下一项。证据多时存入 docs/ 下的阶段报告并在此链接，禁止提交原始用户数据。
+当前下一项：F01。任务完成后同步更新下一项。证据多时存入 docs/ 下的阶段报告并在此链接，禁止提交原始用户数据。
 
 | 任务 | 状态 | 起止 SHA / PR | 实现和真实调用方 | 测试命令、结果与证据 | 回滚、阻塞与下一步 |
 |---|---|---|---|---|---|
-| B01 | 未开始 | — | — | — | 先核对执行时 HEAD |
+| B01 | 待复审 | `e9e5c87` | 盘点环境、CI、基线 | verify --host 通过，无基线失败，[M0](docs/milestones/M0.md) | 助手真机耗时、后端鉴权待外验 |
+| B02 | 待复审 | `2bae778` → `be991e1` | `scripts/perf.sh`，Robolectric 跑真实页面 | 5 次原始值与中位数，[baseline](docs/perf/baseline.md) | 真机冷启动、慢帧、内存待外验；只加脚本，删掉即回滚 |
+| B03 | 待复审 | `e9e5c87` → `2bae778` | `FaultyBackend`，`AccountSwitchTest` 已改用 | `FaultyBackendTest` 4 条，乱序场景连跑 20 次一致 | 只在测试源集，正式包没有 |
+| F18 | 进行中 | `be991e1` → `e7e0c39` | 协议文件 `shared-core/protocol/`；KV、定位、权限、生物识别、扫码、设备密钥已接入原有实现，**6 / 20** | `test_contract.py` 6 条（重复生成、缺方法、改类型、不兼容改动）、`ProtocolTest` 7 条（缺字段、重复终态、取消、无回调）、`ProtocolModuleTest` 3 条（真实 Android Module） | 敏感文件：`bridge/`、`rules.py`。其余 14 个模块未迁移；iOS、鸿蒙运行待真机。回滚：还原提交即可，没有改原生协议 |
 
 ### 最终复审记录
 
