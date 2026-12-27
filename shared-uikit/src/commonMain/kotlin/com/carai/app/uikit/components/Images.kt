@@ -59,6 +59,7 @@ import kotlin.math.min
  * @param contentScale 三端一致的有 Crop（裁剪铺满）、Fit（完整显示）、FillBounds（拉伸）
  * @param placeholder 加载完成前的底色
  * @param indicator 是否显示失败图标；[placeholder] 透明时默认关闭（小头像、叠在别的底图上）
+ * @param fallback 没有地址、下载失败或图片损坏时显示它，代替失败图标
  * @param retryable 失败时点击可重试；放在可点击的列表项里不要开，会抢走点击
  * @param fadeIn 淡入；很快就加载好的（命中缓存）不淡入，避免列表回滚时闪烁
  * @param zoom 会放大几倍看；图片按显示大小解码，不说明的话放大会糊
@@ -76,11 +77,12 @@ fun AppImage(
     retryable: Boolean = false,
     fadeIn: Boolean = true,
     zoom: Int = 1,
+    fallback: (@Composable () -> Unit)? = null,
     onLoaded: ((width: Int, height: Int) -> Unit)? = null,
 ) {
     val m = (if (shape != null) modifier.clip(shape) else modifier).background(placeholder)
     if (url.isNullOrBlank()) {
-        Box(m) { if (indicator) ImageFallback(AppIcons.IMAGE, null) }
+        Box(m, contentAlignment = Alignment.Center) { if (fallback != null) fallback() else if (indicator) ImageFallback(AppIcons.IMAGE, null) }
         return
     }
     var ratio by remember(url) { mutableStateOf(0f) }
@@ -119,7 +121,9 @@ fun AppImage(
             val fade = rememberNativeMotion(!instant && shown)
             Image(painter, contentDescription, rememberDecodeSize(zoom).then(fade).graphicsLayer { alpha = if (shown) 1f else MIN_ALPHA }, contentScale = contentScale)
         }
-        if (indicator && phase == ImagePhase.FAILED) {
+        if (phase == ImagePhase.FAILED && fallback != null) {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) { fallback() }
+        } else if (indicator && phase == ImagePhase.FAILED) {
             val retry = if (retryable) Modifier.throttleClick { attempt++ } else Modifier
             Box(Modifier.matchParentSize().then(retry)) { ImageFallback(AppIcons.IMAGE, if (retryable) i18n("ui_tap_to_retry") else null) }
         }

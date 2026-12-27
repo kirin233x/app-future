@@ -161,6 +161,15 @@ internal abstract class PageTest {
         if (release) send(MotionEvent.ACTION_UP, x2, y2)
     }
 
+    /** 名称是 [label] 的元素中心（dp） */
+    protected fun position(root: View, label: String): Pair<Float, Float> {
+        fun find(v: View): View? = if (v.contentDescription == label) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+        val v = checkNotNull(find(root)) { "找不到 $label" }
+        val at = IntArray(2).also(v::getLocationInWindow)
+        val d = root.resources.displayMetrics.density
+        return (at[0] + v.width / 2) / d to (at[1] + v.height / 2) / d
+    }
+
     /** 以 (x, y) 为中心，两指间距从 from 变到 to（dp） */
     protected fun pinch(root: View, x: Float, y: Float, from: Float, to: Float) {
         val d = root.resources.displayMetrics.density

@@ -10,10 +10,12 @@ import com.carai.app.core.web.WebScopes
 import com.carai.app.core.web.WebSite
 import com.carai.app.domain.App
 import com.carai.app.domain.web.WebScenes
+import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.ButtonVariant
+import com.carai.app.uikit.components.ChipGroup
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.Text
@@ -60,7 +62,7 @@ import kotlinx.coroutines.launch
 /** 媒体与图形；图表、二维码等图形类演示在 GraphicsDemos.kt */
 internal val mediaDemos = DemoGroup("媒体与图形", listOf(
     ComponentDemo("image", "图片", "AppImage", AppIcons.IMAGE, "网络 / 本地图片，自带加载占位、失败占位、淡入与重试；GIF 自动播放。",
-        code = "AppImage(url, Modifier.size(80.dp), shape = CircleShape)\nAppImage(url, Modifier.fillMaxWidth().aspectRatio(2f), retryable = true)") { ImageDemo() },
+        code = "AppImage(url, Modifier.size(80.dp), shape = CircleShape)\nAppImage(url, Modifier.fillMaxWidth().aspectRatio(2f), retryable = true)\nAppImage(url, Modifier.size(80.dp), fallback = { DefaultPicture() })") { ImageDemo() },
     ComponentDemo("image_preview", "大图预览", "ImagePreview", AppIcons.FULLSCREEN, "左右滑动、双指缩放、双击放大、单击关闭。",
         code = "val overlay = LocalOverlay.current\nImageGrid(urls) { index -> overlay.previewImages(urls, index) }") { ImagePreviewDemo() },
     ComponentDemo("frame_animation", "帧动画", "FrameAnimation", AppIcons.LAYERS, "按固定帧率切换内容或图片，适合充电、扫描这类少量帧的动效。",
@@ -104,6 +106,12 @@ private fun ImageDemo() {
     }
     DemoSection("失败后点击重试") {
         AppImage("https://example.com/fail-retry.jpg", Modifier.fillMaxWidth().height(140.dp), shape = RoundedCornerShape(AppDimens.radiusBlock), retryable = true)
+    }
+    DemoSection("失败时用默认内容；换图后不留上一张") {
+        var picked by remember { mutableStateOf(0) }
+        val urls = listOf(demoImages[4], "https://example.com/fail-broken.jpg", "")
+        ChipGroup(listOf("正常", "损坏", "没有图"), setOf(picked), { it.firstOrNull()?.let { i -> picked = i } })
+        AppImage(urls[picked], Modifier.fillMaxWidth().height(140.dp), shape = RoundedCornerShape(AppDimens.radiusBlock), fallback = { BodyText("默认内容") })
     }
     DemoSection("九宫格（自动决定列数，超出显示 +N）") {
         val overlay = LocalOverlay.current

@@ -448,6 +448,7 @@ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag
 // 图片
 AppImage(url, Modifier.size(80.dp), shape = CircleShape)
 AppImage(url, Modifier.fillMaxWidth().aspectRatio(2f), retryable = true)
+AppImage(url, Modifier.size(80.dp), fallback = { DefaultPicture() })
 
 // 大图预览
 val overlay = LocalOverlay.current

@@ -74,6 +74,7 @@ import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -181,11 +182,7 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: 
             }
         }
         ProgressBar(if (hasEnergy) status.batteryPercent / 100f else 0f, Modifier.fillMaxWidth(), color = energy, trackColor = AppColors.track)
-        if (vehicle.imageUrl.isEmpty()) {
-            CarSideArt(Modifier.fillMaxWidth().padding(horizontal = AppDimens.space2, vertical = AppDimens.space4), lightsOn = !status.locked && status.freshness(StatusPart.DOORS, now) == Freshness.LIVE)
-        } else {
-            AppImage(vehicle.imageUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), shape = RoundedCornerShape(AppDimens.radiusCard))
-        }
+        VehicleArt(vehicle, status, now, Modifier.padding(horizontal = AppDimens.space2, vertical = AppDimens.space4))
         Row(
             Modifier.align(Alignment.CenterHorizontally).throttleClick(onClick = onRefresh).padding(AppDimens.space1),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
@@ -197,6 +194,15 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: 
             HintText(if (charging) i18n("car_charging_status", status.chargeMinutesLeft, updated) else updated)
         }
     }
+}
+
+/** 车的样子：优先用这辆车自己的图，没有、下载不到或图片坏了时用自绘的插画 */
+@Composable
+internal fun VehicleArt(vehicle: Vehicle?, status: VehicleStatus, now: Long, modifier: Modifier = Modifier) {
+    val art: @Composable () -> Unit = { CarSideArt(Modifier.fillMaxWidth().then(modifier), lightsOn = !status.locked && status.freshness(StatusPart.DOORS, now) == Freshness.LIVE) }
+    // 没有图时按插画的高度排，不留 16:9 的空白
+    if (vehicle == null || vehicle.imageUrl.isEmpty()) art()
+    else AppImage(vehicle.imageUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), shape = RoundedCornerShape(AppDimens.radiusCard), placeholder = Color.Transparent, fallback = art)
 }
 
 private const val ROUGH_METERS = 100.0

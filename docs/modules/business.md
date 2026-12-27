@@ -43,6 +43,8 @@
 
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [操作确认](verify.md#操作确认-graphapprover)。
 
+**车型图**用 `VehicleArt(vehicle, status, now)`：优先用 `Vehicle.imageUrl`，没有、下载不到或图片坏了时用自绘插画。图片跟着车走，切车不会留下上一辆的图；App 里没有要下载解压的车型资源包。
+
 **预约日期**是门店当地的日期，「最早明天」用 `graph.service.storeTime`（校准过的服务器时间 + 门店时区），不用手机的今天。提交带幂等键：断网后内容不变再点一次，不会约两次；同一辆车同一天重复预约由服务端拒绝（`40902`）。取消、改期失败后重新拉列表，以服务端为准。
 
 **位置**统一用 `contract/Place`：手机 `graph.service.places.locate()`、车辆 `status.place(name)`、充电站和门店的 `place`。来源在 `source`，坐标系、精度、时间在 `location`；取坐标用 `gcj02`。接口里的坐标约定都是 GCJ-02，不合法或 (0, 0) 时 `place` 为 null，就不给导航按钮。`DEFAULT` 是定位不了时的默认位置，不是用户的位置，界面上要说明。

@@ -55,7 +55,7 @@ internal class AccessibilityTest : PageTest() {
             gesture(root, 110f, 190f, 110f, 190f, 60)
             advance(1_200)
             assertEquals(listOf("退出登录？"), focused())
-            val cancel = screenPosition(root, "取消")
+            val cancel = position(root, "取消")
             gesture(root, cancel.first, cancel.second, cancel.first, cancel.second, 60)
             advance(1_200)
             assertEquals(listOf("退出登录？", "确认"), focused())
@@ -65,15 +65,6 @@ internal class AccessibilityTest : PageTest() {
             manager.setEnabled(false)
             manager.setTouchExplorationEnabled(false)
         }
-    }
-
-    /** 名称是 [label] 的元素中心（dp） */
-    private fun screenPosition(root: View, label: String): Pair<Float, Float> {
-        fun find(v: View): View? = if (v.contentDescription == label) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
-        val v = checkNotNull(find(root)) { "找不到 $label" }
-        val at = IntArray(2).also(v::getLocationInWindow)
-        val d = root.resources.displayMetrics.density
-        return (at[0] + v.width / 2) / d to (at[1] + v.height / 2) / d
     }
 
     private companion object {
