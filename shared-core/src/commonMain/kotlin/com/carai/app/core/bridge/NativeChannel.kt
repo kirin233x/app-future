@@ -6,6 +6,7 @@ import com.carai.app.core.json.toJsonElement
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.appCatching
+import com.carai.app.core.trace.span
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
@@ -88,12 +89,14 @@ class NativeResult(val data: JsonObject) {
 
 /** 异步调用并挂起等待单次结果（原生未回调时由调用方用 withTimeout 兜底） */
 suspend fun NativeChannel.await(module: String, method: String, params: String = "{}"): NativeResult =
-    suspendCancellableCoroutine { cont ->
-        val release = call(module, method, params) { raw ->
-            if (cont.isActive) cont.resume(NativeResult(parseNativeObject(raw)))
-            true
+    span("$module.$method", failed = { !it.ok }) {
+        suspendCancellableCoroutine { cont ->
+            val release = call(module, method, params) { raw ->
+                if (cont.isActive) cont.resume(NativeResult(parseNativeObject(raw)))
+                true
+            }
+            cont.invokeOnCancellation { release() }
         }
-        cont.invokeOnCancellation { release() }
     }
 
 /** 异步单次调用，把没有响应、`{ok:false}` 都转成失败 */

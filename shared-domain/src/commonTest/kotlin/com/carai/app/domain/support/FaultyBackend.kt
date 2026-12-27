@@ -24,6 +24,8 @@ import kotlinx.coroutines.CompletableDeferred
 class FaultyBackend(private val backend: HttpEngine = MockApi.install(MockHttpEngine(), SystemClock)) : HttpEngine {
     /** 发出过的请求 */
     val requests = mutableListOf<String>()
+    /** 检查请求内容用 */
+    var onRequest: (HttpRequest) -> Unit = {}
     /** 还没有结果就被取消的请求 */
     val cancelled = mutableListOf<String>()
 
@@ -64,6 +66,7 @@ class FaultyBackend(private val backend: HttpEngine = MockApi.install(MockHttpEn
     override suspend fun execute(request: HttpRequest): HttpResponse {
         val name = "${request.method} ${request.url.substringAfter("://").substringAfter('/').substringAfter('/').let { "/$it" }}"
         requests += name
+        onRequest(request)
         val rule = rules.firstOrNull { it.times > 0 && it.match in name } ?: return backend.execute(request)
         rule.times--
         try {

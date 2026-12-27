@@ -41,6 +41,7 @@
 | 远程配置 / 功能开关 / 版本升级 | `core.config` `core.update` + `domain.config` | [config.md](config.md) |
 | 启动任务编排（阶段、依赖、后台拉起只初始化需要的） | `core.startup` + `domain/AppStartup.kt` | [startup.md](startup.md) |
 | 性能监控 | `core.perf` | [perf.md](perf.md) |
+| 全链路追踪 | `core.tracer` | [trace.md](trace.md) |
 | 原生桥接协议（全部 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
 | 原生视图（视频 / 内嵌网页） | `uikit.components.media` + 三端宿主 | [native-view.md](native-view.md) |
 | 原生页面接口（原生页面调共享逻辑） | `core.bridge.NativeApi` + `domain.host` + `AppHost` | [native-api.md](native-api.md) |

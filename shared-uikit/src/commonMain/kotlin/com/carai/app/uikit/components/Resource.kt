@@ -12,8 +12,11 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.uikit.i18n.LocalAppLanguage
+import com.carai.app.uikit.page.LocalPageLoad
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 
 /** 一份「进页面就加载」的数据：值 + 加载中 + 错误。已有数据时刷新失败不清空。值为 null 等于还没加载完，「没找到」要返回 Failure */
 @Stable
@@ -57,6 +60,7 @@ fun <T> rememberResource(vararg keys: Any?, load: suspend () -> AppResult<T>): R
 fun <T> rememberResourceFlow(vararg keys: Any?, load: () -> Flow<AppResult<T>>): Resource<T> {
     // 换语言后重新加载：服务端按 Accept-Language 返回文案
     val resource = remember(LocalAppLanguage.current, *keys) { Resource<T>() }
-    LaunchedEffect(resource, resource.version) { resource.collect(load()) }
+    val trace = LocalPageLoad.current?.trace ?: EmptyCoroutineContext
+    LaunchedEffect(resource, resource.version) { withContext(trace) { resource.collect(load()) } }
     return resource
 }

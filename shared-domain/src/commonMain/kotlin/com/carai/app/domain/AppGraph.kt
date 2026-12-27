@@ -25,6 +25,7 @@ import com.carai.app.core.net.unwrap
 import com.carai.app.core.perf.PerfHttpInterceptor
 import com.carai.app.core.recent.RecentList
 import com.carai.app.core.storage.KvIds
+import com.carai.app.core.trace.TraceInterceptor
 import com.carai.app.core.update.UpdateChecker
 import com.carai.app.core.web.WebApi
 import com.carai.app.domain.agreement.AgreementManager
@@ -122,6 +123,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
         core.tracker.enabled = false
         core.currentUserId = { sessionManager.current?.user?.id }
         core.httpLogOptions = { httpDebug.options() }
+        core.tracer.allowed = { core.tracker.enabled }
+        core.tracer.samplePercent = { remoteConfig[Flags.TRACE_PERCENT] }
         core.hosts.allowSkipVerify = config.debug
         core.hosts.skipAll = { httpDebug.skipTlsVerify }
         ApiHosts.rules(config, core.serverClock).forEach(core.hosts::add)
@@ -151,7 +154,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     /** 请求日志、跳过证书校验的开关（调试面板里改） */
     val httpDebug by lazy { HttpDebugSettings(core.kv(KvIds.SETTINGS), config.debug) }
 
-    /** 业务接口客户端：存缓存（带 HttpCache.STORE 时）→ 公共头 → 登录态（自动换令牌）→ 并发去重 → 耗时 → 崩溃轨迹 → 校准服务器时间 → 重试 → 日志 */
+    /** 业务接口客户端：存缓存（带 HttpCache.STORE 时）→ 公共头 → 登录态（自动换令牌）→ 并发去重 → 耗时 → 崩溃轨迹 → 校准服务器时间 → 重试 → 追踪 → 日志 */
     val apiClient: HttpClient by lazy {
         val refresher = TokenRefresher(sessionManager) { authRepository.refresh(it) }
         apiClient(AuthInterceptor(sessionManager, core.clock, refresher, ::isBusinessApi))
@@ -173,6 +176,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
             CrashHttpInterceptor(core.crash),
             ServerTimeInterceptor(core.serverClock, core.clock, ::isBusinessApi),
             RetryInterceptor(),
+            TraceInterceptor(::isBusinessApi),
         ),
         engine = if (config.debug) OfflineSimulator(core.network, apiEngine) else apiEngine,
     )

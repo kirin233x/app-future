@@ -11,9 +11,11 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.paging.AppendStatus
 import com.carai.app.core.paging.Paginator
 import com.carai.app.core.paging.PagingState
+import com.carai.app.core.perf.PageOutcome
 import com.carai.app.core.util.GridMath
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.page.ReportPageLoad
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -88,6 +90,7 @@ fun <T> PagingList(
     itemContent: @Composable LazyItemScope.(T) -> Unit,
 ) {
     val s by paginator.state.collectAsState()
+    ReportPageLoad(s)
     val pullState = rememberPullToRefreshState(s.refreshing && s.items.isNotEmpty())
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }) { paginator.loadMore() }
 
@@ -138,6 +141,7 @@ fun <T> PagingStaggeredGrid(
     itemContent: @Composable LazyStaggeredGridItemScope.(T) -> Unit,
 ) {
     val s by paginator.state.collectAsState()
+    ReportPageLoad(s)
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0 }) { paginator.loadMore() }
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(columns),
@@ -210,6 +214,17 @@ private fun FooterRow(content: @Composable () -> Unit) {
 
 @Composable
 private fun FooterText(text: String, color: Color = AppColors.textSecondary) = Text(text, color = color, fontSize = AppFonts.caption, maxLines = 1)
+
+/** 还没开始加载时也算在等 */
+@Composable
+private fun ReportPageLoad(s: PagingState<*>) = ReportPageLoad(
+    when {
+        s.items.isNotEmpty() -> PageOutcome.CONTENT
+        s.isInitialError -> PageOutcome.ERROR
+        s.isEmpty -> PageOutcome.EMPTY
+        else -> null
+    },
+)
 
 /** 可见的最后一项接近末尾时触发加载更多 */
 @Composable

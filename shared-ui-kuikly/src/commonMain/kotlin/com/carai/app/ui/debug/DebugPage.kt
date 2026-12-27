@@ -86,6 +86,13 @@ internal class DebugPage : AppPage() {
                     out = core.perf.records.value.takeLast(40).joinToString("\n") { "${it.name} ${it.durationMs}ms ${it.params.values.joinToString(" ")}" }.ifEmpty { "（暂无）" }
                 }
             }
+            section("操作追踪（最近 50 次，已脱敏）") {
+                AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
+                    out = core.tracer.records.value.takeLast(15).joinToString("\n\n") { t ->
+                        "${t.traceId}\n${t.name} ${t.status} ${t.durationMs}ms" + t.spans.joinToString("") { "\n  +${it.startMs - t.startMs}ms ${it.name} ${it.status} ${it.durationMs}ms ${it.params.values.joinToString(" ")}" }
+                    }.ifEmpty { "（暂无）" }
+                }
+            }
             section("日志（最近 500 条，已脱敏；INFO 以上另存文件）") {
                 AppButton("查看日志文件", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     core.fileLog.flush()

@@ -200,7 +200,7 @@ class AppRouter(
             return
         }
         lastOpenAt = now
-        val entry = RouteEntry(newId(), request.page, request.params)
+        val entry = RouteEntry(newId(), request.page, request.params + openParams(request.page))
         val transition = if (instant) RouteTransition.NONE else request.transition ?: meta?.transition ?: RouteTransition.SLIDE
         if (waiter != null) waiting.update { it + (entry.id to waiter) }
         if (replace && top?.page != mainPage) {
@@ -211,6 +211,9 @@ class AppRouter(
             send { NavCommand.Push(it, entry, transition) }
         }
     }
+
+    /** 真正打开一个页面时附加的内部参数（追踪 id），名字以 `_` 开头 */
+    var openParams: (page: String) -> Map<String, Any?> = { emptyMap() }
 
     private var lastOpenAt = Long.MIN_VALUE / 2
     private var lastBackAt = Long.MIN_VALUE / 2

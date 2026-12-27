@@ -11,6 +11,7 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
+import com.carai.app.core.trace.Tracer
 import com.carai.app.domain.upload.UploadRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -33,6 +34,7 @@ class FeedbackViewModel(
     private val env: EnvironmentManager,
     private val fileLog: FileLogSink,
     private val uploads: UploadRepository,
+    private val tracer: Tracer,
 ) {
     private val log = Logger("Feedback")
 
@@ -84,6 +86,8 @@ class FeedbackViewModel(
 
     private fun deviceDetails() = mapOf(
         "platform" to device.platformName, "os" to device.osVersion, "app" to "${device.appVersion} (${device.versionCode})", "channel" to device.channel, "device_id" to device.deviceId, "model" to device.deviceModel, "env" to env.current.value.id,
+        // 服务端按它找到用户最近几次操作对应的请求
+        "traces" to tracer.records.value.takeLast(5).joinToString { "${it.name} ${it.status} ${it.traceId}" },
     )
 
     private companion object { const val SAVE_DELAY_MS = 800L }

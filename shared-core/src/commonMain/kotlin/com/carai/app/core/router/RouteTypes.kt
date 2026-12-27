@@ -8,6 +8,8 @@ object RouteParams {
     const val REDIRECT_TRANSITION = "redirectTransition"
     /** 页面由哪种外部来源打开（[LinkSource.id]），BasePage 会带进 page_view 埋点 */
     const val SOURCE = "_source"
+    /** 打开这个页面的那次操作（`core.tracer`） */
+    const val TRACE = "_trace"
 
     fun isReserved(name: String) =
         name.startsWith("_") || name == REDIRECT || name == REDIRECT_PARAMS || name == REDIRECT_TRANSITION

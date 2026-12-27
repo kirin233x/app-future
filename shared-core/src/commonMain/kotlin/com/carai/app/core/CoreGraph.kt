@@ -44,8 +44,10 @@ import com.carai.app.core.platform.FakeSystemService
 import com.carai.app.core.platform.PlatformServices
 import com.carai.app.core.platform.SystemService
 import com.carai.app.core.router.AppRouter
+import com.carai.app.core.router.NativePages
 import com.carai.app.core.router.Navigator
 import com.carai.app.core.router.RecordingNavigator
+import com.carai.app.core.router.RouteParams
 import com.carai.app.core.startup.Startup
 import com.carai.app.core.storage.FileSystem
 import com.carai.app.core.storage.InMemoryFileSystem
@@ -58,6 +60,7 @@ import com.carai.app.core.theme.ThemeManager
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.ServerClock
 import com.carai.app.core.time.SystemClock
+import com.carai.app.core.trace.Tracer
 import com.carai.app.core.tracker.LogTrackerProvider
 import com.carai.app.core.tracker.Tracker
 import com.carai.app.core.tracker.TrackerProvider
@@ -130,6 +133,7 @@ import kotlinx.serialization.json.Json
  * | [database] | SQLite |
  * | [startup] | 启动任务编排（阶段、依赖、按拉起原因） |
  * | [perf] | 启动 / 页面 / 请求耗时 |
+ * | [tracer] | 全链路追踪：一次操作里的请求和原生调用 |
  * | [recent] / [drafts] | 搜索历史、草稿 |
  *
  * 由 AppRuntime 创建（全进程一份）；业务层的 AppGraph 持有它。
@@ -190,6 +194,8 @@ class CoreGraph(private val platform: PlatformServices) {
     val router: AppRouter by lazy {
         AppRouter(platform.navigator, clock).also { r ->
             r.onLinkOpened = { tracker.track("link_open", mapOf("source" to it.source.id, "page" to (it.page ?: "unknown"))) }
+            // 原生页面自己不接，不开始就不会留下没结束的
+            r.openParams = { page -> if (NativePages.isNative(page)) emptyMap() else mapOf(RouteParams.TRACE to tracer.start("open $page").id) }
         }
     }
 
@@ -228,6 +234,9 @@ class CoreGraph(private val platform: PlatformServices) {
     fun database(name: String, migrations: List<List<Sql>>) = Database(platform.sqlEngine, name, migrations)
 
     val perf: PerfMonitor = PerfMonitor(clock) { name, params -> tracker.track(name, params) }
+
+    /** 全链路追踪，见 docs/modules/trace.md */
+    val tracer: Tracer = Tracer(clock) { tracker.track(Tracer.EVENT, it) }
 
     /** 启动任务编排，见 docs/modules/startup.md */
     val startup: Startup = Startup(clock, perf) { task, e -> crash.report(e, "startup $task") }
@@ -272,6 +281,7 @@ class CoreGraph(private val platform: PlatformServices) {
                 "build" to device.versionCode.toString(),
                 "language" to i18n.language.value.tag,
                 "network" to network.type.value.id,
+                "trace" to tracer.records.value.lastOrNull()?.traceId.orEmpty(),
             )
         }
     }

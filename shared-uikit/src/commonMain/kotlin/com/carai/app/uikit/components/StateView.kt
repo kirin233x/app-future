@@ -2,9 +2,11 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.perf.PageOutcome
 import com.carai.app.core.result.AppError
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
+import com.carai.app.uikit.page.ReportPageLoad
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -49,6 +51,14 @@ fun StateView(
     loading: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    ReportPageLoad(
+        when (state) {
+            LoadState.Loading -> null
+            LoadState.Content -> PageOutcome.CONTENT
+            is LoadState.Empty -> PageOutcome.EMPTY
+            is LoadState.Error -> PageOutcome.ERROR
+        },
+    )
     when (state) {
         LoadState.Content -> content()
         LoadState.Loading -> if (loading != null) loading() else LoadingView(modifier)

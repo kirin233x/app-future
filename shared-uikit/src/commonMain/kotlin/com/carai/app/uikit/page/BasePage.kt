@@ -13,7 +13,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.core.window.WindowInfo
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import com.carai.app.core.perf.PerfMonitor
+import com.carai.app.core.perf.PageLoad
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
@@ -68,7 +68,7 @@ abstract class BasePage : ComposeContainer() {
     protected val bottomInset: Float get() = pageWindow.bottom
 
     private var enterTime = 0L
-    private var createdAt = 0L
+    private lateinit var load: PageLoad
 
     @Composable
     protected abstract fun Content()
@@ -85,20 +85,20 @@ abstract class BasePage : ComposeContainer() {
         if (!Kit.isInstalled) {
             Kit.install(CoreGraph(kuiklyPlatformServices(pageData.toDeviceInfo())))
         }
-        createdAt = core.clock.nowMillis()
+        load = PageLoad(trackPageName, core.perf, core.tracer.resume(params.optString(RouteParams.TRACE)) ?: core.tracer.start("open $trackPageName"))
         onSetup()
         setContent {
             LaunchedEffect(Unit) {
                 onReady()
                 // 首帧画完才算打开
                 withFrameNanos { }
-                core.perf.record(PerfMonitor.PAGE, core.clock.nowMillis() - createdAt, mapOf("page" to trackPageName))
+                load.firstFrame()
                 core.perf.onFirstScreen()
                 core.startup.onPageShown()
             }
             val w = pageWindow
             AppTheme {
-                CompositionLocalProvider(LocalWindowInfo provides w.info.inset(w.left, w.right)) {
+                CompositionLocalProvider(LocalWindowInfo provides w.info.inset(w.left, w.right), LocalPageLoad provides load) {
                     // 横屏刘海、iPhone Duo 的侧边状态栏：整页让开，页面不用逐个处理
                     Box(Modifier.fillMaxSize().background(AppColors.pageBg).padding(start = w.left.dp, end = w.right.dp)) {
                         OverlayHost(bottomInset) {
@@ -162,6 +162,7 @@ abstract class BasePage : ComposeContainer() {
     override fun pageDidDisappear() {
         super.pageDidDisappear()
         isPageVisible = false
+        load.left()
         if (enterTime > 0) core.tracker.pageLeave(trackPageName, core.clock.nowMillis() - enterTime)
     }
 
