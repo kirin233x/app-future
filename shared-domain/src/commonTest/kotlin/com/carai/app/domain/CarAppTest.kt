@@ -354,7 +354,7 @@ class CarAppTest {
         val g = graph()
         g.signIn()
         val b = g.service.serviceRepository.bookings(null, 20).getOrNull()!!.items.first { it.cancellable }
-        val today = DateTimes.today(clock = g.clock)
+        val today = g.service.storeTime.today("")
         assertIs<AppError.Validation>(g.service.rescheduleBooking(b, today).errorOrNull())
         val moved = g.service.rescheduleBooking(b, today.plus(10, DateTimeUnit.DAY)).getOrNull()!!
         assertEquals(b.id to DateTimes.format(today.plus(10, DateTimeUnit.DAY)), moved.id to moved.date)
@@ -374,7 +374,8 @@ class CarAppTest {
 
         g.signIn()
         val store = g.service.serviceRepository.stores("深圳市").getOrNull()!!.first()
-        val today = DateTimes.today(clock = g.clock)
+        // 按门店的时区算，不能用跑测试这台机器的
+        val today = g.service.storeTime.today(store.timeZone)
         val tomorrow = today.plus(1, DateTimeUnit.DAY)
         assertIs<AppError.Validation>(g.service.createBooking(BookingType.TEST_DRIVE, store, today, null).errorOrNull())
         assertIs<AppError.Validation>(g.service.createBooking(BookingType.MAINTENANCE, store, tomorrow, null).errorOrNull())

@@ -4,14 +4,11 @@ import com.carai.app.core.CoreGraph
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
-import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.service.BookingType
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,7 +18,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BookingViewModelTest {
-    private fun tomorrow(g: AppGraph) = DateTimes.today(clock = g.clock).plus(1, DateTimeUnit.DAY)
 
     @Test
     fun pickedCarOnlyAffectsThisBooking() = runTest(UnconfinedTestDispatcher()) {
@@ -72,7 +68,8 @@ class BookingViewModelTest {
         assertFalse(vm.state.value.submitting)
         val store = vm.stores().getOrNull()!!.first()
         vm.pickStore(store)
-        vm.pickDate(tomorrow(g))
+        // 按门店的时区算，不能用跑测试这台机器的
+        vm.pickDate(g.service.storeTime.earliest(store.timeZone))
         val first = async(start = CoroutineStart.UNDISPATCHED) { vm.submit(" 有异响 ") }
         assertTrue(vm.state.value.submitting)
         assertIs<AppError.Validation>(vm.submit("").errorOrNull(), "提交中不能再提交")
