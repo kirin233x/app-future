@@ -5,7 +5,10 @@ import com.carai.app.core.event.EventBus
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.cache.CacheStore
+import com.carai.app.core.json.LenientListSerializer
+import com.carai.app.core.json.LenientString
 import com.carai.app.core.net.ApiEnvelope
+import com.carai.app.core.net.CircuitBreaker
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
 import com.carai.app.core.paging.Page
@@ -23,9 +26,13 @@ data class MallBanner(val imageUrl: String, val title: String = "", val link: St
 @Serializable
 data class MallCategory(val id: String, val name: String, val icon: String = "")
 
-/** 首页配置：Banner + 分类 + 公告 */
+/** 首页配置：Banner + 分类 + 公告。运营随时会改，某一项配错了只少那一项 */
 @Serializable
-data class MallHome(val banners: List<MallBanner> = emptyList(), val categories: List<MallCategory> = emptyList(), val notice: String = "")
+data class MallHome(
+    @Serializable(with = LenientListSerializer::class) val banners: List<MallBanner> = emptyList(),
+    @Serializable(with = LenientListSerializer::class) val categories: List<MallCategory> = emptyList(),
+    val notice: LenientString = "",
+)
 
 /** 金额单位：分 */
 @Serializable
@@ -66,9 +73,9 @@ interface MallRepository {
     suspend fun search(keyword: String, cursor: String?, size: Int): AppResult<Page<Product>>
 }
 
-class RemoteMallRepository(private val http: HttpClient, private val cache: CacheStore) : MallRepository {
+class RemoteMallRepository(private val http: HttpClient, private val cache: CacheStore, private val homeBreaker: CircuitBreaker) : MallRepository {
     override fun home(): Flow<AppResult<MallHome>> =
-        cache.load("mall:home:${AppLocale.current.tag}", MallHome.serializer(), maxAgeMs = 10 * 60_000) { http.get<ApiEnvelope<MallHome>>("/mall/home").unwrap() }
+        cache.load("mall:home:${AppLocale.current.tag}", MallHome.serializer(), maxAgeMs = 10 * 60_000) { homeBreaker.run { http.get<ApiEnvelope<MallHome>>("/mall/home").unwrap() } }
             .map { r -> r.map { it.value } }
 
     override suspend fun products(categoryId: String?, cursor: String?, size: Int) =

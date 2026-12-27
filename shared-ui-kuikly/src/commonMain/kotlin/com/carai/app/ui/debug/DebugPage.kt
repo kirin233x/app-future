@@ -88,6 +88,11 @@ internal class DebugPage : AppPage() {
                     AppButton("进安全模式", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.launchGuard.simulate(LaunchGuard.UNSAFE); overlay.toast("已设置") }
                 }
             }
+            section("熔断") {
+                AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
+                    out = core.breakers.states.entries.joinToString("\n") { (name, s) -> "$name ${if (s.isOpen) "停用 ${s.coolDownMs / 1000}s" else "正常"} 连续失败 ${s.failures} ${s.reason}" }.ifEmpty { "（还没用到）" }
+                }
+            }
             section("性能（最近 100 条）") {
                 AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     out = core.perf.records.value.takeLast(40).joinToString("\n") { "${it.name} ${it.durationMs}ms ${it.params.values.joinToString(" ")}" }.ifEmpty { "（暂无）" }

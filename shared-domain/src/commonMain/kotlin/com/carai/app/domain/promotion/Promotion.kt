@@ -1,6 +1,7 @@
 package com.carai.app.domain.promotion
 
 import com.carai.app.core.net.ApiEnvelope
+import com.carai.app.core.json.LenientListSerializer
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
 import com.carai.app.core.result.AppResult
@@ -30,9 +31,12 @@ data class Promotion(
     fun isActive(now: Long) = now >= startMs && (endMs == 0L || now < endMs)
 }
 
-/** 都按优先级排好序，展示第一条符合条件的 */
+/** 都按优先级排好序，展示第一条符合条件的；配错的那条跳过 */
 @Serializable
-data class Promotions(val splash: List<Promotion> = emptyList(), val popups: List<Promotion> = emptyList())
+data class Promotions(
+    @Serializable(with = LenientListSerializer::class) val splash: List<Promotion> = emptyList(),
+    @Serializable(with = LenientListSerializer::class) val popups: List<Promotion> = emptyList(),
+)
 
 interface PromotionRepository {
     suspend fun list(): AppResult<Promotions>

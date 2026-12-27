@@ -1,5 +1,6 @@
 {
   "core_network_error": "Network is unavailable. Please try again.",
+  "core_unavailable": "Temporarily unavailable. Please try again later.",
   "core_server_error": "Something went wrong on our side ({0})",
   "core_request_failed": "Request failed ({0})",
   "core_data_error": "Unexpected data. Please try again later.",

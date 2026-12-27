@@ -20,7 +20,7 @@ import com.carai.app.domain.order.SaveAddressUseCase
 class MallGraph(private val ctx: ModuleContext, private val messageApi: MessageApi) : ModuleGraph() {
     private val core = ctx.core
 
-    val mallRepository: MallRepository by lazy { RemoteMallRepository(ctx.apiClient, core.cache) }
+    val mallRepository: MallRepository by lazy { RemoteMallRepository(ctx.apiClient, core.cache, core.breakers["mall_home"]) }
     val reviewRepository: ReviewRepository by lazy { RemoteReviewRepository(ctx.apiClient, isBlocked = { it in messageApi.blockedNow }) }
     val orderRepository: OrderRepository by lazy { RemoteOrderRepository(ctx.apiClient) }
     val addressRepository: AddressRepository by lazy { RemoteAddressRepository(ctx.apiClient) }

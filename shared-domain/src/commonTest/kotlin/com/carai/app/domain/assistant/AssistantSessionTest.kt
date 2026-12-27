@@ -1,9 +1,12 @@
 package com.carai.app.domain.assistant
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.net.CircuitBreakers
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
+import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -31,6 +34,7 @@ import com.carai.app.core.storage.InMemoryKeyValueStore
 import com.carai.app.domain.verify.Approval
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
 
 class AssistantSessionTest {
     private val ran = mutableListOf<FunctionCall>()
@@ -392,6 +396,36 @@ class AssistantSessionTest {
         val s = session(cloud("not json"))
         s.send("亮堂点")
         assertEquals(listOf("开灯"), assertIs<AssistantMessage.Reply>(s.last).suggestions)
+    }
+
+    /** 云端连续出问题：先停一会儿，直接用本地回答，不让用户每句都等 */
+    @Test
+    fun unhealthyCloudIsPaused() = runTest {
+        intent = Understanding("light_on", 0.6f)
+        var requests = 0
+        val breaker = CircuitBreakers(clock, { true }) { _, _ -> }["cloud", LlmClient.BREAKER]
+        val http = HttpClient(object : HttpEngine {
+            override suspend fun execute(request: HttpRequest): HttpResponse { requests++; awaitCancellation() }
+        }, HttpConfig(baseUrlProvider = { "https://llm.test" }))
+        fun open() = session(CloudAgent(LlmClient(LlmConfig("https://llm.test", "k", "m"), http, breaker), registry) { true })
+        repeat(3) { open().send("亮堂点") }
+        assertEquals(45_000, testScheduler.currentTime, "每次最多等 15 秒")
+        val s = open()
+        s.send("亮堂点")
+        assertEquals(3, requests)
+        assertEquals(45_000, testScheduler.currentTime, "停用期间不用等")
+        assertEquals(listOf("开灯"), assertIs<AssistantMessage.Reply>(s.last).suggestions)
+        assertTrue(ran.isEmpty(), "退回本地也只是反问，不会自动执行")
+    }
+
+    /** 这句话太长被拒绝，不影响下一句 */
+    @Test
+    fun rejectedQuestionDoesNotPauseTheCloud() = runTest {
+        val breaker = CircuitBreakers(clock, { true }) { _, _ -> }["cloud", LlmClient.BREAKER]
+        val http = HttpClient(MockHttpEngine().route(HttpMethod.POST, "/chat/completions") { HttpResponse(400, emptyMap(), ByteArray(0)) }, HttpConfig(baseUrlProvider = { "https://llm.test" }))
+        val s = session(CloudAgent(LlmClient(LlmConfig("https://llm.test", "k", "m"), http, breaker), registry) { true })
+        repeat(4) { s.send("随便问问") }
+        assertFalse(breaker.state.value.isOpen)
     }
 
     @Test

@@ -148,6 +148,27 @@ graph.apiClient.sse(HttpMethod.POST, "/chat", body = jsonBody(req)) { e -> text 
 ### 错误
 所有方法不抛业务异常，返回 `AppResult`。失败时 `AppError`：`Network`（断网 / 超时）、`Http(status, body)`、`Business(code, msg)`、`Unauthorized`、`Parse`。UI 展示用 `error.userMessage`。
 
+### 熔断 `core.breakers`
+一项能力连续不可用时先停一会儿，期间直接返回失败，让界面马上用备用内容，不让用户每次都等到超时。只给**有备用方案**的能力用：
+```kotlin
+class RemoteMallRepository(.., private val homeBreaker: CircuitBreaker)   // 组装：core.breakers["mall_home"]
+homeBreaker.run { http.get<ApiEnvelope<MallHome>>("/mall/home").unwrap() }
+```
+| 状态 | 表现 |
+|---|---|
+| 正常 | 照常请求。连续 `failures`（默认 3）次不可用后停用，中间成功一次就重新数 |
+| 停用 | 不发请求，返回 `error.isCircuitOpen`。界面换备用内容或隐藏，不要显示「点击重试」 |
+| 试探 | 停用 `coolDownMs`（默认 30 秒）后，放**一个**请求去试：成功就恢复，失败停用时间翻倍，最多 10 分钟 |
+
+- 默认只有传输失败、解析失败、5xx、429 算不可用；业务码失败、401、404 说明服务是通的，不算。不同的能力可以传自己的 `BreakerPolicy`。手机断网时的失败也不算。
+- **不会重试任何请求**。控车、下单、支付这类写操作不要接熔断：失败了要让用户看到结果，由用户决定要不要再来一次。
+- 状态在进程内，重启清零。停用和恢复都记日志、上报 `circuit`（名称、原因、停用多久），调试面板 → 熔断可以查看。
+
+| 已接入 | 停用时 |
+|---|---|
+| `assistant_cloud` 助手云端 | 直接用本地识别的结果反问。云端 15 秒没有任何回应也按失败算。远程开关 `assistant_cloud_enabled` |
+| `mall_home` 精选顶部 | 隐藏运营图、公告和分类，商品列表照常。远程开关 `mall_promos_enabled` 只关运营图和公告 |
+
 ## 用法示例
 ```kotlin
 // GET + 解析

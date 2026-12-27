@@ -1,5 +1,6 @@
 {
   "core_network_error": "网络不太好，请稍后重试",
+  "core_unavailable": "暂时不可用，请稍后再试",
   "core_server_error": "服务开小差了（{0}）",
   "core_request_failed": "请求失败（{0}）",
   "core_data_error": "数据异常，请稍后重试",

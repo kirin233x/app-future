@@ -11,6 +11,10 @@ object Flags {
     val SCAN = ConfigKey.bool("scan_enabled", true)
     /** 车况实时推送（长连接）；服务端就绪后打开，关闭时靠下拉刷新与轮询 */
     val REALTIME = ConfigKey.bool("realtime_enabled", false)
+    /** 助手的云端大模型；关掉后只用本地识别 */
+    val CLOUD_ASSISTANT = ConfigKey.bool("assistant_cloud_enabled", true)
+    /** 精选顶部的运营图和公告 */
+    val MALL_PROMOS = ConfigKey.bool("mall_promos_enabled", true)
     /** 全链路追踪上报百分之几的操作；0 = 不上报、也不带给服务端 */
     val TRACE_PERCENT = ConfigKey.int("trace_percent", 5)
     /** 版本升级 */
@@ -19,5 +23,5 @@ object Flags {
     val WEB_SITES = ConfigKey.json("web_sites", emptyList(), ListSerializer(WebSite.serializer()))
 
     /** 调试面板可切换的开关 */
-    val switches = listOf(SCAN, REALTIME)
+    val switches = listOf(SCAN, REALTIME, CLOUD_ASSISTANT, MALL_PROMOS)
 }

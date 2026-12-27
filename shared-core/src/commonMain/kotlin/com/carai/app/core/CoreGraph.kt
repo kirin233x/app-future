@@ -85,6 +85,7 @@ import com.carai.app.core.db.Database
 import com.carai.app.core.db.FakeSqlEngine
 import com.carai.app.core.db.Sql
 import com.carai.app.core.db.SqlEngine
+import com.carai.app.core.net.CircuitBreakers
 import com.carai.app.core.notify.FakeNotificationService
 import com.carai.app.core.notify.NotificationService
 import com.carai.app.core.notify.Notifications
@@ -118,6 +119,7 @@ import kotlinx.serialization.json.Json
  * | [i18n] | 语言、日期数字格式、服务端文案 |
  * | [crash] | 崩溃监控、面包屑 |
  * | [network] / [offline] | 网络状态、离线写队列 |
+ * | [breakers] | 熔断：一项能力连续不可用时先停一会儿 |
  * | [system] | 状态栏、系统设置、剪贴板、拨号、分享、震动、外链、网络类型 |
  * | [media] | 选图 / 拍照（已压缩） |
  * | [biometric] | 指纹 / 面容验证 |
@@ -270,6 +272,12 @@ class CoreGraph(private val platform: PlatformServices) {
 
     /** 网络状态 */
     val network: NetworkMonitor = NetworkMonitor()
+
+    val breakers: CircuitBreakers by lazy {
+        CircuitBreakers(clock, { network.isOnline }) { name, s ->
+            tracker.track("circuit", mapOf("name" to name, "open" to s.isOpen, "reason" to s.reason, "cool_down" to s.coolDownMs))
+        }
+    }
 
     /** 离线写队列 */
     val offline: OfflineQueue by lazy { OfflineQueue(kv(KvIds.OFFLINE), clock, network) { currentUserId() } }

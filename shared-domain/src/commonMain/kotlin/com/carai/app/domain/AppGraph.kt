@@ -275,8 +275,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     /** 新开一次助手会话，由页面持有 */
     fun assistantSession(): AssistantSession {
         val host = CoreAssistantHost(core, approver)
-        val cloud = CloudAgent(LlmClient(config.llm, llmClient), assistant) { f -> core.router.meets(f.requires) }
-        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value } }, host, core.clock, AssistantHabits(core.kv(KvIds.RECENT)) { sessionManager.current?.user?.id })
+        val cloud = CloudAgent(LlmClient(config.llm, llmClient, core.breakers["assistant_cloud", LlmClient.BREAKER]), assistant) { f -> core.router.meets(f.requires) }
+        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value && remoteConfig[Flags.CLOUD_ASSISTANT] } }, host, core.clock, AssistantHabits(core.kv(KvIds.RECENT)) { sessionManager.current?.user?.id })
     }
 
     // ---- 网页 ----

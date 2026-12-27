@@ -2,13 +2,16 @@ package com.carai.app.ui.mall
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.net.isCircuitOpen
 import com.carai.app.core.paging.Paginator
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.config.Flags
 import com.carai.app.domain.mall.Product
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.BodyText
@@ -59,6 +62,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
     val scope = rememberSafeScope()
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     val home = rememberResourceFlow { graph.mall.mallRepository.home() }
+    val promos by remember { graph.remoteConfig.flow(Flags.MALL_PROMOS) }.collectAsState(graph.remoteConfig[Flags.MALL_PROMOS])
     var category by remember { mutableStateOf<String?>(null) }
     val products = remember(category) {
         val id = category
@@ -83,12 +87,12 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
                 val h = home.value
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (h != null) {
-                        Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, aspectRatio = maxOf(2.4f, LocalWindowInfo.current.widthDp / 220f), showTitle = true) { openLink(it.link) }
-                        if (h.notice.isNotEmpty()) NoticeBar(h.notice)
+                        if (promos && h.banners.isNotEmpty()) Banner(h.banners.map { BannerItem(it.imageUrl, it.link, it.title) }, aspectRatio = maxOf(2.4f, LocalWindowInfo.current.widthDp / 220f), showTitle = true) { openLink(it.link) }
+                        if (promos && h.notice.isNotEmpty()) NoticeBar(h.notice)
                         AppTabRow(listOf(i18n("common_all")) + h.categories.map { it.name }, h.categories.indexOfFirst { it.id == category } + 1, scrollable = true, style = TabRowStyle.CAPSULE) { i ->
                             category = h.categories.getOrNull(i - 1)?.id
                         }
-                    } else if (home.error != null) {
+                    } else if (home.error?.isCircuitOpen == false) { // 熔断时重试也没用，直接隐藏，商品照常看
                         AppButton(i18n("mall_load_failed_tap_to_retry"), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { home.reload() }
                     }
                 }
