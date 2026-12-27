@@ -101,7 +101,7 @@ enum class CommandState {
     @SerialName("failed") FAILED,
 }
 
-/** 指令是异步执行的：下发后拿到 [id]，再查询 [state] */
+/** 指令是异步执行的：下发后拿到 [id]（等于受理了），再查询 [state] */
 @Serializable
 data class CommandTicket(val id: String, val state: CommandState = CommandState.PENDING, val message: String = "")
 

@@ -11,25 +11,16 @@ import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.time.AppClock
-import com.carai.app.core.util.PollStep
 import com.carai.app.core.util.Validators
-import com.carai.app.core.util.poll
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.verify.Approval
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
-
-/** 正在执行的一条指令。每次执行是一个新对象，结束时只移除自己，不影响后来的同一条指令 */
-class RunningCommand internal constructor(val vin: String, val command: ControlCommand)
 
 /** 一条准备好的控车指令，见 [VehicleManager.order] */
 data class ControlOrder(val loginId: Long?, val vin: String, val command: ControlCommand, val temperature: Double?)
-
-/** 这辆车正在执行的指令 */
-fun List<RunningCommand>.of(vin: String): Set<ControlCommand> = filter { it.vin == vin }.map { it.command }.toSet()
 
 /**
  * 车辆的全局状态（单一数据源）：车库、当前车、当前车车况、执行中的指令。
@@ -55,9 +46,9 @@ class VehicleManager(
     /** 当前车的车况；先是缓存，刷新成功后为最新（看 updatedAtMillis） */
     val status: StateFlow<VehicleStatus?> = _status.asStateFlow()
 
-    private val _running = MutableStateFlow<List<RunningCommand>>(emptyList())
+    private val sender = CommandSender(repo)
     /** 执行中的指令，含不是当前车的。按钮的 loading 用 `running.of(vin)` */
-    val running: StateFlow<List<RunningCommand>> = _running.asStateFlow()
+    val running: StateFlow<List<RunningCommand>> = sender.running
 
     private val order = RequestOrder()
     private var login: Long? = session.loginId
@@ -74,7 +65,7 @@ class VehicleManager(
     private fun reset() {
         _garage.value = GarageState()
         _status.value = null
-        _running.value = emptyList()
+        sender.reset()
     }
 
     /** 还是 [loginId] 那次登录才执行 [write]。写到一半在另一条线程换了登录时，清掉刚写的 */
@@ -128,6 +119,7 @@ class VehicleManager(
 
     /**
      * 下发指令并等待执行结果，成功后刷新车况。同一辆车的同一条指令执行中会被拒绝。
+     * 等不到结果时返回 [isCommandUnknown] 的错误：不能说失败，也不要重发，用 [checkResult] 查。
      * 准备之后换了车、换了登录、车开走了，或高风险指令没有有效的 [approval]，都不会下发。
      */
     suspend fun control(order: ControlOrder, approval: Approval? = null): AppResult<VehicleStatus> {
@@ -139,27 +131,38 @@ class VehicleManager(
         }
         if (now != order || (order.command.warning != null && approval?.covers(order, clock.nowMillis()) != true)) return outdated()
         val (loginId, vin, command, temperature) = order
-        val mine = occupy(vin, command) ?: return invalid(i18n("vehicle_command_running"))
-        try {
-            return repo.sendCommand(vin, ControlRequest(command, temperature))
-                .flatMap { awaitResult(vin, it, loginId) }
-                .flatMap { if (session.loginId == loginId) loadStatus(vin, loginId, fresh = true) else ended() }
-                .also { recheckAccess(it) }
-        } finally {
-            _running.update { list -> list.filterNot { it === mine } }
+        return finish(vin, loginId, sender.send(vin, ControlRequest(command, temperature)) { session.loginId == loginId })
+    }
+
+    /** 结果未知的指令再查一次，不会重新下发 */
+    suspend fun checkResult(order: ControlOrder): AppResult<VehicleStatus> {
+        if (session.loginId != order.loginId) return ended()
+        return finish(order.vin, order.loginId, sender.check(order.vin, order.command) ?: AppResult.Success(Unit))
+    }
+
+    private suspend fun finish(vin: String, loginId: Long?, result: AppResult<Unit>): AppResult<VehicleStatus> {
+        if (session.loginId != loginId) return ended()
+        if (result is AppResult.Failure) {
+            recheckAccess(result)
+            if (result.error.isCommandUnknown) latestStatus(vin, loginId)
+            return result
+        }
+        val status = latestStatus(vin, loginId)
+        return if (session.loginId == loginId) AppResult.Success(status) else ended()
+    }
+
+    /** 指令执行后的车况。刷新失败不代表指令失败：原来的车况里会被指令改变的部分改成「没有上报」 */
+    private suspend fun latestStatus(vin: String, loginId: Long?): VehicleStatus = when (val r = loadStatus(vin, loginId, fresh = true)) {
+        is AppResult.Success -> r.value
+        is AppResult.Failure -> {
+            val old = _status.value?.takeIf { it.vin == vin } ?: VehicleStatus(vin, 0, 0.0, 0.0)
+            old.copy(reported = old.reported - CONTROLLED).also { s -> ifSameLogin(loginId) { publish(s) } }
         }
     }
 
     private fun statusIsLive(): Boolean {
         val s = _status.value ?: return false
         return s.vin == _garage.value.current?.vin && listOf(StatusPart.MOTION, StatusPart.ENERGY).all { s.freshness(it, clock.nowMillis()) == Freshness.LIVE }
-    }
-
-    /** 同一辆车的同一条指令正在执行时返回 null */
-    private fun occupy(vin: String, command: ControlCommand): RunningCommand? {
-        val mine = RunningCommand(vin, command)
-        val before = _running.getAndUpdate { list -> if (command in list.of(vin)) list else list + mine }
-        return mine.takeUnless { command in before.of(vin) }
     }
 
     /** 把目的地发到当前车的导航 */
@@ -212,18 +215,6 @@ class VehicleManager(
             }
         }
     }
-
-    private suspend fun awaitResult(vin: String, ticket: CommandTicket, loginId: Long?): AppResult<CommandTicket> =
-        poll(intervalMs = 1_000, timeoutMs = 30_000, timeoutMessage = i18n("common_vehicle_timeout")) {
-            when (val r = if (session.loginId == loginId) repo.commandResult(vin, ticket.id) else ended()) {
-                is AppResult.Failure -> PollStep.Fail(r.error)
-                is AppResult.Success -> when (r.value.state) {
-                    CommandState.PENDING -> PollStep.Continue
-                    CommandState.SUCCESS -> PollStep.Done(r.value)
-                    CommandState.FAILED -> PollStep.Fail(AppError.Platform("command_failed", r.value.message.ifBlank { i18n("vehicle_command_failed") }))
-                }
-            }
-        }
 
     private fun setVehicles(list: List<Vehicle>) {
         _garage.value = GarageState(loaded = true, vehicles = list, currentVin = kv.getString(KEY_CURRENT))
@@ -304,6 +295,8 @@ class VehicleManager(
 
         private const val KEY_CURRENT = "current_vin"
         private const val GARAGE = "garage"
+        /** 控车指令会改变的部分 */
+        private val CONTROLLED = setOf(StatusPart.DOORS.id, StatusPart.CLIMATE.id, StatusPart.FEATURES.id)
         private const val REFRESH_TRIES = 3
         private val VIN_REGEX = Regex("[A-HJ-NPR-Z0-9]{17}")
     }

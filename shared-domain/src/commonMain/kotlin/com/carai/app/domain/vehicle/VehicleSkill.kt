@@ -1,6 +1,7 @@
 package com.carai.app.domain.vehicle
 
 import com.carai.app.core.i18n.i18nZh
+import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.util.Formats
@@ -82,9 +83,9 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
     private suspend fun send(command: ControlCommand, temperature: Double? = null, approval: Approval? = null): AssistantReply {
         ready()?.let { return it }
         return when (val r = vehicles.control(command, temperature, approval)) {
-            is AppResult.Failure -> AssistantReply.Failed("${i18nZh(command.textId)}失败：${r.error.userMessage}")
+            is AppResult.Failure -> commandFailed(command, r.error)
             is AppResult.Success -> AssistantReply.Text(
-                if (command == ControlCommand.AC_ON) "空调已打开，目标 ${Formats.temperature(r.value.acTargetCelsius)}，车内现在 ${Formats.temperature(r.value.cabinCelsius)}"
+                if (command == ControlCommand.AC_ON && r.value.reportedAt(StatusPart.CLIMATE) != null) "空调已打开，目标 ${Formats.temperature(r.value.acTargetCelsius)}，车内现在 ${Formats.temperature(r.value.cabinCelsius)}"
                 else "${i18nZh(command.textId)}成功",
                 if (command == ControlCommand.AC_ON) listOf("调低一点", "调高一点", "关闭空调") else emptyList(),
             )
@@ -245,3 +246,8 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
         val OWNER = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)
     }
 }
+
+/** 没有等到结果的不能说「失败」：用户可能以为没执行，再说一遍 */
+internal fun commandFailed(command: ControlCommand, error: AppError): AssistantReply = AssistantReply.Failed(
+    if (error.isCommandUnknown) "还不确定${i18nZh(command.textId)}有没有成功：${error.userMessage}" else "${i18nZh(command.textId)}失败：${error.userMessage}",
+)

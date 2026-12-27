@@ -49,6 +49,9 @@ class FaultyBackend(private val backend: HttpEngine = MockApi.install(MockHttpEn
     /** 传输失败（断网、超时） */
     fun fail(match: String, times: Int = Int.MAX_VALUE, message: String = "timeout"): () -> Unit = add(match, times) { throw NetworkException(message) }
 
+    /** 服务器已经处理了，回复丢在路上 */
+    fun loseReply(match: String, times: Int = Int.MAX_VALUE): () -> Unit = add(match, times) { send -> send(); throw NetworkException("reply lost") }
+
     /** 直接返回 [status] 和 [body]，不经过服务器 */
     fun reply(match: String, status: Int, body: String = "{}", times: Int = Int.MAX_VALUE): () -> Unit = add(match, times) { MockHttpEngine.json(status, body) }
 

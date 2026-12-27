@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrElse
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
@@ -28,6 +29,7 @@ import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.blocked
 import com.carai.app.domain.vehicle.freshness
+import com.carai.app.domain.vehicle.isCommandUnknown
 import com.carai.app.domain.vehicle.isOn
 import com.carai.app.domain.vehicle.of
 import com.carai.app.domain.vehicle.reportedAt
@@ -200,7 +202,14 @@ internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, 
                         overlay.approve(graph, order, i18n("car_confirm_command", command.label), warning, i18n("car_verify_for_command", command.label)) ?: return@launch
                     }
                     graph.core.tracker.click("vehicle_control", mapOf("command" to command.name.lowercase()))
-                    graph.vehicles.control(order, approval)
+                    var result = graph.vehicles.control(order, approval)
+                    // 不知道有没有执行：让用户选择再查一次，不提供「重试」
+                    while (result.errorOrNull()?.isCommandUnknown == true) {
+                        val check = overlay.confirm(i18n("car_result_unknown", command.label), result.errorOrNull()!!.userMessage, i18n("car_check_result"), i18n("common_got_it"))
+                        if (!check) return@launch
+                        result = overlay.withLoading { graph.vehicles.checkResult(order) }
+                    }
+                    result
                         .onSuccess { overlay.toast(i18n("car_command_done", command.label)) }
                         .onFailure { overlay.showError(it) }
                 }

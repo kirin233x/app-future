@@ -54,7 +54,7 @@ class FaultyBackendTest {
             val old = async { repo.status(vin).getOrNull()!!.locked.also { order += "old" } }
             runCurrent()
             val locked = repo.status(vin).getOrNull()!!.locked
-            val ticket = repo.sendCommand(vin, ControlRequest(if (locked) ControlCommand.UNLOCK else ControlCommand.LOCK)).getOrNull()!!
+            val ticket = repo.sendCommand(vin, "c1", ControlRequest(if (locked) ControlCommand.UNLOCK else ControlCommand.LOCK)).getOrNull()!!
             repeat(5) { repo.commandResult(vin, ticket.id) }
             val fresh = repo.status(vin).getOrNull()!!.locked.also { order += "new" }
             late.release()

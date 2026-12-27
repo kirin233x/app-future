@@ -4,6 +4,7 @@ import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
 import com.carai.app.core.net.DedupeInterceptor
 import com.carai.app.core.net.HttpClient
+import com.carai.app.core.net.IDEMPOTENCY_KEY_HEADER
 import com.carai.app.core.net.unwrap
 import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppResult
@@ -30,7 +31,9 @@ interface VehicleRepository {
     suspend fun unbind(vin: String): AppResult<Boolean>
     /** [fresh] 见 [DedupeInterceptor.FRESH]：刚执行完指令、收到车况推送时用 */
     suspend fun status(vin: String, fresh: Boolean = false): AppResult<VehicleStatus>
-    suspend fun sendCommand(vin: String, request: ControlRequest): AppResult<CommandTicket>
+    /** [id] 是手机生成的幂等键，[commandResult] 也能用它查；服务端对同一个 [id] 只执行一次 */
+    suspend fun sendCommand(vin: String, id: String, request: ControlRequest): AppResult<CommandTicket>
+    /** 服务端没有收到过这条指令时返回错误码 40401 */
     suspend fun commandResult(vin: String, id: String): AppResult<CommandTicket>
     /** 车机收到后弹出提示，由车上的人决定要不要开始导航 */
     suspend fun sendDestination(vin: String, destination: Destination): AppResult<Unit>
@@ -47,8 +50,8 @@ class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository 
     override suspend fun unbind(vin: String) = http.delete<ApiEnvelope<Boolean>>("/vehicles/$vin").unwrap()
     override suspend fun status(vin: String, fresh: Boolean) =
         http.get<ApiEnvelope<VehicleStatus>>("/vehicles/$vin/status", headers = if (fresh) DedupeInterceptor.FRESH else emptyMap()).unwrap()
-    override suspend fun sendCommand(vin: String, request: ControlRequest) =
-        http.post<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands", jsonBody(request)).unwrap()
+    override suspend fun sendCommand(vin: String, id: String, request: ControlRequest) =
+        http.post<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands", jsonBody(request), headers = mapOf(IDEMPOTENCY_KEY_HEADER to id)).unwrap()
     override suspend fun commandResult(vin: String, id: String) =
         http.get<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands/$id").unwrap()
     override suspend fun sendDestination(vin: String, destination: Destination) =

@@ -29,7 +29,7 @@ class FeatureSkill(private val vehicles: VehicleManager) : AssistantSkill {
             immediate = true, chain = phrases, warning = command.warning, target = { vehicles.order(command) },
         ) { call ->
             when (val r = vehicles.control(command, approval = call.approval)) {
-                is AppResult.Failure -> AssistantReply.Failed("${i18nZh(command.textId)}失败：${r.error.userMessage}")
+                is AppResult.Failure -> commandFailed(command, r.error)
                 is AppResult.Success -> AssistantReply.Text("${i18nZh(command.textId)}成功", if (on && f.off.warning == null) listOf(i18nZh(f.off.textId)) else emptyList())
             }
         }

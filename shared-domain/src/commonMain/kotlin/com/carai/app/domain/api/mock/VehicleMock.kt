@@ -1,6 +1,7 @@
 package com.carai.app.domain.api.mock
 
 import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.IDEMPOTENCY_KEY_HEADER
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.time.AppClock
 import com.carai.app.domain.api.authed
@@ -84,7 +85,9 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock): MockCars {
     }
     route(HttpMethod.POST, "/vehicles/{vin}/commands") { req ->
         req.authed {
-            val id = "cmd_${++seq}"
+            val id = req.header(IDEMPOTENCY_KEY_HEADER) ?: "cmd_${++seq}"
+            // 重复收到同一条，不再执行一次
+            if (id in pending) return@authed ok(CommandTicket(id))
             val r = req.body<ControlRequest>()
             pending[id] = r to 0
             val vin = req.path("vin")

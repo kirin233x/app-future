@@ -38,9 +38,16 @@
 | `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 退出或重新登录时状态自动清空，之前发起的请求晚到的结果会被丢弃；同一次登录里先发出、后返回的结果也不会盖掉新的。已经知道车况变了时用 `refreshStatus(fresh = true)` |
 | `sendDestination(Destination)` | 把目的地发到车机，由车上的人确认后才开始导航。页面用 `rememberMapLauncher(graph)`，已经带这一项 |
 | `order(command, temperature?)` | 准备一条指令：固定登录、车辆、参数，并检查现在能不能执行 |
-| `control(order, approval?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
+| `control(order, approval?)` | 下发 → 受理 → 成功 / 失败 / 结果未知，结束后刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
+| `checkResult(order)` | 结果未知（`error.isCommandUnknown`）时再查一次，不会重新下发 |
 
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [操作确认](verify.md#操作确认-graphapprover)。
+
+**指令的结果**（`CommandSender`）：手机给每条指令生成一个 id，作为幂等键发出去。
+- 查结果时断一下网不算失败；下发时回复丢了，用 id 去查，服务端没有这条才算失败。
+- 等满 30 秒还没有结果、或中途关了页面，都是「结果未知」：不能说失败，也不自动重发。再点同一个按钮会先查上一次的结果，确定没执行才重新发。App 被系统结束后不再记得，到「控车记录」里看。
+- 指令成功但刷新车况失败，仍然是成功；会被改变的部分改成「没有上报」，不继续显示旧的。
+- **服务端要做到**：同一个 `Idempotency-Key` 只执行一次，并且能用它查结果；没有这条指令返回 `40401`；30 秒内送不到车就作废并返回失败，不能过一会儿才突然开锁。
 
 **现在能不能执行**只问 `vehicle.blocked(command, status, now)`：依次看授权、车型能力、车况（行驶中不能开锁和开后备箱、电量低不能开哨兵），返回哪一类原因和给用户看的话。新条件加在 `Operability.kt`，按钮、助手、下发前的检查同时生效。`control` 在提交前会再判断一次，车况不够新就先刷新；判断不了的交给服务端，**服务端和车必须自己再检查**。
 
