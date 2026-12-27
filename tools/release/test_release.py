@@ -29,6 +29,7 @@ class ReleaseTest(unittest.TestCase):
         self.edit('ohosApp/build-profile.json5', '"signingConfigs": []', '"signingConfigs": [{"name": "store"}]')
         self.edit(f'{check.DOMAIN}/env/AppEnvironments.kt', 'example.com', 'car.com')
         self.write(f'{check.UI}/me/MeTab.kt', 'if (graph.config.debug) ListItem { Router.push(Pages.TOOLBOX) }')
+        self.edit('iosApp/iosApp/Info.plist', '<key>NSAllowsArbitraryLoads</key>\n\t\t<true/>', '<key>NSAllowsArbitraryLoads</key>\n\t\t<false/>')
         v = check.versions(self.root)
         self.edit('iosApp/iosApp/Info.plist', f"<string>{v['iOS']}</string>", f"<string>{v['Android']}</string>")
         self.edit('ohosApp/AppScope/app.json5', v['鸿蒙'], v['Android'])
@@ -78,6 +79,10 @@ class ReleaseTest(unittest.TestCase):
         self.edit('androidApp/build.gradle.kts', 'signingConfigs.getByName("store")', 'signingConfigs.getByName("debug")')
         self.edit('ohosApp/build-profile.json5', '[{"name": "store"}]', '[]')
         self.assertEqual({'android': 1, 'ios': 0, 'ohos': 1}, {p: len(f) for p, f in self.found().items()})
+
+    def test_plain_http(self):
+        self.edit('iosApp/iosApp/Info.plist', '<key>NSAllowsArbitraryLoads</key>\n\t\t<false/>', '<key>NSAllowsArbitraryLoads</key>\n\t\t<true/>')
+        self.assertEqual({'android': 0, 'ios': 1, 'ohos': 0}, {p: len(f) for p, f in self.found().items()})
 
     def test_size_growth_is_reported(self):
         self.write('a.apk', 'x' * 1_000_000)

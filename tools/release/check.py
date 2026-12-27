@@ -65,6 +65,9 @@ def problems(root, platform):
         out.append('release 用的是 debug 签名')
     if platform == 'ohos' and re.search(r'"signingConfigs":\s*\[\s*\]', read(root, 'ohosApp/build-profile.json5')):
         out.append('没有配置签名')
+    # 只查 iOS：它明确写了全部放行。Android 9 起默认不允许
+    if platform == 'ios' and re.search(r'NSAllowsArbitraryLoads</key>\s*<true/>', read(root, 'iosApp/iosApp/Info.plist')):
+        out.append('Info.plist 允许所有明文 http（NSAllowsArbitraryLoads），只有调试时需要')
     entry = [line for line in read(root, f'{UI}/me/MeTab.kt').splitlines() if 'Pages.TOOLBOX' in line]
     if any('config.debug' not in line for line in entry):
         out.append('「我的」里的开发工具箱入口没有限制为调试包（同一行加 if (graph.config.debug)）')

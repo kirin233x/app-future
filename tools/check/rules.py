@@ -44,6 +44,8 @@ def lines(f):
 
 CORE, DOMAIN, UIKIT, UI = 'shared-core/src/', 'shared-domain/src/', 'shared-uikit/src/', 'shared-ui-kuikly/src/'
 SHARED = (CORE, DOMAIN, UIKIT, UI)
+# 会进安装包的代码
+MAIN = tuple(d + 'commonMain/' for d in SHARED) + ('shared-umbrella/src/', 'androidApp/src/main/')
 
 # (适用目录, 正则, 说明, 例外文件)
 PATTERNS = [
@@ -76,6 +78,9 @@ PATTERNS = [
     (SHARED, r'\brunBlocking\b|Thread\.sleep', '会卡住界面线程，用协程', ()),
     (SHARED, r'catch \([^)]*\) *\{ *\}', '不能悄悄吞掉异常：返回 AppResult.Failure 或记日志', ()),
     (SHARED, r'^import .*\.\*$', '不用通配 import，看不出用的是哪一个包', ()),
+    # 唯一的入口：CoreGraph.forTest 组装替身；AppGraph 只在 useMockApi 时用假接口，正式包由 tools/release/check.py 拦住
+    (MAIN, r'(?<!class )\b(Fake[A-Z]\w*|InMemory\w+)\(|\bCoreGraph\.forTest\b', '测试替身不能用在正式代码里：平台能力没接上时会假装成功', ('core/CoreGraph.kt', 'core/storage/InMemoryKeyValueStore.kt')),
+    (MAIN, r'(?<!class )\bMockHttpEngine\(', '假接口只能由 AppGraph 按 useMockApi 打开', ('core/CoreGraph.kt', 'domain/AppGraph.kt')),
     (SHARED + ('androidApp/src/',), r'@(Ignore|Disabled)\b', '不能跳过测试', ()),
 ]
 
