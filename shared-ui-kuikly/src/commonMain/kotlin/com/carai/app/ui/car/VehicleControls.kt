@@ -1,14 +1,17 @@
 package com.carai.app.ui.car
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.getOrElse
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
+import com.carai.app.core.time.DateTimes
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreements
@@ -17,18 +20,23 @@ import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.FeatureGroup
+import com.carai.app.domain.vehicle.Freshness
+import com.carai.app.domain.vehicle.StatusPart
 import com.carai.app.domain.vehicle.Support
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.freshness
 import com.carai.app.domain.vehicle.isOn
 import com.carai.app.domain.vehicle.of
+import com.carai.app.domain.vehicle.reportedAt
 import com.carai.app.domain.vehicle.support
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.common.approve
 import com.carai.app.uikit.components.ActionButton
 import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -41,6 +49,7 @@ import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -53,12 +62,15 @@ internal class ControlSpec(
     val on: ControlCommand,
     val off: ControlCommand = on,
     val isOn: (VehicleStatus) -> Boolean = { false },
+    /** 开关状态来自车况的哪一块；没有开关状态的不用写 */
+    val part: StatusPart? = null,
+    val name: () -> String = { "" },
 )
 
-private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) i18n("car_locked") else i18n("car_unlocked") }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked })
-private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) i18n("car_climate_at", Formats.temperature(it.acTargetCelsius)) else i18n("car_climate") }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn })
-private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("car_windows_open") else i18n("car_windows") }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen })
-private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen })
+private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) i18n("car_locked") else i18n("car_unlocked") }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked }, StatusPart.DOORS, { i18n("car_door_lock") })
+private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) i18n("car_climate_at", Formats.temperature(it.acTargetCelsius)) else i18n("car_climate") }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn }, StatusPart.CLIMATE, { i18n("car_climate") })
+private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("car_windows_open") else i18n("car_windows") }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen }, StatusPart.DOORS, { i18n("car_windows") })
+private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen }, StatusPart.DOORS, { i18n("car_trunk") })
 private val find = ControlSpec(AppIcons.HORN, { i18n("car_find") }, ControlCommand.FIND)
 
 /** 这辆车能用的按钮：爱车首页的快捷按钮 / 控车页的全部按钮 */
@@ -89,20 +101,21 @@ internal val ControlCommand.icon: IconData
 
 /** 这款车支持的加热、除霜按钮 */
 internal fun comfortControls(vehicle: Vehicle): List<ControlSpec> =
-    VehicleFeature.entries.filter { it.group == FeatureGroup.COMFORT && vehicle.supports(it) }.map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }) }
+    VehicleFeature.entries.filter { it.group == FeatureGroup.COMFORT && vehicle.supports(it) }.map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }, StatusPart.FEATURES, { f.label }) }
 
 /** 这款车支持的模式，每个一行开关；升级系统后才有的也列出来，不能点 */
 @Composable
-internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus) {
+internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long) {
     val modes = VehicleFeature.entries.filter { it.group == FeatureGroup.MODE && vehicle.support(it) != Support.No }
     if (modes.isEmpty()) return
     val running = runningCommands(graph, vehicle.vin)
     val control = rememberVehicleControl(graph)
+    val freshness = status.freshness(StatusPart.FEATURES, now)
     CellGroup(i18n("car_vehicle_modes")) {
         modes.forEach { f ->
             val update = vehicle.support(f) as? Support.NeedsUpdate
             SwitchItem(
-                f.label, status.isOn(f), { on -> control(if (on) f.on else f.off, null) },
+                if (freshness == Freshness.LIVE) f.label else withTime(f.label, status, StatusPart.FEATURES), freshness != Freshness.UNKNOWN && status.isOn(f), { on -> control(if (on) f.on else f.off, null) },
                 description = update?.let { i18n("car_available_after_update", it.version) } ?: f.description,
                 enabled = update == null, loading = f.on in running || f.off in running,
             )
@@ -111,7 +124,9 @@ internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
 }
 
 @Composable
-internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>) {
+internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>, now: Long) {
+    val overlay = LocalOverlay.current
+    val scope = rememberSafeScope()
     val running = runningCommands(graph, status.vin)
     val control = rememberVehicleControl(graph)
     // 正好 5 个时排一行，不让第二行只剩一个
@@ -122,17 +137,45 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
                 for (i in 0 until columns) {
                     val spec = row.getOrNull(i)
                     if (spec == null) Box(Modifier.weight(1f)) else {
-                        val on = spec.isOn(status)
+                        val live = spec.part == null || status.freshness(spec.part, now) == Freshness.LIVE
+                        val on = live && spec.isOn(status)
                         ActionButton(
-                            spec.icon, spec.label(status), Modifier.weight(1f), active = on,
+                            spec.icon, if (live) spec.label(status) else spec.name(), Modifier.weight(1f), active = on,
                             loading = spec.on in running || spec.off in running,
-                        ) { control(if (on) spec.off else spec.on, null) }
+                        ) {
+                            if (live) control(if (on) spec.off else spec.on, null) else scope.launch {
+                                // 不知道现在是开是关，不能替用户猜「反过来」是哪一个
+                                val both = listOf(spec.off, spec.on)
+                                overlay.actionSheet(both.map { SheetAction(it.label, icon = it.icon) }, i18n("car_pick_command", spec.name()))?.let { control(both[it], null) }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+/** 不是最新的内容带上时间：「已上锁（3 小时前）」；没报过的是「（未知）」 */
+internal fun withTime(text: String, status: VehicleStatus, part: StatusPart): String {
+    val at = status.reportedAt(part) ?: return i18n("car_as_of", text, i18n("car_unknown"))
+    return i18n("car_as_of", text, DateTimes.formatMillis(at, "MM-dd HH:mm"))
+}
+
+/** 每分钟更新一次的当前时间：页面一直开着时，车况也会从「实时」变成「过期」 */
+@Composable
+internal fun rememberNow(graph: AppGraph): Long {
+    var now by remember { mutableStateOf(graph.clock.nowMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(MINUTE_MS)
+            now = graph.clock.nowMillis()
+        }
+    }
+    return now
+}
+
+private const val MINUTE_MS = 60_000L
 
 /** 这辆车正在执行的指令，用来显示 loading */
 @Composable

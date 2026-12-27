@@ -46,18 +46,22 @@ class VehicleWidget(
         if (!garage.loaded) return null
         val vehicle = garage.current ?: return hint(i18n("vehicle_widget_bind"))
         val s = vehicles.status.value?.takeIf { it.vin == vehicle.vin } ?: return null
+        val energy = s.reportedAt(StatusPart.ENERGY)
+        // 小组件上只有一个时间：写显示出来的内容里最早的那个
+        val shownAt = listOfNotNull(energy, s.reportedAt(StatusPart.DOORS)).minOrNull() ?: s.updatedAtMillis
         return HomeWidgetContent(
             title = vehicle.name,
-            value = s.rangeKm.roundToInt().toString(),
+            value = if (energy == null) "--" else s.rangeKm.roundToInt().toString(),
             unit = "km",
-            progress = s.batteryPercent,
-            progressText = "${s.batteryPercent}%",
+            progress = if (energy == null) 0 else s.batteryPercent,
+            progressText = if (energy == null) "" else "${s.batteryPercent}%",
             status = when {
-                s.charging -> i18n("vehicle_widget_charging")
+                energy != null && s.charging -> i18n("vehicle_widget_charging")
+                s.reportedAt(StatusPart.DOORS) == null -> ""
                 s.locked -> i18n("vehicle_widget_locked")
                 else -> i18n("vehicle_widget_unlocked")
             },
-            footer = i18n("vehicle_widget_updated", updatedAt(s.updatedAtMillis)),
+            footer = i18n("vehicle_widget_updated", updatedAt(shownAt)),
             link = LINK,
         )
     }

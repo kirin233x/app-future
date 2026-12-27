@@ -2,6 +2,7 @@ package com.carai.app.domain.vehicle
 
 import com.carai.app.core.i18n.i18nZh
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.time.AppClock
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.assistant.AssistantFunction
@@ -23,7 +24,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /** 助手的车辆功能：查车况、控车 */
-class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
+class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppClock) : AssistantSkill {
     override val id = "vehicle"
     override val group = SkillGroup.VEHICLE
 
@@ -102,6 +103,7 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
             is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
             is AppResult.Success -> r.value
         }
+        if (status.freshness(StatusPart.CLIMATE, clock.nowMillis()) != Freshness.LIVE) return AssistantReply.Text("现在不确定空调是不是开着，可以直接说要多少度，比如「空调调到 24 度」")
         if (!status.acOn) return AssistantReply.Text("空调没有开，要先打开吗？", listOf("打开空调"))
         if (delta == 0.0) return AssistantReply.Text("空调现在是 ${Formats.temperature(status.acTargetCelsius)}，要调高还是调低？", listOf("调低一点", "调高一点"))
         val target = (status.acTargetCelsius + delta).coerceIn(MIN_TEMP.toDouble(), MAX_TEMP.toDouble())
@@ -125,54 +127,89 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
 
     /** 问了具体的就先答那一样，再提醒别的异常 */
     private fun summary(s: VehicleStatus, about: List<StatusTopic>): String {
-        if (about.isEmpty()) return s.alerts().firstOrNull()?.let { "有一项需要留意：${it.second}" } ?: "车况正常，电量 ${s.batteryPercent}%"
+        val now = clock.nowMillis()
+        if (about.isEmpty()) {
+            s.alerts().firstOrNull()?.let { return "有一项需要留意：${it.second}" }
+            // 有一块不是刚报的，就不能说「车况正常」
+            val old = CHECKED.firstOrNull { s.freshness(it.part, now) != Freshness.LIVE }
+            return if (old == null) "车况正常，电量 ${s.batteryPercent}%" else "没有发现异常，但不是所有车况都是最新的：${old.answer(s, now)}"
+        }
         val other = s.alerts().firstOrNull { it.first !in about }?.let { "。另外要留意：${it.second}" }.orEmpty()
-        return about.joinToString("；") { it.answer(s) } + other
+        return about.joinToString("；") { it.answer(s, now) } + other
     }
 
     /** 不含车架号、位置：这份数据可能会交给云端大模型 */
     private fun VehicleStatus.toData(): JsonObject = buildJsonObject {
-        put("battery_pct", batteryPercent)
-        put("range_km", rangeKm)
-        put("odometer_km", odometerKm)
-        put("cabin_celsius", cabinCelsius)
-        put("doors", if (locked) "已上锁" else "未上锁")
-        put("windows", if (windowsOpen) "已打开" else "已关闭")
-        put("trunk", if (trunkOpen) "已打开" else "已关闭")
-        put("ac", if (acOn) "运行中 ${Formats.temperature(acTargetCelsius)}" else "已关闭")
-        put("charging", if (charging) "充电中，约 $chargeMinutesLeft 分钟充满" else "未充电")
-        putJsonArray("tires") {
-            tires.forEach { t -> addJsonObject { put("position", t.position); put("kpa", t.kpa); put("level", if (t.normal) "normal" else "warning") } }
+        // 没报过的不给，过期的带上时间，大模型才不会当成现在的情况
+        fun part(p: StatusPart, write: (note: String) -> Unit) = when (freshness(p, clock.nowMillis())) {
+            Freshness.LIVE -> write("")
+            Freshness.STALE -> write("（${StatusTopic.reportTime(this@toData, p)}）")
+            Freshness.UNKNOWN -> Unit
+        }
+        put("doors", UNKNOWN)
+        put("windows", UNKNOWN)
+        put("trunk", UNKNOWN)
+        put("ac", UNKNOWN)
+        put("charging", UNKNOWN)
+        part(StatusPart.ENERGY) { at ->
+            put("battery_pct", batteryPercent)
+            put("range_km", rangeKm)
+            put("charging", (if (charging) "充电中，约 $chargeMinutesLeft 分钟充满" else "未充电") + at)
+        }
+        part(StatusPart.MILEAGE) { put("odometer_km", odometerKm) }
+        part(StatusPart.CLIMATE) { at ->
+            put("cabin_celsius", cabinCelsius)
+            put("ac", (if (acOn) "运行中 ${Formats.temperature(acTargetCelsius)}" else "已关闭") + at)
+        }
+        part(StatusPart.DOORS) { at ->
+            put("doors", (if (locked) "已上锁" else "未上锁") + at)
+            put("windows", (if (windowsOpen) "已打开" else "已关闭") + at)
+            put("trunk", (if (trunkOpen) "已打开" else "已关闭") + at)
+        }
+        part(StatusPart.TIRES) {
+            putJsonArray("tires") {
+                tires.forEach { t -> addJsonObject { put("position", t.position); put("kpa", t.kpa); put("level", if (t.normal) "normal" else "warning") } }
+            }
         }
         putJsonArray("alerts") { alerts().forEach { add(it.second) } }
     }
 
+    /** 过期的也提醒，写明时间；没报过的不提醒 */
     private fun VehicleStatus.alerts(): List<Pair<StatusTopic, String>> = buildList {
         tires.filterNot { it.normal }.forEach { add(StatusTopic.TIRES to "${it.position}轮胎压异常，${it.kpa} kPa") }
         if (batteryPercent < LOW_BATTERY) add(StatusTopic.BATTERY to "电量偏低，建议尽快充电")
         if (!locked) add(StatusTopic.DOORS to "车门没有上锁")
         if (windowsOpen) add(StatusTopic.WINDOWS to "车窗没有关")
         if (trunkOpen) add(StatusTopic.TRUNK to "后备箱没有关")
+    }.mapNotNull { (topic, text) ->
+        when (freshness(topic.part, clock.nowMillis())) {
+            Freshness.LIVE -> topic to text
+            Freshness.STALE -> topic to "$text（${StatusTopic.reportTime(this, topic.part)} 上报）"
+            Freshness.UNKNOWN -> null
+        }
     }
 
     /** 有异常时把异常放最前面，并给出对应的处理按钮 */
     private fun cardOf(s: VehicleStatus): String {
-        val alerts = s.alerts().indices.take(MAX_ALERTS).joinToString("") { """{"type":"StatusBadge","props":{"level":"warning","text":"${ref("alerts[$it]")}"}},""" }
+        val topics = s.alerts().map { it.first }
+        val alerts = topics.indices.take(MAX_ALERTS).joinToString("") { """{"type":"StatusBadge","props":{"level":"warning","text":"${ref("alerts[$it]")}"}},""" }
         val action = when {
-            !s.locked -> button("锁车", "vehicle_lock")
-            s.windowsOpen -> button("关闭车窗", "window_close")
-            s.batteryPercent < LOW_BATTERY -> button("找充电站", "charging_search")
-            s.tires.any { !it.normal } -> button("预约检修", "booking_maintenance")
+            StatusTopic.DOORS in topics -> button("锁车", "vehicle_lock")
+            StatusTopic.WINDOWS in topics -> button("关闭车窗", "window_close")
+            StatusTopic.BATTERY in topics -> button("找充电站", "charging_search")
+            StatusTopic.TIRES in topics -> button("预约检修", "booking_maintenance")
             else -> button("打开空调", "ac_on")
         }
-        return """
-            {"type":"Column","children":[$alerts
+        // 没报过电量就不画仪表，画出来是 0
+        val gauges = if (s.reportedAt(StatusPart.ENERGY) == null) "" else """
               {"type":"Row","children":[
-                {"type":"Gauge","props":{"label":"电量","value":"${ref("battery_pct")}","unit":"%","variant":"ring","level":"${if (s.batteryPercent < LOW_BATTERY) "warning" else "normal"}"}},
-                {"type":"Gauge","props":{"label":"续航","value":"${ref("range_km")}","unit":"km"}}]},
+                {"type":"Gauge","props":{"label":"电量","value":"${ref("battery_pct")}","unit":"%","variant":"ring","level":"${if (StatusTopic.BATTERY in topics) "warning" else "normal"}"}},
+                {"type":"Gauge","props":{"label":"续航","value":"${ref("range_km")}","unit":"km"}}]},"""
+        return """
+            {"type":"Column","children":[$alerts$gauges
               {"type":"List","children":[
-                {"type":"ListItem","props":{"title":"车门","trailing":"${ref("doors")}","level":"${if (s.locked) "normal" else "warning"}"}},
-                {"type":"ListItem","props":{"title":"车窗","trailing":"${ref("windows")}","level":"${if (s.windowsOpen) "warning" else "normal"}"}},
+                {"type":"ListItem","props":{"title":"车门","trailing":"${ref("doors")}","level":"${if (StatusTopic.DOORS in topics) "warning" else "normal"}"}},
+                {"type":"ListItem","props":{"title":"车窗","trailing":"${ref("windows")}","level":"${if (StatusTopic.WINDOWS in topics) "warning" else "normal"}"}},
                 {"type":"ListItem","props":{"title":"空调","trailing":"${ref("ac")}"}},
                 {"type":"ListItem","props":{"title":"充电","trailing":"${ref("charging")}"}}]},
               $action
@@ -201,6 +238,9 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
         /** 「（把）（空调 / 温度）（再）（调）低两度」 */
         val ADJUST = listOf("", "空调", "温度", "空调温度", "把空调", "把温度", "把空调温度").flatMap { what -> listOf("", "再", "调", "再调").map { what + it } }
         const val LOW_BATTERY = 20
+        const val UNKNOWN = "未知"
+        /** 说「车况正常」之前要看的 */
+        val CHECKED = listOf(StatusTopic.BATTERY, StatusTopic.DOORS, StatusTopic.TIRES)
         const val MAX_ALERTS = 3
         val OWNER = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)
     }

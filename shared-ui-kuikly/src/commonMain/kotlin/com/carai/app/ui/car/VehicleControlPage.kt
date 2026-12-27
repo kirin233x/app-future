@@ -10,8 +10,12 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.vehicle.ControlCommand
+import com.carai.app.domain.vehicle.Freshness
+import com.carai.app.domain.vehicle.StatusPart
 import com.carai.app.domain.vehicle.VehicleAbility
 import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.freshness
+import com.carai.app.domain.vehicle.reportedAt
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
@@ -67,6 +71,7 @@ internal class VehicleControlPage : AppPage() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("car_vehicle_controls"), topInset) { AppIconButton(AppIcons.HISTORY, i18n("car_control_history")) { Router.push(Pages.CONTROL_RECORDS) } }
             val s = status
+            val now = rememberNow(graph)
             StateView(if (s != null) LoadState.Content else load.loadState, onRetry = load::reload, loading = { DashboardSkeleton() }) {
                 if (s == null) return@StateView
                 LazyColumn(
@@ -76,18 +81,18 @@ internal class VehicleControlPage : AppPage() {
                 ) {
                     item(key = "controls") {
                         AppCard {
-                            CarSideArt(Modifier.fillMaxWidth().padding(horizontal = AppDimens.space5, vertical = AppDimens.space2), lightsOn = !s.locked)
-                            garage.current?.let { VehicleControls(graph, s, allControls(it)) }
+                            CarSideArt(Modifier.fillMaxWidth().padding(horizontal = AppDimens.space5, vertical = AppDimens.space2), lightsOn = !s.locked && s.freshness(StatusPart.DOORS, now) == Freshness.LIVE)
+                            garage.current?.let { VehicleControls(graph, s, allControls(it), now) }
                         }
                     }
                     val vehicle = garage.current
                     if (vehicle != null) {
-                        if (vehicle.supports(VehicleAbility.CLIMATE)) item(key = "climate") { ClimateCard(s) }
+                        if (vehicle.supports(VehicleAbility.CLIMATE)) item(key = "climate") { ClimateCard(s, now) }
                         val comfort = comfortControls(vehicle)
-                        if (comfort.isNotEmpty()) item(key = "comfort") { AppCard(i18n("car_heating_and_defrost")) { VehicleControls(graph, s, comfort) } }
-                        item(key = "modes") { VehicleModes(graph, vehicle, s) }
+                        if (comfort.isNotEmpty()) item(key = "comfort") { AppCard(i18n("car_heating_and_defrost")) { VehicleControls(graph, s, comfort, now) } }
+                        item(key = "modes") { VehicleModes(graph, vehicle, s, now) }
                     }
-                    item(key = "tires") { TireInfo(s) }
+                    item(key = "tires") { TireInfo(s, now) }
                 }
             }
         }
@@ -95,11 +100,13 @@ internal class VehicleControlPage : AppPage() {
 
     /** 空调：先调目标温度，再下发（避免每按一下就发一条指令） */
     @Composable
-    private fun ClimateCard(s: VehicleStatus) {
+    private fun ClimateCard(s: VehicleStatus, now: Long) {
         val running = runningCommands(graph, s.vin)
         val control = rememberVehicleControl(graph)
         var target by remember(s.acTargetCelsius) { mutableStateOf(s.acTargetCelsius) }
-        AppCard(i18n("car_climate"), subtitle = i18n("car_cabin_at", Formats.temperature(s.cabinCelsius))) {
+        val live = s.freshness(StatusPart.CLIMATE, now) == Freshness.LIVE
+        val cabin = i18n("car_cabin_at", Formats.temperature(s.cabinCelsius))
+        AppCard(i18n("car_climate"), subtitle = if (live) cabin else if (s.reportedAt(StatusPart.CLIMATE) != null) withTime(cabin, s, StatusPart.CLIMATE) else null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 AppIconButton(AppIcons.MINUS, i18n("car_lower_temperature"), variant = ButtonVariant.Secondary, enabled = target > MIN_TEMP) { target = (target - TEMP_STEP).coerceAtLeast(MIN_TEMP) }
                 GaugeProgress(
@@ -108,16 +115,17 @@ internal class VehicleControlPage : AppPage() {
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(Formats.temperature(target), style = TextStyle(fontSize = AppFonts.display, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
-                        HintText(if (s.acOn) i18n("car_on") else i18n("car_off"))
+                        HintText(if (!live) i18n("car_unknown") else if (s.acOn) i18n("car_on") else i18n("car_off"))
                     }
                 }
                 AppIconButton(AppIcons.ADD, i18n("car_raise_temperature"), variant = ButtonVariant.Secondary, enabled = target < MAX_TEMP) { target = (target + TEMP_STEP).coerceAtMost(MAX_TEMP) }
             }
             Row(Modifier.fillMaxWidth().padding(top = AppDimens.space3), horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                if (s.acOn) AppButton(i18n("car_turn_off"), Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = ControlCommand.AC_OFF in running) { control(ControlCommand.AC_OFF, null) }
+                // 不确定时两个都给，由用户选
+                if (s.acOn || !live) AppButton(i18n("car_turn_off"), Modifier.weight(1f), variant = ButtonVariant.Secondary, loading = ControlCommand.AC_OFF in running) { control(ControlCommand.AC_OFF, null) }
                 AppButton(
-                    if (s.acOn) i18n("car_apply_temperature") else i18n("car_turn_on_climate"), Modifier.weight(1f), icon = AppIcons.AC,
-                    enabled = !s.acOn || target != s.acTargetCelsius, loading = ControlCommand.AC_ON in running,
+                    if (s.acOn && live) i18n("car_apply_temperature") else i18n("car_turn_on_climate"), Modifier.weight(1f), icon = AppIcons.AC,
+                    enabled = !live || !s.acOn || target != s.acTargetCelsius, loading = ControlCommand.AC_ON in running,
                 ) { control(ControlCommand.AC_ON, target) }
             }
         }

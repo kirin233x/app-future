@@ -7,13 +7,17 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.window.WindowInfo
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.vehicle.Freshness
 import com.carai.app.domain.vehicle.SharePermission
+import com.carai.app.domain.vehicle.StatusPart
 import com.carai.app.domain.vehicle.TirePressure
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleAbility
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.allows
+import com.carai.app.domain.vehicle.freshness
+import com.carai.app.domain.vehicle.reportedAt
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -77,6 +81,7 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = onRefresh, loading = { DashboardSkeleton() }) {}
         return
     }
+    val now = rememberNow(graph)
     val navigateTo = rememberMapLauncher(graph, sendToCar = false)
     val list = rememberLazyListState()
     val entry = rememberRevealGroup()
@@ -86,41 +91,42 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
     // 折叠后 hero 插到列表最前面，列表会停在原来那项上，看起来像少了一块
     LaunchedEffect(split) { if (!split && list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
     SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
-        if (split) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 12.dp, bottom = bottom.dp)) { item { Hero(graph, vehicle, status, onRefresh) } }
+        if (split) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 12.dp, bottom = bottom.dp)) { item { Hero(graph, vehicle, status, now, onRefresh) } }
     }, detail = { LazyColumn(
         Modifier.fillMaxSize(), state = list,
         contentPadding = if (split) PaddingValues(start = 12.dp, end = 24.dp, top = AppDimens.space2, bottom = bottom.dp) else readablePadding(bottom = bottom.dp),
         verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
     ) {
-        if (!split) item(key = "hero") { Hero(graph, vehicle, status, onRefresh) }
+        if (!split) item(key = "hero") { Hero(graph, vehicle, status, now, onRefresh) }
         item(key = "controls") {
-            Reveal(index = 1, group = entry) { AppCard(i18n("car_quick_controls"), action = i18n("common_all"), onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls(vehicle)) } }
+            Reveal(index = 1, group = entry) { AppCard(i18n("car_quick_controls"), action = i18n("common_all"), onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls(vehicle), now) } }
         }
         item(key = "entries") {
             AppCard(i18n("car_your_car"), subtitle = if (vehicle.borrowed) i18n("car_shared_by_until", vehicle.ownerName, untilText(vehicle.accessUntilMillis)) else null) {
                 EntryGrid(vehicleEntries(vehicle)) { Router.push(it.key) }
             }
         }
+        val place = status.freshness(StatusPart.LOCATION, now)
         if (vehicle.allows(SharePermission.LOCATION)) item(key = "location") {
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                     AppIcon(AppIcons.LOCATION, size = AppDimens.iconL, tint = AppColors.brand, filled = true)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        BodyText(status.address.ifEmpty { i18n("car_no_location") }, maxLines = 2)
-                        HintText(i18n("car_parked_location"))
+                        BodyText(status.address.takeIf { it.isNotEmpty() && place != Freshness.UNKNOWN } ?: i18n("car_no_location"), maxLines = 2)
+                        HintText(i18n("car_parked_location").let { if (place == Freshness.STALE) withTime(it, status, StatusPart.LOCATION) else it })
                     }
-                    AppButton(i18n("common_navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
+                    if (place != Freshness.UNKNOWN) AppButton(i18n("common_navigate"), variant = ButtonVariant.Secondary, size = ButtonSize.Small, icon = AppIcons.NAVIGATE, pill = true) {
                         navigateTo(status.latitude, status.longitude, vehicle.name)
                     }
                 }
             }
         }
-        item(key = "tires") { Reveal(index = 3, group = entry) { TireInfo(status) } }
+        item(key = "tires") { Reveal(index = 3, group = entry) { TireInfo(status, now) } }
         item(key = "stats") {
             AppCard {
                 StatisticRow(2) { i ->
-                    if (i == 0) Statistic(i18n("car_total_distance"), status.odometerKm, unit = "km", align = Alignment.CenterHorizontally)
-                    else Statistic(i18n("car_cabin"), status.cabinCelsius, unit = "°C", align = Alignment.CenterHorizontally)
+                    if (i == 0) Statistic(i18n("car_total_distance"), status.odometerKm.takeIf { status.reportedAt(StatusPart.MILEAGE) != null }, unit = "km", align = Alignment.CenterHorizontally)
+                    else Statistic(i18n("car_cabin"), status.cabinCelsius.takeIf { status.freshness(StatusPart.CLIMATE, now) == Freshness.LIVE }, unit = "°C", align = Alignment.CenterHorizontally)
                 }
             }
         }
@@ -141,27 +147,31 @@ private fun vehicleEntries(vehicle: Vehicle): List<EntryItem> = listOfNotNull(
 
 /** 续航大数字 + 电量条 + 车辆图 */
 @Composable
-private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRefresh: () -> Unit) {
+private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, onRefresh: () -> Unit) {
+    val hasEnergy = status.reportedAt(StatusPart.ENERGY) != null
+    val liveEnergy = status.freshness(StatusPart.ENERGY, now) == Freshness.LIVE
+    val charging = status.charging && liveEnergy
     val low = status.batteryPercent <= 20
     val energy = when {
-        status.charging -> AppColors.success
+        !hasEnergy -> AppColors.textSecondary
+        charging -> AppColors.success
         low -> AppColors.danger
         else -> AppColors.brand
     }
     Column(Modifier.fillMaxWidth().padding(top = AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Statistic(i18n("car_range"), status.rangeKm, Modifier.weight(1f), unit = "km", size = AppFonts.display * 1.6f)
+            Statistic(i18n("car_range"), status.rangeKm.takeIf { hasEnergy }, Modifier.weight(1f), unit = "km", size = AppFonts.display * 1.6f)
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-                Tag(if (status.locked) i18n("car_locked") else i18n("car_not_locked"), color = if (status.locked) AppColors.success else AppColors.warning, size = TagSize.MEDIUM, icon = if (status.locked) AppIcons.LOCK else AppIcons.UNLOCK, pill = true)
+                LockTag(status, now)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
-                    AppIcon(if (status.charging) AppIcons.BATTERY_CHARGING else AppIcons.BATTERY, size = AppDimens.iconS, tint = energy)
-                    Text("${status.batteryPercent}%", style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary, fontWeight = FontWeight.SemiBold))
+                    AppIcon(if (charging) AppIcons.BATTERY_CHARGING else AppIcons.BATTERY, size = AppDimens.iconS, tint = energy)
+                    Text(if (hasEnergy) "${status.batteryPercent}%" else "--", style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary, fontWeight = FontWeight.SemiBold))
                 }
             }
         }
-        ProgressBar(status.batteryPercent / 100f, Modifier.fillMaxWidth(), color = energy, trackColor = AppColors.track)
+        ProgressBar(if (hasEnergy) status.batteryPercent / 100f else 0f, Modifier.fillMaxWidth(), color = energy, trackColor = AppColors.track)
         if (vehicle.imageUrl.isEmpty()) {
-            CarSideArt(Modifier.fillMaxWidth().padding(horizontal = AppDimens.space2, vertical = AppDimens.space4), lightsOn = !status.locked)
+            CarSideArt(Modifier.fillMaxWidth().padding(horizontal = AppDimens.space2, vertical = AppDimens.space4), lightsOn = !status.locked && status.freshness(StatusPart.DOORS, now) == Freshness.LIVE)
         } else {
             AppImage(vehicle.imageUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), shape = RoundedCornerShape(AppDimens.radiusCard))
         }
@@ -170,18 +180,37 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, onRef
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
             AppIcon(AppIcons.REFRESH, size = 14.dp, tint = AppColors.textSecondary)
-            val updated = i18n("car_updated_at", DateTimes.relative(DateTimes.fromMillis(status.updatedAtMillis), graph.clock.now()))
-            HintText(if (status.charging) i18n("car_charging_status", status.chargeMinutesLeft, updated) else updated)
+            // 有一块是旧的，就不能写「更新于刚刚」
+            val allLive = MAIN_PARTS.all { status.freshness(it, now) == Freshness.LIVE }
+            val updated = if (allLive) i18n("car_updated_at", DateTimes.relative(DateTimes.fromMillis(status.updatedAtMillis), graph.clock.now())) else i18n("car_not_live")
+            HintText(if (charging) i18n("car_charging_status", status.chargeMinutesLeft, updated) else updated)
         }
+    }
+}
+
+/** 首屏上看得到的几块 */
+private val MAIN_PARTS = listOf(StatusPart.ENERGY, StatusPart.DOORS)
+
+/** 只有实时的「已上锁」才是绿色 */
+@Composable
+private fun LockTag(status: VehicleStatus, now: Long) {
+    val text = if (status.locked) i18n("car_locked") else i18n("car_not_locked")
+    val icon = if (status.locked) AppIcons.LOCK else AppIcons.UNLOCK
+    when (status.freshness(StatusPart.DOORS, now)) {
+        Freshness.LIVE -> Tag(text, color = if (status.locked) AppColors.success else AppColors.warning, size = TagSize.MEDIUM, icon = icon, pill = true)
+        Freshness.STALE -> Tag(withTime(text, status, StatusPart.DOORS), color = AppColors.textSecondary, size = TagSize.MEDIUM, icon = icon, pill = true)
+        Freshness.UNKNOWN -> Tag(i18n("car_doors_unknown"), color = AppColors.textSecondary, size = TagSize.MEDIUM, pill = true)
     }
 }
 
 /** 胎压：俯视车身 + 四个轮位的数值，异常标红 */
 @Composable
-internal fun TireInfo(status: VehicleStatus) {
-    if (status.tires.isEmpty()) return
+internal fun TireInfo(status: VehicleStatus, now: Long) {
+    val freshness = status.freshness(StatusPart.TIRES, now)
+    if (status.tires.isEmpty() || freshness == Freshness.UNKNOWN) return
     val bad = status.tires.count { !it.normal }
-    AppCard(i18n("car_tire_pressure"), subtitle = if (bad == 0) i18n("car_tires_normal") else i18n("car_bad_tires", bad)) {
+    val summary = if (bad == 0) i18n("car_tires_normal") else i18n("car_bad_tires", bad)
+    AppCard(i18n("car_tire_pressure"), subtitle = if (freshness == Freshness.LIVE) summary else withTime(summary, status, StatusPart.TIRES)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TireColumn(status.tires.getOrNull(0), status.tires.getOrNull(2), Modifier.weight(1f), Alignment.End)
             CarTopArt(Modifier.width(92.dp).padding(horizontal = AppDimens.space1), alerts = status.tires.map { !it.normal })

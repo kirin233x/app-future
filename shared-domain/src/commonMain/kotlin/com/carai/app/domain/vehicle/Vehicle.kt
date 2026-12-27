@@ -27,7 +27,7 @@ data class Vehicle(
 @Serializable
 data class TirePressure(val position: String, val kpa: Int, val normal: Boolean = true)
 
-/** 车况快照 */
+/** 车况快照。每一块先看 [freshness]：没有上报过的块，字段里只是默认值 */
 @Serializable
 data class VehicleStatus(
     val vin: String,
@@ -48,6 +48,9 @@ data class VehicleStatus(
     val address: String = "",
     /** 开着的可选功能，取值见 [VehicleFeature.id] */
     val active: List<String> = emptyList(),
+    /** 每一块是车什么时候上报的，见 [StatusPart.id]；没有的表示没报过 */
+    val reported: Map<String, Long> = emptyMap(),
+    /** 最近一次和车通信的时间 */
     val updatedAtMillis: Long = 0,
 )
 

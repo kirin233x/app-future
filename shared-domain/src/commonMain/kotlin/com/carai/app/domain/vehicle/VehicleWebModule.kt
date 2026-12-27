@@ -15,9 +15,16 @@ class VehicleWebModule(private val vehicles: VehicleManager) : WebModule {
         WebMethod("vehicle.current", WebScopes.VEHICLE, "当前车辆：{name, model, plate}，车牌脱敏；没有车返回 null") {
             loaded().map { g -> g.current?.let { mapOf("name" to it.name, "model" to it.model, "plate" to Masker.plate(it.plate)) } }
         },
-        WebMethod("vehicle.status", WebScopes.VEHICLE, "车况：{battery, range, odometer, charging}，不含位置") {
+        WebMethod("vehicle.status", WebScopes.VEHICLE, "车况：{battery, range, odometer, charging, reportedAt}，不含位置；没有上报的是 null，reportedAt 是电量的上报时间") {
             loaded().flatMap { vehicles.refreshStatus() }
-                .map { mapOf("battery" to it.batteryPercent, "range" to it.rangeKm, "odometer" to it.odometerKm, "charging" to it.charging) }
+                .map { s ->
+                    val energy = s.reportedAt(StatusPart.ENERGY)
+                    mapOf(
+                        "battery" to s.batteryPercent.takeIf { energy != null }, "range" to s.rangeKm.takeIf { energy != null },
+                        "odometer" to s.odometerKm.takeIf { s.reportedAt(StatusPart.MILEAGE) != null },
+                        "charging" to s.charging.takeIf { energy != null }, "reportedAt" to energy,
+                    )
+                }
         },
     )
 

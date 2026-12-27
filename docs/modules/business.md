@@ -33,7 +33,7 @@
 | 接口 | 说明 |
 |---|---|
 | `garage: StateFlow<GarageState>` | `loaded` / `vehicles` / `current`；`loaded = false` 不等于没有车 |
-| `status: StateFlow<VehicleStatus?>` | 当前车车况，先缓存后网络 |
+| `status: StateFlow<VehicleStatus?>` | 当前车车况，先缓存后网络。读任何一块之前先看 `status.freshness(StatusPart.X, now)`，见下面「车况新不新」 |
 | `running: StateFlow<List<RunningCommand>>` | 执行中的指令，含别的车；按钮 loading 用 `running.of(vin)`，页面里是 `runningCommands(graph, vin)` |
 | `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 退出或重新登录时状态自动清空，之前发起的请求晚到的结果会被丢弃；同一次登录里先发出、后返回的结果也不会盖掉新的。已经知道车况变了时用 `refreshStatus(fresh = true)` |
 | `sendDestination(Destination)` | 把目的地发到车机，由车上的人确认后才开始导航。页面用 `rememberMapLauncher(graph)`，已经带这一项 |
@@ -41,6 +41,11 @@
 | `control(order, approval?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
 
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [操作确认](verify.md#操作确认-graphapprover)。
+
+**车况新不新**：接口的 `reported` 写每一块（`StatusPart`：电量、门窗、空调、胎压、里程、位置、可选功能）是车什么时候上报的。
+- 10 分钟内是 `LIVE`；更早的是 `STALE`，只能连时间一起显示；没有的是 `UNKNOWN`，字段里是默认值，不能显示也不能判断。缓存里的旧车况按同样的规则变成过期。
+- 不是 `LIVE` 时，开关按钮不猜「反过来」是哪一个，让用户选；助手不说「车况正常」，也不在旧温度上加减。
+- 页面里的当前时间用 `rememberNow(graph)`，一直开着的页面也会变成过期。
 
 **车能做什么**由服务端按车型、配置、车机系统版本算好，放在车辆接口的 `features`；App 不维护车型表。没写的一律当作不支持，包括车锁、空调、车窗这些基础功能（`VehicleAbility`）。硬件有、但要升级系统才能用的放在 `upgrades`（`{"camp_mode": "3.2.0"}`），页面显示「升级到 3.2.0 后可用」。装好新系统后车库会自动刷新。
 - 页面、助手、场景、下发检查都问 `vehicle.support(..)`（能用 / 要升级 / 不支持），不要按车型名判断。

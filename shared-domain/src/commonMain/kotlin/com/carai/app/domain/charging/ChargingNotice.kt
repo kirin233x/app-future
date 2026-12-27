@@ -7,8 +7,10 @@ import com.carai.app.core.notify.NotifyChannel
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.contract.MessageApi
+import com.carai.app.domain.vehicle.StatusPart
 import com.carai.app.domain.vehicle.VehicleManager
 import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.reportedAt
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -32,10 +34,10 @@ class ChargingNotice(
     }
 
     /** 缓存里很久以前的「充电中」不算 */
-    private fun isLive(s: VehicleStatus) = s.charging && clock.nowMillis() - s.updatedAtMillis < STALE_MS
+    private fun isLive(s: VehicleStatus) = s.charging && clock.nowMillis() - (s.reportedAt(StatusPart.ENERGY) ?: 0) < STALE_MS
 
     private fun notification(s: VehicleStatus) = LocalNotification(
-        ID, i18n("charging_charging_percent", s.batteryPercent), i18n("charging_charging_detail", s.chargeMinutesLeft, DateTimes.formatMillis(s.updatedAtMillis, "HH:mm")),
+        ID, i18n("charging_charging_percent", s.batteryPercent), i18n("charging_charging_detail", s.chargeMinutesLeft, DateTimes.formatMillis(s.reportedAt(StatusPart.ENERGY) ?: 0, "HH:mm")),
         NotifyChannel.PROGRESS, "carai://home?tab=car", progress = s.batteryPercent,
     )
 

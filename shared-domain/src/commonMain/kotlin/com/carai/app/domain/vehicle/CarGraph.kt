@@ -64,7 +64,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     fun garageViewModel(scope: CoroutineScope) = GarageViewModel(scope, vehicles, vehicleShareRepository, acceptInvite)
 
     override val skills get() = listOf(
-        VehicleSkill(vehicles), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles),
+        VehicleSkill(vehicles, core.clock), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles),
         DrivingReportSkill(drivingReportRepository, vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),
     )
 
