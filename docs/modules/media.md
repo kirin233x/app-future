@@ -53,7 +53,7 @@ graph.uploads.remove(group, file) / finish(group)                       // 不�
 | 端 | 相册 | 相机 | 压缩 |
 |---|---|---|---|
 | Android | 13+ `ACTION_PICK_IMAGES`（系统照片选择器，无需存储权限），以下 `ACTION_GET_CONTENT` | `ACTION_IMAGE_CAPTURE` + FileProvider | inSampleSize + 缩放 + EXIF 旋转，`cacheDir/picked` |
-| iOS | `PHPickerViewController`（无需相册权限） | `UIImagePickerController` | `UIGraphicsImageRenderer`，`tmp/picked` |
+| iOS | `PHPickerViewController`（无需相册权限） | `UIImagePickerController` | `UIGraphicsImageRenderer`，`Caches/picked` |
 | 鸿蒙 | `PhotoViewPicker`（无需权限） | `cameraPicker` | `ImageSource` + `ImagePacker`，`cacheDir/picked` |
 
 视频：Android `VideoPicker.kt`、iOS `KRVideoPicker.m`、鸿蒙 `VideoPicker.ets`，用同样的系统选择器和系统相机。

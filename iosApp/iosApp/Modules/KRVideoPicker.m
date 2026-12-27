@@ -55,13 +55,13 @@ static NSString *const kMovie = @"public.movie";
     dispatch_async(dispatch_get_main_queue(), ^{ [gPickers removeObject:self]; });
 }
 
-/// 复制到 tmp/picked 并取第一帧做封面，不压缩。[source] 只在系统回调期间有效，必须同步复制。返回 nil 表示读取失败
+/// 复制到 Caches/picked（共享层 CacheDirs.PICKED，自动清理和空间统计都按它找） 并取第一帧做封面，不压缩。[source] 只在系统回调期间有效，必须同步复制。返回 nil 表示读取失败
 - (NSDictionary *)save:(NSURL *)source index:(NSUInteger)index {
     NSFileManager *fm = NSFileManager.defaultManager;
     unsigned long long size = [fm attributesOfItemAtPath:source.path error:nil].fileSize;
     if (size == 0) return nil;
     if (size > self.maxBytes) return @{@"tooLarge": @YES};
-    NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:@"picked"];
+    NSString *dir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"picked"];
     [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
     NSString *base = [dir stringByAppendingPathComponent:[NSString stringWithFormat:@"video_%lld_%lu", (long long)([NSDate date].timeIntervalSince1970 * 1000), (unsigned long)index]];
     NSString *ext = source.pathExtension.length ? source.pathExtension.lowercaseString : @"mp4";

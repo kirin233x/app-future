@@ -22,7 +22,7 @@ static NSMutableSet<KRMediaSession *> *gSessions;
     dispatch_async(dispatch_get_main_queue(), ^{ [gSessions removeObject:self]; });
 }
 
-/// 缩放到长边 ≤ maxSide、按方向重绘（imageOrientation 摆正）、JPEG 写到 tmp/picked
+/// 缩放到长边 ≤ maxSide、按方向重绘（imageOrientation 摆正）、JPEG 写到 Caches/picked（共享层 CacheDirs.PICKED，自动清理和空间统计都按它找）
 - (NSDictionary *)save:(UIImage *)image index:(NSInteger)index {
     CGSize size = image.size;
     CGFloat longSide = MAX(size.width, size.height);
@@ -35,7 +35,7 @@ static NSMutableSet<KRMediaSession *> *gSessions;
     }];
     NSData *data = UIImageJPEGRepresentation(drawn, self.quality);
     if (!data) return nil;
-    NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:@"picked"];
+    NSString *dir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"picked"];
     [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
     NSString *name = [NSString stringWithFormat:@"img_%lld_%ld.jpg", (long long)([NSDate date].timeIntervalSince1970 * 1000), (long)index];
     NSString *path = [dir stringByAppendingPathComponent:name];
