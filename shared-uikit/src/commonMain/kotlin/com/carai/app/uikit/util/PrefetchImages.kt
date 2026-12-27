@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import com.carai.app.core.perf.ImagePrefetch
+import com.carai.app.core.perf.PrefetchDirection
 import com.carai.app.uikit.components.LocalTabActive
 import com.carai.app.uikit.components.MIN_ALPHA
 import com.carai.app.uikit.page.Kit
@@ -39,12 +40,9 @@ internal fun PrefetchImages(owner: Any, covers: () -> List<String?>, visible: ()
         if (!active) { prefetch.want(owner, emptyList()); return@LaunchedEffect }
         // 列表第一次排版时只知道一两项，等首屏的图片都开始加载
         repeat(3) { withFrameNanos { } }
-        var last = -1
+        val direction = PrefetchDirection()
         snapshotFlow { currentVisible() to currentCovers() }.collect { (range, list) ->
-            val back = range.last < last
-            last = range.last
-            val screen = (range.last - range.first + 1).coerceIn(0, MAX_AHEAD)
-            prefetch.want(owner, if (back || range.isEmpty()) emptyList() else list.drop(range.last + 1).take(screen).filterNotNull())
+            prefetch.want(owner, direction.ahead(range).mapNotNull(list::getOrNull))
         }
     }
     DisposableEffect(owner) { onDispose { prefetch.want(owner, emptyList()) } }
@@ -65,5 +63,3 @@ private fun Download(item: ImagePrefetch.Item, prefetch: ImagePrefetch) {
     val hidden = Modifier.layout { measurable, _ -> measurable.measure(Constraints()).let { p -> layout(0, 0) { p.place(0, 0) } } }
     Image(painter, null, hidden.then(rememberDecodeSize(1)).requiredSize(1.dp).graphicsLayer { alpha = MIN_ALPHA })
 }
-
-private const val MAX_AHEAD = 8

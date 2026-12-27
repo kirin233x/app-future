@@ -114,3 +114,24 @@ class ImagePrefetch(
         private const val REPORT_EVERY = 30
     }
 }
+
+/** 看滑动方向决定要不要提前下载，每个列表一个 */
+class PrefetchDirection {
+    private var last = IntRange.EMPTY
+    private var back = false
+
+    /**
+     * [visible] 是正在显示的第一项和最后一项，返回接下来要用的那一屏；往回滑时为空。
+     * 两头都要看：往回滑时常常先在顶部多露出一张，底部那张还没有滑走。
+     */
+    fun ahead(visible: IntRange): IntRange {
+        if (visible.isEmpty()) return IntRange.EMPTY
+        // 位置没变是别的原因触发的（例如又加载了一页），方向也不变
+        if (visible != last) back = !last.isEmpty() && (visible.first < last.first || visible.last < last.last)
+        last = visible
+        val screen = (visible.last - visible.first + 1).coerceAtMost(MAX_AHEAD)
+        return if (back) IntRange.EMPTY else visible.last + 1..visible.last + screen
+    }
+
+    private companion object { const val MAX_AHEAD = 8 }
+}

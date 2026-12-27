@@ -3,10 +3,12 @@ package com.carai.app.core
 import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.net.NetworkMonitor
 import com.carai.app.core.perf.ImagePrefetch
+import com.carai.app.core.perf.PrefetchDirection
 import com.carai.app.core.platform.NetworkType
 import com.carai.app.core.time.FixedClock
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.Instant
 
@@ -119,5 +121,17 @@ class ImagePrefetchTest {
         prefetch.visibleStarted(); prefetch.visibleFinished("https://img/1", ok = true)
         repeat(25) { finish(running().first()) }
         assertEquals(listOf(Triple(30, 3, 0)), reports)
+    }
+
+    @Test
+    fun scrollingBackAsksForNothing() {
+        val d = PrefetchDirection()
+        assertEquals(4..7, d.ahead(0..3))
+        assertEquals(18..25, d.ahead(10..17))
+        assertTrue(d.ahead(9..17).isEmpty(), "顶部先露出一张，底部还没变")
+        assertTrue(d.ahead(9..17).isEmpty(), "又加载了一页，还是在往回滑")
+        assertTrue(d.ahead(5..12).isEmpty())
+        assertEquals(14..21, d.ahead(6..13), "重新往下滑")
+        assertTrue(d.ahead(IntRange.EMPTY).isEmpty())
     }
 }
