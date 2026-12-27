@@ -56,7 +56,7 @@ interface StorageService {
 }
 
 /** 存储空间：按分类统计占用、清理缓存。页面用 `graph.core.storage` */
-class StorageManager(private val service: StorageService, private val files: FileSystem, private val cache: CacheStore, private val fileLog: FileLogSink) {
+class StorageManager(private val service: StorageService, private val files: FileSystem, private val cache: CacheStore, private val fileLog: FileLogSink, private val onImagesCleared: () -> Unit = {}) {
     private val tempDirs: List<String> get() = CacheDirs.all.map { Paths.join(files.cacheDir, it) }
 
     suspend fun usage(): AppResult<StorageUsage> {
@@ -78,7 +78,7 @@ class StorageManager(private val service: StorageService, private val files: Fil
         val dirs = if (StorageKind.TEMP in kinds) tempDirs else emptyList()
         val image = StorageKind.IMAGE in kinds
         val web = StorageKind.WEB in kinds
-        return if (dirs.isEmpty() && !image && !web) AppResult.Success(Unit) else service.clean(dirs, image = image, web = web)
+        return if (dirs.isEmpty() && !image && !web) AppResult.Success(Unit) else service.clean(dirs, image = image, web = web).also { if (image) onImagesCleared() }
     }
 
     /** 删掉 3 天前的临时文件。启动后空闲时自动执行，用户不用管 */

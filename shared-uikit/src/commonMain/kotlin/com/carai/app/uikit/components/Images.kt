@@ -1,7 +1,6 @@
 package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -11,8 +10,6 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
-import com.carai.app.uikit.page.Kit
-import com.carai.app.uikit.page.LocalPageLoad
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
@@ -39,7 +36,6 @@ import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
-import com.tencent.kuikly.compose.ui.geometry.Size
 import com.tencent.kuikly.compose.ui.geometry.isSpecified
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.Shape
@@ -50,7 +46,6 @@ import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 import kotlin.math.min
-import kotlin.time.TimeSource
 
 /**
  * 网络 / 本地图片：加载中底色、失败占位、加载完淡入。GIF / 动态 WebP 三端都会自动播放。
@@ -95,12 +90,9 @@ fun AppImage(
     }
     var attempt by remember(url) { mutableStateOf(0) }
     var phase by remember(url, attempt) { mutableStateOf(ImagePhase.LOADING) }
-    val started = remember(url, attempt) { TimeSource.Monotonic.markNow() }
     var instant by remember(url, attempt) { mutableStateOf(false) }
     val shown = phase == ImagePhase.READY || !fadeIn
-    val stats = LocalPageLoad.current?.images
-    var size by remember(url, attempt) { mutableStateOf<Size?>(null) }
-    DisposableEffect(url, attempt) { onDispose { size?.let { stats?.gone(it.width.toInt(), it.height.toInt()) } } }
+    val load = rememberImageLoad(url, attempt)
     // Box 传递最小约束：外部没给高度时仍按图片原始比例撑开
     Box(m, propagateMinConstraints = true) {
         // painter 不会重新请求同一个地址，重试靠换 key 重建
@@ -109,19 +101,16 @@ fun AppImage(
                 when (state) {
                     is AsyncImagePainter.State.Success -> {
                         val s = state.painter.intrinsicSize
-                        if (phase != ImagePhase.READY) {
-                            val cost = started.elapsedNow().inWholeMilliseconds
-                            instant = cost < INSTANT_MS
-                            if (s.isSpecified) { size = s; stats?.loaded(cost, s.width.toInt(), s.height.toInt(), instant) }
-                        }
+                        if (phase != ImagePhase.READY) instant = load.loaded(s)
                         phase = ImagePhase.READY
                         if (s.isSpecified && s.height > 0f) ratio = s.width / s.height
                         if (s.isSpecified) onLoaded?.invoke(s.width.toInt(), s.height.toInt())
                     }
                     is AsyncImagePainter.State.Error -> {
-                        if (phase != ImagePhase.FAILED) stats?.failed(offline = !Kit.core.network.isOnline)
+                        load.failed()
                         phase = ImagePhase.FAILED
                     }
+                    is AsyncImagePainter.State.Loading -> load.started()
                     else -> Unit
                 }
             })
@@ -138,8 +127,6 @@ fun AppImage(
 private fun isAnimated(url: String) = url.substringBefore('?').endsWith(".gif", ignoreCase = true)
 
 private enum class ImagePhase { LOADING, READY, FAILED }
-
-private const val INSTANT_MS = 80
 
 // 透明度为 0 时 Kuikly 会跳过绘制，图片也就不会开始加载
 internal const val MIN_ALPHA = 0.004f

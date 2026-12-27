@@ -100,6 +100,7 @@ import com.carai.app.core.secure.InMemorySecureStore
 import com.carai.app.core.secure.InstallAwareSecureStore
 import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.offline.OfflineQueue
+import com.carai.app.core.perf.ImagePrefetch
 import com.carai.app.core.startup.LaunchGuard
 import com.carai.app.core.storage.KeptFiles
 import com.carai.app.core.util.Ids
@@ -138,6 +139,7 @@ import kotlinx.serialization.json.Json
  * | [database] | SQLite |
  * | [startup] | 启动任务编排（阶段、依赖、按拉起原因） |
  * | [perf] | 启动 / 页面 / 请求耗时 |
+ * | [imagePrefetch] | 下一屏图片提前下载的预算和取消，列表组件已接好 |
  * | [tracer] | 全链路追踪：一次操作里的请求和原生调用 |
  * | [recent] / [drafts] | 搜索历史、草稿 |
  *
@@ -264,7 +266,7 @@ class CoreGraph(private val platform: PlatformServices) {
     val share: ShareManager by lazy { ShareManager(platform.shareService, system, media) }
     /** 还要用、不能被自动清理的文件 */
     val keptFiles: KeptFiles by lazy { KeptFiles(files) }
-    val storage: StorageManager by lazy { StorageManager(platform.storageService, files, cache, fileLog) }
+    val storage: StorageManager by lazy { StorageManager(platform.storageService, files, cache, fileLog) { imagePrefetch.forget() } }
 
     val events: EventBus = EventBus()
 
@@ -282,6 +284,11 @@ class CoreGraph(private val platform: PlatformServices) {
         CircuitBreakers(clock, { network.isOnline }) { name, s ->
             tracker.track("circuit", mapOf("name" to name, "open" to s.isOpen, "reason" to s.reason, "cool_down" to s.coolDownMs))
         }
+    }
+
+    /** 图片预取的统一调度 */
+    val imagePrefetch: ImagePrefetch by lazy {
+        ImagePrefetch(network, memory.level, clock) { loaded, used, failed -> tracker.track("perf_prefetch", mapOf("loaded" to loaded, "used" to used, "failed" to failed)) }
     }
 
     /** 离线写队列 */

@@ -137,7 +137,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
                 if (channel == FeedChannel.RECOMMEND) {
                     val grid = rememberLazyStaggeredGridState()
                     TabBarScrollEffect(grid)
-                    PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding) { PostCard(it, Modifier.exposure(exposure, it.id, insets.bottom.dp), open) { onLike(it) } }
+                    PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding, cover = { it.images.firstOrNull() }) { PostCard(it, Modifier.exposure(exposure, it.id, insets.bottom.dp), open) { onLike(it) } }
                 } else {
                     val list = rememberLazyListState()
                     TabBarScrollEffect(list)

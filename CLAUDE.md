@@ -137,7 +137,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 全链路追踪 | 打开页面自动记录；自己记用 `core.tracer.start("x")` + `scope.launch(trace)`，不放令牌、VIN、正文 | [trace](docs/modules/trace.md) |
 | 草稿 / 搜索历史 | `core.drafts`、`graph.searchHistory(scene)` | [storage](docs/modules/storage.md) |
 | 屏幕控制 | `KeepScreenOn` / `SecureScreen` / `ScreenBrightness` / `LockOrientation` / `rememberPageVisible`（离开页面自动还原） | [util](docs/modules/util.md) |
-| 分页 | `Paginator(scope, keyOf) { key, size -> repo.page(key, size) }` + UI `PagingList` / `PagingStaggeredGrid` | [paging](docs/modules/paging.md) |
+| 分页 | `Paginator(scope, keyOf) { key, size -> repo.page(key, size) }` + UI `PagingList` / `PagingStaggeredGrid`（传 `cover` 会提前下载下一屏封面） | [paging](docs/modules/paging.md) |
 | 缓存 | `core.cache.load(key, serializer, maxAgeMs, CachePolicy.CACHE_THEN_NETWORK) { fetch }` | [cache](docs/modules/cache.md) |
 | 离线 | `core.offline`（`OfflineQueue`，断网时的写操作排队，联网后重放）；`core.network` 网络状态；列表用 `OfflineBanner` 提示 | [cache](docs/modules/cache.md) |
 | 崩溃 | `core.crash`：未捕获异常落盘、下次启动上报；面包屑自动记录；页面协程用 `rememberSafeScope()`（异常会上报并提示，不会闪退） | [crash](docs/modules/crash.md) |

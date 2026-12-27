@@ -31,10 +31,18 @@ PagingList(paginator, key = { it.id }) { post -> PostCard(post) }
 paginator.updateItem({ it.id == id }) { it.copy(liked = true, likes = it.likes + 1) }
 ```
 
+**下一屏的封面提前下载**：瀑布流传 `cover = { it.images.firstOrNull() }`。往下滑时把下一屏（最多 8 张）的封面先下到三端的磁盘缓存，不影响加载下一页的时机。
+
+- 调度在 `core.imagePrefetch`（`ImagePrefetch`），所有列表共用一份预算：同时 2 张，每分钟 60 张，移动网络减半。
+- 屏幕上的图片优先，有一张没出来就不开始新的；往回滑、切 Tab、打开别的页面、换账号时取消还没开始的，已经开始的下载不中断，留在缓存里。
+- 断网、内存紧张时停；有一张失败或超过 4 秒，停 30 秒。
+- 用处有多大看埋点 `perf_prefetch`：`loaded` 下了几张、`used` 其中显示过几张、`failed`。`loaded - used` 就是白花的流量（张数）。
+- 不想要就去掉 `cover`。
+
 空列表要给用户一个去处时传 `emptyAction`（如「去发布」按钮），显示在 `emptyText` 下方。
 
 ## 测试
-`FoundationTest`（刷新 / 加载更多 / 到底 / 去重；失败重试；过期刷新结果被丢弃；空列表）。
+`FoundationTest`（刷新 / 加载更多 / 到底 / 去重；失败重试；过期刷新结果被丢弃；空列表）。预取：`ImagePrefetchTest`、`PagePreviewTest.coversAreReadyBeforeTheyAppear`。
 
 ## 注意
 - 瀑布流（`PagingStaggeredGrid`）没有下拉刷新：Kuikly 的 `pullToRefreshItem` 只支持 LazyColumn，用 Tab 再次点击或刷新按钮调 `refresh()`。

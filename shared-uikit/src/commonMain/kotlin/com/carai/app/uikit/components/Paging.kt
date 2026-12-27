@@ -19,6 +19,7 @@ import com.carai.app.uikit.page.ReportPageLoad
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.PrefetchImages
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.Canvas
@@ -132,6 +133,7 @@ fun adaptiveColumns(minItemWidth: Dp = 200.dp, max: Int = 5): Int = GridMath.col
 /**
  * 瀑布流分页（社区、商品），手机两列，折叠屏展开 / 平板自动加列。Kuikly 的下拉刷新只支持 LazyColumn，瀑布流用顶部 Tab 再次点击 / 刷新按钮调用
  * `paginator.refresh()`；加载更多、空态、错误与 [PagingList] 一致。[header] 占满整行（Banner、分类），加载中也显示。
+ * @param cover 一项的封面地址，传了就在往下滑时提前下载下一屏的封面
  */
 @Composable
 fun <T> PagingStaggeredGrid(
@@ -145,6 +147,7 @@ fun <T> PagingStaggeredGrid(
     emptyText: String = i18n("ui_empty"),
     emptyAction: (@Composable () -> Unit)? = null,
     prefetch: Int = 4,
+    cover: ((T) -> String?)? = null,
     header: (@Composable () -> Unit)? = null,
     itemContent: @Composable LazyStaggeredGridItemScope.(T) -> Unit,
 ) {
@@ -152,6 +155,13 @@ fun <T> PagingStaggeredGrid(
     ReportPageLoad(s)
     RefreshErrorToast(s)
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0 }) { paginator.loadMore() }
+    if (cover != null) {
+        val before = if (header == null) 0 else 1
+        PrefetchImages(paginator, { s.items.map(cover) }) {
+            val shown = state.layoutInfo.visibleItemsInfo
+            if (shown.isEmpty()) IntRange.EMPTY else (shown.minOf { it.index } - before)..(shown.maxOf { it.index } - before)
+        }
+    }
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(columns),
         modifier = modifier.fillMaxSize(),

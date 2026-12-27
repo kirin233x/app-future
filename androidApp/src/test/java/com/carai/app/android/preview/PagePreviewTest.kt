@@ -169,13 +169,7 @@ class PagePreviewTest {
     fun imagesTellTheHostHowLargeTheyAre() {
         prepare()
         val sizes = mutableListOf<JSONObject?>()
-        KuiklyRenderAdapterManager.krImageAdapter = object : IKRImageAdapter {
-            override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) = error("应当走带参数的方法")
-            override fun fetchDrawable(imageLoadOption: HRImageLoadOption, imageParams: JSONObject?, callback: (drawable: Drawable?) -> Unit) {
-                sizes += imageParams
-                PlaceholderImages.fetchDrawable(imageLoadOption, callback)
-            }
-        }
+        recordImages { _, params -> sizes += params }
         val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, """{"tab":"community"}""")).setup()
         advance(3_000)
         val density = controller.get().resources.displayMetrics.density
@@ -187,6 +181,45 @@ class PagePreviewTest {
         assertTrue("$sizes", sized.all { it.getInt("width") <= controller.get().window.decorView.width })
         controller.pause().stop().destroy()
         advance(100)
+    }
+
+    /** 往下滑时下一屏的封面先下好；往回滑不再下载 */
+    @Test
+    fun coversAreReadyBeforeTheyAppear() {
+        prepare()
+        AppRuntime.graph.core.imagePrefetch.forget()
+        val prefetched = linkedSetOf<String>()
+        val shown = linkedSetOf<String>()
+        var ready = 0
+        recordImages { src, params ->
+            // 预取用 1 dp 的控件
+            if ((params?.optInt("width") ?: 0) in 1..4) prefetched += src
+            else if (shown.add(src) && src in prefetched) ready++
+        }
+        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, """{"tab":"community"}""")).setup()
+        val root = controller.get().window.decorView
+        advance(3_000)
+        assertTrue("首屏出来后开始", prefetched.isNotEmpty())
+        shown.clear()
+        repeat(4) { gesture(root, 200f, 640f, 200f, 300f, 300); advance(1_500) }
+        val covers = shown.filter { "/recommend-" in it }
+        println("PREFETCH ${prefetched.size} shown=${covers.size} ready=$ready unused=${(prefetched - shown).size}")
+        assertTrue("提前下好的 $ready / ${covers.size}，用不上的 ${prefetched - shown}", ready >= covers.size / 2 && covers.size >= 8)
+        val before = prefetched.size
+        repeat(3) { gesture(root, 200f, 300f, 200f, 640f, 300); advance(300) }
+        assertEquals("往回滑", before, prefetched.size)
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
+    private fun recordImages(onLoad: (src: String, params: JSONObject?) -> Unit) {
+        KuiklyRenderAdapterManager.krImageAdapter = object : IKRImageAdapter {
+            override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) = error("应当走带参数的方法")
+            override fun fetchDrawable(imageLoadOption: HRImageLoadOption, imageParams: JSONObject?, callback: (drawable: Drawable?) -> Unit) {
+                onLoad(imageLoadOption.src, imageParams)
+                PlaceholderImages.fetchDrawable(imageLoadOption, callback)
+            }
+        }
     }
 
     /** 没选中的 Tab 移到了屏幕右边很远的地方 */
