@@ -13,7 +13,11 @@
 | `put(key, value): Boolean` | 是否真正写入；个别机型的密钥库会失败，必须处理 |
 | `remove(key)` / `clear()` | |
 
-登录态已经放在这里：`SessionStore` 写安全存储，写入失败时退回 `KvIds.SESSION`；旧版本存在 KV 里的登录态首次启动自动迁移。
+登录态只放在这里（`SessionStore`），令牌从不以明文落盘：
+- 写不进去：登录只在本次运行有效，`sessionManager.savedOnDevice` 变成 false，「我的」页提示下次要重新登录。
+- 旧版本存在 KV 里的明文登录态：首次启动搬进来并删除；搬不进去也删除。
+- 退出登录时连删除都失败：`KvIds.SESSION` 里记着「已作废」，重启不会恢复。
+- 内容损坏：按未登录处理，日志里不带原文。读不出来和没有存过，`get` 都返回 null，处理也一样。
 
 ## 原生实现
 | 端 | 实现 |
@@ -23,7 +27,7 @@
 | 鸿蒙 | 关键资产存储（Asset Store）保存 AES 密钥，密文在 MMKV（单条资产上限 1024 字节） |
 
 ## 测试
-`InMemorySecureStore(broken = true)` 模拟密钥库不可用；`SessionSecurityTest` 覆盖迁移与退回。
+`InMemorySecureStore(broken = true)` 模拟密钥库不可用；`SessionSecurityTest` 覆盖写入、迁移、删除失败和重启恢复。
 
 ## 注意
 单次几毫秒到几十毫秒：启动时读一次放内存，不要在列表、动画里反复读。

@@ -62,13 +62,14 @@ class RemoteUserRepository(private val http: HttpClient) : UserRepository {
 /** 改头像、昵称，成功后同步到登录态 */
 class UpdateProfileUseCase(private val repo: UserRepository, private val sessions: SessionManager) {
     suspend operator fun invoke(nickname: String? = null, avatar: String? = null): AppResult<User> {
-        val uid = sessions.current?.user?.id ?: return AppResult.Failure(AppError.Unauthorized())
+        val loginId = sessions.current?.loginId ?: return AppResult.Failure(AppError.Unauthorized())
         val name = nickname?.trim()
         name?.let(::nicknameError)?.let { return AppResult.Failure(AppError.Validation(it)) }
         return repo.updateProfile(UpdateProfileRequest(name, avatar)).map { saved ->
-            // 等待期间可能换了账号；只同步这次改的字段（手机号等可能是脱敏后的）
-            val now = sessions.current?.user?.takeIf { it.id == uid } ?: return@map saved
-            now.copy(nickname = if (name != null) saved.nickname else now.nickname, avatar = if (avatar != null) saved.avatar else now.avatar).also(sessions::updateUser)
+            // 等待期间可能重新登录过；只同步这次改的字段（手机号等可能是脱敏后的）
+            sessions.updateUser(loginId) { now ->
+                now.copy(nickname = if (name != null) saved.nickname else now.nickname, avatar = if (avatar != null) saved.avatar else now.avatar)
+            } ?: saved
         }
     }
 

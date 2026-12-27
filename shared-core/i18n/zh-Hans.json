@@ -834,6 +834,7 @@
   "me_storage_other_hint": "不能清理，卸载 App 时删除",
   "me_storage_clean": "清理 {0}",
   "me_storage_cleaned": "已清理 {0}",
+  "me_session_not_saved": "系统安全存储暂时不可用，下次打开 App 需要重新登录",
 
   "message_hidden_content": "你有一条新消息",
   "message_today_prefix": "今天 ",

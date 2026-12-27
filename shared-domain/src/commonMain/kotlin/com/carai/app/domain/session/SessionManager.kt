@@ -4,43 +4,58 @@ import com.carai.app.core.json.AppJson
 import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.storage.getObject
-import com.carai.app.core.storage.putObject
 import com.carai.app.core.log.Logger
 import com.carai.app.core.time.AppClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.updateAndGet
 
 /**
- * 登录态的持久化：令牌放系统安全存储；旧版本存在 MMKV 里的，第一次读取时搬过来并删掉原文。
- * 个别机型的系统密钥库不可用，写不进去时退回 MMKV：宁可降低保护级别，也不能让用户每次启动都要登录。
+ * 登录态的持久化，只放系统安全存储。写不进去时不存，本次运行照常使用，下次启动要重新登录：令牌不能以明文落盘。
+ *
+ * [kv] 里只有两样东西：旧版本留下的明文登录态（读到就搬走并删除）；[STALE] 标记，表示安全存储里的那份已经作废。
+ * 有标记是因为密钥库出问题时连删除都可能失败，不标记的话重启后会恢复已退出或被替换的登录。
  */
 class SessionStore(private val secure: SecureStore, private val kv: KeyValueStore) {
     private val log = Logger("SessionStore")
 
-    fun load(): Session? {
-        secure.get(KEY)?.let { raw -> runCatching { AppJson.decodeFromString(Session.serializer(), raw) }.getOrNull()?.let { return it } }
-        return kv.getObject<Session>(KEY)?.also(::save)
+    /** false = 最近一次没存进去，重启后要重新登录 */
+    val saved: Boolean get() = !kv.getBoolean(STALE, false)
+
+    fun load(): Session? = (loadSecure() ?: kv.getObject<Session>(KEY)?.also(::save)).also { kv.remove(KEY) }
+
+    private fun loadSecure(): Session? {
+        if (!saved) {
+            secure.remove(KEY)
+            return null
+        }
+        val raw = secure.get(KEY) ?: return null
+        return runCatching { AppJson.decodeFromString(Session.serializer(), raw) }
+            // 不带异常信息：里面可能有原文
+            .onFailure { log.w("saved session is damaged, login again") }.getOrNull()
     }
 
-    fun save(session: Session) {
-        if (secure.put(KEY, AppJson.encodeToString(Session.serializer(), session))) {
-            kv.remove(KEY)
-        } else {
-            log.w("secure store unavailable, fall back to kv")
-            // 安全存储里可能还留着旧的，读取时它优先
+    /** 返回是否真正存下来了 */
+    fun save(session: Session): Boolean {
+        val saved = secure.put(KEY, AppJson.encodeToString(Session.serializer(), session))
+        kv.putBoolean(STALE, !saved)
+        if (!saved) {
+            log.w("secure store unavailable, keep the session in memory only")
             secure.remove(KEY)
-            kv.putObject(KEY, session)
         }
+        return saved
     }
 
     fun clear() {
+        kv.putBoolean(STALE, true)
         secure.remove(KEY)
-        kv.remove(KEY)
     }
 
     private companion object {
         const val KEY = "session"
+        const val STALE = "session_stale"
     }
 }
 
@@ -58,15 +73,23 @@ enum class LogoutReason { USER, EXPIRED, UNAUTHORIZED, ENV_CHANGED }
 /**
  * 全局登录态（单一数据源）。
  * - UI 用 `state` 观察：Compose 里 `sessionManager.state.collectAsState()`
- * - 网络层的 AuthInterceptor 读取 [token] 注入 Header，收到 401 时调用 [logout]
+ * - 网络层的 AuthInterceptor 读取 [current] 注入 Header，令牌失效时调用 [logout]
+ * - 异步操作要写回账号数据时，用 [Session.loginId] 核对还是不是发起时的那次登录
+ *
+ * 页面和原生页面在两条线程上使用它，所以状态都用原子更新，见 [persist]。
  */
 class SessionManager(
     private val store: SessionStore,
     private val clock: AppClock,
 ) {
     private val log = Logger("Session")
+    private val nextLoginId = MutableStateFlow(0L)
     private val _state = MutableStateFlow(restore())
     val state: StateFlow<Session?> = _state.asStateFlow()
+
+    private val _savedOnDevice = MutableStateFlow(_state.value == null || store.saved)
+    /** false = 系统安全存储不可用，登录只在本次运行有效，界面要告诉用户 */
+    val savedOnDevice: StateFlow<Boolean> = _savedOnDevice.asStateFlow()
 
     private val _lastLogoutReason = MutableStateFlow<LogoutReason?>(null)
     val lastLogoutReason: StateFlow<LogoutReason?> = _lastLogoutReason.asStateFlow()
@@ -75,49 +98,85 @@ class SessionManager(
     val isLoggedIn: Boolean get() = current != null
     val token: String? get() = current?.token
 
+    /** 现在是第几次登录，没登录为 null。含义见 [Session.loginId] */
+    val loginId: Long? get() = _state.value?.loginId
+
     private var listeners: List<(Session?) -> Unit> = emptyList()
 
     /** 登录 / 登出回调（埋点 userId 同步等非 UI 场景；UI 请用 [state]） */
     fun addListener(listener: (Session?) -> Unit) { listeners = listeners + listener }
 
     fun login(session: Session) {
-        store.save(session)
-        _state.value = session
-        _lastLogoutReason.value = null
-        log.i("login: uid=${session.user.id}")
-        listeners.forEach { it(session) }
-    }
-
-    /** 换新令牌。[from] 是换之前的会话：期间已登出或换了账号就丢弃结果，返回 false */
-    fun renew(from: Session, tokens: SessionTokens): Boolean {
-        val s = _state.value ?: return false
-        if (s.refreshToken != from.refreshToken || s.user.id != from.user.id) return false
-        val next = s.copy(
-            token = tokens.token,
-            // 服务端不轮换时沿用旧的
-            refreshToken = tokens.refreshToken.ifBlank { s.refreshToken },
-            expiresAtMillis = tokens.expiresAtMillis,
-            refreshExpiresAtMillis = if (tokens.refreshExpiresAtMillis > 0) tokens.refreshExpiresAtMillis else s.refreshExpiresAtMillis,
-        )
-        store.save(next)
+        val next = session.copy(loginId = newLoginId())
         _state.value = next
-        log.i("token renewed")
-        return true
+        persist()
+        _lastLogoutReason.value = null
+        log.i("login: uid=${next.user.id}")
+        listeners.forEach { it(next) }
     }
 
-    fun updateUser(user: User) {
-        val s = _state.value ?: return
-        login(s.copy(user = user))
+    /** 换新令牌。[from] 是换之前的会话；期间已登出或重新登录过就丢弃结果，返回 null */
+    fun renew(from: Session, tokens: SessionTokens): Session? {
+        val next = change(from.loginId) { s ->
+            if (s.refreshToken != from.refreshToken) null
+            else s.copy(
+                token = tokens.token,
+                // 服务端不轮换时沿用旧的
+                refreshToken = tokens.refreshToken.ifBlank { s.refreshToken },
+                expiresAtMillis = tokens.expiresAtMillis,
+                refreshExpiresAtMillis = if (tokens.refreshExpiresAtMillis > 0) tokens.refreshExpiresAtMillis else s.refreshExpiresAtMillis,
+            )
+        } ?: return null
+        log.i("token renewed")
+        return next
+    }
+
+    /** 改用户资料，登录不变。[loginId] 是发起修改时的登录，已经不是它就不改，返回 null */
+    fun updateUser(loginId: Long, transform: (User) -> User): User? {
+        val next = change(loginId) { it.copy(user = transform(it.user)) } ?: return null
+        listeners.forEach { it(next) }
+        return next.user
     }
 
     fun logout(reason: LogoutReason = LogoutReason.USER) {
-        if (_state.value == null) return
-        store.clear()
-        _state.value = null
+        if (_state.getAndUpdate { null } != null) onLoggedOut(reason)
+    }
+
+    /** 令牌失效时登出。[expired] 之后又登录过、或令牌已经换新的，不受影响 */
+    internal fun logoutIfStill(expired: Session, reason: LogoutReason) {
+        val before = _state.getAndUpdate { s -> s?.takeUnless { it.loginId == expired.loginId && it.token == expired.token } }
+        if (before != null && _state.value == null) onLoggedOut(reason)
+    }
+
+    private fun onLoggedOut(reason: LogoutReason) {
+        persist()
         _lastLogoutReason.value = reason
         log.i("logout: $reason")
         listeners.forEach { it(null) }
     }
+
+    /** 只改 [loginId] 这次登录的会话；[transform] 返回 null 表示不改 */
+    private fun change(loginId: Long, transform: (Session) -> Session?): Session? {
+        while (true) {
+            val now = _state.value?.takeIf { it.loginId == loginId } ?: return null
+            val next = transform(now) ?: return null
+            if (_state.compareAndSet(now, next)) {
+                persist()
+                return next
+            }
+        }
+    }
+
+    /** 两条线程同时改时，保证最后存下来的是最新值 */
+    private fun persist() {
+        do {
+            val snapshot = _state.value
+            if (snapshot == null) store.clear()
+            _savedOnDevice.value = snapshot == null || store.save(snapshot)
+        } while (_state.value !== snapshot)
+    }
+
+    private fun newLoginId(): Long = nextLoginId.updateAndGet { it + 1 }
 
     private fun restore(): Session? {
         val s = store.load() ?: return null
@@ -125,6 +184,6 @@ class SessionManager(
             store.clear()
             return null
         }
-        return s
+        return s.copy(loginId = newLoginId())
     }
 }

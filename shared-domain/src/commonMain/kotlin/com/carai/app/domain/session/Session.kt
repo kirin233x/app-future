@@ -1,6 +1,7 @@
 package com.carai.app.domain.session
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
 data class User(
@@ -20,6 +21,11 @@ data class Session(
     val user: User,
     /** [refreshToken] 的过期时间，0 表示未知（用到失败为止） */
     val refreshExpiresAtMillis: Long = 0,
+    /**
+     * 第几次登录，由 [SessionManager] 分配，只在本次运行内有效。换新令牌、改资料不变；重新登录就变，哪怕是同一个账号。
+     * 异步操作开始时记下它，结束时还一样才能写回结果，见 docs/ARCHITECTURE.md「线程模型」
+     */
+    @Transient val loginId: Long = 0,
 ) {
     /** 还能用 [refreshToken] 换新的 */
     fun canRefresh(nowMillis: Long): Boolean = refreshToken.isNotBlank() && refreshExpiresAtMillis !in 1..nowMillis

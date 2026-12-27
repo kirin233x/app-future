@@ -27,6 +27,7 @@ import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem
 import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.Statistic
 import com.carai.app.uikit.components.StatisticRow
 import com.carai.app.uikit.components.TabBarScrollEffect
@@ -67,6 +68,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     val scan = rememberScanner(graph)
     val scanEnabled by remember { graph.remoteConfig.flow(Flags.SCAN) }.collectAsState(graph.remoteConfig[Flags.SCAN])
+    val savedOnDevice by graph.sessionManager.savedOnDevice.collectAsState()
     val user = session?.user
     val unread by graph.messageApi.unread.collectAsState(graph.messageApi.unreadNow)
     LaunchedEffect(user?.id) { graph.messageApi.refreshUnread() }
@@ -88,6 +90,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
                 }
             }
             item(key = "user") { UserHeader(user) }
+            if (!savedOnDevice) item(key = "not_saved") { NoticeBar(i18n("me_session_not_saved"), scroll = false) }
             item(key = "assets") { AssetsCard(graph, user?.id, unread) }
             item(key = "entries") {
                 AppCard(i18n("me_shortcuts")) {

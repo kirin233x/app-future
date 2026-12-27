@@ -183,7 +183,7 @@ val job = scope.launch { client.download(...) }; job.cancel()
 `MockHttpEngine().on(HttpMethod.GET, "/path") { MockHttpEngine.json(200, "...") }`，会模拟进度回调与下载结果。路径带参数用模板 `route(HttpMethod.GET, "/posts/{id}") { req -> … }`，`req.path("id")` / `query()` / `header()` / `bodyText` 取值。参考 `CapabilityTest.httpBaseUrlFollowsEnvironmentAndUploadDownload`。
 
 ## 令牌刷新（401）
-`AuthInterceptor` 在令牌快过期时先换新再发请求，收到 401 时换新后重试一次；多个请求同时遇到过期**只换一次**：先到的去换，其余等结果；换完之后才收到旧令牌 401 的请求，直接用新令牌重发，不会再换。发起换令牌的页面关闭了也会换完。令牌只发给当前环境的业务域名，下载 CDN 文件、请求第三方地址不会带上。换不到（`refreshToken` 失效）才登出，网络失败不登出。接口 `POST /auth/refresh {refreshToken}` → `{token, refreshToken, expiresIn, refreshExpiresIn}`（秒）；登录接口返回同样的字段。
+`AuthInterceptor` 在令牌快过期时先换新再发请求，收到 401 时换新后重试一次；多个请求同时遇到过期**只换一次**：先到的去换，其余等结果；换完之后才收到旧令牌 401 的请求，直接用新令牌重发，不会再换。发起换令牌的页面关闭了也会换完。令牌只发给当前环境的业务域名，下载 CDN 文件、请求第三方地址不会带上。换不到（`refreshToken` 失效）才登出，网络失败不登出。**请求只用发起时那次登录的令牌**：期间退出或重新登录过（同一个账号也算），旧请求按 401 返回，不会用新令牌重发，也不会让新登录退出。接口 `POST /auth/refresh {refreshToken}` → `{token, refreshToken, expiresIn, refreshExpiresIn}`（秒）；登录接口返回同样的字段。
 
 ## 服务器时间
 业务接口每次返回都用响应头 `Date` 校准 `core.serverClock`（`ServerTimeInterceptor`），AK / SK 签名的时间戳取自它。手机时间不准导致 401 / 403 时，校准后重新签名、自动再发一次；仍被拒绝才走换令牌。CDN 缓存的响应（`Age` 大于 0）和其他域名不参与校准。

@@ -834,6 +834,7 @@
   "me_storage_other_hint": "Can't be cleared; removed when you uninstall",
   "me_storage_clean": "Clear {0}",
   "me_storage_cleaned": "Cleared {0}",
+  "me_session_not_saved": "Secure storage isn't available on this device right now. You'll need to sign in again next time",
 
   "message_hidden_content": "You have a new message",
   "message_today_prefix": "Today ",

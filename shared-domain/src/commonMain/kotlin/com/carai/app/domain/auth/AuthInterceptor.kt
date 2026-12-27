@@ -22,29 +22,32 @@ class TokenRefresher(
     private val sessions: SessionManager,
     private val refresh: suspend (refreshToken: String) -> AppResult<SessionTokens>,
 ) {
-    enum class Outcome {
-        RENEWED,
+    sealed interface Outcome {
+        /** [session] 是同一次登录、令牌换新后的会话 */
+        class Renewed(val session: Session) : Outcome
         /** 服务端拒绝，需要重新登录 */
-        REJECTED,
+        data object Rejected : Outcome
         /** 网络或服务器问题，登录态保留 */
-        UNAVAILABLE,
+        data object Unavailable : Outcome
+        /** 期间登出或重新登录过，旧请求到此为止 */
+        data object Ended : Outcome
     }
 
     private val log = Logger("TokenRefresher")
     private val flights = SingleFlight<Outcome>()
 
-    suspend fun renew(stale: Session): Outcome = flights.run(stale.user.id) {
+    suspend fun renew(stale: Session): Outcome = flights.run(stale.loginId.toString()) {
         // 发起的页面关闭也要做完：旧 refreshToken 已被服务端作废，结果丢了就只能重新登录
         withContext(NonCancellable) {
             val now = sessions.state.value
             when {
-                now == null -> Outcome.REJECTED
-                now.token != stale.token -> Outcome.RENEWED
+                now?.loginId != stale.loginId -> Outcome.Ended
+                now.token != stale.token -> Outcome.Renewed(now)
                 else -> when (val r = refresh(stale.refreshToken)) {
-                    is AppResult.Success -> if (sessions.renew(stale, r.value)) Outcome.RENEWED else Outcome.REJECTED
+                    is AppResult.Success -> sessions.renew(stale, r.value)?.let(Outcome::Renewed) ?: Outcome.Ended
                     is AppResult.Failure -> {
                         log.w("refresh failed: ${r.error.message}")
-                        if (r.error.isRejection()) Outcome.REJECTED else Outcome.UNAVAILABLE
+                        if (r.error.isRejection()) Outcome.Rejected else Outcome.Unavailable
                     }
                 }
             }
@@ -57,6 +60,7 @@ class TokenRefresher(
 
 /**
  * 给业务请求注入 `Authorization: Bearer <token>`。令牌快过期时先换新；服务端返回 401 时换新后重发一次，换不了才登出。
+ * 一个请求从头到尾只用发起时那次登录的令牌：期间换了登录就不再重发，按 401 返回。
  *
  * @param accepts 哪些地址可以带令牌：用业务客户端下载 CDN 文件、请求第三方地址时，不能把登录令牌发给对方
  */
@@ -80,23 +84,19 @@ class AuthInterceptor(
             if (next.token == session.token) return response
             val retried = chain.proceed(chain.request.withToken(next.token))
             if (retried.status != 401) return retried
-            logout(next)
+            sessions.logoutIfStill(next, LogoutReason.UNAUTHORIZED)
             return retried
         }
-        logout(session)
+        sessions.logoutIfStill(session, LogoutReason.UNAUTHORIZED)
         return response
     }
 
-    /** 返回换新后的会话；暂时换不了返回原会话；登录态已失效返回 null */
-    private suspend fun renew(session: Session): Session? = when (refresher?.renew(session)) {
-        TokenRefresher.Outcome.REJECTED -> { logout(session); null }
-        TokenRefresher.Outcome.RENEWED -> sessions.current
-        TokenRefresher.Outcome.UNAVAILABLE, null -> session
-    }
-
-    /** 期间可能已经换了账号重新登录，不能把新的登录态清掉 */
-    private fun logout(session: Session) {
-        if (sessions.state.value?.token == session.token) sessions.logout(LogoutReason.UNAUTHORIZED)
+    /** 返回同一次登录换新后的会话；暂时换不了返回原会话；这次登录已经结束返回 null */
+    private suspend fun renew(session: Session): Session? = when (val r = refresher?.renew(session)) {
+        is TokenRefresher.Outcome.Renewed -> r.session.takeIf { sessions.loginId == it.loginId }
+        TokenRefresher.Outcome.Rejected -> { sessions.logoutIfStill(session, LogoutReason.UNAUTHORIZED); null }
+        TokenRefresher.Outcome.Ended -> null
+        TokenRefresher.Outcome.Unavailable, null -> session
     }
 
     private fun HttpRequest.withToken(token: String) = newBuilder().header("Authorization", "Bearer $token").build()

@@ -25,7 +25,7 @@
 | id | 用途 |
 |---|---|
 | `KvIds.DEFAULT` | 普通数据 |
-| `KvIds.SESSION` | 安全存储不可用时登录态的退路（退出登录整体清空） |
+| `KvIds.SESSION` | 登录态是否作废的标记，不含令牌（令牌只在 [`core.secure`](secure.md)） |
 | `KvIds.SETTINGS` | 用户设置、环境选择、主题模式 |
 
 新增实例：在 `KvIds` 加常量即可，原生侧按 id 自动创建 MMKV 实例。

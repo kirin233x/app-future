@@ -2,6 +2,8 @@ package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.lifecycle.AppLifecycle
+import com.carai.app.core.log.Log
+import com.carai.app.core.log.MemoryLogSink
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.MockHttpEngine
@@ -15,6 +17,7 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.secure.InMemorySecureStore
 import com.carai.app.core.secure.InstallAwareSecureStore
+import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.storage.putObject
@@ -72,13 +75,85 @@ class SessionSecurityTest {
         assertEquals("a1", manager().token)
     }
 
+    private fun assertNoTokenInKv() = kvs.open(KvIds.SESSION).let { kv -> assertTrue(kv.keys().none { "a1" in kv.getString(it).orEmpty() }, "令牌不能明文落盘") }
+
     @Test
-    fun fallsBackToKvWhenKeystoreIsBroken() {
+    fun brokenKeystoreKeepsTheSessionInMemoryOnly() {
         secure.broken = true
-        manager().login(session())
+        val s = manager()
+        assertTrue(s.savedOnDevice.value)
+        s.login(session())
+        assertEquals("a1", s.token, "这次照常使用")
+        assertFalse(s.savedOnDevice.value, "要能告诉用户下次得重新登录")
+        assertNoTokenInKv()
+        assertFalse(manager().isLoggedIn, "重启后要重新登录")
+
+        secure.broken = false
+        s.login(session())
+        assertTrue(s.savedOnDevice.value)
         assertEquals("a1", manager().token)
-        manager().logout()
+    }
+
+    /** 旧版本的明文登录态搬不进安全存储时也要删掉 */
+    @Test
+    fun failedMigrationStillRemovesTheOldToken() {
+        kvs.open(KvIds.SESSION).putObject("session", session())
+        secure.broken = true
+        val s = manager()
+        assertEquals("a1", s.token)
+        assertFalse(s.savedOnDevice.value)
+        assertNoTokenInKv()
         assertFalse(manager().isLoggedIn)
+    }
+
+    /** 密钥库连删除都失败时，重启不能恢复已经退出、或被新登录替换掉的会话 */
+    @Test
+    fun endedSessionsNeverComeBackAfterRestart() {
+        var writable = true
+        val stuck = object : SecureStore by secure {
+            override fun put(key: String, value: String) = writable && secure.put(key, value)
+            override fun remove(key: String) = Unit
+        }
+        fun open() = SessionManager(SessionStore(stuck, kvs.open(KvIds.SESSION)), clock)
+        open().run { login(session()); logout() }
+        assertTrue("session" in secure.data)
+        assertNull(open().current)
+
+        open().login(session())
+        assertEquals("a1", open().token, "存储恢复正常后可以再次保存")
+        writable = false
+        open().login(session(token = "b1"))
+        assertNull(open().current, "没存下来的新登录不能变回旧登录")
+    }
+
+    @Test
+    fun damagedRecordMeansLoginAgainAndIsNotLogged() {
+        secure.data["session"] = """{"token":"a1","user":"""
+        val memory = MemoryLogSink()
+        val before = Log.sinks
+        Log.sinks = listOf(memory)
+        try {
+            assertNull(manager().current)
+            manager().login(session()); manager().logout()
+        } finally { Log.sinks = before }
+        assertTrue(memory.entries().isNotEmpty() && memory.entries().none { "a1" in it.toString() || "r1" in it.toString() })
+    }
+
+    /** 续期的结果和退出登录前后脚到达：内存和存下来的必须一致 */
+    @Test
+    fun renewAndLogoutLeaveTheSameStateInMemoryAndOnDisk() {
+        val s = manager().apply { login(session()) }
+        val from = s.current!!
+        s.logout()
+        assertNull(s.renew(from, SessionTokens("a2", "r2")))
+        assertNull(manager().current)
+        s.login(session())
+        assertNull(s.renew(from, SessionTokens("a2", "r2")), "同一账号重新登录后，之前的续期结果作废")
+        assertNull(s.updateUser(from.loginId) { it.copy(nickname = "旧") })
+        assertEquals("a1", manager().token)
+        val now = s.current!!
+        assertEquals(now.loginId, s.renew(now, SessionTokens("a3", "r3"))!!.loginId, "续期不算重新登录")
+        assertEquals("a3", manager().token)
     }
 
     @Test
