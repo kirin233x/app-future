@@ -36,14 +36,17 @@ import com.carai.app.domain.session.SessionStore
 import com.carai.app.domain.session.SessionTokens
 import com.carai.app.domain.session.User
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -137,6 +140,32 @@ class SessionSecurityTest {
             manager().login(session()); manager().logout()
         } finally { Log.sinks = before }
         assertTrue(memory.entries().isNotEmpty() && memory.entries().none { "a1" in it.toString() || "r1" in it.toString() })
+    }
+
+    /** 两条线程反复续期、退出、登录，停下来之后内存和存下来的一样 */
+    @Test
+    fun concurrentChangesEndUpConsistent() = runTest {
+        val disk = MutableStateFlow<String?>(null)
+        val safe = object : SecureStore {
+            override fun get(key: String) = disk.value
+            override fun put(key: String, value: String): Boolean { disk.value = value; return true }
+            override fun remove(key: String) { disk.value = null }
+            override fun clear() { disk.value = null }
+        }
+        fun open() = SessionManager(SessionStore(safe, kvs.open(KvIds.SESSION)), clock)
+        val s = open()
+        withContext(Dispatchers.Default) {
+            repeat(300) { round ->
+                s.login(session(token = "t$round"))
+                val from = s.current!!
+                listOf(
+                    async { s.renew(from, SessionTokens("n$round", "r$round")) },
+                    async { if (round % 3 != 0) s.logout() },
+                    async { if (round % 3 == 2) s.login(session(token = "x$round")) },
+                ).awaitAll()
+                assertEquals(s.current?.token, open().current?.token, "第 $round 轮")
+            }
+        }
     }
 
     /** 续期的结果和退出登录前后脚到达：内存和存下来的必须一致 */
