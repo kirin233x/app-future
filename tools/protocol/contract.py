@@ -11,9 +11,10 @@ DIR = 'shared-core/protocol'
 CORE = 'shared-core/src/'
 BRIDGE = 'com/carai/app/core/bridge/protocol/'
 DOC = 'docs/modules/bridge.md'
-KOTLIN = {'string': 'String', 'int': 'Int', 'long': 'Long', 'double': 'Double', 'bool': 'Boolean'}
-ANDROID = {'string': 'String', 'int': 'Int', 'long': 'Long|Int', 'double': 'Double', 'bool': 'Boolean'}
-OHOS = {'string': 'string', 'int': 'number', 'long': 'number', 'double': 'number', 'bool': 'boolean'}
+KOTLIN = {'string': 'String', 'int': 'Int', 'long': 'Long', 'double': 'Double', 'bool': 'Boolean', 'array': 'List<Any?>', 'object': 'Map<String, Any?>'}
+RESULT = {**KOTLIN, 'array': 'JsonArray', 'object': 'JsonObject'}
+ANDROID = {'string': 'String', 'int': 'Int', 'long': 'Long|Int', 'double': 'Double', 'bool': 'Boolean', 'array': 'JSONArray', 'object': 'JSONObject'}
+OHOS = {'string': 'string', 'int': 'number', 'long': 'number', 'double': 'number', 'bool': 'boolean', 'array': 'array', 'object': 'Record'}
 CALLS = {'sync': '同步', 'once': '异步单次', 'post': '只发不收'}
 
 
@@ -48,10 +49,12 @@ def kotlin(c):
         out += ['import com.carai.app.core.bridge.NativeResult', 'import com.carai.app.core.bridge.await']
     if any(m['params'] for m in c['methods']):
         out.append('import com.carai.app.core.bridge.nativeArgs')
+    results = {f['type'] for m in c['methods'] for f in m.get('result') or []}
+    out += [f'import kotlinx.serialization.json.{RESULT[t]}' for t in ('array', 'object') if t in results]
     out += ['', f'internal object {c["kotlin"]} {{',
             f'    const val MODULE = "{c["module"]}"', f'    const val VERSION = {c["version"]}']
     for m in c['methods']:
-        args = ', '.join(['channel: NativeChannel'] + [f'{p["name"]}: {KOTLIN[p["type"]]}' + ('? = null' if p.get('optional') else '') for p in m['params']])
+        args = ', '.join(['native: NativeChannel'] + [f'{p["name"]}: {KOTLIN[p["type"]]}' + ('? = null' if p.get('optional') else '') for p in m['params']])
         params = 'nativeArgs(' + ', '.join(f'"{p["name"]}" to {p["name"]}' for p in m['params']) + ')'
         out.append('')
         if m.get('doc'):
@@ -59,14 +62,14 @@ def kotlin(c):
         if not m['params']:
             params = '"{}"'
         if m['call'] == 'sync':
-            out += [f'    fun {m["name"]}({args}): String =', f'        channel.callSync(MODULE, "{m["name"]}", {params})']
+            out += [f'    fun {m["name"]}({args}): String =', f'        native.callSync(MODULE, "{m["name"]}", {params})']
         elif m['call'] == 'post':
-            out += [f'    fun {m["name"]}({args}) =', f'        channel.post(MODULE, "{m["name"]}", {params})']
+            out += [f'    fun {m["name"]}({args}) =', f'        native.post(MODULE, "{m["name"]}", {params})']
         else:
             kind = cap(m['name'])
             result = m.get('result') or []
             out += [f'    suspend fun {m["name"]}({args}): {kind if result else "Unit"} {{',
-                    f'        val r = channel.await(MODULE, "{m["name"]}", {params})',
+                    f'        val r = native.await(MODULE, "{m["name"]}", {params})',
                     f'        if (!r.ok) throw NativeException(r.code, r.message)']
             if result:
                 out.append(f'        return {kind}(r)')
@@ -75,7 +78,7 @@ def kotlin(c):
                 out += ['', f'    class {kind}(r: NativeResult) {{']
                 for f in result:
                     default = '' if not f.get('optional') else ', ' + {'string': text, 'long': lambda v: f'{v}L', 'double': lambda v: str(float(v))}.get(f['type'], lambda v: str(v).lower())(f['default'])
-                    out.append(f'        val {f["name"]}: {KOTLIN[f["type"]]} = r.{f["type"]}Field("{f["name"]}"{default})' + (f'  // {f["doc"]}' if f.get('doc') else ''))
+                    out.append(f'        val {f["name"]}: {RESULT[f["type"]]} = r.{f["type"]}Field("{f["name"]}"{default})' + (f'  // {f["doc"]}' if f.get('doc') else ''))
                 out.append('    }')
             if m.get('errors'):
                 out += ['', f'    object {kind}Errors {{']
@@ -129,6 +132,9 @@ def doc(c):
                 notes.append((f['name'], f['doc']))
         if m.get('doc'):
             out[-1] = out[-1].replace(f'| {m["name"]} |', f'| {m["name"]}：{m["doc"]} |', 1)
+    unused = [f'`{m["name"]}.{p["name"]}` {host} 不使用（{why}）' for m in c['methods'] for p in m['params'] for host, why in p.get('unused', {}).items()]
+    if unused:
+        out += ['', '差异：' + '；'.join(unused) + '。']
     if notes:
         out += ['', '字段：' + '；'.join(f'`{n}` {d}' for n, d in notes) + '。']
     return begin, end, '\n'.join(out + [end])
@@ -159,6 +165,12 @@ def host_files(c):
     }
 
 
+def ohos_types(name, src, param):
+    """参数写成 `name?: 类型`，结果写成 `name: 类型`；同名时分开看"""
+    found = [(q, 'array' if a else t) for q, t, a in re.findall(rf'\b{name}(\??): (\w+)(\[\])?', src)]
+    return [t for q, t in found if q == ('?' if param else '')] or [t for _, t in found]
+
+
 def check_host(c, host, src):
     """三端源码里有没有这个方法、字段，类型对不对，返回的错误码是不是都登记过"""
     found = []
@@ -172,11 +184,13 @@ def check_host(c, host, src):
             continue
         for p in m['params']:
             f, t = p['name'], p['type']
+            if host in p.get('unused', {}):
+                continue
             if host == 'Android':
                 got = re.findall(rf'\bopt(\w+)\("{f}"', src)
                 bad = not got or any(g not in ANDROID[t].split('|') for g in got)
             elif host == '鸿蒙':
-                got = re.findall(rf'\b{f}\??: (\w+)', src)
+                got = ohos_types(f, src, True)
                 bad = OHOS[t] not in got
             else:
                 got = re.findall(rf'(Str\()?(?:KRArgs\(args\)|\b\w+)\[@"{f}"\](?: (\w+)Value)?', src)
@@ -186,7 +200,7 @@ def check_host(c, host, src):
         for r in m.get('result') or []:
             f = r['name']
             if host == '鸿蒙':
-                ok = OHOS[r['type']] in re.findall(rf'\b{f}\??: (\w+)', src)
+                ok = OHOS[r['type']] in ohos_types(f, src, False)
             else:
                 ok = re.search(rf'"{f}" to' if host == 'Android' else rf'@"{f}":|\[@"{f}"\] =', src)
             if not ok:

@@ -16,7 +16,7 @@
 - 兼容：加可选字段不用升版本；删字段、改类型、加必填参数要升 `version`，三端一起改。App 和三端实现打在同一个包里，运行时不协商版本，版本号只用来提醒这是不兼容的改动。
 - 必填字段缺失或类型不对时返回错误码 `protocol`，不用默认值顶替。
 - 线程与回调见下面的通用约定；异步单次只认第一次回调，取消或超时后回调被释放。
-- 已迁移 **6 / 20**：KV、定位、权限、生物识别、扫码、设备密钥。其余模块还是手写协议，改的时候照本文表格，三端一起改；检查只能核对它们有没有登记。
+- 已迁移 **13 / 20**。其余 7 个还是手写协议：网络、长连接（多次回调）、系统（页面栈指令按操作变化）、数据库、媒体（数组里是对象）、加解密（iOS 参数在 Swift 里读）、小组件（内容整块转给小组件进程），改的时候照本文表格，三端一起改；检查只能核对它们有没有登记。
 
 ## 通用约定
 - 模块名 = Kotlin `moduleName()` = Android `moduleExport` 注册名 = **iOS 类名** = 鸿蒙注册 Map 的 key。
@@ -72,30 +72,41 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 两者遇到非 2xx：不发 headers / chunk、不写文件，内容放在 complete 的 bodyBase64。鸿蒙要到结束才知道状态码，会照常发送和写入，由共享层丢弃。
 请求头里的 `Accept-Encoding: gzip` 由原生网络库自动解压，`bodyBase64` 是解压后的内容。
 
+<!-- 生成 KRFileModule -->
 ## KRFileModule（同步）
+路径都是绝对路径。协议版本 1，来源 [KRFileModule.json](../../shared-core/protocol/KRFileModule.json)，由 `tools/protocol/gen.py` 生成。
+
 | 方法 | 参数 | 返回 |
 |---|---|---|
-| cacheDir / filesDir | — | 绝对路径 |
-| exists | `{path}` | "1"/"0" |
-| readText | `{path}` | 文本（不存在 ""） |
-| writeText | `{path, text, append}` | "1"/"0"，自动建父目录 |
-| delete | `{path}` | "1"/"0"，目录递归 |
-| move | `{path, to}` | "1"/"0"，覆盖已有文件，自动建父目录 |
-| size | `{path}` | 字节数，不存在 "-1" |
-| list | `{path}` | JSON 数组（文件名，已排序） |
-| mkdirs | `{path}` | "1"/"0" |
+| cacheDir | `{}` | 绝对路径 |
+| filesDir | `{}` | 绝对路径 |
+| exists | `{path: string}` | "1" / "0" |
+| readText | `{path: string}` | 文本，不存在时为空 |
+| writeText：自动建父目录 | `{path: string, text: string, append: bool}` | "1" / "0" |
+| delete：目录递归删除 | `{path: string}` | "1" / "0" |
+| move：覆盖已有文件，自动建父目录 | `{path: string, to: string}` | "1" / "0" |
+| size | `{path: string}` | 字节数，不存在 "-1" |
+| list | `{path: string}` | 文件名的 JSON 数组，已排序 |
+| mkdirs | `{path: string}` | "1" / "0" |
+<!-- 结束 KRFileModule -->
 
+<!-- 生成 KRTrackerModule -->
 ## KRTrackerModule（只发不收）
-| 方法 | 参数 |
-|---|---|
-| track | `{name, type: custom|click|exposure|page_view|page_leave, params:{}, time}` |
-| setUserId | `{userId}`（"" = 登出） |
-| setCommonParams | `{params:{}}` |
-| flush | `{}` |
-| crash | `{kind: FATAL\|NON_FATAL\|ANR, type, message, stack, context:{}, time}`：共享层捕获的异常转给崩溃 SDK，已脱敏，用户同意隐私协议后才调用 |
-| setCrashUserId | `{userId}`：哈希后的用户 id（"" = 登出） |
+转给宿主的 `TrackerAdapter`（见 [tracker.md](tracker.md)）；`crash` / `setCrashUserId` 转给 `CrashAdapter`（见 [crash.md](crash.md)，没接 SDK 时忽略）。协议版本 1，来源 [KRTrackerModule.json](../../shared-core/protocol/KRTrackerModule.json)，由 `tools/protocol/gen.py` 生成。
 
-原生转给 `TrackerAdapter`（见 [tracker.md](tracker.md)）；`crash` / `setCrashUserId` 转给 `CrashAdapter`（见 [crash.md](crash.md)，没接 SDK 时忽略）。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| track | `{name: string, type: custom\|click\|exposure\|page_view\|page_leave, params: object, time: long}` | 不回调 |
+| setUserId | `{userId: string}` | 不回调 |
+| setCommonParams | `{params: object}` | 不回调 |
+| flush | `{}` | 不回调 |
+| crash：共享层捕获的异常转给崩溃 SDK，已脱敏，用户同意隐私协议后才调用 | `{kind: fatal\|non_fatal\|anr, type: string, message: string, stack: string, context: object, time: long}` | 不回调 |
+| setCrashUserId：哈希后的用户 id | `{userId: string}` | 不回调 |
+
+差异：`crash.time` Android 不使用（SDK 自己记时间）；`crash.time` iOS 不使用（SDK 自己记时间）；`crash.time` 鸿蒙 不使用（SDK 自己记时间）。
+
+字段：`time` 毫秒时间戳；`userId` 空 = 登出。
+<!-- 结束 KRTrackerModule -->
 
 <!-- 生成 KRPermissionModule -->
 ## KRPermissionModule（异步单次、只发不收）
@@ -197,23 +208,34 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 字段：`reason` 用不了的原因；`reason` 显示在系统验证框上。
 <!-- 结束 KRBiometricModule -->
 
-## KRSecureModule（同步，返回 JSON 字符串）
+<!-- 生成 KRSecureModule -->
+## KRSecureModule（同步）
+值按 UTF-8 文本存取。详见 [secure](secure.md)。协议版本 1，来源 [KRSecureModule.json](../../shared-core/protocol/KRSecureModule.json)，由 `tools/protocol/gen.py` 生成。
+
 | 方法 | 参数 | 返回 |
 |---|---|---|
-| get | `{key}` | `{ok:true, value}`；不存在或解不开 `{ok:false}` |
-| put | `{key, value}` | `{ok}` |
-| remove / clear | `{key}` / `{}` | `{ok}` |
+| get | `{key: string}` | `{ok:true, value}`；不存在或解不开 `{ok:false, code:"missing"}` |
+| put | `{key: string, value: string}` | `{ok:true}` 或 `{ok:false, code, message}`，code 各端不同：Android `io` / `keystore`，iOS `keychain`，鸿蒙 `asset` |
+| remove | `{key: string}` | `{ok:true}` |
+| clear | `{}` | `{ok:true}` |
+<!-- 结束 KRSecureModule -->
 
-详见 [secure](secure.md)。
+<!-- 生成 KRPushModule -->
+## KRPushModule（异步单次、只发不收）
+点击通知由宿主直接交给页面栈的 `openLink(link, "push")`，不回到这里。Kuikly 自带 `KRNotifyModule`，所以不叫那个名字。详见 [notify](notify.md)。协议版本 1，来源 [KRPushModule.json](../../shared-core/protocol/KRPushModule.json)，由 `tools/protocol/gen.py` 生成。
 
-## KRPushModule
-| 方法 | 参数 | 回调 |
+| 方法 | 参数 | 返回 |
 |---|---|---|
-| register（异步单次） | `{}` | `{ok:true, provider, token}` 或 `{ok:false, code: not_configured\|failed, message}` |
-| show | `{id, title, body, channel: vehicle\|service\|marketing\|progress, link?, progress?: 0..100}`；带 `progress` 时静默更新、不能划走，30 分钟没更新自动消失（iOS 只显示文字，不自动消失） | 无 |
-| cancel / cancelAll / setBadge | `{id}` / `{}` / `{count}` | 无 |
+| register | `{}` | `{ok: true, provider: string, token: string}` 或 `{ok: false, code, message}`，code：`not_configured` 没有接入推送 SDK、`failed` 获取失败 |
+| show | `{id: string, title: string, body: string, channel: vehicle\|service\|marketing\|progress, link?: string, progress?: int}` | 不回调 |
+| cancel | `{id: string}` | 不回调 |
+| cancelAll | `{}` | 不回调 |
+| setBadge | `{count: int}` | 不回调 |
 
-通知点击由宿主直接交给页面栈的 `openLink(link, "push")`，不回到这个 Module。Kuikly 自带 `KRNotifyModule`，所以这里不叫那个名字。详见 [notify](notify.md)。
+差异：`show.progress` iOS 不使用（只显示文字，也不自动消失）；`setBadge.count` Android 不使用（系统没有统一的角标接口）。
+
+字段：`progress` 0–100；带上时静默更新、不能划走，30 分钟没更新自动消失。
+<!-- 结束 KRPushModule -->
 
 <!-- 生成 KRScanModule -->
 ## KRScanModule（异步单次）
@@ -240,34 +262,51 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 
 失败 `{ok:false, code:"sql", message}`；`db` 只能用字母、数字、下划线、横线；同一个库按到达顺序串行执行。详见 [database](database.md)。
 
+<!-- 生成 KRStorageModule -->
 ## KRStorageModule（异步单次）
-| 方法 | 参数 | 回调 |
+单位字节。遍历目录必须在后台线程。详见 [storage](storage.md)。协议版本 1，来源 [KRStorageModule.json](../../shared-core/protocol/KRStorageModule.json)，由 `tools/protocol/gen.py` 生成。
+
+| 方法 | 参数 | 返回 |
 |---|---|---|
-| usage | `{dirs:[绝对路径]}` | `{ok:true, image, web, dirs:[和参数一一对应], app, free, total}`，单位字节；`app` 是 App 的全部数据（不含安装包），`free` / `total` 是手机空间 |
-| clean | `{dirs:[], olderThanMs, image: bool, web: bool}` | `{ok:true}`：清空目录里的内容、保留目录；`olderThanMs` 大于 0 时只删这么久没改过的 |
+| usage | `{dirs: array}` | `{ok: true, image: long, web: long, dirs: array, app: long, free: long, total: long}` 或 `{ok: false, code, message}`，code：`io` 读写失败 |
+| clean：清空目录里的内容，保留目录 | `{dirs: array, olderThanMs: long, image: bool, web: bool}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`io` 读写失败 |
 
-失败 `{ok:false, code:"io", message}`。遍历目录必须在后台线程。详见 [storage](storage.md)。
+字段：`dirs` 绝对路径；`dirs` 和参数一一对应；`app` App 的全部数据，不含安装包；`free` 手机剩余空间；`olderThanMs` 大于 0 时只删这么久没改过的。
+<!-- 结束 KRStorageModule -->
 
-## KRAudioModule（异步单次）
-| 方法 | 参数 | 回调 |
+<!-- 生成 KRAudioModule -->
+## KRAudioModule（异步单次、只发不收）
+录音和播放是进程级的，各只有一路，不属于某个 Module 实例。进度靠定时查询。详见 [audio](audio.md)。协议版本 1，来源 [KRAudioModule.json](../../shared-core/protocol/KRAudioModule.json)，由 `tools/protocol/gen.py` 生成。
+
+| 方法 | 参数 | 返回 |
 |---|---|---|
-| recordStart | `{path}`：要写的 `.m4a` 文件，目录不存在时原生创建 | `{ok:true}`（已开始） |
-| recordStatus | `{}` | `{ok:true, ms, db}`：已录时长、上次查询以来的最大音量（分贝，0 最大）；被打断返回 `interrupted` |
-| recordStop | `{}` | `{ok:true, ms, size}`；太短返回 `too_short` |
-| recordCancel | `{}` | 停止并删掉文件，不回调 |
-| playStart | `{source}`：本地路径或 http(s) 地址 | `{ok:true}`（已出声）；先停掉正在播的 |
-| playStatus | `{}` | `{ok:true, state: playing\|paused\|ended, ms, durationMs}`；没在播返回 `idle` |
-| playPause / playResume / playSeek / playStop | `{}`，seek 是 `{ms}` | 不回调 |
+| recordStart | `{path: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`failed` 无法录音或播放、`unsupported` 这一端没有这个方法 |
+| recordStatus | `{}` | `{ok: true, ms: long, db?: double}` 或 `{ok: false, code, message}`，code：`interrupted` 录音被打断 |
+| recordStop | `{}` | `{ok: true, ms: long, size: long}` 或 `{ok: false, code, message}`，code：`idle` 没有在录音、`too_short` 录音太短，没有文件 |
+| recordCancel：停止并删掉文件 | `{}` | 不回调 |
+| playStart：出声后才回调；先停掉正在播的 | `{source: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`failed` 无法播放 |
+| playStatus | `{}` | `{ok: true, state: playing\|paused\|ended, ms: long, durationMs: long}` 或 `{ok: false, code, message}`，code：`idle` 没有在播放 |
+| playPause | `{}` | 不回调 |
+| playResume | `{}` | 不回调 |
+| playSeek | `{ms: long}` | 不回调 |
+| playStop | `{}` | 不回调 |
 
-录音和播放是进程级的，各只有一路，不属于某个 Module 实例。详见 [audio](audio.md)。
+字段：`path` 要写的 .m4a 文件，目录不存在时原生创建；`ms` 已录时长或播放位置，毫秒；`db` 上次查询以来的最大音量，分贝，0 最大；`size` 字节；`source` 本地路径或 http(s) 地址。
+<!-- 结束 KRAudioModule -->
 
+<!-- 生成 KRShareModule -->
 ## KRShareModule（异步单次）
-| 方法 | 参数 | 回调 |
-|---|---|---|
-| channels | `{}` | `{ok:true, channels:[渠道 id]}`：接了 SDK 并且装了对应 App 的，一定有 `system` |
-| share | `{channel, type: link, url, title, description, image}`（`image` 是缩略图地址，可以为空）或 `{channel, type: image, image, title}`（`image` 是本地路径） | `{ok:true}`；`{ok:false, code: unsupported\|cancelled\|failed, message}` |
+渠道 id 见共享层 `ShareChannel`；`im`、`copy_link`、`save_image` 在共享层处理，不传到原生。详见 [share](share.md)。协议版本 1，来源 [KRShareModule.json](../../shared-core/protocol/KRShareModule.json)，由 `tools/protocol/gen.py` 生成。
 
-渠道 id 见共享层 `ShareChannel`。`im`、`copy_link`、`save_image` 在共享层处理，不会传到原生。详见 [share](share.md)。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| channels | `{}` | `{ok: true, channels: array}` |
+| share | `{channel: string, type: link\|image, image: string, title: string, description?: string, url?: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`unsupported` 没有接入这个渠道、`cancelled` 用户取消、`failed` 其他错误 |
+
+差异：`share.description` iOS 不使用（系统分享面板只收标题和链接）。
+
+字段：`channels` 接了 SDK 并且装了对应 App 的，一定有 system；`image` 链接的缩略图地址（可以为空），或图片的本地路径。
+<!-- 结束 KRShareModule -->
 
 <!-- 生成 KRDeviceKeyModule -->
 ## KRDeviceKeyModule（异步单次、只发不收）

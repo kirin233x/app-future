@@ -1,0 +1,33 @@
+{
+  "module": "KRTrackerModule",
+  "kotlin": "TrackerProtocol",
+  "version": 1,
+  "doc": "转给宿主的 `TrackerAdapter`（见 [tracker.md](tracker.md)）；`crash` / `setCrashUserId` 转给 `CrashAdapter`（见 [crash.md](crash.md)，没接 SDK 时忽略）。",
+  "methods": [
+    {"name": "track", "call": "post",
+      "params": [
+        {"name": "name", "type": "string", "sample": "open_post"},
+        {"name": "type", "type": "string", "enum": ["custom", "click", "exposure", "page_view", "page_leave"], "sample": "click"},
+        {"name": "params", "type": "object", "sample": {"id": "p1"}},
+        {"name": "time", "type": "long", "doc": "毫秒时间戳", "sample": 1798340400000}]},
+    {"name": "setUserId", "call": "post",
+      "params": [
+        {"name": "userId", "type": "string", "doc": "空 = 登出", "sample": "u1"}]},
+    {"name": "setCommonParams", "call": "post",
+      "params": [
+        {"name": "params", "type": "object", "sample": {"channel": "official"}}]},
+    {"name": "flush", "call": "post",
+      "params": []},
+    {"name": "crash", "call": "post", "doc": "共享层捕获的异常转给崩溃 SDK，已脱敏，用户同意隐私协议后才调用",
+      "params": [
+        {"name": "kind", "type": "string", "enum": ["fatal", "non_fatal", "anr"], "sample": "non_fatal"},
+        {"name": "type", "type": "string", "sample": "IllegalStateException"},
+        {"name": "message", "type": "string", "sample": "bad"},
+        {"name": "stack", "type": "string", "sample": "at a"},
+        {"name": "context", "type": "object", "sample": {"page": "home"}},
+        {"name": "time", "type": "long", "unused": {"Android": "SDK 自己记时间", "iOS": "SDK 自己记时间", "鸿蒙": "SDK 自己记时间"}, "sample": 1798340400000}]},
+    {"name": "setCrashUserId", "call": "post", "doc": "哈希后的用户 id",
+      "params": [
+        {"name": "userId", "type": "string", "sample": "u1"}]}
+  ]
+}

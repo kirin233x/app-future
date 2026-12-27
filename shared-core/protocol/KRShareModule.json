@@ -1,0 +1,21 @@
+{
+  "module": "KRShareModule",
+  "kotlin": "ShareProtocol",
+  "version": 1,
+  "doc": "渠道 id 见共享层 `ShareChannel`；`im`、`copy_link`、`save_image` 在共享层处理，不传到原生。详见 [share](share.md)。",
+  "methods": [
+    {"name": "channels", "call": "once",
+      "params": [],
+      "result": [
+        {"name": "channels", "type": "array", "doc": "接了 SDK 并且装了对应 App 的，一定有 system", "sample": ["system", "wechat"]}]},
+    {"name": "share", "call": "once",
+      "params": [
+        {"name": "channel", "type": "string", "sample": "wechat"},
+        {"name": "type", "type": "string", "enum": ["link", "image"], "sample": "link"},
+        {"name": "image", "type": "string", "doc": "链接的缩略图地址（可以为空），或图片的本地路径", "sample": "https://example.com/a.jpg"},
+        {"name": "title", "type": "string", "sample": "标题"},
+        {"name": "description", "type": "string", "optional": true, "unused": {"iOS": "系统分享面板只收标题和链接"}, "sample": "说明"},
+        {"name": "url", "type": "string", "optional": true, "sample": "https://example.com"}],
+      "errors": {"unsupported": "没有接入这个渠道", "cancelled": "用户取消", "failed": "其他错误"}}
+  ]
+}

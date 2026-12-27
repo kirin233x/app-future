@@ -5,9 +5,8 @@ import com.carai.app.core.audio.PlayState
 import com.carai.app.core.audio.PlayStatus
 import com.carai.app.core.audio.RecordStatus
 import com.carai.app.core.audio.RecordedAudio
-import com.carai.app.core.bridge.NativeModuleNames as M
+import com.carai.app.core.bridge.protocol.AudioProtocol
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.result.map
 
 /** 录音和播放（KRAudioModule，异步单次）。进度靠定时查询，不用多次回调。协议见 docs/modules/bridge.md */
 class NativeAudioEngine(private val channel: NativeChannel) : AudioEngine {
@@ -15,28 +14,20 @@ class NativeAudioEngine(private val channel: NativeChannel) : AudioEngine {
 
     override suspend fun startRecord(path: String): AppResult<Unit> {
         recordPath = path
-        return ask("recordStart", "path" to path).map { }
+        return ask { AudioProtocol.recordStart(channel, path) }
     }
 
-    override suspend fun recordStatus(): AppResult<RecordStatus> =
-        ask("recordStatus").map { RecordStatus(it.long("ms"), it.double("db", -160.0).toFloat()) }
-
-    override suspend fun stopRecord(): AppResult<RecordedAudio> =
-        ask("recordStop").map { RecordedAudio(recordPath, it.long("ms"), it.long("size")) }
-
-    override fun cancelRecord() = channel.post(M.AUDIO, "recordCancel")
+    override suspend fun recordStatus(): AppResult<RecordStatus> = ask { AudioProtocol.recordStatus(channel).let { RecordStatus(it.ms, it.db.toFloat()) } }
+    override suspend fun stopRecord(): AppResult<RecordedAudio> = ask { AudioProtocol.recordStop(channel).let { RecordedAudio(recordPath, it.ms, it.size) } }
+    override fun cancelRecord() = AudioProtocol.recordCancel(channel)
 
     /** 网络音频要先缓冲，等得久一点 */
-    override suspend fun startPlay(source: String): AppResult<Unit> =
-        channel.request(M.AUDIO, "playStart", 20_000, "source" to source).map { }
+    override suspend fun startPlay(source: String): AppResult<Unit> = nativeResult(20_000) { AudioProtocol.playStart(channel, source) }
+    override suspend fun playStatus(): AppResult<PlayStatus> = ask { AudioProtocol.playStatus(channel).let { PlayStatus(PlayState.of(it.state), it.ms, it.durationMs) } }
+    override fun pausePlay() = AudioProtocol.playPause(channel)
+    override fun resumePlay() = AudioProtocol.playResume(channel)
+    override fun seekPlay(positionMs: Long) = AudioProtocol.playSeek(channel, positionMs)
+    override fun stopPlay() = AudioProtocol.playStop(channel)
 
-    override suspend fun playStatus(): AppResult<PlayStatus> =
-        ask("playStatus").map { PlayStatus(PlayState.of(it.str("state")), it.long("ms"), it.long("durationMs")) }
-
-    override fun pausePlay() = channel.post(M.AUDIO, "playPause")
-    override fun resumePlay() = channel.post(M.AUDIO, "playResume")
-    override fun seekPlay(positionMs: Long) = channel.post(M.AUDIO, "playSeek", nativeArgs("ms" to positionMs))
-    override fun stopPlay() = channel.post(M.AUDIO, "playStop")
-
-    private suspend fun ask(method: String, vararg args: Pair<String, Any?>) = channel.request(M.AUDIO, method, 5_000, *args)
+    private suspend fun <T : Any> ask(call: suspend () -> T) = nativeResult(5_000, call)
 }

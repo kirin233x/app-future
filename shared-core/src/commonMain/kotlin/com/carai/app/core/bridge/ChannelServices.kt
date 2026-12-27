@@ -16,6 +16,10 @@ import com.carai.app.core.biometric.BiometricAvailability
 import com.carai.app.core.biometric.BiometricOutcome
 import com.carai.app.core.biometric.BiometricService
 import com.carai.app.core.biometric.BiometricType
+import com.carai.app.core.bridge.protocol.FileProtocol
+import com.carai.app.core.bridge.protocol.PushProtocol
+import com.carai.app.core.bridge.protocol.SecureProtocol
+import com.carai.app.core.bridge.protocol.TrackerProtocol
 import com.carai.app.core.db.DatabaseException
 import com.carai.app.core.db.Sql
 import com.carai.app.core.db.SqlEngine
@@ -234,47 +238,39 @@ private fun NativeResult.toNetworkException(): NetworkException {
 // ---------------------------------------------------------------- 文件（KRFileModule，同步）
 
 class NativeFileSystem(private val channel: NativeChannel) : FileSystem {
-    private fun call(method: String, vararg p: Pair<String, Any?>) = channel.callSync(M.FILE, method, nativeArgs(*p))
-
-    override val cacheDir: String by lazy { call("cacheDir") }
-    override val filesDir: String by lazy { call("filesDir") }
-    override fun exists(path: String) = call("exists", "path" to path) == "1"
-    override fun readText(path: String): String? = if (exists(path)) call("readText", "path" to path) else null
-    override fun writeText(path: String, text: String, append: Boolean) =
-        call("writeText", "path" to path, "text" to text, "append" to append) == "1"
-    override fun delete(path: String) = call("delete", "path" to path) == "1"
-    override fun move(from: String, to: String) = call("move", "path" to from, "to" to to) == "1"
-    override fun size(path: String) = call("size", "path" to path).toLongOrNull() ?: -1L
+    override val cacheDir: String by lazy { FileProtocol.cacheDir(channel) }
+    override val filesDir: String by lazy { FileProtocol.filesDir(channel) }
+    override fun exists(path: String) = FileProtocol.exists(channel, path) == "1"
+    override fun readText(path: String): String? = if (exists(path)) FileProtocol.readText(channel, path) else null
+    override fun writeText(path: String, text: String, append: Boolean) = FileProtocol.writeText(channel, path, text, append) == "1"
+    override fun delete(path: String) = FileProtocol.delete(channel, path) == "1"
+    override fun move(from: String, to: String) = FileProtocol.move(channel, from, to) == "1"
+    override fun size(path: String) = FileProtocol.size(channel, path).toLongOrNull() ?: -1L
     override fun list(dir: String): List<String> =
-        runCatching { AppJson.parseToJsonElement(call("list", "path" to dir)).contentList() }.getOrDefault(emptyList())
-    override fun mkdirs(path: String) = call("mkdirs", "path" to path) == "1"
+        runCatching { AppJson.parseToJsonElement(FileProtocol.list(channel, dir)).contentList() }.getOrDefault(emptyList())
+    override fun mkdirs(path: String) = FileProtocol.mkdirs(channel, path) == "1"
 }
 
 // ---------------------------------------------------------------- 埋点（KRTrackerModule，只发不收）
 
 class NativeTrackerProvider(private val channel: NativeChannel) : TrackerProvider {
     override val name = "native"
-    private fun post(method: String, vararg p: Pair<String, Any?>) {
-        runCatching { channel.post(M.TRACKER, method, nativeArgs(*p)) }
+
+    /** 埋点失败不影响业务 */
+    private fun post(send: () -> Unit) {
+        runCatching(send)
     }
 
-    override fun track(event: TrackEvent) =
-        post("track", "name" to event.name, "type" to event.type.name.lowercase(), "params" to event.params, "time" to event.timeMillis)
-    override fun setUserId(userId: String?) = post("setUserId", "userId" to (userId ?: ""))
-    override fun setCommonParams(params: Map<String, Any?>) = post("setCommonParams", "params" to params)
-    override fun flush() = post("flush")
+    override fun track(event: TrackEvent) = post { TrackerProtocol.track(channel, event.name, event.type.name.lowercase(), event.params, event.timeMillis) }
+    override fun setUserId(userId: String?) = post { TrackerProtocol.setUserId(channel, userId.orEmpty()) }
+    override fun setCommonParams(params: Map<String, Any?>) = post { TrackerProtocol.setCommonParams(channel, params) }
+    override fun flush() = post { TrackerProtocol.flush(channel) }
 }
 
 /** 崩溃 SDK 出口：与埋点共用 KRTrackerModule（都是「转给第三方 SDK、只发不收」），宿主实现 CrashAdapter */
 class NativeCrashSink(private val channel: NativeChannel) : CrashSink {
-    override fun report(record: CrashRecord) = channel.post(
-        M.TRACKER, "crash",
-        nativeArgs(
-            "kind" to record.kind.name.lowercase(), "type" to record.type, "message" to record.message,
-            "stack" to record.stack, "context" to record.context, "time" to record.timeMillis,
-        ),
-    )
-    override fun setUserId(hashedUserId: String?) = channel.post(M.TRACKER, "setCrashUserId", nativeArgs("userId" to (hashedUserId ?: "")))
+    override fun report(record: CrashRecord) = with(record) { TrackerProtocol.crash(channel, kind.name.lowercase(), type, message, stack, context, timeMillis) }
+    override fun setUserId(hashedUserId: String?) = TrackerProtocol.setCrashUserId(channel, hashedUserId.orEmpty())
 }
 
 // ---------------------------------------------------------------- 权限（KRPermissionModule，异步）
@@ -415,43 +411,37 @@ class ChannelLogSink(private val channel: NativeChannel) : LogSink {
 
 // ---------------------------------------------------------------- 安全存储（KRSecureModule，同步）
 
-/**
- * get {key} → {ok:true, value} / {ok:false}；put {key, value} → {ok}；remove {key}；clear {}
- * 值按 UTF-8 文本存取。
- */
 class NativeSecureStore(private val channel: NativeChannel) : SecureStore {
-    private fun call(method: String, vararg p: Pair<String, Any?>) =
-        NativeResult(parseNativeObject(channel.callSync(M.SECURE, method, nativeArgs(*p))))
+    private fun result(raw: String) = NativeResult(parseNativeObject(raw))
 
-    override fun get(key: String): String? = call("get", "key" to key).takeIf { it.ok }?.str("value")
-    override fun put(key: String, value: String): Boolean = call("put", "key" to key, "value" to value).ok
-    override fun remove(key: String) { call("remove", "key" to key) }
-    override fun clear() { call("clear") }
+    override fun get(key: String): String? = result(SecureProtocol.get(channel, key)).takeIf { it.ok }?.str("value")
+    override fun put(key: String, value: String): Boolean = result(SecureProtocol.put(channel, key, value)).ok
+    override fun remove(key: String) { SecureProtocol.remove(channel, key) }
+    override fun clear() { SecureProtocol.clear(channel) }
 }
 
 // ---------------------------------------------------------------- 通知与推送（KRPushModule）
 
-/**
- * register {} → 异步单次 {ok:true, provider, token} / {ok:false, code: not_configured|failed, message}
- * show {id, title, body, channel, link?}、cancel {id}、cancelAll {}、setBadge {count}：只发不收
- */
 class NativeNotificationService(private val channel: NativeChannel) : NotificationService {
-    private fun post(method: String, vararg p: Pair<String, Any?>) {
-        runCatching { channel.post(M.PUSH, method, nativeArgs(*p)) }
+    private fun post(send: () -> Unit) {
+        runCatching(send)
     }
 
     override suspend fun registerPush(): PushToken {
-        val r = withTimeoutOrNull(20_000) { channel.await(M.PUSH, "register") } ?: throw NotifyException("timeout", "获取推送令牌超时")
-        if (!r.ok) throw NotifyException(r.code, r.message)
-        return PushToken(r.str("provider"), r.str("token"))
+        val r = try {
+            withTimeoutOrNull(20_000) { PushProtocol.register(channel) }
+        } catch (e: NativeException) {
+            throw NotifyException(e.code, e.message.orEmpty())
+        } ?: throw NotifyException("timeout", "获取推送令牌超时")
+        return PushToken(r.provider, r.token)
     }
 
     override fun show(notification: LocalNotification) = with(notification) {
-        post("show", "id" to id, "title" to title, "body" to body, "channel" to channel.id, "link" to link, "progress" to progress?.coerceIn(0, 100))
+        post { PushProtocol.show(this@NativeNotificationService.channel, id, title, body, channel.id, link, progress?.coerceIn(0, 100)) }
     }
-    override fun cancel(id: String) = post("cancel", "id" to id)
-    override fun cancelAll() = post("cancelAll")
-    override fun setBadge(count: Int) = post("setBadge", "count" to count)
+    override fun cancel(id: String) = post { PushProtocol.cancel(channel, id) }
+    override fun cancelAll() = post { PushProtocol.cancelAll(channel) }
+    override fun setBadge(count: Int) = post { PushProtocol.setBadge(channel, count) }
 }
 
 // ---------------------------------------------------------------- 扫码（KRScanModule，异步单次）

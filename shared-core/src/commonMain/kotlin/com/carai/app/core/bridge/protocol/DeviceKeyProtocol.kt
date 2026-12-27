@@ -11,8 +11,8 @@ internal object DeviceKeyProtocol {
     const val VERSION = 1
 
     /** 同名的会被替换 */
-    suspend fun create(channel: NativeChannel, alias: String): Create {
-        val r = channel.await(MODULE, "create", nativeArgs("alias" to alias))
+    suspend fun create(native: NativeChannel, alias: String): Create {
+        val r = native.await(MODULE, "create", nativeArgs("alias" to alias))
         if (!r.ok) throw NativeException(r.code, r.message)
         return Create(r)
     }
@@ -27,8 +27,8 @@ internal object DeviceKeyProtocol {
     }
 
     /** 弹出验证后签名 */
-    suspend fun sign(channel: NativeChannel, alias: String, data: String, reason: String): Sign {
-        val r = channel.await(MODULE, "sign", nativeArgs("alias" to alias, "data" to data, "reason" to reason))
+    suspend fun sign(native: NativeChannel, alias: String, data: String, reason: String): Sign {
+        val r = native.await(MODULE, "sign", nativeArgs("alias" to alias, "data" to data, "reason" to reason))
         if (!r.ok) throw NativeException(r.code, r.message)
         return Sign(r)
     }
@@ -46,6 +46,6 @@ internal object DeviceKeyProtocol {
         const val KEY_LOST = "key_lost"  // 密钥不存在或因指纹变化作废
     }
 
-    fun remove(channel: NativeChannel, alias: String) =
-        channel.post(MODULE, "remove", nativeArgs("alias" to alias))
+    fun remove(native: NativeChannel, alias: String) =
+        native.post(MODULE, "remove", nativeArgs("alias" to alias))
 }

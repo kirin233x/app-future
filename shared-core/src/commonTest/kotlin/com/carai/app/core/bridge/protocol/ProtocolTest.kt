@@ -2,19 +2,32 @@ package com.carai.app.core.bridge.protocol
 
 import com.carai.app.core.bridge.FakeNativeChannel
 import com.carai.app.core.biometric.BiometricType
+import com.carai.app.core.bridge.NativeAudioEngine
 import com.carai.app.core.bridge.NativeBiometricService
 import com.carai.app.core.bridge.NativeChannel
 import com.carai.app.core.bridge.NativeCodeScanner
 import com.carai.app.core.bridge.NativeDeviceKeyService
+import com.carai.app.core.bridge.NativeFileSystem
 import com.carai.app.core.bridge.NativeKeyValueStore
 import com.carai.app.core.bridge.NativeLocationProvider
+import com.carai.app.core.bridge.NativeNotificationService
 import com.carai.app.core.bridge.NativePermissionService
+import com.carai.app.core.bridge.NativeSecureStore
+import com.carai.app.core.bridge.NativeShareService
+import com.carai.app.core.bridge.NativeStorageService
+import com.carai.app.core.bridge.NativeTrackerProvider
 import com.carai.app.core.bridge.parseNativeObject
 import com.carai.app.core.location.LocationException
 import com.carai.app.core.location.LocationOptions
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionStatus
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
+import com.carai.app.core.share.ShareChannel
+import com.carai.app.core.share.ShareContent
+import com.carai.app.core.tracker.TrackEvent
+import com.carai.app.core.tracker.TrackType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -25,6 +38,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** 协议样例和现有实现对得上；原生不按协议来时明确失败 */
@@ -95,6 +109,35 @@ class ProtocolTest {
         assertEquals("ok", NativeBiometricService(BiometricSamples.channel()).authenticate("验证身份").code)
         assertEquals("https://example.com", NativeCodeScanner(ScanSamples.channel()).scan())
         assertEquals("cHVi", NativeDeviceKeyService(DeviceKeySamples.channel()).create("login").getOrNull())
+    }
+
+    /** 参数和样例一致；原生返回的数组能读出来 */
+    @Test
+    fun arraysAndObjects() = runTest {
+        fun sent(channel: FakeNativeChannel, sample: String) = assertEquals(parseNativeObject(sample), parseNativeObject(channel.calls.last().params))
+        val storage = StorageSamples.channel()
+        assertEquals(listOf(3L), NativeStorageService(storage).usage(listOf("/data/a")).getOrNull()?.dirs)
+        sent(storage, StorageSamples.USAGE_PARAMS)
+        NativeStorageService(storage).clean(listOf("/data/a"), 0, image = true, web = true)
+        sent(storage, StorageSamples.CLEAN_PARAMS)
+        val tracker = FakeNativeChannel()
+        NativeTrackerProvider(tracker).track(TrackEvent("open_post", TrackType.CLICK, mapOf("id" to "p1"), 1_798_340_400_000))
+        sent(tracker, TrackerSamples.TRACK_PARAMS)
+        val broken = FakeNativeChannel().onAsync("KRStorageModule.usage") { _, emit -> emit("""{"ok":true,"image":1,"web":2,"dirs":3,"app":5,"free":6,"total":7}""") }
+        assertEquals(PROTOCOL_ERROR, assertIs<AppError.Platform>(NativeStorageService(broken).usage(emptyList()).errorOrNull()).code)
+    }
+
+    @Test
+    fun filesSecureStoreAndMedia() = runTest {
+        val files = NativeFileSystem(FileSamples.channel())
+        assertEquals(listOf("/data/cache", "hello", "5", "[a.txt]"), listOf(files.cacheDir, files.readText("/data/a.txt"), files.size("/data/a.txt").toString(), files.list("/data/a.txt").toString()))
+        assertTrue(files.writeText("/data/a.txt", "hello", append = true) && files.move("/data/a.txt", "/data/b.txt"))
+        assertEquals("abc", NativeSecureStore(SecureSamples.channel()).get("token"))
+        assertEquals("t1", NativeNotificationService(PushSamples.channel()).registerPush().token)
+        assertEquals(-12.5f, NativeAudioEngine(AudioSamples.channel()).recordStatus().getOrNull()?.db)
+        val share = ShareSamples.channel()
+        NativeShareService(share).share(ShareChannel.WECHAT, ShareContent.Link("https://example.com", "标题", "说明", "https://example.com/a.jpg"))
+        assertEquals(parseNativeObject(ShareSamples.SHARE_PARAMS), parseNativeObject(share.calls.last().params))
     }
 
     @Test

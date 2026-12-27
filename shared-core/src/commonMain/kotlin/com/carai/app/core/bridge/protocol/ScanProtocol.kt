@@ -9,8 +9,8 @@ internal object ScanProtocol {
     const val MODULE = "KRScanModule"
     const val VERSION = 1
 
-    suspend fun scan(channel: NativeChannel): Scan {
-        val r = channel.await(MODULE, "scan", "{}")
+    suspend fun scan(native: NativeChannel): Scan {
+        val r = native.await(MODULE, "scan", "{}")
         if (!r.ok) throw NativeException(r.code, r.message)
         return Scan(r)
     }

@@ -9,21 +9,21 @@ internal object KvProtocol {
     const val VERSION = 1
 
     /** 按 type 读取；没有这个键或读不出来返回 default */
-    fun get(channel: NativeChannel, id: String, key: String, type: String, default: String): String =
-        channel.callSync(MODULE, "get", nativeArgs("id" to id, "key" to key, "type" to type, "default" to default))
+    fun get(native: NativeChannel, id: String, key: String, type: String, default: String): String =
+        native.callSync(MODULE, "get", nativeArgs("id" to id, "key" to key, "type" to type, "default" to default))
 
-    fun put(channel: NativeChannel, id: String, key: String, type: String, value: String): String =
-        channel.callSync(MODULE, "put", nativeArgs("id" to id, "key" to key, "type" to type, "value" to value))
+    fun put(native: NativeChannel, id: String, key: String, type: String, value: String): String =
+        native.callSync(MODULE, "put", nativeArgs("id" to id, "key" to key, "type" to type, "value" to value))
 
-    fun contains(channel: NativeChannel, id: String, key: String): String =
-        channel.callSync(MODULE, "contains", nativeArgs("id" to id, "key" to key))
+    fun contains(native: NativeChannel, id: String, key: String): String =
+        native.callSync(MODULE, "contains", nativeArgs("id" to id, "key" to key))
 
-    fun remove(channel: NativeChannel, id: String, key: String): String =
-        channel.callSync(MODULE, "remove", nativeArgs("id" to id, "key" to key))
+    fun remove(native: NativeChannel, id: String, key: String): String =
+        native.callSync(MODULE, "remove", nativeArgs("id" to id, "key" to key))
 
-    fun keys(channel: NativeChannel, id: String): String =
-        channel.callSync(MODULE, "keys", nativeArgs("id" to id))
+    fun keys(native: NativeChannel, id: String): String =
+        native.callSync(MODULE, "keys", nativeArgs("id" to id))
 
-    fun clear(channel: NativeChannel, id: String): String =
-        channel.callSync(MODULE, "clear", nativeArgs("id" to id))
+    fun clear(native: NativeChannel, id: String): String =
+        native.callSync(MODULE, "clear", nativeArgs("id" to id))
 }

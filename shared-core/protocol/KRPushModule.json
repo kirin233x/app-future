@@ -1,0 +1,30 @@
+{
+  "module": "KRPushModule",
+  "kotlin": "PushProtocol",
+  "version": 1,
+  "doc": "点击通知由宿主直接交给页面栈的 `openLink(link, \"push\")`，不回到这里。Kuikly 自带 `KRNotifyModule`，所以不叫那个名字。详见 [notify](notify.md)。",
+  "methods": [
+    {"name": "register", "call": "once",
+      "params": [],
+      "result": [
+        {"name": "provider", "type": "string", "sample": "hms"},
+        {"name": "token", "type": "string", "sample": "t1"}],
+      "errors": {"not_configured": "没有接入推送 SDK", "failed": "获取失败"}},
+    {"name": "show", "call": "post",
+      "params": [
+        {"name": "id", "type": "string", "sample": "n1"},
+        {"name": "title", "type": "string", "sample": "充电完成"},
+        {"name": "body", "type": "string", "sample": "已充到 80%"},
+        {"name": "channel", "type": "string", "enum": ["vehicle", "service", "marketing", "progress"], "sample": "vehicle"},
+        {"name": "link", "type": "string", "optional": true, "sample": "carai://home"},
+        {"name": "progress", "type": "int", "optional": true, "doc": "0–100；带上时静默更新、不能划走，30 分钟没更新自动消失", "unused": {"iOS": "只显示文字，也不自动消失"}, "sample": 62}]},
+    {"name": "cancel", "call": "post",
+      "params": [
+        {"name": "id", "type": "string", "sample": "n1"}]},
+    {"name": "cancelAll", "call": "post",
+      "params": []},
+    {"name": "setBadge", "call": "post",
+      "params": [
+        {"name": "count", "type": "int", "unused": {"Android": "系统没有统一的角标接口"}, "sample": 3}]}
+  ]
+}

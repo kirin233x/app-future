@@ -1,0 +1,26 @@
+{
+  "module": "KRStorageModule",
+  "kotlin": "StorageProtocol",
+  "version": 1,
+  "doc": "单位字节。遍历目录必须在后台线程。详见 [storage](storage.md)。",
+  "methods": [
+    {"name": "usage", "call": "once",
+      "params": [
+        {"name": "dirs", "type": "array", "doc": "绝对路径", "sample": ["/data/a"]}],
+      "result": [
+        {"name": "image", "type": "long", "sample": 1},
+        {"name": "web", "type": "long", "sample": 2},
+        {"name": "dirs", "type": "array", "doc": "和参数一一对应", "sample": [3]},
+        {"name": "app", "type": "long", "doc": "App 的全部数据，不含安装包", "sample": 5000000000},
+        {"name": "free", "type": "long", "doc": "手机剩余空间", "sample": 6},
+        {"name": "total", "type": "long", "sample": 7}],
+      "errors": {"io": "读写失败"}},
+    {"name": "clean", "call": "once", "doc": "清空目录里的内容，保留目录",
+      "params": [
+        {"name": "dirs", "type": "array", "doc": "绝对路径", "sample": ["/data/a"]},
+        {"name": "olderThanMs", "type": "long", "doc": "大于 0 时只删这么久没改过的", "sample": 0},
+        {"name": "image", "type": "bool", "sample": true},
+        {"name": "web", "type": "bool", "sample": true}],
+      "errors": {"io": "读写失败"}}
+  ]
+}

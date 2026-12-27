@@ -10,8 +10,8 @@ internal object BiometricProtocol {
     const val MODULE = "KRBiometricModule"
     const val VERSION = 1
 
-    suspend fun availability(channel: NativeChannel): Availability {
-        val r = channel.await(MODULE, "availability", "{}")
+    suspend fun availability(native: NativeChannel): Availability {
+        val r = native.await(MODULE, "availability", "{}")
         if (!r.ok) throw NativeException(r.code, r.message)
         return Availability(r)
     }
@@ -22,8 +22,8 @@ internal object BiometricProtocol {
         val reason: String = r.stringField("reason", "")  // 用不了的原因
     }
 
-    suspend fun authenticate(channel: NativeChannel, reason: String): Unit {
-        val r = channel.await(MODULE, "authenticate", nativeArgs("reason" to reason))
+    suspend fun authenticate(native: NativeChannel, reason: String): Unit {
+        val r = native.await(MODULE, "authenticate", nativeArgs("reason" to reason))
         if (!r.ok) throw NativeException(r.code, r.message)
     }
 

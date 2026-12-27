@@ -1,0 +1,49 @@
+{
+  "module": "KRFileModule",
+  "kotlin": "FileProtocol",
+  "version": 1,
+  "doc": "路径都是绝对路径。",
+  "methods": [
+    {"name": "cacheDir", "call": "sync",
+      "params": [],
+      "returns": {"doc": "绝对路径", "sample": "/data/cache"}},
+    {"name": "filesDir", "call": "sync",
+      "params": [],
+      "returns": {"doc": "绝对路径", "sample": "/data/files"}},
+    {"name": "exists", "call": "sync",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/data/a.txt"}],
+      "returns": {"doc": "\"1\" / \"0\"", "sample": "1"}},
+    {"name": "readText", "call": "sync",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/data/a.txt"}],
+      "returns": {"doc": "文本，不存在时为空", "sample": "hello"}},
+    {"name": "writeText", "call": "sync", "doc": "自动建父目录",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/data/a.txt"},
+        {"name": "text", "type": "string", "sample": "hello"},
+        {"name": "append", "type": "bool", "sample": true}],
+      "returns": {"doc": "\"1\" / \"0\"", "sample": "1"}},
+    {"name": "delete", "call": "sync", "doc": "目录递归删除",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/data/a.txt"}],
+      "returns": {"doc": "\"1\" / \"0\"", "sample": "1"}},
+    {"name": "move", "call": "sync", "doc": "覆盖已有文件，自动建父目录",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/data/a.txt"},
+        {"name": "to", "type": "string", "sample": "/data/b.txt"}],
+      "returns": {"doc": "\"1\" / \"0\"", "sample": "1"}},
+    {"name": "size", "call": "sync",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/data/a.txt"}],
+      "returns": {"doc": "字节数，不存在 \"-1\"", "sample": "5"}},
+    {"name": "list", "call": "sync",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/data/a.txt"}],
+      "returns": {"doc": "文件名的 JSON 数组，已排序", "sample": "[\"a.txt\"]"}},
+    {"name": "mkdirs", "call": "sync",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/data/a.txt"}],
+      "returns": {"doc": "\"1\" / \"0\"", "sample": "1"}}
+  ]
+}

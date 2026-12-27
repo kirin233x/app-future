@@ -50,6 +50,13 @@ class ContractTest(unittest.TestCase):
         self.assertTrue(self.host('iOS', ('KRStr(p[@"accuracy"])', '[p[@"accuracy"] intValue]')))
         self.assertTrue(self.host('鸿蒙', ('timeoutMs?: number', 'timeoutMs?: string')))
 
+    def test_arrays_objects_and_declared_differences(self):
+        self.assertTrue(self.host('鸿蒙', ('dirs?: string[]', 'dirs?: string'), module='KRStorageModule'))
+        self.assertTrue(self.host('Android', ('optJSONObject("context")', 'optString("context")'), module='KRTrackerModule'))
+        push = next(m for m in self.contracts['KRPushModule']['methods'] if m['name'] == 'show')
+        del next(p for p in push['params'] if p['name'] == 'progress')['unused']
+        self.assertTrue(self.host('iOS', module='KRPushModule'), '没有登记的差异要报出来')
+
     def test_renamed_result_and_unknown_code(self):
         self.assertTrue(self.host('Android', ('"latitude" to', '"lat" to')))
         self.assertTrue(self.host('iOS', ('@"latitude":', '@"lat":')))

@@ -1,0 +1,26 @@
+{
+  "module": "KRSecureModule",
+  "kotlin": "SecureProtocol",
+  "version": 1,
+  "doc": "值按 UTF-8 文本存取。详见 [secure](secure.md)。",
+  "methods": [
+    {"name": "get", "call": "sync",
+      "params": [
+        {"name": "key", "type": "string", "sample": "token"}],
+      "returns": {"doc": "`{ok:true, value}`；不存在或解不开 `{ok:false, code:\"missing\"}`", "sample": "{\"ok\":true,\"value\":\"abc\"}"},
+      "errors": {"missing": "不存在或解不开"}},
+    {"name": "put", "call": "sync",
+      "params": [
+        {"name": "key", "type": "string", "sample": "token"},
+        {"name": "value", "type": "string", "sample": "abc"}],
+      "returns": {"doc": "`{ok:true}` 或 `{ok:false, code, message}`，code 各端不同：Android `io` / `keystore`，iOS `keychain`，鸿蒙 `asset`", "sample": "{\"ok\":true}"},
+      "errors": {"io": "写入失败", "keystore": "密钥库出错", "keychain": "钥匙串出错", "asset": "密钥不可用"}},
+    {"name": "remove", "call": "sync",
+      "params": [
+        {"name": "key", "type": "string", "sample": "token"}],
+      "returns": {"doc": "`{ok:true}`", "sample": "{\"ok\":true}"}},
+    {"name": "clear", "call": "sync",
+      "params": [],
+      "returns": {"doc": "`{ok:true}`", "sample": "{\"ok\":true}"}}
+  ]
+}

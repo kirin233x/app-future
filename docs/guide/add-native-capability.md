@@ -45,7 +45,7 @@ class NativeScanService(private val channel: NativeChannel) : ScanService {
 | 端 | 新建 | 注册 |
 |---|---|---|
 | Android | `androidApp/.../module/KRScanModule.kt`（继承 `KuiklyRenderBaseModule`，`call(method, params, callback)`，回调用 `ModuleSupport.reply`；Context 用 `appContext` / `hostActivity`） | `KuiklyRenderActivity.registerExternalModule` + `host/HostRuntime.kt` 的 `AndroidNativeHost.factories` |
-| iOS | `iosApp/iosApp/Modules/KRScanModule.h/.m`（继承 `KRBaseModule`，`- (id)scan:(NSDictionary *)args`，回调 `KRReply(KRCallback(args), ...)`） | 自动发现；**运行 `ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)`** | Swift 类要写成 `@objcMembers public final class`，给 ObjC 调用的方法也要 `public`：工程没有桥接头文件，不是 `public` 的不会导出给 ObjC。
+| iOS | `iosApp/iosApp/Modules/KRScanModule.h/.m`（继承 `KRBaseModule`，`- (id)scan:(NSDictionary *)args`，回调 `KRReply(KRCallback(args), ...)`） | 自动发现；**运行 `ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)`**。Swift 类要写成 `@objcMembers public final class`，给 ObjC 调用的方法也要 `public`：工程没有桥接头文件，不是 `public` 的不会导出 |
 | 鸿蒙 | `ohosApp/.../modules/KRScanModule.ets`（继承 `KuiklyRenderBaseModule`，`syncMode()` 返回 false；Context 用 `AppGlobal`） | `KuiklyViewDelegate.ets`（宿主通道复用） |
 
 Module 要能在**没有 Kuikly 页面**时工作（原生页面调共享逻辑时走宿主通道），所以不要依赖 Kuikly 页面的 context，用上面的宿主兜底。

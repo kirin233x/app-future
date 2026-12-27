@@ -1,0 +1,46 @@
+{
+  "module": "KRAudioModule",
+  "kotlin": "AudioProtocol",
+  "version": 1,
+  "doc": "录音和播放是进程级的，各只有一路，不属于某个 Module 实例。进度靠定时查询。详见 [audio](audio.md)。",
+  "methods": [
+    {"name": "recordStart", "call": "once",
+      "params": [
+        {"name": "path", "type": "string", "doc": "要写的 .m4a 文件，目录不存在时原生创建", "sample": "/data/a.m4a"}],
+      "errors": {"failed": "无法录音或播放", "unsupported": "这一端没有这个方法"}},
+    {"name": "recordStatus", "call": "once",
+      "params": [],
+      "result": [
+        {"name": "ms", "type": "long", "doc": "已录时长或播放位置，毫秒", "sample": 1200},
+        {"name": "db", "type": "double", "optional": true, "default": -160, "doc": "上次查询以来的最大音量，分贝，0 最大", "sample": -12.5}],
+      "errors": {"interrupted": "录音被打断"}},
+    {"name": "recordStop", "call": "once",
+      "params": [],
+      "result": [
+        {"name": "ms", "type": "long", "sample": 1300},
+        {"name": "size", "type": "long", "doc": "字节", "sample": 9000}],
+      "errors": {"idle": "没有在录音", "too_short": "录音太短，没有文件"}},
+    {"name": "recordCancel", "call": "post", "doc": "停止并删掉文件",
+      "params": []},
+    {"name": "playStart", "call": "once", "doc": "出声后才回调；先停掉正在播的",
+      "params": [
+        {"name": "source", "type": "string", "doc": "本地路径或 http(s) 地址", "sample": "/data/a.m4a"}],
+      "errors": {"failed": "无法播放"}},
+    {"name": "playStatus", "call": "once",
+      "params": [],
+      "result": [
+        {"name": "state", "type": "string", "enum": ["playing", "paused", "ended"], "sample": "paused"},
+        {"name": "ms", "type": "long", "sample": 10},
+        {"name": "durationMs", "type": "long", "sample": 1300}],
+      "errors": {"idle": "没有在播放"}},
+    {"name": "playPause", "call": "post",
+      "params": []},
+    {"name": "playResume", "call": "post",
+      "params": []},
+    {"name": "playSeek", "call": "post",
+      "params": [
+        {"name": "ms", "type": "long", "sample": 500}]},
+    {"name": "playStop", "call": "post",
+      "params": []}
+  ]
+}

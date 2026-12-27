@@ -1,6 +1,7 @@
 package com.carai.app.core.bridge
 
 import com.carai.app.core.bridge.NativeModuleNames as M
+import com.carai.app.core.bridge.protocol.NativeException
 import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.platform.ScreenOrientation
 import com.carai.app.core.result.AppResult
@@ -72,7 +73,10 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
     private fun shortcutArgs(item: AppShortcut) = mapOf("id" to item.id, "title" to item.title, "link" to item.link)
 
     /** 和 [ask] 一样，但把失败原因交给调用方 */
-    private suspend fun request(method: String, vararg p: Pair<String, Any?>): AppResult<Unit> = channel.request(M.SYSTEM, method, 5_000, *p).map { }
+    private suspend fun request(method: String, vararg p: Pair<String, Any?>): AppResult<Unit> = nativeResult(5_000) {
+        val r = channel.await(M.SYSTEM, method, nativeArgs(*p))
+        if (!r.ok) throw NativeException(r.code, r.message)
+    }
 
     private suspend fun ask(method: String, vararg p: Pair<String, Any?>): NativeResult? =
         runCatching { withTimeoutOrNull(5_000) { channel.await(M.SYSTEM, method, nativeArgs(*p)) } }.getOrNull()?.takeIf { it.ok }

@@ -1,11 +1,11 @@
 package com.carai.app.core.bridge
 
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.bridge.protocol.NativeException
 import com.carai.app.core.json.AppJson
 import com.carai.app.core.json.toJsonElement
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.result.appCatching
 import com.carai.app.core.trace.span
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -16,6 +16,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellationException
 
 /**
  * 原生通道：共享层调用三端原生 Module（KR*Module）的唯一出口，协议见 docs/modules/bridge.md。
@@ -99,13 +100,15 @@ suspend fun NativeChannel.await(module: String, method: String, params: String =
         }
     }
 
-/** 异步单次调用，把没有响应、`{ok:false}` 都转成失败 */
-internal suspend fun NativeChannel.request(module: String, method: String, timeoutMs: Long, vararg args: Pair<String, Any?>): AppResult<NativeResult> {
-    val reply = when (val r = appCatching { withTimeoutOrNull(timeoutMs) { await(module, method, nativeArgs(*args)) } }) {
-        is AppResult.Failure -> return r
-        is AppResult.Success -> r.value ?: return AppResult.Failure(AppError.Platform("timeout", i18n("core_native_timeout")))
-    }
-    return if (reply.ok) AppResult.Success(reply) else AppResult.Failure(AppError.Platform(reply.code, reply.message))
+/** 把没有响应、`{ok:false}`、不符合协议的回复都转成失败 */
+internal suspend fun <T : Any> nativeResult(timeoutMs: Long, call: suspend () -> T): AppResult<T> = try {
+    withTimeoutOrNull(timeoutMs) { call() }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Platform("timeout", i18n("core_native_timeout")))
+} catch (e: NativeException) {
+    AppResult.Failure(AppError.Platform(e.code, e.message.orEmpty()))
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    AppResult.Failure(AppError.Unknown(e.message ?: e::class.simpleName.orEmpty(), e))
 }
 
 internal fun JsonElement?.primitiveContent(): String? = (this as? JsonPrimitive)?.contentOrNull

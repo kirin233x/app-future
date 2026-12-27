@@ -3,8 +3,10 @@ package com.carai.app.core.bridge.protocol
 import com.carai.app.core.bridge.NativeResult
 import com.carai.app.core.bridge.primitiveContent
 import com.carai.app.core.bridge.primitiveValue
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 
 /** 原生返回 `{ok:false, code, message}`，或者返回的内容不符合协议（[PROTOCOL_ERROR]） */
 internal class NativeException(val code: String, message: String) : Exception(message)
@@ -18,6 +20,8 @@ internal fun NativeResult.longField(name: String, default: Long? = null): Long =
 internal fun NativeResult.intField(name: String, default: Int? = null): Int = longField(name, default?.toLong()).toInt()
 internal fun NativeResult.boolField(name: String, default: Boolean? = null): Boolean = field(name, default) { when (it.primitiveContent()) { "true", "1" -> true; "false", "0" -> false; else -> null } }
 internal fun NativeResult.stringField(name: String, default: String? = null): String = field(name, default) { v -> v.primitiveContent().takeIf { v.primitiveValue() == null } }
+internal fun NativeResult.arrayField(name: String): JsonArray = field(name, null) { it as? JsonArray }
+internal fun NativeResult.objectField(name: String): JsonObject = field(name, null) { it as? JsonObject }
 
 private fun <T : Any> NativeResult.field(name: String, default: T?, parse: (JsonElement) -> T?): T {
     val value = get(name)?.takeIf { it != JsonNull } ?: return default ?: throw NativeException(PROTOCOL_ERROR, "缺少字段 $name")

@@ -10,8 +10,8 @@ internal object LocationProtocol {
     const val MODULE = "KRLocationModule"
     const val VERSION = 1
 
-    suspend fun current(channel: NativeChannel, accuracy: String, timeoutMs: Long, maxCacheAgeMs: Long): Current {
-        val r = channel.await(MODULE, "current", nativeArgs("accuracy" to accuracy, "timeoutMs" to timeoutMs, "maxCacheAgeMs" to maxCacheAgeMs))
+    suspend fun current(native: NativeChannel, accuracy: String, timeoutMs: Long, maxCacheAgeMs: Long): Current {
+        val r = native.await(MODULE, "current", nativeArgs("accuracy" to accuracy, "timeoutMs" to timeoutMs, "maxCacheAgeMs" to maxCacheAgeMs))
         if (!r.ok) throw NativeException(r.code, r.message)
         return Current(r)
     }
