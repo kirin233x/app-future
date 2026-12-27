@@ -8,6 +8,9 @@ import com.carai.app.core.result.AppResult
  * 登记到 `CarGraph` 的通道列表里（近场放在云端前面），按钮和助手都不用改。
  */
 interface CommandChannel {
+    /** 固定的名字，会存下来：App 重启后还要回这个通道查结果，不要改 */
+    val id: String
+
     /** 用这个通道需要车有什么授权，没有就不会选它；null 表示不需要 */
     val requires: VehicleAbility?
 
@@ -33,6 +36,7 @@ internal val AppError.isNotSent: Boolean get() = this is AppError.Platform && co
 
 /** 经过服务端下发，车不在身边也能用 */
 internal class CloudChannel(private val repo: VehicleRepository, private val online: () -> Boolean) : CommandChannel {
+    override val id = "cloud"
     override val requires: VehicleAbility? = null
     override fun available(vin: String) = online()
     override suspend fun send(vin: String, id: String, request: ControlRequest) = repo.sendCommand(vin, id, request)

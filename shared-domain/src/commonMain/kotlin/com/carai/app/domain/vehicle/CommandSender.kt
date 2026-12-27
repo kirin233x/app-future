@@ -4,7 +4,6 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.net.NetworkException
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.util.Ids
 import com.carai.app.core.util.PollStep
 import com.carai.app.core.util.poll
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,15 +12,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 
-/**
- * 正在执行的一条指令。每次执行是一个新对象，结束时只移除自己，不影响后来的同一条指令。
- * [id] 由手机生成，作为幂等键发给服务端：回复丢了也能用它查结果，重复收到同一个 id 服务端只执行一次
- */
-class RunningCommand internal constructor(val vin: String, val command: ControlCommand) {
-    internal var id: String = Ids.uuid()
-    /** 从哪个通道发的，就从哪个通道查 */
-    internal var channel: CommandChannel? = null
-}
+/** 正在执行、页面还在等结果的一条指令。结果未知、页面已经不等了的不在这里 */
+class RunningCommand internal constructor(val operationId: String, val vin: String, val command: ControlCommand)
 
 /** 这辆车正在执行的指令 */
 fun List<RunningCommand>.of(vin: String): Set<ControlCommand> = filter { it.vin == vin }.map { it.command }.toSet()
@@ -33,133 +25,138 @@ private const val COMMAND_UNKNOWN = "command_unknown"
 private const val NOT_FOUND = 40401
 
 /**
- * 控车指令从发出到有结果：下发 → 受理 → 成功 / 失败 / 结果未知。
+ * 控车指令从发出到有结果：下发 → 受理 → 成功 / 失败 / 结果未知。每次操作一条记录（[CommandLedger]），结果只按这次操作的编号查。
  *
- * 结果未知的会记住（页面关掉、中途取消也一样）。再次下发同一条指令时先查上一次的结果：
- * 已经成功就直接返回，确定没执行才重新发，还不知道就不发。
+ * 控制同一个东西的上一次操作还没有结果时，先查清楚再决定（[earlier]）：
+ * - 刚刚点过一模一样的：不再发，用上一次的结果；
+ * - 同一条指令、参数不同，或者隔了一会儿：上一次有结果了才发，还不知道就拒绝，并说明这次没有发；
+ * - 反过来的指令（开空调之后关）：不是重发，直接发。
  *
  * @param channels 按优先顺序排列，用第一个有授权并且连得上的
  */
-internal class CommandSender(private val channels: List<CommandChannel>) {
+internal class CommandSender(private val channels: List<CommandChannel>, private val ledger: CommandLedger) {
     private val _running = MutableStateFlow<List<RunningCommand>>(emptyList())
     val running: StateFlow<List<RunningCommand>> = _running.asStateFlow()
 
-    /** 已经发出、还没有明确结果的 */
-    private val unsettled = MutableStateFlow<List<RunningCommand>>(emptyList())
-
     fun reset() {
         _running.value = emptyList()
-        unsettled.value = emptyList()
+        ledger.clear()
     }
 
     /** [active] 变成 false（换了登录）后不再继续 */
-    suspend fun send(vehicle: Vehicle, request: ControlRequest, active: () -> Boolean): AppResult<Unit> {
-        val vin = vehicle.vin
-        val mine = occupy(vin, request.command) ?: return AppResult.Failure(AppError.Validation(i18n("vehicle_command_running")))
+    suspend fun send(vehicle: Vehicle, order: ControlOrder, active: () -> Boolean): AppResult<Unit> {
+        val mine = occupy(order) ?: return invalid(i18n("vehicle_command_running"))
         try {
-            when (val last = settleLast(vin, request.command)) {
-                null, is Outcome.Failed, Outcome.NotReceived -> Unit
-                Outcome.Done, Outcome.Unknown -> return last.toResult()
-            }
+            // 同一次操作又提交了一遍
+            ledger.find(order.operationId)?.let { return settle(it).toResult() }
+            earlier(order)?.let { return it }
             if (!active()) return ended()
-            // 先记下再发：之后不管是断网还是页面关了，都知道有一条没有结果的指令
-            unsettled.update { it + mine }
-            val outcome = execute(vehicle, mine, request, active)
-            if (outcome != Outcome.Unknown) forget(mine)
-            return outcome.toResult()
+            val operation = ledger.open(order)
+            if (!active()) { ledger.drop(operation.id); return ended() }
+            return execute(vehicle, operation, active)?.let { ledger.settle(operation.id, it) }.toResult()
         } finally {
             _running.update { list -> list.filterNot { it === mine } }
         }
     }
 
-    /** 查上一次的结果，不会重新下发。没有等结果的指令时返回 null */
-    suspend fun check(vin: String, command: ControlCommand): AppResult<Unit>? = settleLast(vin, command)?.toResult()
+    /** 查这一次操作的结果，不会重新下发。没有它的记录时也是「不知道」 */
+    suspend fun check(order: ControlOrder): AppResult<Unit> = ledger.find(order.operationId)?.let { settle(it) }.toResult()
 
-    private suspend fun settleLast(vin: String, command: ControlCommand): Outcome? {
-        val last = unsettled.value.lastOrNull { it.vin == vin && it.command == command } ?: return null
-        val outcome = when (val r = last.result()) {
-            is AppResult.Failure -> if (r.error.isNotFound || r.error.isNotSent) Outcome.NotReceived else Outcome.Unknown
-            is AppResult.Success -> r.value.outcome() ?: Outcome.Unknown
+    /** 上一次操作对这一次的影响；null 表示可以下发 */
+    private suspend fun earlier(order: ControlOrder): AppResult<Unit>? {
+        for (last in ledger.unsettledBefore(order)) {
+            val outcome = settle(last)
+            val sameTap = last.request == ControlRequest(order.command, order.temperature) && !last.superseded && ledger.age(last) in 0 until SAME_TAP_MS
+            if (sameTap && (outcome == null || outcome == CommandOutcome.Done)) {
+                ledger.change(last.id) { it.copy(joined = it.joined + order.operationId) }
+                return outcome.toResult()
+            }
+            if (outcome == null && last.request.command == order.command && ledger.age(last) in 0 until CommandLedger.KEEP_MS) return invalid(i18n("vehicle_command_previous_unknown"))
         }
-        if (outcome != Outcome.Unknown) forget(last)
-        return outcome
+        return null
     }
 
-    private suspend fun RunningCommand.result(): AppResult<CommandTicket> = channel?.result(vin, id) ?: AppResult.Failure(notSent(""))
+    /** 已经有结果的直接给，没有的查一次；null 表示还是不知道 */
+    private suspend fun settle(operation: CommandOperation): CommandOutcome? {
+        operation.outcome?.let { return it }
+        val outcome = when (val r = query(operation)) {
+            is AppResult.Success -> r.value.outcome()
+            // 受理过的又查不到，只能说明记录没了；还在下发的也可能只是没送到
+            is AppResult.Failure -> CommandOutcome.NotReceived.takeIf { r.error.isNotFound && operation.serverId == null && _running.value.none { it.operationId == operation.id } }
+        }
+        return outcome?.let { ledger.settle(operation.id, it) }
+    }
 
-    /** 只有确定没送出去才换下一个通道；可能已经送到的不换，否则车会收到两次 */
-    private suspend fun deliver(vehicle: Vehicle, mine: RunningCommand, request: ControlRequest): AppResult<CommandTicket> {
-        var last = notSent(i18n("vehicle_no_connection"))
+    private suspend fun query(operation: CommandOperation): AppResult<CommandTicket> {
+        if (operation.channel.isEmpty()) return AppResult.Failure(AppError.Business(NOT_FOUND, ""))
+        val channel = channels.firstOrNull { it.id == operation.channel } ?: return AppResult.Failure(notSent(""))
+        return channel.result(operation.vin, operation.serverId ?: operation.idempotencyKey)
+    }
+
+    /** 只有确定没送出去才换下一个通道；可能已经送到的不换，否则车会收到两次。返回 null 表示一个通道都没送出去 */
+    private suspend fun deliver(vehicle: Vehicle, operation: CommandOperation, onUnsent: (AppError) -> Unit): Pair<CommandOperation, AppResult<CommandTicket>>? {
         for (channel in channels) {
-            if (channel.requires?.let { !vehicle.supports(it) } == true || !channel.available(mine.vin)) continue
-            mine.channel = channel
-            when (val r = channel.send(mine.vin, mine.id, request)) {
-                is AppResult.Failure -> if (r.error.isNotSent) last = r.error else return r
-                is AppResult.Success -> return r
-            }
+            if (channel.requires?.let { !vehicle.supports(it) } == true || !channel.available(operation.vin)) continue
+            ledger.change(operation.id) { it.copy(channel = channel.id) }
+            val r = channel.send(operation.vin, operation.idempotencyKey, operation.request)
+            if (r is AppResult.Failure && r.error.isNotSent) onUnsent(r.error) else return operation.copy(channel = channel.id) to r
         }
-        mine.channel = null
-        return AppResult.Failure(last)
+        return null
     }
 
-    private suspend fun execute(vehicle: Vehicle, mine: RunningCommand, request: ControlRequest, active: () -> Boolean): Outcome {
-        val sent = deliver(vehicle, mine, request)
-        // 一个通道都没送出去
-        if (mine.channel == null) return Outcome.Failed((sent as AppResult.Failure).error)
-        val doubt = (sent as? AppResult.Failure)?.error
-        when (sent) {
-            is AppResult.Failure -> if (!sent.error.maybeDelivered) return Outcome.Failed(sent.error)
+    /** null 表示等不到结果 */
+    private suspend fun execute(vehicle: Vehicle, opened: CommandOperation, active: () -> Boolean): CommandOutcome? {
+        var unsent = notSent(i18n("vehicle_no_connection"))
+        val (sent, reply) = deliver(vehicle, opened) { unsent = it } ?: return CommandOutcome.Failed(unsent)
+        val doubt = (reply as? AppResult.Failure)?.error
+        val operation = when (reply) {
+            is AppResult.Failure -> if (reply.error.maybeDelivered) sent else return CommandOutcome.Failed(reply.error)
             is AppResult.Success -> {
-                mine.id = sent.value.id
-                sent.value.outcome()?.let { return it }
+                reply.value.outcome()?.let { return it }
+                ledger.change(sent.id) { it.copy(serverId = reply.value.id) }
+                sent.copy(serverId = reply.value.id)
             }
         }
-        val result = poll(intervalMs = 1_000, timeoutMs = if (doubt == null) RESULT_TIMEOUT_MS else DOUBT_TIMEOUT_MS) {
-            if (!active()) return@poll PollStep.Done(Outcome.Failed(AppError.Unauthorized()))
-            when (val r = mine.result()) {
+        val result = poll<CommandOutcome?>(intervalMs = 1_000, timeoutMs = if (doubt == null) RESULT_TIMEOUT_MS else DOUBT_TIMEOUT_MS) {
+            if (!active()) return@poll PollStep.Done(null)
+            when (val r = query(operation)) {
                 is AppResult.Success -> r.value.outcome()?.let { PollStep.Done(it) } ?: PollStep.Continue
                 is AppResult.Failure -> when {
                     // 服务端没有这条指令：确实没送到，是真的失败
-                    doubt != null && r.error.isNotFound -> PollStep.Done(Outcome.Failed(doubt))
+                    doubt != null && r.error.isNotFound -> PollStep.Done(CommandOutcome.Failed(doubt))
                     // 查询时断一下网不代表指令失败
                     r.error.maybeDelivered -> PollStep.Continue
-                    else -> PollStep.Done(Outcome.Unknown)
+                    else -> PollStep.Done(null)
                 }
             }
         }
-        return (result as? AppResult.Success)?.value ?: Outcome.Unknown
+        return (result as? AppResult.Success)?.value
     }
 
-    /** 同一辆车的同一条指令正在执行时返回 null */
-    private fun occupy(vin: String, command: ControlCommand): RunningCommand? {
-        val mine = RunningCommand(vin, command)
-        val before = _running.getAndUpdate { list -> if (command in list.of(vin)) list else list + mine }
-        return mine.takeUnless { command in before.of(vin) }
+    /** 同一辆车上控制同一个东西的指令正在执行时返回 null */
+    private fun occupy(order: ControlOrder): RunningCommand? {
+        val mine = RunningCommand(order.operationId, order.vin, order.command)
+        fun busy(list: List<RunningCommand>) = list.of(order.vin).any { it in order.command.sameTarget }
+        val before = _running.getAndUpdate { list -> if (busy(list)) list else list + mine }
+        return mine.takeUnless { busy(before) }
     }
-
-    private fun forget(command: RunningCommand) = unsettled.update { list -> list.filterNot { it === command } }
 
     private fun ended() = AppResult.Failure(AppError.Unauthorized())
 
-    private sealed interface Outcome {
-        data object Done : Outcome
-        data class Failed(val error: AppError) : Outcome
-        data object NotReceived : Outcome
-        data object Unknown : Outcome
+    private fun invalid(message: String) = AppResult.Failure(AppError.Validation(message))
 
-        fun toResult(): AppResult<Unit> = when (this) {
-            Done -> AppResult.Success(Unit)
-            is Failed -> AppResult.Failure(error)
-            NotReceived -> AppResult.Failure(AppError.Platform("command_not_received", i18n("vehicle_command_not_received")))
-            Unknown -> AppResult.Failure(AppError.Platform(COMMAND_UNKNOWN, i18n("vehicle_command_unknown")))
-        }
+    private fun CommandOutcome?.toResult(): AppResult<Unit> = when (this) {
+        null -> AppResult.Failure(AppError.Platform(COMMAND_UNKNOWN, i18n("vehicle_command_unknown")))
+        CommandOutcome.Done -> AppResult.Success(Unit)
+        is CommandOutcome.Failed -> AppResult.Failure(error)
+        CommandOutcome.NotReceived -> AppResult.Failure(AppError.Platform("command_not_received", i18n("vehicle_command_not_received")))
     }
 
     /** 还在执行时为 null */
-    private fun CommandTicket.outcome(): Outcome? = when (state) {
+    private fun CommandTicket.outcome(): CommandOutcome? = when (state) {
         CommandState.PENDING -> null
-        CommandState.SUCCESS -> Outcome.Done
-        CommandState.FAILED -> Outcome.Failed(AppError.Platform("command_failed", message.ifBlank { i18n("vehicle_command_failed") }))
+        CommandState.SUCCESS -> CommandOutcome.Done
+        CommandState.FAILED -> CommandOutcome.Failed(AppError.Platform("command_failed", message.ifBlank { i18n("vehicle_command_failed") }))
     }
 
     private val AppError.isNotFound: Boolean get() = (this is AppError.Business && code == NOT_FOUND) || (this is AppError.Http && status == 404)
@@ -177,5 +174,7 @@ internal class CommandSender(private val channels: List<CommandChannel>) {
         const val RESULT_TIMEOUT_MS = 30_000L
         /** 下发时就断网了，不让用户等满 30 秒 */
         const val DOUBT_TIMEOUT_MS = 8_000L
+        /** 这段时间里又点了一模一样的，当成是同一件事；再久车的状态可能已经变了，要重新发 */
+        const val SAME_TAP_MS = 2 * 60_000L
     }
 }

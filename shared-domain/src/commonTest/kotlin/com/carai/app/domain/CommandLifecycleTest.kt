@@ -81,6 +81,8 @@ class CommandLifecycleTest {
         while (vehicles.checkResult(order) !is AppResult.Success) Unit
         assertEquals(1, posts())
         assertNotNull(vehicles.control(order).getOrNull())
+        assertEquals(1, posts(), "同一次操作不会执行两遍")
+        assertNotNull(vehicles.control(ControlCommand.LOCK).getOrNull())
         assertEquals(2, posts(), "有了结果以后可以正常再发")
     }
 

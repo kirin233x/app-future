@@ -1182,6 +1182,7 @@
   "vehicle_confirm_outdated": "The vehicle, account or confirmation has changed. Please try again",
   "vehicle_command_running": "Already in progress, please wait",
   "vehicle_command_unknown": "The vehicle may or may not have done it. Check its status or the result before trying again",
+  "vehicle_command_previous_unknown": "The previous command has no result yet, so this one was not sent. Check the vehicle status and try again later",
   "vehicle_command_not_received": "The vehicle never received the command. You can try again",
   "car_result_unknown": "Not sure if “{0}” worked",
   "car_check_result": "Check result",

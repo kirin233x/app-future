@@ -11,6 +11,7 @@ import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.time.AppClock
+import com.carai.app.core.util.Ids
 import com.carai.app.core.util.Validators
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.verify.Approval
@@ -19,8 +20,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** 一条准备好的控车指令，见 [VehicleManager.order] */
-data class ControlOrder(val loginId: Long?, val vin: String, val command: ControlCommand, val temperature: Double?)
+/**
+ * 一条准备好的控车指令，见 [VehicleManager.order]。
+ * `==` 比较内容（用户确认的是什么），[operationId] 是第几次操作：内容一样的两次操作也不同，查结果只认它
+ */
+data class ControlOrder(val loginId: Long?, val vin: String, val command: ControlCommand, val temperature: Double?) {
+    val operationId: String = Ids.uuid()
+}
 
 /**
  * 车辆的全局状态（单一数据源）：车库、当前车、当前车车况、执行中的指令。
@@ -47,7 +53,7 @@ class VehicleManager(
     /** 当前车的车况；先是缓存，刷新成功后为最新（看 updatedAtMillis） */
     val status: StateFlow<VehicleStatus?> = _status.asStateFlow()
 
-    private val sender = CommandSender(channels)
+    private val sender = CommandSender(channels, CommandLedger(kv, clock, session.loginId))
     /** 执行中的指令，含不是当前车的。按钮的 loading 用 `running.of(vin)` */
     val running: StateFlow<List<RunningCommand>> = sender.running
 
@@ -119,7 +125,8 @@ class VehicleManager(
         order(command, temperature).flatMap { control(it, approval) }
 
     /**
-     * 下发指令并等待执行结果，成功后刷新车况。同一辆车的同一条指令执行中会被拒绝。
+     * 下发指令并等待执行结果，成功后刷新车况。同一辆车上控制同一个东西的指令执行中会被拒绝，
+     * 一个 [order] 最多下发一次。
      * 等不到结果时返回 [isCommandUnknown] 的错误：不能说失败，也不要重发，用 [checkResult] 查。
      * 准备之后换了车、换了登录、车开走了，或高风险指令没有有效的 [approval]，都不会下发。
      */
@@ -131,15 +138,15 @@ class VehicleManager(
             is AppResult.Success -> r.value
         }
         if (now != order || (order.command.warning != null && approval?.covers(order, clock.nowMillis()) != true)) return outdated()
-        val (loginId, vin, command, temperature) = order
+        val (loginId, vin) = order
         val vehicle = _garage.value.vehicles.firstOrNull { it.vin == vin } ?: return outdated()
-        return finish(vin, loginId, sender.send(vehicle, ControlRequest(command, temperature)) { session.loginId == loginId })
+        return finish(vin, loginId, sender.send(vehicle, order) { session.loginId == loginId })
     }
 
-    /** 结果未知的指令再查一次，不会重新下发 */
+    /** 再查一次 [order] 这一次操作的结果，不会重新下发。没有记录时返回 [isCommandUnknown]，不会当成成功 */
     suspend fun checkResult(order: ControlOrder): AppResult<VehicleStatus> {
         if (session.loginId != order.loginId) return ended()
-        return finish(order.vin, order.loginId, sender.check(order.vin, order.command) ?: AppResult.Success(Unit))
+        return finish(order.vin, order.loginId, sender.check(order))
     }
 
     private suspend fun finish(vin: String, loginId: Long?, result: AppResult<Unit>): AppResult<VehicleStatus> {

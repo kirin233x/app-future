@@ -1182,6 +1182,7 @@
   "vehicle_confirm_outdated": "车辆、账号或确认已变化，请重新操作",
   "vehicle_command_running": "指令执行中，请稍候",
   "vehicle_command_unknown": "车辆可能已经执行，也可能没有。请先查看车况或查询结果，不要重复操作",
+  "vehicle_command_previous_unknown": "上一次操作还没有结果，这次没有发送。请先查看车况，稍后再试",
   "vehicle_command_not_received": "车辆没有收到这条指令，可以重新操作",
   "car_result_unknown": "还不确定「{0}」有没有成功",
   "car_check_result": "查询结果",

@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 /** 近场和云端之间怎么选、怎么换。近场是模拟的，真实蓝牙还没有接 */
 class CommandChannelTest {
     private class NearChannel : CommandChannel {
+        override val id = "near"
         override val requires = VehicleAbility.NEAR_CONTROL
         var connected = true
         var failure: AppError? = null
