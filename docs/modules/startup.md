@@ -59,11 +59,11 @@ SDK 不要在 `MainApplication` / `AppDelegate` / `EntryAbility` 里直接初始
 
 ## 后台拉起要注意
 - 任务里不能假设有界面：不弹窗、不跳转。
-- `graph.xxx` 都是用到才创建（`by lazy`），任务没碰到的模块不会初始化；不要在 `init { }` 里做事。
+- `graph.xxx` 都是用到才创建（`by lazy`），任务没碰到的模块不会初始化；不要在 `init { }` 里做事，启动代码里也不要访问 `graph.assistant` 这种会创建全部模块的对象。
 - 系统给后台的时间很短（一般 10～30 秒），先做最要紧的。
 
 ## 查看耗时
 调试面板 → 启动任务：每个任务的开始时间、耗时、结果。超过 100 毫秒的会上报 `perf_startup_task`（[perf](perf.md)）。
 
 ## 测试
-`StartupTest`（阶段、依赖、失败、隐私）、`AppStartupTest`（蓝牙拉起不联网、不注册推送、不加载网页内核）。新任务加了后台原因时，在 `AppStartupTest` 里更新对应的断言。
+`StartupTest`（阶段、依赖、失败、隐私）、`AppStartupTest`（蓝牙拉起不联网、不注册推送、不加载网页内核；助手技能用到才创建）。新任务加了后台原因时，在 `AppStartupTest` 里更新对应的断言。

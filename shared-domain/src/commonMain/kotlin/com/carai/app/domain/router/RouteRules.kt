@@ -30,7 +30,8 @@ internal fun AppRouter.installAppRules(
     pages: GuardPages,
     session: SessionManager,
     agreements: AgreementManager,
-    car: CarApi,
+    /** 用到时才取：登记规则不该把爱车模块创建出来 */
+    car: () -> CarApi,
 ) {
     val login = RouteRequest(pages.login)
     requirements.rule<LoginRequired> { if (session.isLoggedIn) null else login }
@@ -42,7 +43,7 @@ internal fun AppRouter.installAppRules(
         }
     }
     requirements.rule<VehicleRequired> {
-        val garage = car.garageNow
+        val garage = car().garageNow
         when {
             !session.isLoggedIn -> login
             garage.loaded && garage.cars.isEmpty() -> RouteRequest(pages.bindVehicle)

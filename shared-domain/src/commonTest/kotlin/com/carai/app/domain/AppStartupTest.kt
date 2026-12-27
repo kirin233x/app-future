@@ -11,6 +11,11 @@ import com.carai.app.core.time.SystemClock
 import com.carai.app.core.widget.FakeHomeWidgetService
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.assistant.AssistantFunction
+import com.carai.app.domain.assistant.AssistantReply
+import com.carai.app.domain.assistant.AssistantSkill
+import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.host.NativeEndpoints
 import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.session.Session
@@ -36,7 +41,16 @@ class AppStartupTest {
             override suspend fun execute(request: HttpRequest) = backend.execute(request).also { requests += request.url }
         }),
         AppConfig(useMockApi = false),
-    )
+    ) { assistantBuilt++; listOf(PageSkill) }
+
+    private var assistantBuilt = 0
+
+    /** 和业务模块的「锁车」说法重复 */
+    private object PageSkill : AssistantSkill {
+        override val id = "page"
+        override val group = SkillGroup.APP
+        override val functions = listOf(AssistantFunction("page_open", "打开页面", "", FunctionRisk.LOW, listOf("锁车", "打开测试页")) { AssistantReply.Text("") })
+    }
 
     private fun TestScope.startProcess() {
         graph.onAppStart(GuardPages("login", "agreement", "bind"))
@@ -113,5 +127,23 @@ class AppStartupTest {
         assertTrue(listOf("remote_config", "push", "realtime", "message_unread", "car_charging_notice", "car_widget", "web_engine", "promotions", "splash_images", "clean_temp_files").all { it in done }, "$done")
         assertEquals(1, graph.settings.launchCount)
         assertEquals(listOf("web_engine"), system.initializedSdks)
+        assertEquals(0, assistantBuilt, "用到之前不创建")
+    }
+
+    /** 登记助手技能会创建所有业务模块，只有真的用到助手才做，而且只做一次 */
+    @Test
+    fun assistantIsBuiltOnFirstUse() = runTest {
+        startProcess()
+        LaunchReason.entries.forEach { graph.core.startup.launch(it) }
+        graph.core.startup.onPageShown()
+        settle()
+        assertEquals(0, assistantBuilt)
+        repeat(3) { graph.assistantSession() }
+        assertEquals(1, assistantBuilt)
+        val names = graph.assistant.functions.map { it.name }
+        assertEquals("page_open", names.last())
+        assertTrue(listOf("vehicle_lock", "scene_run", "message_unread", "order_latest").all { it in names }, "$names")
+        assertEquals("vehicle_lock", graph.assistant.matchExample("锁车")?.name, "说法重复时业务模块优先")
+        assertEquals("page_open", graph.assistant.matchExample("打开测试页")?.name)
     }
 }

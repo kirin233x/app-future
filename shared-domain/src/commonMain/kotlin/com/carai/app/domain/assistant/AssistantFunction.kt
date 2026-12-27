@@ -106,7 +106,7 @@ class AssistantFunction(
 /** 「能做什么」的分组，按这里的顺序展示；几个模块可以同一组 */
 enum class SkillGroup(val title: String) { VEHICLE("车辆"), SERVICE("服务"), COMMUNITY("社区"), SHOPPING("订单与优惠"), MESSAGE("消息"), APP("App") }
 
-/** 一个业务模块提供的一组功能。在 `AppGraph.assistant` 里登记；页面层的功能在 `AppRuntime` 里登记 */
+/** 一个业务模块提供的一组功能。在 `AppGraph.assistant` 里登记；页面层的功能写在 ui 的 `AssistantSkills` */
 interface AssistantSkill {
     val id: String
     /** 在「能做什么」里归到哪一组 */

@@ -5,7 +5,6 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.router.LinkSource
 import com.carai.app.core.scan.ScanContent
 import com.carai.app.domain.assistant.AssistantFunction
-import com.carai.app.domain.assistant.AssistantRegistry
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionRisk
@@ -61,7 +60,7 @@ internal object AssistantSkills {
         PageTarget(Pages.PROFILE, "个人资料", "资料", "账号", tasks = listOf("修改头像", "换头像", "修改昵称", "改昵称", "改名字")),
     )
 
-    fun register(registry: AssistantRegistry, core: CoreGraph) = registry.register(NavigationSkill(pages), ScanSkill(core))
+    fun all(core: CoreGraph): List<AssistantSkill> = listOf(NavigationSkill(pages), ScanSkill(core))
 }
 
 /** 扫一扫 */

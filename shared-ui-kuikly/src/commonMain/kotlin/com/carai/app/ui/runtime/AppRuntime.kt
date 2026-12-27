@@ -99,10 +99,9 @@ object AppRuntime {
 
     private fun install(device: DeviceInfo, config: AppConfig) {
         if (!Kit.isInstalled) Kit.install(CoreGraph(kuiklyPlatformServices(device)))
-        App.install(AppGraph(Kit.core, config))
+        App.install(AppGraph(Kit.core, config) { AssistantSkills.all(Kit.core) })
         AppRoutes.register(Kit.core.router)
         installModuleViews()
-        AssistantSkills.register(App.graph.assistant, Kit.core)
     }
 
     private fun parseConfig(raw: String): Map<String, String> {

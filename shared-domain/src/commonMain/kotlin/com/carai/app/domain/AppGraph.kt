@@ -34,6 +34,7 @@ import com.carai.app.domain.assistant.AppSkill
 import com.carai.app.domain.assistant.AssistantHabits
 import com.carai.app.domain.assistant.AssistantRegistry
 import com.carai.app.domain.assistant.AssistantSession
+import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.CloudAgent
 import com.carai.app.domain.assistant.CoreAssistantHost
 import com.carai.app.domain.assistant.understand.IntentWeights
@@ -110,8 +111,10 @@ data class AppConfig(
  *
  * 业务的 Repository / UseCase 不写在这里，写在各模块自己的 `XxxGraph`（见 [ModuleGraph]），页面里 `graph.community.xxx`。
  * 新增一个业务模块：写 `XxxGraph` → 在「业务模块」一节加一行 → 加进 [modules]。
+ *
+ * @param pageSkills 需要认识页面的助手技能（打开页面、扫码），由 ui 层提供，第一次用到助手时才创建
  */
-class AppGraph(val core: CoreGraph, val config: AppConfig) {
+class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkills: () -> List<AssistantSkill> = { emptyList() }) {
     val clock get() = core.clock
 
     init {
@@ -246,12 +249,13 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     // ---- 助手 ----
     /**
      * 助手的功能表。业务模块写一个 `XxxSkill`，登记在自己的 [ModuleGraph.skills]，本地识别、大模型、卡片按钮就都能用；
-     * 需要知道页面的功能（打开页面、扫码）由 ui 层在 `AppRuntime` 里补充登记。
+     * 需要知道页面的功能排在最后，见 [pageSkills]。登记会创建所有模块的技能，所以启动时不要碰它。
      */
     val assistant: AssistantRegistry by lazy {
         AssistantRegistry().also {
             modules.forEach { m -> it.register(*m.skills.toTypedArray()) }
             it.register(AppSkill(core, remoteConfig, updates, it))
+            it.register(*pageSkills().toTypedArray())
         }
     }
 
@@ -295,7 +299,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     fun onAppStart(pages: GuardPages) {
         if (started) return
         started = true
-        core.router.installAppRules(pages, sessionManager, agreements, carApi)
+        core.router.installAppRules(pages, sessionManager, agreements) { carApi }
         modules.flatMap { it.offlineHandlers }.forEach(core.offline::register)
         core.crash.setContext("env", env.current.value.id)
         core.crash.setUser(core.currentUserId())
