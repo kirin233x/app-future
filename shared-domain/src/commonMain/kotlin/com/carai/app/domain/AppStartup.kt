@@ -36,7 +36,12 @@ internal fun AppGraph.commonStartupTasks(): List<StartupTask> = listOf(
         scope.launch { PushRegistrar(core.notifications, sessionManager, apiClient).run() }
     },
     StartupTask("realtime", StartupStage.AFTER_PAGE, needsPrivacy = true) { scope ->
-        scope.launch { RealtimeDispatcher(socket, onVehicleChanged = { vehicles.refreshStatus() }, onMessage = { message.messages.receive(it) }).run() }
+        scope.launch {
+            RealtimeDispatcher(
+                socket, onMessage = { message.messages.receive(it) }, onUnreadChanged = { message.messages.refreshUnread(fresh = true) },
+                onVehicleChanged = { vehicles.refreshStatus(fresh = true) },
+            ).run()
+        }
         socket.start(scope)
     },
     StartupTask("web_engine", StartupStage.IDLE, needsPrivacy = true) { core.system.initSdk(NativeSdks.WEB_ENGINE) },

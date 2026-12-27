@@ -20,7 +20,7 @@
 地址是当前环境的 `apiBaseUrl` 换成 `wss` 再加 `/realtime`，请求头带 `Authorization`。消息格式 `{"type":"vehicle_status","data":{}}`；收到 `{"type":"ping"}` 要回任意一条消息。
 
 ## 注意
-断开期间的消息不会补发：`state` 回到 `CONNECTED` 时要主动拉一次最新数据（车况已处理）。控车结果不能只靠长连接，仍以轮询为准。
+断开期间的消息不会补发：`state` 回到 `CONNECTED` 时要主动拉一次最新数据（车况、未读数已处理）。推送只当作「有变化」，内容以接口为准：`RealtimeDispatcher` 把连续的几次合并成一次刷新，同一条消息重复推送只算一次。控车结果不能只靠长连接，仍以轮询为准。
 
 ## 原生实现与测试
 OkHttp WebSocket / `NSURLSessionWebSocketTask` / NetworkKit webSocket，连接存在进程级的表里。单测用 `FakeSocketEngine`。

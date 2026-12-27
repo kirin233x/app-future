@@ -2,6 +2,7 @@ package com.carai.app.domain.message
 
 import com.carai.app.core.event.EventBus
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.net.RequestOrder
 import com.carai.app.core.notify.LocalNotification
 import com.carai.app.core.notify.Notifications
 import com.carai.app.core.paging.Page
@@ -34,6 +35,9 @@ class MessageCenter(
     /** 各类型未读数；设为「只进消息中心」的不算，不显示红点 */
     val unread: StateFlow<Map<MessageType, Int>> = _unread.asStateFlow()
 
+    private val order = RequestOrder()
+    /** 最近收到的消息 id：推送可能重复 */
+    private val received = ArrayDeque<String>()
     private var uid: String? = session.current?.user?.id
 
     init {
@@ -45,10 +49,14 @@ class MessageCenter(
         }
     }
 
-    suspend fun refreshUnread(): AppResult<Int> {
+    /** [fresh]：已经知道有变化（刚收到消息），不能用之前发出的请求。请求途中本地有改动时，这次的结果作废，保留本地的 */
+    suspend fun refreshUnread(fresh: Boolean = false): AppResult<Int> {
         val owner = uid ?: return AppResult.Success(0)
-        return repo.unread().map { raw ->
-            if (owner == uid) publish(raw.entries.groupBy({ MessageType.of(it.key) }, { it.value }).mapValues { it.value.sum() }.filterKeys(::countable))
+        val ticket = order.start()
+        return repo.unread(fresh).map { raw ->
+            if (owner == uid && order.accept(UNREAD, ticket)) {
+                show(raw.entries.groupBy({ MessageType.of(it.key) }, { it.value }).mapValues { it.value.sum() }.filterKeys(::countable))
+            }
             _unread.value.values.sum()
         }
     }
@@ -84,6 +92,9 @@ class MessageCenter(
 
     /** 长连接收到消息：按用户的设置决定弹通知、只进列表还是丢弃 */
     fun receive(message: AppMessage): Delivery {
+        if (message.id in received) return Delivery.DROP
+        received.addLast(message.id)
+        if (received.size > REMEMBERED) received.removeFirst()
         val prefs = settings.prefs.value
         val delivery = explain(message).delivery
         if (delivery == Delivery.DROP) return delivery
@@ -105,8 +116,19 @@ class MessageCenter(
 
     private fun reduce(type: MessageType) = publish(_unread.value + (type to ((_unread.value[type] ?: 0) - 1).coerceAtLeast(0)))
 
+    /** 本地的改动：之前发出的刷新不能再盖掉它 */
     private fun publish(value: Map<MessageType, Int>) {
+        order.accept(UNREAD, order.start())
+        show(value)
+    }
+
+    private fun show(value: Map<MessageType, Int>) {
         _unread.value = value.filterValues { it > 0 }
         notifications.setBadge(_unread.value.values.sum())
+    }
+
+    private companion object {
+        const val UNREAD = "unread"
+        const val REMEMBERED = 100
     }
 }

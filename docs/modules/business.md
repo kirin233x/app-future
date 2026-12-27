@@ -35,7 +35,7 @@
 | `garage: StateFlow<GarageState>` | `loaded` / `vehicles` / `current`；`loaded = false` 不等于没有车 |
 | `status: StateFlow<VehicleStatus?>` | 当前车车况，先缓存后网络 |
 | `running: StateFlow<List<RunningCommand>>` | 执行中的指令，含别的车；按钮 loading 用 `running.of(vin)`，页面里是 `runningCommands(graph, vin)` |
-| `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 退出或重新登录时状态自动清空，之前发起的请求晚到的结果会被丢弃 |
+| `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 退出或重新登录时状态自动清空，之前发起的请求晚到的结果会被丢弃；同一次登录里先发出、后返回的结果也不会盖掉新的。已经知道车况变了时用 `refreshStatus(fresh = true)` |
 | `sendDestination(Destination)` | 把目的地发到车机，由车上的人确认后才开始导航。页面用 `rememberMapLauncher(graph)`，已经带这一项 |
 | `order(command, temperature?)` | 准备一条指令：固定登录、车辆、参数，并检查权限和车型 |
 | `control(order, approval?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |

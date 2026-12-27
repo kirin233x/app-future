@@ -49,7 +49,7 @@
 | `LoggingInterceptor { HttpLogOptions(..) }` | 请求日志，见「请求日志」；`core.httpClient` 已自动加在最里层，不用自己加 |
 | `ServerTimeInterceptor(serverClock, clock, accepts)` | 校准服务器时间，见「服务器时间」 |
 | `RetryInterceptor(maxRetries = 2, initialDelayMs = 300, retryPost = false)` | 传输异常与 5xx 指数退避 + 随机抖动重试；只重试 GET 和带 `Idempotency-Key`（`IDEMPOTENCY_KEY_HEADER`）的写请求，上传不重试 |
-| `DedupeInterceptor()` | 相同的 GET 同时发出时只请求一次；下载、带进度的请求除外 |
+| `DedupeInterceptor()` | 相同的 GET 同时发出时只请求一次；下载、带进度的请求除外。写操作结束后发出的 GET 不和之前的合并；数据是别处改的（推送、车端执行完指令）时请求带 `headers = DedupeInterceptor.FRESH` |
 | `CrashHttpInterceptor(crash)` | 请求记进崩溃轨迹（只有方法、路径、状态码） |
 
 自定义：`class SignInterceptor : Interceptor { override suspend fun intercept(chain) = chain.proceed(chain.request.newBuilder().header("X-Sign", sign()).build()) }`
@@ -208,6 +208,15 @@ val job = scope.launch { client.download(...) }; job.cancel()
 
 ## 服务器时间
 业务接口每次返回都用响应头 `Date` 校准 `core.serverClock`（`ServerTimeInterceptor`），AK / SK 签名的时间戳取自它。手机时间不准导致 401 / 403 时，校准后重新签名、自动再发一次；仍被拒绝才走换令牌。CDN 缓存的响应（`Age` 大于 0）和其他域名不参与校准。
+
+## 旧响应晚到
+同一份数据的几个请求可能乱序返回。会写进全局状态的刷新用 `RequestOrder` 判断能不能写（`VehicleManager`、`MessageCenter` 已接）：
+```kotlin
+val ticket = order.start()                                    // 发请求之前
+repo.status(vin).onSuccess { if (order.accept(vin, ticket)) state.value = it }
+```
+本地直接改了数据也要 `accept(key, start())`，之前发出的刷新随即作废。只比较请求的先后，不比较手机时间；接口以后带了可靠的版本号，改成比较版本号。
+`rememberResource`、`Paginator` 自己会取消或丢弃旧结果，不需要它。
 
 ## 离线
 网络状态、缓存策略、离线写队列见 [cache.md](cache.md)。公共头自动带 `Accept-Language`（[i18n.md](i18n.md)）。

@@ -2,6 +2,7 @@ package com.carai.app.domain.vehicle
 
 import com.carai.app.core.json.jsonBody
 import com.carai.app.core.net.ApiEnvelope
+import com.carai.app.core.net.DedupeInterceptor
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.unwrap
 import com.carai.app.core.paging.Page
@@ -27,7 +28,8 @@ interface VehicleRepository {
     suspend fun bind(vin: String): AppResult<Vehicle>
     suspend fun update(vin: String, request: UpdateVehicleRequest): AppResult<Vehicle>
     suspend fun unbind(vin: String): AppResult<Boolean>
-    suspend fun status(vin: String): AppResult<VehicleStatus>
+    /** [fresh] 见 [DedupeInterceptor.FRESH]：刚执行完指令、收到车况推送时用 */
+    suspend fun status(vin: String, fresh: Boolean = false): AppResult<VehicleStatus>
     suspend fun sendCommand(vin: String, request: ControlRequest): AppResult<CommandTicket>
     suspend fun commandResult(vin: String, id: String): AppResult<CommandTicket>
     /** 车机收到后弹出提示，由车上的人决定要不要开始导航 */
@@ -43,7 +45,8 @@ class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository 
     override suspend fun bind(vin: String) = http.post<ApiEnvelope<Vehicle>>("/vehicles", jsonBody(BindVehicleRequest(vin))).unwrap()
     override suspend fun update(vin: String, request: UpdateVehicleRequest) = http.put<ApiEnvelope<Vehicle>>("/vehicles/$vin", jsonBody(request)).unwrap()
     override suspend fun unbind(vin: String) = http.delete<ApiEnvelope<Boolean>>("/vehicles/$vin").unwrap()
-    override suspend fun status(vin: String) = http.get<ApiEnvelope<VehicleStatus>>("/vehicles/$vin/status").unwrap()
+    override suspend fun status(vin: String, fresh: Boolean) =
+        http.get<ApiEnvelope<VehicleStatus>>("/vehicles/$vin/status", headers = if (fresh) DedupeInterceptor.FRESH else emptyMap()).unwrap()
     override suspend fun sendCommand(vin: String, request: ControlRequest) =
         http.post<ApiEnvelope<CommandTicket>>("/vehicles/$vin/commands", jsonBody(request)).unwrap()
     override suspend fun commandResult(vin: String, id: String) =

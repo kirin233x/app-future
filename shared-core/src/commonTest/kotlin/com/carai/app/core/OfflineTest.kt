@@ -9,6 +9,7 @@ import com.carai.app.core.net.DedupeInterceptor
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpEngine
+import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.HttpResponse
 import com.carai.app.core.net.IDEMPOTENCY_KEY_HEADER
@@ -166,6 +167,43 @@ class OfflineTest {
         assertEquals(2, engine.calls)
         http.requestText(com.carai.app.core.net.HttpMethod.GET, "/a")
         assertEquals(3, engine.calls)
+    }
+
+    /** 数据变过之后发出的 GET，不能等变化之前发出的那个 */
+    @Test
+    fun getsAreNotMergedAcrossAChange() = runTest {
+        val sent = mutableListOf<HttpRequest>()
+        val gate = CompletableDeferred<Unit>()
+        val engine = object : HttpEngine {
+            override suspend fun execute(request: HttpRequest): HttpResponse {
+                sent += request
+                if (sent.size == 1) gate.await()
+                return HttpResponse(200, emptyMap(), "${sent.size}".encodeToByteArray())
+            }
+        }
+        val http = HttpClient(engine, HttpConfig("https://x.test"), listOf(DedupeInterceptor()))
+        val old = async { http.requestText(HttpMethod.GET, "/a") }
+        runCurrent()
+        assertIs<AppResult.Success<String>>(http.requestText(HttpMethod.GET, "/a", headers = DedupeInterceptor.FRESH))
+        assertEquals(2, sent.size)
+        assertTrue(sent.last().headers.keys.none { it.startsWith("X-") }, "内部标记不能发出去：${sent.last().headers}")
+        gate.complete(Unit); old.await()
+
+        val before = CompletableDeferred<Unit>()
+        val slow = object : HttpEngine {
+            var gets = 0
+            override suspend fun execute(request: HttpRequest): HttpResponse {
+                if (request.method == HttpMethod.GET && ++gets == 1) before.await()
+                return HttpResponse(200, emptyMap(), "ok".encodeToByteArray())
+            }
+        }
+        val other = HttpClient(slow, HttpConfig("https://x.test"), listOf(DedupeInterceptor()))
+        val first = async { other.requestText(HttpMethod.GET, "/a") }
+        runCurrent()
+        other.requestText(HttpMethod.POST, "/a")
+        other.requestText(HttpMethod.GET, "/a")
+        assertEquals(2, slow.gets)
+        before.complete(Unit); first.await()
     }
 
     @Test

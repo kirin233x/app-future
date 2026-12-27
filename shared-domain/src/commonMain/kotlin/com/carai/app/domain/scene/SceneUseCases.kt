@@ -49,7 +49,7 @@ class SceneService(
             else repo.run(order.vin, order.scene.id).flatMap { started ->
                 onProgress(started)
                 awaitResult(order, started.id, onProgress)
-            }.also { if (session.loginId == order.loginId) vehicles.refreshStatus() }
+            }.also { if (session.loginId == order.loginId) vehicles.refreshStatus(fresh = true) }
         }
 
     private suspend fun awaitResult(order: SceneOrder, runId: String, onProgress: (SceneRun) -> Unit): AppResult<SceneRun> =
