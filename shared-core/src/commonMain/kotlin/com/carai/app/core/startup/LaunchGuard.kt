@@ -62,12 +62,16 @@ class LaunchGuard(private val files: FileSystem, private val appVersion: () -> S
         write(failures + 1)
     }
 
-    /** 首页显示了一段时间，一切正常。安全模式里的正常不能说明问题已经消失，下次先用验证过的配置试 */
-    fun healthy() {
-        if (!pending || crashed) return
+    /**
+     * 首页显示了一段时间。返回这次启动算不算成功：中途切到后台、页面出过异常的都不算，「启动成功后做的事」只在 true 时做。
+     * 安全模式里的正常不能说明问题已经消失，下次先用验证过的配置试
+     */
+    fun healthy(): Boolean {
+        if (!pending || crashed) return false
         pending = false
         failures = if (_mode.value == LaunchMode.SAFE) SUSPECT else 0
         write(failures)
+        return true
     }
 
     /** 还没观察完用户就离开了，不算成功也不算失败；回来后不再继续观察 */

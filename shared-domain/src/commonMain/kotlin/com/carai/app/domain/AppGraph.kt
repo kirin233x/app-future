@@ -345,7 +345,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     /** 登记启动任务，由 AppRuntime 在宿主启动时调用一次，之后按拉起原因执行（docs/modules/startup.md） */
     fun registerStartupTasks() {
         core.startup.awaitPrivacy = { agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) } }
-        core.startup.onHealthy = { if (core.launchGuard.mode.value == LaunchMode.NORMAL) remoteConfig.markVerified() }
+        core.startup.onHealthy = { remoteConfig.markVerified() }
         core.startup.register(commonStartupTasks() + modules.flatMap { it.startupTasks })
     }
 

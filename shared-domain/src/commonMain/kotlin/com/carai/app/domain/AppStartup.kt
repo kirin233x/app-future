@@ -6,7 +6,6 @@ import com.carai.app.core.startup.StartupStage
 import com.carai.app.core.startup.StartupTask
 import com.carai.app.domain.push.PushRegistrar
 import com.carai.app.domain.realtime.RealtimeDispatcher
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -22,8 +21,8 @@ internal fun AppGraph.commonStartupTasks(): List<StartupTask> = listOf(
     StartupTask("system_state", StartupStage.PROCESS) { scope ->
         core.memory.scope = scope
         core.observeSystem()
-        // 没等到启动成功就切到后台：用户自己离开的，不算失败
-        scope.launch { core.lifecycle.foreground.first { !it }; core.launchGuard.left() }
+        // 没等到启动成功就切到后台：用户自己离开的，不算失败。每次离开都要看：可能是后台拉起之后才打开的，也可能刚退出安全模式
+        core.lifecycle.onLeave { core.launchGuard.left() }
     },
     StartupTask("launch_count", StartupStage.AFTER_PAGE) { settings.recordLaunch() },
     StartupTask("offline_queue", StartupStage.AFTER_PAGE) { scope -> core.offline.start(scope) },

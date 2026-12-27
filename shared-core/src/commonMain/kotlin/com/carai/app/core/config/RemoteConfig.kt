@@ -94,8 +94,8 @@ class RemoteConfig(
         _values.value = merged()
     }
 
-    /** 用这份配置启动成功了，记下来，出问题时退回到它 */
-    fun markVerified() = kv.putObject(KEY_VERIFIED, loaded)
+    /** 用这份配置启动成功了，记下来，出问题时退回到它。安全模式用的是内置默认值，不能盖掉原来验证过的 */
+    fun markVerified() { if (base == ConfigBase.LATEST) kv.putObject(KEY_VERIFIED, loaded) }
 
     private fun initial(): JsonObject {
         val empty = JsonObject(emptyMap())

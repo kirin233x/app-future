@@ -48,7 +48,7 @@ class Startup(
     /** 已执行的任务，调试面板查看 */
     val records: StateFlow<List<StartupRecord>> = _records.asStateFlow()
 
-    /** 启动成功后执行，由 AppGraph 提供 */
+    /** 启动成功（[LaunchGuard.healthy]）后执行，由 AppGraph 提供 */
     var onHealthy: () -> Unit = {}
 
     /** 等到用户同意隐私协议；由 AppGraph 提供 */
@@ -100,8 +100,7 @@ class Startup(
         watching = scope?.launch {
             firstPage.await()
             delay(LaunchGuard.HEALTHY_AFTER_MS)
-            guard.healthy()
-            onHealthy()
+            if (guard.healthy()) onHealthy()
         }
     }
 
