@@ -38,6 +38,16 @@ python3 tools/check/rules.py
 ```
 只跑一个测试类：加 `--tests '*AuthTest'`。报告在各模块的 `build/reports/tests/`。`PagePreviewTest` 不传页面时显示为跳过，是正常的。第一次跑 Robolectric 会从 Maven 下载 Android 运行时。
 
+### 推送以后
+GitHub Actions 会再跑一遍，并多做两件事：Android release 打包、iOS 模拟器编译（不签名）。每次运行的 Summary 里有版本、大小、和基线的差别。**没有**检查的：鸿蒙 HAP 打包、三端真机，见第 5 节。
+
+### 正式发布前
+检查这台电脑上的配置（Mock、占位地址、签名、开发入口、版本号），有一项不对就失败：
+```bash
+python3 tools/release/check.py android
+```
+换成 `ios`、`ohos` 检查另外两端。平时打的包过不了是正常的。
+
 ### 造故障
 都只在测试源集里，正式包没有：
 | 要模拟 | 用什么 |

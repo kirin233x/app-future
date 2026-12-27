@@ -1,4 +1,5 @@
-# 与 scripts/verify.sh 相同的检查，在 GitHub 上再跑一遍：本地跳过钩子的提交也会被发现
+# 在 GitHub 上再跑一遍 scripts/verify.sh 的检查，另外多做两件本地做不了或太慢的事：Android release 打包、iOS 编译。
+# 不包含：鸿蒙 HAP 打包（要华为 SDK 和签名）、三端真机。打出来的都不是正式包，见每次运行的 Summary
 name: verify
 on:
   push:
@@ -23,8 +24,35 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
-      - run: python3 tools/check/rules.py && python3 tools/protocol/test_contract.py
-      - run: ./gradlew :shared-core:jvmTest :shared-domain:jvmTest :androidApp:assembleDebug :androidApp:testDebugUnitTest --console=plain
+      - run: python3 tools/check/rules.py && python3 tools/protocol/test_contract.py && python3 tools/release/test_release.py
+      - run: ./gradlew :shared-core:jvmTest :shared-domain:jvmTest :androidApp:assembleDebug :androidApp:assembleRelease :androidApp:testDebugUnitTest --console=plain
+      - run: |
+          python3 tools/release/summary.py platform=android \
+            "Android debug=androidApp/build/outputs/apk/debug/androidApp-debug.apk" \
+            "Android release=androidApp/build/outputs/apk/release/androidApp-release.apk"
+  # 只编译模拟器版本，不签名，不能装到手机上
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-ios-${{ hashFiles('gradle/libs.versions.toml') }}
+      - run: ./gradlew :shared-umbrella:generateDummyFramework --console=plain
+      - run: pod install
+        working-directory: iosApp
+      - run: |
+          set -o pipefail
+          xcodebuild -workspace iosApp.xcworkspace -scheme iosApp -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|warning: .*iosApp/iosApp|^e: |BUILD|FAILED"
+        working-directory: iosApp
+      - if: failure()
+        run: tail -150 iosApp/build.log
+      - run: python3 tools/release/summary.py platform=ios "iOS 模拟器 debug=iosApp/build/Build/Products/Debug-iphonesimulator/iosApp.app"
   ohos-kotlin:
     runs-on: ubuntu-latest
     timeout-minutes: 60
