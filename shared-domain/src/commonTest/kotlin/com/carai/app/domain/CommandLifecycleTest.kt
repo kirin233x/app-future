@@ -24,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 
@@ -95,6 +96,21 @@ class CommandLifecycleTest {
         assertNotNull(vehicles.control(ControlCommand.AC_OFF).getOrNull())
         val s = vehicles.status.value!!
         assertEquals(Freshness.UNKNOWN to Freshness.LIVE, s.freshness(StatusPart.CLIMATE, graph.clock.nowMillis()) to s.freshness(StatusPart.ENERGY, graph.clock.nowMillis()))
+    }
+
+    /** 指令成功、车况还没刷新时，按钮显示的还是旧状态：这时放开，用户会以为没成功又点一次 */
+    @Test
+    fun buttonStaysBusyUntilTheStatusIsUpToDate() = test {
+        val shown = mutableListOf<Pair<Boolean, Boolean>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vehicles.running.collect { shown += it.isNotEmpty() to vehicles.status.value!!.acOn }
+        }
+        assertNotNull(vehicles.control(ControlCommand.AC_ON).getOrNull())
+        assertEquals(listOf(false to false, true to false, false to true), shown)
+        // 刷新失败也要放开，车况已经改成「不知道」
+        backend.fail("/status")
+        assertNotNull(vehicles.control(ControlCommand.AC_OFF).getOrNull())
+        assertTrue(vehicles.running.value.isEmpty())
     }
 
     /** 等结果时关掉页面，再进来点同一个按钮 */

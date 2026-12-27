@@ -132,7 +132,7 @@ class VehicleManager(
         if (now != order || (order.command.warning != null && approval?.covers(order, clock.nowMillis()) != true)) return outdated()
         val (loginId, vin) = order
         val vehicle = garage.value.vehicles.firstOrNull { it.vin == vin } ?: return outdated()
-        return finish(vin, loginId, sender.send(vehicle, order) { session.loginId == loginId })
+        return sender.send(vehicle, order, active = { session.loginId == loginId }) { finish(vin, loginId, it) }
     }
 
     /** 再查一次 [order] 这一次操作的结果，不会重新下发。没有记录时返回 [isCommandUnknown]，不会当成成功 */

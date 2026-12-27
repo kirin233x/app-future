@@ -53,7 +53,9 @@ internal class AccessibilityTest : PageTest() {
         gesture(root, at.first, at.second, at.first, at.second, 60)
         advance(300)
         assertEquals("未开启、处理中, 座椅加热", seat().label)
-        advance(5_000)
+        // 模拟请求和轮询用真实时间，advance 推进的是虚拟时间：机器越快，固定的时长越不够
+        val deadline = System.nanoTime() + 20_000_000_000
+        while ("处理中" in seat().label && System.nanoTime() < deadline) advance(200)
         assertEquals("已开启, 座椅加热", seat().label)
         controller.pause().stop().destroy()
         advance(100)

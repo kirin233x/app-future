@@ -55,20 +55,27 @@ internal class CommandSender(private val channels: List<CommandChannel>, private
         ledger.clear()
     }
 
-    /** [active] 变成 false（换了登录）后不再继续 */
-    suspend fun send(vehicle: Vehicle, order: ControlOrder, active: () -> Boolean): AppResult<Unit> {
+    /**
+     * [active] 变成 false（换了登录）后不再继续。
+     * [finish] 拿到结果后刷新车况，做完才算执行结束：提前放开的话，按钮显示的还是旧状态，用户会再点一次
+     */
+    suspend fun <T> send(vehicle: Vehicle, order: ControlOrder, active: () -> Boolean, finish: suspend (AppResult<Unit>) -> AppResult<T>): AppResult<T> {
         val mine = occupy(order) ?: return invalid(i18n("vehicle_command_running"))
         try {
-            // 同一次操作又提交了一遍
-            ledger.find(order.operationId)?.let { return settle(it).toResult() }
-            earlier(order)?.let { return it }
-            if (!active()) return ended()
-            val operation = ledger.open(order, userId())
-            if (!active()) { ledger.drop(operation.id); return ended() }
-            return execute(vehicle, operation, active)?.let { ledger.settle(operation.id, it) }.toResult()
+            return finish(sendOnce(vehicle, order, active))
         } finally {
             _running.update { list -> list.filterNot { it === mine } }
         }
+    }
+
+    private suspend fun sendOnce(vehicle: Vehicle, order: ControlOrder, active: () -> Boolean): AppResult<Unit> {
+        // 同一次操作又提交了一遍
+        ledger.find(order.operationId)?.let { return settle(it).toResult() }
+        earlier(order)?.let { return it }
+        if (!active()) return ended()
+        val operation = ledger.open(order, userId())
+        if (!active()) { ledger.drop(operation.id); return ended() }
+        return execute(vehicle, operation, active)?.let { ledger.settle(operation.id, it) }.toResult()
     }
 
     /** 查这一次操作的结果，不会重新下发。没有它的记录时也是「不知道」 */
