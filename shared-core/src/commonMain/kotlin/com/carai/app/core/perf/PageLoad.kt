@@ -14,6 +14,7 @@ enum class PageOutcome { CONTENT, EMPTY, ERROR, /** 还没出内容就离开了 
  * 第一帧时没有任何一块在加载，说明页面本来就不用等数据，第一帧就是内容。
  */
 class PageLoad(private val page: String, private val perf: PerfMonitor, val trace: Trace) {
+    val images = ImageStats(page, perf)
     private val startMs = perf.now()
     private val bridgeStart = perf.bridge.now
     private val done = CompletableDeferred<PageOutcome>()
@@ -52,7 +53,10 @@ class PageLoad(private val page: String, private val perf: PerfMonitor, val trac
         if (!finished && waiting.isEmpty()) finish(fallback ?: PageOutcome.CONTENT)
     }
 
-    fun left() { if (!finished) finish(if (framed) PageOutcome.LEFT else PageOutcome.BLANK) }
+    fun left() {
+        images.flush()
+        if (!finished) finish(if (framed) PageOutcome.LEFT else PageOutcome.BLANK)
+    }
 
     /** 内容出来以后界面不再卡顿、点击有反应的时刻，由 BasePage 判断；没有内容的页面不统计 */
     suspend fun interactiveAfter(settle: suspend () -> Unit) {

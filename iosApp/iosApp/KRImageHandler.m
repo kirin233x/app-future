@@ -7,6 +7,9 @@
 @interface KRImageHandler : NSObject <KuiklyRenderComponentExpandProtocol>
 @end
 
+/// 一张图解码后最多约 48 MB，与 Android 相同
+static const double kMaxPixels = 12000000;
+
 @implementation KRImageHandler
 
 + (void)load {
@@ -29,11 +32,29 @@
     }
     [[SDWebImageManager sharedManager] loadImageWithURL:url
                                                 options:SDWebImageAvoidAutoSetImage | SDWebImageRetryFailed
+                                                context:[self decodeContextFor:url params:imageParams]
                                                progress:nil
                                               completed:^(UIImage *image, NSData *data, NSError *error, SDImageCacheType cacheType, BOOL finished, NSURL *imageURL) {
         if (finished && completeBlock) completeBlock(image, error, url);
     }];
     return YES;
+}
+
+/// 按控件大小解码，大图不占满内存。解码时才知道原图比例，所以给的是总像素上限而不是宽高：
+/// 控件面积的 4 倍，裁剪铺满时原图比例和控件相差 4 倍以内都清楚；更长的长图会偏软
+- (SDWebImageContext *)decodeContextFor:(NSURL *)url params:(NSDictionary *)params {
+    double zoom = MAX([params[@"zoom"] doubleValue], 1);
+    double width = [params[@"width"] doubleValue] * zoom;
+    double height = [params[@"height"] doubleValue] * zoom;
+    double pixels = kMaxPixels;
+    // 动图的上限由所有帧平分，按控件大小算会糊，只受总上限限制
+    BOOL animated = [url.pathExtension.lowercaseString isEqualToString:@"gif"];
+    if (width > 0 && height > 0 && !animated) pixels = MIN(pixels, width * height * 4);
+    return @{
+        SDWebImageContextImageScaleDownLimitBytes: @((NSUInteger)pixels * 4),
+        // 有总像素上限时 SDWebImage 不用这个尺寸解码，但会把它写进内存缓存的键：否则大图页会拿到列表里的小图
+        SDWebImageContextImageThumbnailPixelSize: @(CGSizeMake(animated ? 0 : width, animated ? 0 : height)),
+    };
 }
 
 - (NSURL *)URLFromString:(NSString *)string {

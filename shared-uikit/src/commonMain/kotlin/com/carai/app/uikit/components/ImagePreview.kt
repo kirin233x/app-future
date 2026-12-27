@@ -173,6 +173,7 @@ private fun ZoomableImage(url: String, active: Boolean, onZooming: (Boolean) -> 
             },
             contentScale = ContentScale.Fit,
             placeholder = Color.Transparent,
+            zoom = 3,
             onLoaded = { w, h -> zoom.image = Size(w.toFloat(), h.toFloat()) },
         )
     }

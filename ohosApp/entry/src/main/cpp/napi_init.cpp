@@ -2,9 +2,11 @@
 // Kotlin/Native 生成的 C 头文件（./ohosApp/build_shared.sh 从 shared/build/bin/ohosArm64/debugShared 拷贝过来）
 #include "libshared_api.h"
 #include "host_bridge.h"
+#include "image_decode.h"
 
 // 初始化 Kuikly 的 Kotlin 运行时，返回 handler 给 KuiklyNativeManager
 static napi_value InitKuikly(napi_env env, napi_callback_info info) {
+    RegisterImageDecode();
     // initKuikly() 由 Kuikly KSP 在 shared 模块里生成；symbols 入口名取决于 framework 名（shared）
     auto api = libshared_symbols();
     int handler = api->kotlin.root.initKuikly();

@@ -1,6 +1,7 @@
 package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -10,10 +11,13 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
+import com.carai.app.uikit.page.Kit
+import com.carai.app.uikit.page.LocalPageLoad
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.LocalImagesReleased
+import com.carai.app.uikit.util.rememberDecodeSize
 import com.carai.app.uikit.util.rememberNativeMotion
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.coil3.AsyncImagePainter
@@ -35,6 +39,7 @@ import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
+import com.tencent.kuikly.compose.ui.geometry.Size
 import com.tencent.kuikly.compose.ui.geometry.isSpecified
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.Shape
@@ -59,7 +64,8 @@ import kotlin.time.TimeSource
  * @param indicator 是否显示失败图标；[placeholder] 透明时默认关闭（小头像、叠在别的底图上）
  * @param retryable 失败时点击可重试；放在可点击的列表项里不要开，会抢走点击
  * @param fadeIn 淡入；很快就加载好的（命中缓存）不淡入，避免列表回滚时闪烁
- * @param onLoaded 加载成功，回调图片原始像素宽高
+ * @param zoom 会放大几倍看；图片按显示大小解码，不说明的话放大会糊
+ * @param onLoaded 加载成功，回调图片宽高（像素，解码后的，可能比原图小，比例不变）
  */
 @Composable
 fun AppImage(
@@ -72,6 +78,7 @@ fun AppImage(
     indicator: Boolean = placeholder != Color.Transparent,
     retryable: Boolean = false,
     fadeIn: Boolean = true,
+    zoom: Int = 1,
     onLoaded: ((width: Int, height: Int) -> Unit)? = null,
 ) {
     val m = (if (shape != null) modifier.clip(shape) else modifier).background(placeholder)
@@ -80,7 +87,8 @@ fun AppImage(
         return
     }
     var ratio by remember(url) { mutableStateOf(0f) }
-    if (LocalImagesReleased.current.value) {
+    // 动图在看不见的 Tab 里也停掉，切回来从缓存重新播放
+    if (LocalImagesReleased.current.value || isAnimated(url) && !LocalTabActive.current.value) {
         // 高度由图片撑开的，占住原来的比例，回来时滚动位置不变
         Box(m, propagateMinConstraints = true) { if (ratio > 0f) Box(Modifier.aspectRatio(ratio)) }
         return
@@ -90,6 +98,9 @@ fun AppImage(
     val started = remember(url, attempt) { TimeSource.Monotonic.markNow() }
     var instant by remember(url, attempt) { mutableStateOf(false) }
     val shown = phase == ImagePhase.READY || !fadeIn
+    val stats = LocalPageLoad.current?.images
+    var size by remember(url, attempt) { mutableStateOf<Size?>(null) }
+    DisposableEffect(url, attempt) { onDispose { size?.let { stats?.gone(it.width.toInt(), it.height.toInt()) } } }
     // Box 传递最小约束：外部没给高度时仍按图片原始比例撑开
     Box(m, propagateMinConstraints = true) {
         // painter 不会重新请求同一个地址，重试靠换 key 重建
@@ -97,18 +108,25 @@ fun AppImage(
             val painter = rememberAsyncImagePainter(url, onState = { state ->
                 when (state) {
                     is AsyncImagePainter.State.Success -> {
-                        if (phase != ImagePhase.READY) instant = started.elapsedNow().inWholeMilliseconds < INSTANT_MS
-                        phase = ImagePhase.READY
                         val s = state.painter.intrinsicSize
+                        if (phase != ImagePhase.READY) {
+                            val cost = started.elapsedNow().inWholeMilliseconds
+                            instant = cost < INSTANT_MS
+                            if (s.isSpecified) { size = s; stats?.loaded(cost, s.width.toInt(), s.height.toInt(), instant) }
+                        }
+                        phase = ImagePhase.READY
                         if (s.isSpecified && s.height > 0f) ratio = s.width / s.height
                         if (s.isSpecified) onLoaded?.invoke(s.width.toInt(), s.height.toInt())
                     }
-                    is AsyncImagePainter.State.Error -> phase = ImagePhase.FAILED
+                    is AsyncImagePainter.State.Error -> {
+                        if (phase != ImagePhase.FAILED) stats?.failed(offline = !Kit.core.network.isOnline)
+                        phase = ImagePhase.FAILED
+                    }
                     else -> Unit
                 }
             })
             val fade = rememberNativeMotion(!instant && shown)
-            Image(painter, contentDescription, fade.graphicsLayer { alpha = if (shown) 1f else MIN_ALPHA }, contentScale = contentScale)
+            Image(painter, contentDescription, rememberDecodeSize(zoom).then(fade).graphicsLayer { alpha = if (shown) 1f else MIN_ALPHA }, contentScale = contentScale)
         }
         if (indicator && phase == ImagePhase.FAILED) {
             val retry = if (retryable) Modifier.throttleClick { attempt++ } else Modifier
@@ -116,6 +134,8 @@ fun AppImage(
         }
     }
 }
+
+private fun isAnimated(url: String) = url.substringBefore('?').endsWith(".gif", ignoreCase = true)
 
 private enum class ImagePhase { LOADING, READY, FAILED }
 

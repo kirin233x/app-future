@@ -165,6 +165,30 @@ class PagePreviewTest {
         advance(100)
     }
 
+    @Test
+    fun imagesTellTheHostHowLargeTheyAre() {
+        prepare()
+        val sizes = mutableListOf<JSONObject?>()
+        KuiklyRenderAdapterManager.krImageAdapter = object : IKRImageAdapter {
+            override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) = error("应当走带参数的方法")
+            override fun fetchDrawable(imageLoadOption: HRImageLoadOption, imageParams: JSONObject?, callback: (drawable: Drawable?) -> Unit) {
+                sizes += imageParams
+                PlaceholderImages.fetchDrawable(imageLoadOption, callback)
+            }
+        }
+        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, """{"tab":"community"}""")).setup()
+        advance(3_000)
+        val density = controller.get().resources.displayMetrics.density
+        assertTrue("一张图都没有", sizes.size > 3)
+        // 每次加载前就已经有大小；头像是像素，不是 dp
+        assertTrue("$sizes", sizes.all { it != null && it.getInt("zoom") == 1 })
+        val sized = sizes.filterNotNull().filter { it.has("width") }
+        assertTrue("$sizes", sized.any { it.getInt("width") > 100 * density })
+        assertTrue("$sizes", sized.all { it.getInt("width") <= controller.get().window.decorView.width })
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
     /** 没选中的 Tab 移到了屏幕右边很远的地方 */
     private fun View.isOffScreen(root: View) = IntArray(2).also(::getLocationInWindow)[0] >= root.width * 3
 

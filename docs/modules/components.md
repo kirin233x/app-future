@@ -610,6 +610,30 @@ PulseRings(running = searching) { AppIcon(AppIcons.BLUETOOTH) }
 
 用 `visible: Boolean` 控制显示的组件（`AppBottomSheet`、`AppDialog`、`DatePickerSheet` 等）要一直留在组合里，不要写成 `if (show) XxxSheet(…)`，否则没有退场动画。
 
+## 图片解码
+所有图片都用 `AppImage`，三端按它的显示大小解码，业务不用管尺寸、缓存和取消错位：
+
+| 用途 | 写法 |
+|---|---|
+| 头像、封面、宫格 | 给固定大小或比例，什么都不用加；裁剪铺满显示中间一块 |
+| 大图、长图、要放大看的 | `zoom = 3`（大图预览已经这样写）；整图等比显示 |
+| 动图 | 地址以 `.gif` 结尾的，所在 Tab 看不见时停掉；其他格式的动图会一直播放 |
+
+- 小图不放大；一张图最多解码成约 1200 万像素（48 MB）。高度由图片撑开时还不知道大小，只受这个上限限制，所以列表里尽量给比例。
+- 服务器能裁剪图片时，地址里直接带小尺寸，更省流量；不能裁剪就靠上面的本地缩放，流量不变、内存省下来。
+- 控件之后变大（例如折叠屏展开）不会重新解码。
+- 地址变了，上一张即使后到也不会显示；已经开始的下载不中断，留在缓存里。
+
+协议（`uikit/util/DecodeSize.kt`，绘制前写到图片控件上）：
+
+| 端 | 属性 | 实现 |
+|---|---|---|
+| Android | `imageParams` = `{"width","height","zoom"}` | `KRImageAdapter`：Glide，宽高用控件自己的，只读 `zoom` |
+| iOS | 同上，宽高是像素 | `KRImageHandler`：SDWebImage 限制总像素，为控件面积的 4 倍；比例超过控件 4 倍的长图裁剪显示时偏软 |
+| 鸿蒙 | `decodeToView` = `1`，`zoom` 大于 1 时不传 | `image_decode.cpp`：打开 ArkUI 的 `autoResize`；要放大看的图按原图解码，没有总像素上限 |
+
+加载情况按页面汇总成 `perf_image`，见 [perf](perf.md)。
+
 ## 数据加载
 | 接口 | 说明 |
 |---|---|

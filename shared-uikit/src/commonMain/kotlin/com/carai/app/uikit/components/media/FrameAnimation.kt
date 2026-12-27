@@ -2,13 +2,16 @@ package com.carai.app.uikit.components.media
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.carai.app.uikit.components.AppImage
+import com.carai.app.uikit.components.LocalTabActive
 import com.carai.app.uikit.components.MIN_ALPHA
+import com.carai.app.uikit.page.Kit
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.BoxScope
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
@@ -23,6 +26,7 @@ import kotlinx.coroutines.delay
  * ```
  * FrameAnimation(frameCount = 4, fps = 6) { frame -> BatteryFrame(frame) }
  * ```
+ * App 在后台、所在 Tab 没选中时自动停在当前帧。
  * @param playing false 时停在当前帧
  * @param loop false 时播完停在最后一帧并回调 [onFinish]
  */
@@ -39,8 +43,10 @@ fun FrameAnimation(
     if (frameCount <= 0) return
     var frame by remember(frameCount) { mutableStateOf(0) }
     val finish by rememberUpdatedState(onFinish)
-    LaunchedEffect(frameCount, fps, playing, loop) {
-        if (!playing) return@LaunchedEffect
+    val foreground by Kit.core.lifecycle.foreground.collectAsState()
+    val active = playing && foreground && LocalTabActive.current.value
+    LaunchedEffect(frameCount, fps, active, loop) {
+        if (!active) return@LaunchedEffect
         if (!loop && frame == frameCount - 1) frame = 0
         while (loop || frame < frameCount - 1) {
             delay(1000L / fps.coerceIn(1, 60))

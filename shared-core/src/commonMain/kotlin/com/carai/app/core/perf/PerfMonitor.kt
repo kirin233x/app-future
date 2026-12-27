@@ -71,6 +71,7 @@ class PerfMonitor(private val clock: AppClock, val bridge: BridgeStats = BridgeS
         const val CONTENT = "content"
         const val INTERACTIVE = "interactive"
         const val HTTP = "http"
+        const val IMAGE = "image"
     }
 }
 
