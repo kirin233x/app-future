@@ -114,7 +114,7 @@
 
 ## 进度与证据（执行 Agent 持续追加）
 
-当前下一项：F06。任务完成后同步更新下一项。证据多时存入 docs/ 下的阶段报告并在此链接，禁止提交原始用户数据。
+当前下一项：F19。任务完成后同步更新下一项。证据多时存入 docs/ 下的阶段报告并在此链接，禁止提交原始用户数据。
 
 | 任务 | 状态 | 起止 SHA / PR | 实现和真实调用方 | 测试命令、结果与证据 | 回滚、阻塞与下一步 |
 |---|---|---|---|---|---|
@@ -131,6 +131,10 @@
 | F11 | 待复审 | `44d6d7a` → `64ff54e` | `RequestOrder`、`DedupeInterceptor.FRESH`；车况、车库、未读数 | `DataSyncTest`，[M3](docs/milestones/M3.md) | 接口没有可靠版本号，按请求先后判断 |
 | F14 | 待复审 | `64ff54e` → `8a66175` | `core.keptFiles`、开屏图检查、空间不足提示 | `StorageManagerTest`、`PromotionTest`，[M3](docs/milestones/M3.md) | 没有使用方，未建通用资源包；iOS 待编译 |
 | F10 | 待复审 | `346ca05` → `c18ccad` | `graph.uploads`；发帖选图 | `UploadQueueTest`、截图，[M3](docs/milestones/M3.md) | 后台持续传输、后端幂等待外验 |
+| F06 | 待复审 | `c6d0cd0` → `8a9512c` | 曝光规则在 core，社区、精选已接 | `ExposureTest`、真实首页测试，[M4](docs/milestones/M4.md) | 还原提交即回滚 |
+| F05 | 待复审 | `8a9512c` → `a83164e` | `AppImage` 与三端图片加载 | `KRImageAdapterTest`、`ImageStatsTest`，[M4](docs/milestones/M4.md) | iOS、鸿蒙原生代码未编译，内存峰值待外验 |
+| F07 | 待复审 | `a83164e` → `78d5616` | `core.imagePrefetch`，社区推荐流 | `ImagePrefetchTest`、真实首页测试，[M4](docs/milestones/M4.md) | 流量字节数拿不到；不传 `cover` 即关闭 |
+| F08 | 待复审 | `78d5616` → `939df4f` | `core.restore`，主 Tab、社区、精选 | `PageRestoreTest`、真实首页测试，[M4](docs/milestones/M4.md) | 三端真机杀进程待外验 |
 
 ### 最终复审记录
 
