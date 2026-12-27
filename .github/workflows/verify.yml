@@ -57,7 +57,9 @@ jobs:
         working-directory: iosApp
       - if: failure()
         # 链接错误的具体符号不带 error: 字样，单独找出来
-        run: grep -nE -A12 'duplicate symbol|Undefined symbols|ld: ' iosApp/build.log | head -80; tail -60 iosApp/build.log
+        run: |
+          grep -nE -A12 'duplicate symbol|Undefined symbols|ld: ' iosApp/build.log | head -80
+          tail -60 iosApp/build.log
       - run: python3 tools/release/summary.py platform=ios "iOS 模拟器 debug=iosApp/build/Build/Products/Debug-iphonesimulator/iosApp.app"
   ohos-kotlin:
     runs-on: ubuntu-latest
