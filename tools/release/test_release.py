@@ -80,7 +80,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual({'android': 1, 'ios': 0, 'ohos': 1}, {p: len(f) for p, f in self.found().items()})
 
     def test_size_growth_is_reported(self):
-        self.write('a.apk', 'x' * 1024 * 1024)
+        self.write('a.apk', 'x' * 1_000_000)
         apk = os.path.join(self.root, 'a.apk')
         self.assertIn('⚠', summary.row('App', apk, '| App | 0.90 |'))
         self.assertNotIn('⚠', summary.row('App', apk, '| App | 0.98 |'))

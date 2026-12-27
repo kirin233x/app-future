@@ -24,7 +24,7 @@ def digest(path):
             data = s.read()
         h.update(data)
         size += len(data)
-    return size / 1024 / 1024, h.hexdigest()[:16]
+    return size / 1e6, h.hexdigest()[:16]
 
 
 def baseline(name, text):
