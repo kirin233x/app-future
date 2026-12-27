@@ -61,6 +61,9 @@ internal class FrameMeter(private val label: String) : IBridgeCallObserver {
         BridgeManager.removeCallObserver()
         val busy = calls.count { it > 0 }
         println("PREVIEW PERF [$label] 帧 ${calls.size}（有指令 $busy） 指令 共 ${calls.sum()} 峰值 ${calls.maxOrNull()} | Kuikly线程 us ${stat(cpu)} | 主线程 us ${stat(main)}")
+        // 第 1 帧是开始计数前没做完的页面打开工作，落不落在这里看机器快慢，和滚动无关
+        val rest = calls.drop(1)
+        println("PREVIEW PERF [$label] 第 1 帧 ${calls.firstOrNull()} 之后 共 ${rest.sum()} 峰值 ${rest.maxOrNull()}")
         val rt = Runtime.getRuntime()
         System.gc()
         println("PREVIEW PERF [$label] 内存 ${(rt.totalMemory() - rt.freeMemory()) shr 20} MB")
