@@ -28,6 +28,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | 详情 + 底部按钮 | `ui/mall/ProductDetailPage.kt` |
 | 表单 + 选择器 + 提交 | `ui/service/BookingPage.kt` + `domain/service/BookingViewModel.kt` |
 | 表单 + 传图 + 自动存草稿 | `ui/feedback/FeedbackPage.kt` + `domain/feedback/FeedbackViewModel.kt` |
+| 离开页面、断网后还要继续传图 | `ui/community/PostEditorPage.kt`（`graph.uploads`） |
 | 表单有没保存的内容时，返回前先确认 | `rememberLeaveGuard`（`ui/common/LeaveGuard.kt`），用法见 `ui/order/AddressesPage.kt` |
 | 操作多、状态多（3 个以上提交，或 6 个以上状态） | `ui/community/PostDetailPage.kt` + `domain/community/PostDetailViewModel.kt`，规则见 [viewmodel.md](viewmodel.md) |
 | 带校验的表单 + 登录回跳 | `ui/pages/LoginPage.kt` |

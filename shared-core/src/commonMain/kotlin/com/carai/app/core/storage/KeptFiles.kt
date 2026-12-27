@@ -22,6 +22,8 @@ class KeptFiles(private val files: FileSystem) {
 
     fun path(owner: String, name: String): String = Paths.join(dir(owner), checked(name))
 
+    fun exists(owner: String, name: String) = files.exists(path(owner, name))
+
     fun release(owner: String, name: String) = files.delete(path(owner, name))
 
     fun release(owner: String) = files.delete(dir(owner))

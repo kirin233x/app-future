@@ -127,7 +127,7 @@ internal val inputDemos = DemoGroup("输入与控件", listOf(
         code = "DateRangePickerSheet(show, onDismiss = { show = false }, min = today, max = in90Days) { from, to -> }",
     ) { CalendarDemo() },
     ComponentDemo(
-        "uploader", "上传", "Uploader", AppIcons.UPLOAD, "进度、排队、失败重试、删除、上限",
+        "uploader", "上传", "Uploader", AppIcons.UPLOAD, "进度、排队、暂停、失败重试、删除、上限",
         code = "val photos = rememberUploaderState(maxCount = 6) { path, progress -> upload(path, progress) }\nUploader(photos) { pickImages() }",
     ) { UploaderDemo() },
     ComponentDemo(

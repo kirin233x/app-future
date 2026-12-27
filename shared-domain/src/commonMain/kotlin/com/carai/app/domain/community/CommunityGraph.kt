@@ -1,6 +1,8 @@
 package com.carai.app.domain.community
 
 import com.carai.app.domain.common.ModuleContext
+import com.carai.app.core.startup.StartupStage
+import com.carai.app.core.startup.StartupTask
 import com.carai.app.domain.common.ModuleGraph
 import com.carai.app.domain.contract.BrowsingApi
 import com.carai.app.domain.contract.CommunityApi
@@ -35,6 +37,13 @@ class CommunityGraph(private val ctx: ModuleContext, private val messageApi: Mes
         postId, scope, communityRepository, browsingApi, core.events, toggleLike, toggleFavorite, deletePost, addComment, deleteComment,
     )
 
+    /** 发帖页的草稿，见 [PostDraftSession] */
+    fun postDraft(given: String) = PostDraftSession(core.drafts, given, ctx.uploadQueue::finish)
+
+    override val startupTasks get() = listOf(
+        // 没存进草稿就被杀掉的，照片没人要了
+        StartupTask("community_drafts", StartupStage.AFTER_PAGE) { ctx.uploadQueue.dropOrphans(PostDraft.GROUP, postDraft("").saved?.group) },
+    )
     override val skills get() = listOf(CommunitySkill())
     override val offlineHandlers get() = listOf(LikeHandler(communityRepository, core.events))
 }

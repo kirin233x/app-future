@@ -74,6 +74,7 @@ import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.session.SessionStore
 import com.carai.app.domain.settings.SettingsRepository
 import com.carai.app.domain.upload.RemoteUploadRepository
+import com.carai.app.domain.upload.UploadQueue
 import com.carai.app.domain.upload.UploadRepository
 import com.carai.app.domain.user.UserGraph
 import com.carai.app.domain.vehicle.CarGraph
@@ -146,6 +147,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
                 sessionManager.logout(LogoutReason.ENV_CHANGED)
                 core.cache.clear()
                 core.offline.clear()
+                uploads.clear()
             }
         }
     }
@@ -218,6 +220,8 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
 
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
     val uploadRepository: UploadRepository by lazy { RemoteUploadRepository(apiClient) }
+    /** 离开页面、断网、杀进程后还要继续的图片上传 */
+    val uploads by lazy { UploadQueue(uploadRepository, core.kv(KvIds.OFFLINE), core.keptFiles, core.network, core.clock) { core.currentUserId() } }
 
     /** 高风险操作（控车、含控车的场景）前在手机上验证本人，见 docs/modules/verify.md */
     val approver by lazy { Approver(core.biometric, core.clock) }
@@ -236,7 +240,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
 
     // ---- 业务模块 ----
     // 模块之间不能直接引用，要用别的模块就把它的对外接口传进构造函数（docs/guide/module-interaction.md）
-    private val ctx by lazy { ModuleContext(core, apiClient, sessionManager, env, uploadRepository) }
+    private val ctx by lazy { ModuleContext(core, apiClient, sessionManager, env, uploadRepository, uploads) }
     val message by lazy { MessageGraph(ctx) }
     val car by lazy { CarGraph(ctx, messageApi) }
     val service by lazy { ServiceGraph(ctx, carApi) }
@@ -320,6 +324,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
             core.cache.clearUserData()
             // 重新登录后继续提交该用户离线时留下的操作
             core.offline.wake()
+            uploads.wake()
         }
     }
 

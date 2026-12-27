@@ -117,7 +117,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 桌面快捷方式 / 进度通知 | `core.system.setShortcuts` / `pinShortcut`（内容在 `DesktopShortcuts`）；`LocalNotification(progress = 62, channel = NotifyChannel.PROGRESS)` | [util](docs/modules/util.md)、[notify](docs/modules/notify.md) |
 | 设备信息 | `core.device`：机型、品牌、版本、构建号、渠道、`deviceId`（安装级）、`userAgent` | [util](docs/modules/util.md) |
 | 系统 | `core.system`：`dial` / `vibrate(HapticType)` / `openUrl` / `canOpenUrl` / `networkType()` / 剪贴板 / 状态栏 | [bridge](docs/modules/bridge.md) |
-| 图片 / 视频选择 | `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径；`pickVideos(..)` 选或拍视频，不压缩、有大小上限 | [media](docs/modules/media.md) |
+| 图片 / 视频选择 | `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径；`pickVideos(..)` 选或拍视频，不压缩、有大小上限；离开页面还要继续的上传用 `graph.uploads` | [media](docs/modules/media.md) |
 | 分享 | `overlay.share(ShareContent.Link(url, title, description, imageUrl))`：渠道面板 + 海报；存一块界面成图片用 `rememberSnapshotState`；接渠道 SDK 写 `ShareAdapter` | [share](docs/modules/share.md) |
 | 录音 / 播放音频 | `core.recorder.record()` 录到 `stop()` 才返回文件，音量看 `state`；`core.player.play(source)`；协程取消就是取消 | [audio](docs/modules/audio.md) |
 | 高风险操作确认 | 控车：先 `graph.vehicles.order(command)`，高风险的再 `overlay.approve(graph, order, ..)` 拿到 `approval`，最后 `control(order, approval)`；没有凭据会被拒绝。按钮直接用 `rememberVehicleControl(graph)`。场景 `graph.car.scenes`、安装车辆系统 `graph.car.software`、授权用车 `graph.car.shares` 同样是先 `order` 再带 `approval` 执行 | [verify](docs/modules/verify.md) |

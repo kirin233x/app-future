@@ -31,6 +31,24 @@ scope.launch {
 }
 ```
 
+### 上传要不要用队列
+| 场景 | 用什么 |
+|---|---|
+| 页面开着才有意义（头像、评价、反馈配图） | `graph.uploadRepository.image(path, scene, onProgress)`，离开页面就停 |
+| 离开页面、断网、杀进程后还要继续（发帖） | `graph.uploads`（`UploadQueue`） |
+
+```kotlin
+val file = graph.uploads.keep(group, picked.path)                       // 移到不会被清理的目录；null = 存不下来
+graph.uploads.upload(group, file, UploadScene.POST) { progress = it }   // 等结果；取消等待不取消上传，再调一次接着等
+graph.uploads.pause(group, file)                                        // 再调 upload 继续
+graph.uploads.remove(group, file) / finish(group)                       // 不要了 / 提交成功：取消上传并删除文件
+```
+- Wi-Fi 同时传 3 张，移动网络 1 张。断网、换账号不算失败；服务器出错退避重试 4 次后标为失败，由用户重试；服务端明确拒绝的不重试。
+- 重传时请求头 `Idempotency-Key` 不变，服务端据此只存一份。服务端不支持分片，每次整个文件重传。
+- 进程重启后自动继续，暂停的仍是暂停。没有草稿认领的在下次启动时删除，30 天没用的过期。
+- App 切到后台后能传多久由系统决定（没有申请后台任务），没传完的下次打开继续。
+- 控车、支付不能放进来。完整示例：`ui/community/PostEditorPage.kt`。
+
 ## 原生实现
 | 端 | 相册 | 相机 | 压缩 |
 |---|---|---|---|

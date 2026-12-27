@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
-enum class UploadStatus { Waiting, Uploading, Done, Failed }
+enum class UploadStatus { Waiting, Uploading, Paused, Done, Failed }
 
 /** 上传列表里的一张图 */
 @Stable
@@ -76,12 +76,16 @@ class UploadItem internal constructor(val id: Int, val localPath: String?, url: 
 /**
  * 上传状态。[upload] 由页面注入（uikit 不认识业务接口）：收到本地路径，用 onProgress 汇报 0..1，返回服务端地址。
  * 同时最多传 [parallel] 张，其余排队。
+ *
+ * 上传由别处继续（离开页面也不停）时，还要给 [onPause]、[onRemove]：用户暂停、删除时告诉它，参数是本地路径。
  */
 @Stable
 class UploaderState(
     private val scope: CoroutineScope,
     val maxCount: Int,
     parallel: Int,
+    private val onPause: ((path: String) -> Unit)?,
+    private val onRemove: (path: String) -> Unit,
     private val upload: suspend (path: String, onProgress: (Float) -> Unit) -> AppResult<String>,
 ) {
     private val slots = Semaphore(parallel)
@@ -95,18 +99,39 @@ class UploaderState(
     /** 还有没传完的（提交前检查） */
     val isUploading: Boolean get() = list.any { it.status == UploadStatus.Uploading || it.status == UploadStatus.Waiting }
     val hasFailed: Boolean get() = list.any { it.status == UploadStatus.Failed }
+    val hasPaused: Boolean get() = list.any { it.status == UploadStatus.Paused }
+    val canPause: Boolean get() = onPause != null
+    /** 还没有地址的图片的本地路径 */
+    val unfinished: List<String> get() = list.filter { it.status != UploadStatus.Done }.mapNotNull { it.localPath }
 
     /** 加入新选的本地图片并开始上传，超出上限的忽略 */
     fun add(paths: List<String>) = paths.take(remaining).forEach { path -> UploadItem(nextId++, path, null).also { list += it; start(it) } }
 
+    /** 恢复上次没传完的一张 */
+    fun restore(path: String, paused: Boolean) {
+        if (remaining == 0) return
+        val item = UploadItem(nextId++, path, null).also { list += it }
+        if (paused) item.status = UploadStatus.Paused else start(item)
+    }
+
     /** 回显已有图片（编辑资料） */
     fun load(urls: List<String>) = urls.take(remaining).forEach { list += UploadItem(nextId++, null, it) }
 
-    fun retry(item: UploadItem) { if (item.status == UploadStatus.Failed) start(item) }
+    /** 失败的重试，暂停的继续 */
+    fun retry(item: UploadItem) { if (item.status == UploadStatus.Failed || item.status == UploadStatus.Paused) start(item) }
+
+    fun pause(item: UploadItem) {
+        val notify = onPause ?: return
+        if (item.status != UploadStatus.Uploading && item.status != UploadStatus.Waiting) return
+        item.job?.cancel()
+        item.status = UploadStatus.Paused
+        notify(item.localPath ?: return)
+    }
 
     fun remove(item: UploadItem) {
         item.job?.cancel()
         list.remove(item)
+        item.localPath?.let(onRemove)
     }
 
     private fun start(item: UploadItem) {
@@ -129,11 +154,13 @@ class UploaderState(
 fun rememberUploaderState(
     maxCount: Int = 9,
     parallel: Int = 3,
+    onPause: ((path: String) -> Unit)? = null,
+    onRemove: (path: String) -> Unit = {},
     upload: suspend (path: String, onProgress: (Float) -> Unit) -> AppResult<String>,
 ): UploaderState {
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(upload)
-    return remember(maxCount, parallel) { UploaderState(scope, maxCount, parallel) { path, progress -> latest(path, progress) } }
+    return remember(maxCount, parallel) { UploaderState(scope, maxCount, parallel, onPause, onRemove) { path, progress -> latest(path, progress) } }
 }
 
 /**
@@ -164,7 +191,13 @@ fun Uploader(
                     val i = row.getOrNull(c) ?: return@Box
                     val item = state.items.getOrNull(i)
                     if (item == null) AddCell(addText, "${state.items.size}/${state.maxCount}", onAdd)
-                    else key(item.id) { UploadCell(item, enabled, { state.remove(item) }, { state.retry(item) }) { onPreview(i) } }
+                    else key(item.id) { UploadCell(item, enabled, { state.remove(item) }) {
+                            when (item.status) {
+                                UploadStatus.Failed, UploadStatus.Paused -> state.retry(item)
+                                UploadStatus.Done -> onPreview(i)
+                                else -> if (state.canPause) state.pause(item) else onPreview(i)
+                            }
+                        } }
                 }
             }
         }
@@ -185,18 +218,19 @@ private fun AddCell(text: String, count: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit, onRetry: () -> Unit, onPreview: () -> Unit) {
-    val failed = item.status == UploadStatus.Failed
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(AppDimens.radiusSmall)).plainClick { if (failed) onRetry() else onPreview() }) {
+private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit, onClick: () -> Unit) {
+    val stopped = item.status == UploadStatus.Failed || item.status == UploadStatus.Paused
+    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(AppDimens.radiusSmall)).plainClick(onClick = onClick)) {
         AppImage(item.preview, Modifier.fillMaxSize())
         if (item.status != UploadStatus.Done) Column(
             Modifier.fillMaxSize().background(AppColors.mask),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            if (failed) {
-                AppIcon(AppIcons.REFRESH, tint = Color.White)
-                Text(i18n("ui_retry"), Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
+            if (stopped) {
+                val paused = item.status == UploadStatus.Paused
+                AppIcon(if (paused) AppIcons.PLAY else AppIcons.REFRESH, tint = Color.White)
+                Text(if (paused) i18n("ui_paused") else i18n("ui_retry"), Modifier.padding(top = AppDimens.space1), style = textStyle(AppFonts.tiny, Color.White))
             } else {
                 val p by animateFloatAsState(item.progress, tween(AppMotion.NORMAL))
                 Canvas(Modifier.size(AppDimens.iconL)) {

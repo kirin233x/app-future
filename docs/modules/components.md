@@ -112,7 +112,7 @@ BackTop(list, Modifier.align(Alignment.BottomEnd).padding(16.dp))
 | **步进器 / 评分** `Stepper / Rating` | 长按连续加减；半星与滑动打分 | `stepper` |
 | **选择器** `Picker` | 日期、时间、单列、多列、联动、城市 | `picker` |
 | **日历** `Calendar` | 内嵌月历、日期区间 | `calendar` |
-| **上传** `Uploader` | 进度、排队、失败重试、删除、上限 | `uploader` |
+| **上传** `Uploader` | 进度、排队、暂停、失败重试、删除、上限 | `uploader` |
 | **表单** `AppForm` | 预约试驾：校验、联动、异步校验、定位错误 | `form` |
 
 <details><summary>示例代码</summary>

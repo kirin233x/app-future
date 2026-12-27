@@ -27,6 +27,7 @@ internal fun AppGraph.commonStartupTasks(): List<StartupTask> = listOf(
     },
     StartupTask("launch_count", StartupStage.AFTER_PAGE) { settings.recordLaunch() },
     StartupTask("offline_queue", StartupStage.AFTER_PAGE) { scope -> core.offline.start(scope) },
+    StartupTask("uploads", StartupStage.AFTER_PAGE, after = setOf("community_drafts"), needsPrivacy = true) { scope -> uploads.start(scope) },
     StartupTask("remote_config", StartupStage.AFTER_PAGE, needsPrivacy = true, essential = true) { scope ->
         core.lifecycle.onReturn { scope.launch { remoteConfig.refresh(minIntervalMs = 30 * 60_000L) } }
         remoteConfig.refresh()

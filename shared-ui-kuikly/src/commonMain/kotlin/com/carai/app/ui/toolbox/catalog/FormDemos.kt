@@ -70,7 +70,7 @@ import kotlinx.datetime.toLocalDateTime
 @Composable
 private fun rememberFakeUploader(maxCount: Int, failEvery: Int): UploaderState {
     val failed = remember { mutableSetOf<String>() }
-    return rememberUploaderState(maxCount, parallel = 2) { path, progress ->
+    return rememberUploaderState(maxCount, parallel = 2, onPause = {}) { path, progress ->
         val index = path.substringAfterLast('_').toInt()
         for (i in 1..10) {
             delay(180)
