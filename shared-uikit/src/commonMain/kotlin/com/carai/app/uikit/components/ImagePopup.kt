@@ -2,6 +2,8 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.overlay.PromptPriority
+import com.carai.app.core.overlay.PromptRule
 import com.carai.app.uikit.components.overlay.OverlayLayer
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -29,13 +31,14 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
  * 活动弹窗：一张竖图（宽高比 3:4），下面一个关闭按钮。点图片返回 true，关闭返回 false。
- * 和确认框排在同一个队列里，不会叠在一起。
+ * 和确认框排在同一个队列里，不会叠在一起；优先级最低，别的弹窗来了就让位（返回 false）。
+ * [valid] 轮到它时再问一次还要不要弹；[onShown] 真正显示出来时调用。
  * ```
  * if (overlay.imagePopup(imageUrl)) openLink(link)
  * ```
  */
-suspend fun OverlayController.imagePopup(imageUrl: String, isAd: Boolean = false, contentDescription: String? = null): Boolean =
-    requests.await(false) { r, visible, onHidden -> ImagePopup(visible, imageUrl, isAd, contentDescription, r::answer, onHidden) }
+suspend fun OverlayController.imagePopup(imageUrl: String, isAd: Boolean = false, contentDescription: String? = null, valid: () -> Boolean = { true }, onShown: () -> Unit = {}): Boolean =
+    requests.await(false, PromptRule(PromptPriority.PROMOTION, valid = valid, onShown = onShown)) { r, visible, onHidden -> ImagePopup(visible, imageUrl, isAd, contentDescription, r::answer, onHidden) }
 
 @Composable
 private fun ImagePopup(visible: Boolean, imageUrl: String, isAd: Boolean, contentDescription: String?, onResult: (Boolean) -> Unit, onHidden: () -> Unit) {

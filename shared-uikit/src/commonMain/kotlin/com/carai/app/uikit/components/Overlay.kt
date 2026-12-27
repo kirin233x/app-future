@@ -3,6 +3,7 @@ package com.carai.app.uikit.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -11,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.overlay.PromptRule
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.uikit.components.overlay.KeyboardAvoidingPage
@@ -24,6 +26,7 @@ import com.carai.app.uikit.components.overlay.OverlayStackContent
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.page.Kit
+import com.carai.app.uikit.util.rememberPageVisible
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.saveImageToAlbum
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -126,19 +129,20 @@ class OverlayController {
     // ---- 弹窗 / 菜单 ----
 
     fun showConfirm(spec: ConfirmSpec) = requests.add(
-        OverlayRequest(false, spec.onResult) { r, visible, onHidden -> ConfirmRequestDialog(spec, visible, r::answer, onHidden) },
+        OverlayRequest(false, spec.onResult, ui = { r, visible, onHidden -> ConfirmRequestDialog(spec, visible, r::answer, onHidden) }),
     )
 
-    /** 确认框，挂起直到用户选择，确定返回 true */
+    /** 确认框，挂起直到用户选择，确定返回 true。App 主动弹的（不是用户操作引出来的）要传 [rule]，见 [PromptRule] */
     suspend fun confirm(
         title: String,
         message: String = "",
         confirmText: String = i18n("ui_ok"),
         cancelText: String? = i18n("ui_cancel"),
         destructive: Boolean = false,
+        rule: PromptRule = PromptRule(),
     ): Boolean {
         val spec = ConfirmSpec(title, message, confirmText, cancelText, destructive)
-        return requests.await(false) { r, visible, onHidden -> ConfirmRequestDialog(spec, visible, r::answer, onHidden) }
+        return requests.await(false, rule) { r, visible, onHidden -> ConfirmRequestDialog(spec, visible, r::answer, onHidden) }
     }
 
     /** 带一个输入框的弹窗，返回输入内容，取消返回 null */
@@ -208,6 +212,8 @@ fun OverlayHost(bottomInset: Float = 0f, content: @Composable () -> Unit) {
     val config = LocalConfiguration.current
     val topInset = maxOf(config.safeAreaInsets.top, config.statusBarHeight)
     DisposableEffect(controller) { onDispose { controller.close() } }
+    val visible = rememberPageVisible()
+    LaunchedEffect(visible) { controller.requests.setPageVisible(visible) }
     CompositionLocalProvider(LocalOverlay provides controller, LocalOverlayStack provides stack, LocalKeyboardState provides keyboard) {
         Box(Modifier.fillMaxSize()) {
             KeyboardAvoidingPage(bottomInset.dp, content)

@@ -608,6 +608,17 @@ PulseRings(running = searching) { AppIcon(AppIcons.BLUETOOTH) }
 | `suspend actionSheet(actions, title)` | 选中下标，取消为 `null` |
 | `previewImages(urls, index)` | 全屏图片预览 |
 
+**一个页面同一时刻只弹一个**（`core/overlay/PromptQueue`），从高到低：
+
+| `PromptPriority` | 用在 | 规则 |
+|---|---|---|
+| `BLOCKING` | 必须升级 | 等用户处理完正在看的那个，然后插到最前 |
+| `USER`（默认） | 用户操作引出来的确认、输入、菜单 | 不会被打断 |
+| `NOTICE` | 可选升级、功能引导 | 页面看不见时先不弹 |
+| `PROMOTION` | 活动图（`overlay.imagePopup` 自带） | 同上；正在显示时别的来了就让位，按关闭处理 |
+
+App 主动弹的要传 `rule = PromptRule(PromptPriority.NOTICE, key, valid, onShown)`：`key` 相同的不重复弹，`valid` 在轮到它时再问一次要不要弹，`onShown` 用来计次数和曝光。让位、页面销毁都按「取消」返回，不会替用户点确定。隐私协议是整页拦住，同意之前别的弹窗都不出现。系统权限只在用户点了要用它的功能时申请，不在启动时弹。
+
 用 `visible: Boolean` 控制显示的组件（`AppBottomSheet`、`AppDialog`、`DatePickerSheet` 等）要一直留在组合里，不要写成 `if (show) XxxSheet(…)`，否则没有退场动画。
 
 ## 图片解码

@@ -37,7 +37,7 @@ class PromotionCenter(
     private var splashTaken = false
     private val _popup = MutableStateFlow<Promotion?>(null)
 
-    /** 现在该弹的首页弹窗；弹出后调 [onPopupShown] */
+    /** 现在该弹的首页弹窗；弹出时调 [onPopupShown]，关掉后调 [onPopupClosed] */
     val popup: StateFlow<Promotion?> = _popup.asStateFlow()
 
     private val imageDir get() = Paths.join(files.cacheDir, DIR)
@@ -52,10 +52,8 @@ class PromotionCenter(
         return SplashContent(chosen, imagePath(chosen))
     }
 
-    fun onPopupShown(promotion: Promotion) {
-        markShown(promotion)
-        _popup.value = null
-    }
+    fun onPopupShown(promotion: Promotion) = markShown(promotion)
+    fun onPopupClosed() { _popup.value = null }
 
     /** 拉取最新配置。失败时保留上次的 */
     suspend fun refresh() {
@@ -81,7 +79,8 @@ class PromotionCenter(
         }
     }
 
-    private fun canShow(p: Promotion): Boolean {
+    /** 在有效期内，也没有超过次数。排队等了一阵的弹窗，轮到时再问一次 */
+    fun canShow(p: Promotion): Boolean {
         val now = clock.nowMillis()
         val s = shown()[p.id] ?: Shown()
         return p.isActive(now) && (p.maxTimes == 0 || s.times < p.maxTimes) && now - s.lastMs >= p.intervalHours * 3_600_000L

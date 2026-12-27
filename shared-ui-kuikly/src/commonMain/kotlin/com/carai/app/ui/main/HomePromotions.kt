@@ -33,7 +33,7 @@ internal fun HomeSplash(graph: AppGraph, content: SplashContent, topInset: Float
     )
 }
 
-/** 首页活动弹窗，一次启动最多一个。和升级提示同时出现时排在它后面；必须升级时不弹 */
+/** 首页活动弹窗，一次启动最多一个。优先级最低，给升级提示和用户自己的操作让位；轮到它时已经过期、或必须升级的不弹 */
 @Composable
 internal fun HomePopup(graph: AppGraph) {
     val overlay = LocalOverlay.current
@@ -41,11 +41,16 @@ internal fun HomePopup(graph: AppGraph) {
     val popup by graph.promotions.popup.collectAsState()
     LaunchedEffect(popup?.id) {
         val p = popup ?: return@LaunchedEffect
-        if (graph.updates.check(graph.remoteConfig[Flags.UPDATE]) is UpdateState.Required) return@LaunchedEffect
-        graph.core.tracker.exposure("home_popup", p.trackParams())
-        val opened = overlay.imagePopup(p.imageUrl, p.isAd, p.title)
+        val opened = overlay.imagePopup(
+            p.imageUrl, p.isAd, p.title,
+            valid = { graph.promotions.canShow(p) && graph.updates.check(graph.remoteConfig[Flags.UPDATE]) !is UpdateState.Required },
+            onShown = {
+                graph.promotions.onPopupShown(p)
+                graph.core.tracker.exposure("home_popup", p.trackParams())
+            },
+        )
         // 关掉之后才清掉，否则状态一变这个协程会被取消，弹窗跟着消失
-        graph.promotions.onPopupShown(p)
+        graph.promotions.onPopupClosed()
         if (opened) {
             graph.core.tracker.click("home_popup", p.trackParams())
             if (p.link.isNotEmpty()) openLink(p.link)

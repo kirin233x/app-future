@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -108,9 +109,13 @@ class PromotionTest {
             val center = launch().apply { refresh() }
             val p = assertNotNull(center.popup.value)
             assertEquals("p", p.id)
+            assertTrue(center.canShow(p))
             center.onPopupShown(p)
+            assertEquals(p, center.popup.value, "正在显示时不能清掉")
+            center.onPopupClosed()
             assertNull(center.popup.value)
         }
+        assertFalse(launch().canShow(Promotion("p", "u", maxTimes = 2, intervalHours = 0)), "排队等到次数用完了")
         assertEquals("next", launch().apply { refresh() }.popup.value?.id)
         backend = AppResult.Failure(AppError.Network("断网"))
         assertNull(launch().apply { refresh() }.popup.value, "拉不到最新的就不弹")

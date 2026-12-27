@@ -7,6 +7,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.carai.app.core.overlay.PromptQueue
+import com.carai.app.core.overlay.PromptRule
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -15,16 +17,18 @@ import kotlin.coroutines.resume
 internal class OverlayRequest<T>(
     private val fallback: T,
     private val onResult: (T) -> Unit,
+    rule: PromptRule = PromptRule(),
     val ui: @Composable (request: OverlayRequest<T>, visible: Boolean, onHidden: () -> Unit) -> Unit,
 ) {
-    var answered by mutableStateOf(false)
-        private set
-    var shown = false
+    internal val entry = PromptQueue.Entry(rule, ::cancel)
+    internal var onAnswered: () -> Unit = {}
+    private var answered = false
 
     fun answer(value: T) {
         if (answered) return
         answered = true
         onResult(value)
+        onAnswered()
     }
 
     fun cancel() = answer(fallback)
@@ -34,43 +38,45 @@ internal class OverlayRequest<T>(
 }
 
 /**
- * 命令式弹窗的队列：连续调用时逐个弹出；前一个给出结果后立刻弹下一个，两者的退场与进场重叠。
- * 每个请求必定得到结果：用户选择、协程取消、页面销毁都会走到 answer，不会有协程一直挂着。
+ * 命令式弹窗的显示：谁先谁后由 [PromptQueue] 决定；前一个给出结果后立刻弹下一个，两者的退场与进场重叠。
+ * 每个请求必定得到结果：用户选择、让位、协程取消、页面销毁都会走到 answer，不会有协程一直挂着。
  */
 @Stable
 internal class OverlayRequests {
-    private val queue = mutableStateListOf<OverlayRequest<*>>()
-    private var closed = false
+    /** 显示过的要等退场动画结束才移除 */
+    private val alive = mutableStateListOf<OverlayRequest<*>>()
+    private var current by mutableStateOf<PromptQueue.Entry?>(null)
+    private val queue = PromptQueue { sync() }
+
+    private fun sync() { current = queue.current }
+
+    fun setPageVisible(visible: Boolean) { queue.pageVisible = visible }
 
     fun add(request: OverlayRequest<*>) {
-        if (closed) request.cancel() else queue.add(request)
+        request.onAnswered = {
+            if (!request.entry.shown) alive.remove(request)
+            queue.answered(request.entry)
+        }
+        alive.add(request)
+        queue.add(request.entry)
     }
 
-    suspend fun <T> await(fallback: T, ui: @Composable (OverlayRequest<T>, Boolean, () -> Unit) -> Unit): T =
+    suspend fun <T> await(fallback: T, rule: PromptRule = PromptRule(), ui: @Composable (OverlayRequest<T>, Boolean, () -> Unit) -> Unit): T =
         suspendCancellableCoroutine { cont ->
-            val request = OverlayRequest(fallback, { if (cont.isActive) cont.resume(it) }, ui)
+            val request = OverlayRequest(fallback, { if (cont.isActive) cont.resume(it) }, rule, ui)
             add(request)
-            cont.invokeOnCancellation {
-                request.cancel()
-                if (!request.shown) queue.remove(request)
-            }
+            cont.invokeOnCancellation { request.cancel() }
         }
 
     fun close() {
-        closed = true
-        queue.toList().forEach { it.cancel() }
-        queue.clear()
+        queue.close()
+        alive.clear()
     }
 
     @Composable
     fun Content() {
-        val current = queue.firstOrNull { !it.answered }
-        queue.forEach { request ->
-            key(request) {
-                val visible = request === current
-                if (visible) request.shown = true
-                request.Content(visible) { queue.remove(request) }
-            }
+        alive.forEach { request ->
+            if (request.entry.shown) key(request) { request.Content(request.entry === current) { alive.remove(request) } }
         }
     }
 }
