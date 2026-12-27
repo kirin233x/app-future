@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""协议检查自己的测试：故意写错，确认会被发现。运行 python3 tools/protocol/test_contract.py"""
+import copy
+import os
+import sys
+import unittest
+
+sys.dont_write_bytecode = True
+import contract
+
+os.chdir(os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..'))
+
+
+def read(path):
+    with open(path, encoding='utf-8') as h:
+        return h.read()
+
+
+class ContractTest(unittest.TestCase):
+    def setUp(self):
+        self.contracts = {c['module']: c for c in contract.load()}
+        self.location = self.contracts['KRLocationModule']
+
+    def host(self, name, *edits, module='KRLocationModule'):
+        c = self.contracts[module]
+        src = '\n'.join(read(f) for f in contract.host_files(c)[name])
+        for old, new in edits:
+            self.assertIn(old, src)
+            src = src.replace(old, new)
+        return contract.check_host(c, name, src)
+
+    def test_repeated_generation_is_identical(self):
+        first = contract.outputs(contract.load(), read(contract.DOC))
+        self.assertEqual(first, contract.outputs(contract.load(), first[contract.DOC]))
+        for path, body in first.items():
+            self.assertEqual(read(path), body, path)
+
+    def test_hosts_match_now(self):
+        for name in self.contracts:
+            for host in ('Android', 'iOS', '鸿蒙'):
+                self.assertEqual([], self.host(host, module=name), f'{name} {host}')
+
+    def test_missing_method(self):
+        self.assertTrue(self.host('Android', ('"current"', '"locate"')))
+        self.assertTrue(self.host('iOS', ('- (id)current:', '- (id)locate:')))
+        self.assertTrue(self.host('鸿蒙', ("'current'", "'locate'")))
+
+    def test_changed_type(self):
+        self.assertTrue(self.host('Android', ('optLong("timeoutMs"', 'optString("timeoutMs"')))
+        self.assertTrue(self.host('iOS', ('KRStr(p[@"accuracy"])', '[p[@"accuracy"] intValue]')))
+        self.assertTrue(self.host('鸿蒙', ('timeoutMs?: number', 'timeoutMs?: string')))
+
+    def test_renamed_result_and_unknown_code(self):
+        self.assertTrue(self.host('Android', ('"latitude" to', '"lat" to')))
+        self.assertTrue(self.host('iOS', ('@"latitude":', '@"lat":')))
+        self.assertTrue(self.host('鸿蒙', ("fail('disabled'", "fail('off'")))
+
+    def test_breaking_change_needs_a_new_version(self):
+        new = copy.deepcopy(self.location)
+        params, result = new['methods'][0]['params'], new['methods'][0]['result']
+        self.assertEqual([], contract.breaking(self.location, new))
+        params.append({'name': 'extra', 'type': 'bool', 'optional': True})
+        result.append({'name': 'heading', 'type': 'double', 'optional': True, 'default': 0})
+        self.assertEqual([], contract.breaking(self.location, new), '加可选字段是兼容的')
+        result[0]['type'] = 'string'
+        del params[1]
+        self.assertEqual(['current.timeoutMs', 'current.latitude'], contract.breaking(self.location, new))
+        new['version'] = 2
+        self.assertEqual([], contract.breaking(self.location, new))
+
+
+if __name__ == '__main__':
+    unittest.main()

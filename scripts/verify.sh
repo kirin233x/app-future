@@ -5,6 +5,7 @@
 set -eo pipefail
 cd "$(dirname "$0")/.."
 python3 tools/check/rules.py
+python3 tools/protocol/test_contract.py
 TASKS=(:shared-core:jvmTest :shared-domain:jvmTest :androidApp:assembleDebug)
 [ "${1:-}" = "--host" ] && TASKS+=(:androidApp:testDebugUnitTest)
 ./gradlew "${TASKS[@]}" --console=plain

@@ -1,0 +1,21 @@
+{
+  "module": "KRDeviceKeyModule",
+  "kotlin": "DeviceKeyProtocol",
+  "version": 1,
+  "doc": "私钥必须在系统安全硬件里，每次签名都要验证指纹或面容。详见 [verify](verify.md)。",
+  "methods": [
+    {"name": "create", "call": "once", "doc": "同名的会被替换",
+      "params": [{"name": "alias", "type": "string", "sample": "login"}],
+      "result": [{"name": "publicKey", "type": "string", "doc": "X.509 SubjectPublicKeyInfo 的 Base64", "sample": "cHVi"}],
+      "errors": {"not_available": "没有录入指纹或面容", "error": "其他错误"}},
+    {"name": "sign", "call": "once", "doc": "弹出验证后签名",
+      "params": [
+        {"name": "alias", "type": "string", "sample": "login"},
+        {"name": "data", "type": "string", "doc": "要签名的内容", "sample": "内容"},
+        {"name": "reason", "type": "string", "doc": "显示在系统验证框上", "sample": "验证身份"}],
+      "result": [{"name": "signature", "type": "string", "doc": "SHA256withECDSA，DER 的 Base64", "sample": "c2ln"}],
+      "errors": {"cancelled": "用户取消", "failed": "验证没通过", "locked": "错误次数过多被系统锁定", "not_available": "没有硬件或没有录入", "error": "其他错误", "key_lost": "密钥不存在或因指纹变化作废"}},
+    {"name": "remove", "call": "post",
+      "params": [{"name": "alias", "type": "string", "sample": "login"}]}
+  ]
+}

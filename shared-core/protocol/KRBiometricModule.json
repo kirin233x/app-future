@@ -1,0 +1,17 @@
+{
+  "module": "KRBiometricModule",
+  "kotlin": "BiometricProtocol",
+  "version": 1,
+  "doc": "详见 [biometric](biometric.md)。",
+  "methods": [
+    {"name": "availability", "call": "once",
+      "params": [],
+      "result": [
+        {"name": "available", "type": "bool", "sample": true},
+        {"name": "type", "type": "string", "enum": ["fingerprint", "face", "none"], "sample": "face"},
+        {"name": "reason", "type": "string", "optional": true, "default": "", "doc": "用不了的原因", "sample": ""}]},
+    {"name": "authenticate", "call": "once",
+      "params": [{"name": "reason", "type": "string", "doc": "显示在系统验证框上", "sample": "验证身份"}],
+      "errors": {"cancelled": "用户取消", "failed": "验证没通过", "locked": "错误次数过多被系统锁定", "not_available": "没有硬件或没有录入", "error": "其他错误"}}
+  ]
+}

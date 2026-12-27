@@ -1,0 +1,16 @@
+{
+  "module": "KRPermissionModule",
+  "kotlin": "PermissionProtocol",
+  "version": 1,
+  "doc": "",
+  "methods": [
+    {"name": "status", "call": "once",
+      "params": [{"name": "permission", "type": "string", "enum": ["camera", "microphone", "location", "photos", "notifications"], "sample": "camera"}],
+      "result": [{"name": "status", "type": "string", "enum": ["granted", "denied", "permanently_denied", "not_determined", "restricted"], "sample": "granted"}]},
+    {"name": "request", "call": "once", "doc": "弹系统授权框，已经决定过的直接返回结果",
+      "params": [{"name": "permission", "type": "string", "enum": ["camera", "microphone", "location", "photos", "notifications"], "sample": "camera"}],
+      "result": [{"name": "status", "type": "string", "enum": ["granted", "denied", "permanently_denied", "not_determined", "restricted"], "sample": "granted"}]},
+    {"name": "openSettings", "call": "post",
+      "params": []}
+  ]
+}

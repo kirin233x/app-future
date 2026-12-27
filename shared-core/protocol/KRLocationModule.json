@@ -1,0 +1,21 @@
+{
+  "module": "KRLocationModule",
+  "kotlin": "LocationProtocol",
+  "version": 1,
+  "doc": "单次定位，返回 WGS84。权限由共享层先申请。",
+  "methods": [
+    {"name": "current", "call": "once", "doc": "",
+      "params": [
+        {"name": "accuracy", "type": "string", "enum": ["high", "balanced", "low"], "sample": "balanced"},
+        {"name": "timeoutMs", "type": "long", "doc": "毫秒，原生自己计时；共享层再多等 3 秒兜底", "sample": 10000},
+        {"name": "maxCacheAgeMs", "type": "long", "doc": "毫秒，可以用多久以内的缓存位置，0 = 必须重新定位", "sample": 60000}],
+      "result": [
+        {"name": "latitude", "type": "double", "doc": "度", "sample": 31.2304},
+        {"name": "longitude", "type": "double", "doc": "度", "sample": 121.4737},
+        {"name": "accuracy", "type": "double", "optional": true, "default": -1, "doc": "米，未知 -1", "sample": 20.5},
+        {"name": "altitude", "type": "double", "optional": true, "default": 0, "doc": "米", "sample": 4.2},
+        {"name": "speed", "type": "double", "optional": true, "default": 0, "doc": "米/秒", "sample": 1.5},
+        {"name": "time", "type": "long", "optional": true, "default": 0, "doc": "定位时刻，毫秒时间戳", "sample": 1798340400000}],
+      "errors": {"timeout": "超时且没有可用的缓存位置", "unavailable": "系统定位服务出错", "disabled": "系统定位开关关着", "denied": "没有权限"}}
+  ]
+}

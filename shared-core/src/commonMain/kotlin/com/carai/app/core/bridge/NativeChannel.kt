@@ -107,6 +107,9 @@ internal suspend fun NativeChannel.request(module: String, method: String, timeo
 
 internal fun JsonElement?.primitiveContent(): String? = (this as? JsonPrimitive)?.contentOrNull
 
+/** 不带引号的值（数字、布尔）；字符串返回 null */
+internal fun JsonElement?.primitiveValue(): String? = (this as? JsonPrimitive)?.takeIf { !it.isString }?.contentOrNull
+
 internal fun JsonObject.stringMap(): Map<String, String> =
     entries.associate { (k, v) -> k to (v.primitiveContent() ?: v.toString()) }
 

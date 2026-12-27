@@ -10,6 +10,14 @@
 
 `RoutingChannel` 按调用线程自动选择，业务代码无感。协议的 Kotlin 侧实现**只有一份**：`shared-core/.../bridge/ChannelServices.kt`（`NativeKeyValueStore`、`NativeHttpEngine`… 都基于 `NativeChannel` 接口），可以用 `FakeNativeChannel` 在 JVM 上单测协议。
 
+## 协议文件
+`shared-core/protocol/*.json` 定义了方法、字段、类型、单位、可空、默认值和错误码。改协议的顺序：改 json → `python3 tools/protocol/gen.py` → 改三端实现 → `python3 tools/check/rules.py`。
+- 生成的内容：`core/bridge/protocol/` 的 Kotlin 类型、测试用的样例和假原生、本文里带「生成」标记的表格。不要手改。原生代码不生成，由检查核对方法名、参数类型、返回字段、错误码。
+- 兼容：加可选字段不用升版本；删字段、改类型、加必填参数要升 `version`，三端一起改。App 和三端实现打在同一个包里，运行时不协商版本，版本号只用来提醒这是不兼容的改动。
+- 必填字段缺失或类型不对时返回错误码 `protocol`，不用默认值顶替。
+- 线程与回调见下面的通用约定；异步单次只认第一次回调，取消或超时后回调被释放。
+- 已迁移 **6 / 20**：KV、定位、权限、生物识别、扫码、设备密钥。其余模块还是手写协议，改的时候照本文表格，三端一起改；检查只能核对它们有没有登记。
+
 ## 通用约定
 - 模块名 = Kotlin `moduleName()` = Android `moduleExport` 注册名 = **iOS 类名** = 鸿蒙注册 Map 的 key。
 - 参数：JSON 字符串。返回值 / 回调：字符串（JSON 文本或纯值）。
@@ -34,14 +42,21 @@
 
 宿主通道下 Module 没有 Kuikly 上下文：Android 用 `appContext` / `hostActivity`（`ModuleSupport.kt`，取不到 Kuikly 的 context 时回落到 `HostRuntime`），鸿蒙用 `AppGlobal`。
 
+<!-- 生成 KRKVModule -->
 ## KRKVModule（同步）
+键值存储（MMKV），毫秒级。协议版本 1，来源 [KRKVModule.json](../../shared-core/protocol/KRKVModule.json)，由 `tools/protocol/gen.py` 生成。
+
 | 方法 | 参数 | 返回 |
 |---|---|---|
-| get | `{id, key, type: string|int|long|bool|double, default}` | 值的字符串（bool 为 "1"/"0"） |
-| put | `{id, key, type, value}` | "" |
-| contains | `{id, key}` | "1"/"0" |
-| remove / clear | `{id, key}` / `{id}` | "" |
-| keys | `{id}` | JSON 数组 |
+| get：按 type 读取；没有这个键或读不出来返回 default | `{id: string, key: string, type: string\|int\|long\|bool\|double, default: string}` | 值的字符串，bool 为 "1" / "0" |
+| put | `{id: string, key: string, type: string\|int\|long\|bool\|double, value: string}` | "" |
+| contains | `{id: string, key: string}` | "1" / "0" |
+| remove | `{id: string, key: string}` | "" |
+| keys | `{id: string}` | JSON 字符串数组 |
+| clear | `{id: string}` | "" |
+
+字段：`id` 哪个库，空 = 默认库。
+<!-- 结束 KRKVModule -->
 
 ## KRHttpModule
 | 方法 | 方式 | 参数 |
@@ -82,19 +97,27 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 
 原生转给 `TrackerAdapter`（见 [tracker.md](tracker.md)）；`crash` / `setCrashUserId` 转给 `CrashAdapter`（见 [crash.md](crash.md)，没接 SDK 时忽略）。
 
-## KRPermissionModule（异步单次）
-| 方法 | 参数 | 回调 |
+<!-- 生成 KRPermissionModule -->
+## KRPermissionModule（异步单次、只发不收）
+协议版本 1，来源 [KRPermissionModule.json](../../shared-core/protocol/KRPermissionModule.json)，由 `tools/protocol/gen.py` 生成。
+
+| 方法 | 参数 | 返回 |
 |---|---|---|
-| status | `{permission: camera|microphone|location|photos|notifications}` | `{ok:true, status}` |
-| request | 同上 | `{ok:true, status}` |
-| openSettings | `{}` | 无 |
+| status | `{permission: camera\|microphone\|location\|photos\|notifications}` | `{ok: true, status: granted\|denied\|permanently_denied\|not_determined\|restricted}` |
+| request：弹系统授权框，已经决定过的直接返回结果 | `{permission: camera\|microphone\|location\|photos\|notifications}` | `{ok: true, status: granted\|denied\|permanently_denied\|not_determined\|restricted}` |
+| openSettings | `{}` | 不回调 |
+<!-- 结束 KRPermissionModule -->
 
-status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restricted`。
-
+<!-- 生成 KRLocationModule -->
 ## KRLocationModule（异步单次）
-| 方法 | 参数 | 回调 |
+单次定位，返回 WGS84。权限由共享层先申请。协议版本 1，来源 [KRLocationModule.json](../../shared-core/protocol/KRLocationModule.json)，由 `tools/protocol/gen.py` 生成。
+
+| 方法 | 参数 | 返回 |
 |---|---|---|
-| current | `{accuracy: high|balanced|low, timeoutMs, maxCacheAgeMs}` | `{ok:true, latitude, longitude, accuracy, altitude, speed, time}`（WGS84）或 `{ok:false, code: timeout|unavailable|disabled|denied, message}` |
+| current | `{accuracy: high\|balanced\|low, timeoutMs: long, maxCacheAgeMs: long}` | `{ok: true, latitude: double, longitude: double, accuracy?: double, altitude?: double, speed?: double, time?: long}` 或 `{ok: false, code, message}`，code：`timeout` 超时且没有可用的缓存位置、`unavailable` 系统定位服务出错、`disabled` 系统定位开关关着、`denied` 没有权限 |
+
+字段：`timeoutMs` 毫秒，原生自己计时；共享层再多等 3 秒兜底；`maxCacheAgeMs` 毫秒，可以用多久以内的缓存位置，0 = 必须重新定位；`latitude` 度；`longitude` 度；`accuracy` 米，未知 -1；`altitude` 米；`speed` 米/秒；`time` 定位时刻，毫秒时间戳。
+<!-- 结束 KRLocationModule -->
 
 ## KRCryptoModule（同步，返回 JSON 字符串）
 | 方法 | 参数 | 返回 |
@@ -162,13 +185,17 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 图片已压缩为 JPEG 写到 App 缓存目录（`picked/`），已按 EXIF 方向转正。详见 [media](media.md)。
 
+<!-- 生成 KRBiometricModule -->
 ## KRBiometricModule（异步单次）
-| 方法 | 参数 | 回调 |
-|---|---|---|
-| availability | `{}` | `{ok:true, available: bool, type: fingerprint\|face\|none, reason?}` |
-| authenticate | `{reason}` | `{ok:true}` 或 `{ok:false, code: cancelled\|failed\|locked\|not_available\|error, message}` |
+详见 [biometric](biometric.md)。协议版本 1，来源 [KRBiometricModule.json](../../shared-core/protocol/KRBiometricModule.json)，由 `tools/protocol/gen.py` 生成。
 
-详见 [biometric](biometric.md)。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| availability | `{}` | `{ok: true, available: bool, type: fingerprint\|face\|none, reason?: string}` |
+| authenticate | `{reason: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`failed` 验证没通过、`locked` 错误次数过多被系统锁定、`not_available` 没有硬件或没有录入、`error` 其他错误 |
+
+字段：`reason` 用不了的原因；`reason` 显示在系统验证框上。
+<!-- 结束 KRBiometricModule -->
 
 ## KRSecureModule（同步，返回 JSON 字符串）
 | 方法 | 参数 | 返回 |
@@ -188,12 +215,14 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 通知点击由宿主直接交给页面栈的 `openLink(link, "push")`，不回到这个 Module。Kuikly 自带 `KRNotifyModule`，所以这里不叫那个名字。详见 [notify](notify.md)。
 
+<!-- 生成 KRScanModule -->
 ## KRScanModule（异步单次）
-| 方法 | 参数 | 回调 |
-|---|---|---|
-| scan | `{}` | `{ok:true, text}` 或 `{ok:false, code: cancelled\|unavailable\|error, message}` |
+相机权限由共享层先申请。详见 [scan](scan.md)。协议版本 1，来源 [KRScanModule.json](../../shared-core/protocol/KRScanModule.json)，由 `tools/protocol/gen.py` 生成。
 
-相机权限由共享层先申请。详见 [scan](scan.md)。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| scan | `{}` | `{ok: true, text: string}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`unavailable` 相机不可用或页面未就绪、`error` 其他错误 |
+<!-- 结束 KRScanModule -->
 
 ## KRSocketModule（异步多次）
 | 方法 | 参数 | 回调 |
@@ -240,14 +269,18 @@ status：`granted` / `denied` / `permanently_denied` / `not_determined` / `restr
 
 渠道 id 见共享层 `ShareChannel`。`im`、`copy_link`、`save_image` 在共享层处理，不会传到原生。详见 [share](share.md)。
 
-## KRDeviceKeyModule（异步单次）
-| 方法 | 参数 | 回调 |
-|---|---|---|
-| create | `{alias}` | `{ok:true, publicKey}`：X.509 SubjectPublicKeyInfo 的 Base64；同名的会被替换 |
-| sign | `{alias, data, reason}` | 弹出指纹 / 面容验证后 `{ok:true, signature}`：SHA256withECDSA，DER 的 Base64 |
-| remove | `{alias}` | 不回调 |
+<!-- 生成 KRDeviceKeyModule -->
+## KRDeviceKeyModule（异步单次、只发不收）
+私钥必须在系统安全硬件里，每次签名都要验证指纹或面容。详见 [verify](verify.md)。协议版本 1，来源 [KRDeviceKeyModule.json](../../shared-core/protocol/KRDeviceKeyModule.json)，由 `tools/protocol/gen.py` 生成。
 
-失败 `{ok:false, code: cancelled\|failed\|locked\|not_available\|key_lost\|error, message}`；`key_lost` 表示密钥不存在或因指纹变化作废。私钥必须在系统安全硬件里，每次签名都要验证。详见 [verify](verify.md)。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| create：同名的会被替换 | `{alias: string}` | `{ok: true, publicKey: string}` 或 `{ok: false, code, message}`，code：`not_available` 没有录入指纹或面容、`error` 其他错误 |
+| sign：弹出验证后签名 | `{alias: string, data: string, reason: string}` | `{ok: true, signature: string}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`failed` 验证没通过、`locked` 错误次数过多被系统锁定、`not_available` 没有硬件或没有录入、`error` 其他错误、`key_lost` 密钥不存在或因指纹变化作废 |
+| remove | `{alias: string}` | 不回调 |
+
+字段：`publicKey` X.509 SubjectPublicKeyInfo 的 Base64；`data` 要签名的内容；`reason` 显示在系统验证框上；`signature` SHA256withECDSA，DER 的 Base64。
+<!-- 结束 KRDeviceKeyModule -->
 
 ## KRWidgetModule（只发不收）
 | 方法 | 参数 |

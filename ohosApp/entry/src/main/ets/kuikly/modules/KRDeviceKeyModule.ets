@@ -45,6 +45,9 @@ export class KRDeviceKeyModule extends KuiklyRenderBaseModule {
       huks.deleteKeyItem(alias, {}).catch(() => {});
       return null;
     }
+    if (method !== 'create' && method !== 'sign') {
+      return null;
+    }
     const work = method === 'create' ? this.create(alias) : this.sign(alias, a.data ?? '', a.reason ?? '');
     work.then((r: Object) => ModuleSupport.reply(callback, r))
       .catch((e: BusinessError) => ModuleSupport.reply(callback, fail(KRDeviceKeyModule.codeOf(e.code), e.message ?? '')));

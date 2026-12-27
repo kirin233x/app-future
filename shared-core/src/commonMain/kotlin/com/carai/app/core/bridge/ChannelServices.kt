@@ -1,5 +1,11 @@
 package com.carai.app.core.bridge
 
+import com.carai.app.core.bridge.protocol.BiometricProtocol
+import com.carai.app.core.bridge.protocol.KvProtocol
+import com.carai.app.core.bridge.protocol.LocationProtocol
+import com.carai.app.core.bridge.protocol.NativeException
+import com.carai.app.core.bridge.protocol.PermissionProtocol
+import com.carai.app.core.bridge.protocol.ScanProtocol
 import com.carai.app.core.widget.HomeWidgetService
 import com.carai.app.core.biometric.DeviceKeyService
 import com.carai.app.core.share.ShareService
@@ -113,12 +119,9 @@ class ChannelPlatformServices(
 // ---------------------------------------------------------------- KV（KRKVModule，同步）
 
 class NativeKeyValueStore(override val id: String, private val channel: NativeChannel) : KeyValueStore {
-    private fun call(method: String, vararg p: Pair<String, Any?>): String =
-        channel.callSync(M.KV, method, nativeArgs("id" to id, *p))
-
-    private fun get(key: String, type: String, default: String) = call("get", "key" to key, "type" to type, "default" to default)
+    private fun get(key: String, type: String, default: String) = KvProtocol.get(channel, id, key, type, default)
     private fun put(key: String, type: String, value: String) {
-        call("put", "key" to key, "type" to type, "value" to value)
+        KvProtocol.put(channel, id, key, type, value)
     }
 
     override fun getString(key: String): String? = if (contains(key)) get(key, "string", "") else null
@@ -135,13 +138,13 @@ class NativeKeyValueStore(override val id: String, private val channel: NativeCh
     override fun putBoolean(key: String, value: Boolean) = put(key, "bool", if (value) "1" else "0")
     override fun getDouble(key: String, default: Double) = get(key, "double", default.toString()).toDoubleOrNull() ?: default
     override fun putDouble(key: String, value: Double) = put(key, "double", value.toString())
-    override fun contains(key: String) = call("contains", "key" to key) == "1"
+    override fun contains(key: String) = KvProtocol.contains(channel, id, key) == "1"
     override fun remove(key: String) {
-        call("remove", "key" to key)
+        KvProtocol.remove(channel, id, key)
     }
-    override fun keys(): Set<String> = runCatching { AppJson.parseToJsonElement(call("keys")).contentList().toSet() }.getOrDefault(emptySet())
+    override fun keys(): Set<String> = runCatching { AppJson.parseToJsonElement(KvProtocol.keys(channel, id)).contentList().toSet() }.getOrDefault(emptySet())
     override fun clear() {
-        call("clear")
+        KvProtocol.clear(channel, id)
     }
 }
 
@@ -275,33 +278,25 @@ class NativeCrashSink(private val channel: NativeChannel) : CrashSink {
 // ---------------------------------------------------------------- 权限（KRPermissionModule，异步）
 
 class NativePermissionService(private val channel: NativeChannel) : PermissionService {
-    override suspend fun status(permission: Permission) = query("status", permission)
-    override suspend fun request(permission: Permission) = query("request", permission)
-    override fun openAppSettings() = channel.post(M.PERMISSION, "openSettings")
+    override suspend fun status(permission: Permission) = of { PermissionProtocol.status(channel, permission.id).status }
+    override suspend fun request(permission: Permission) = of { PermissionProtocol.request(channel, permission.id).status }
+    override fun openAppSettings() = PermissionProtocol.openSettings(channel)
 
-    private suspend fun query(method: String, p: Permission): PermissionStatus {
-        val r = channel.await(M.PERMISSION, method, nativeArgs("permission" to p.id))
-        return if (r.ok) PermissionStatus.of(r.str("status")) else PermissionStatus.DENIED
-    }
+    /** 问不出结果时当作没有权限 */
+    private suspend fun of(query: suspend () -> String): PermissionStatus =
+        try { PermissionStatus.of(query()) } catch (e: NativeException) { PermissionStatus.DENIED }
 }
 
 // ---------------------------------------------------------------- 定位（KRLocationModule，异步）
 
 class NativeLocationProvider(private val channel: NativeChannel) : LocationProvider {
     override suspend fun current(options: LocationOptions): Location {
-        val params = nativeArgs("accuracy" to options.accuracy.id, "timeoutMs" to options.timeoutMs, "maxCacheAgeMs" to options.maxCacheAgeMs)
-        val r = withTimeoutOrNull(options.timeoutMs + 3000) { channel.await(M.LOCATION, "current", params) }
-            ?: throw LocationException("timeout", "定位超时")
-        if (!r.ok) throw LocationException(r.code, r.message)
-        return Location(
-            latitude = r.double("latitude"),
-            longitude = r.double("longitude"),
-            accuracy = r.double("accuracy", -1.0),
-            altitude = r.double("altitude"),
-            speed = r.double("speed"),
-            timeMillis = r.long("time"),
-            coordType = CoordType.WGS84,
-        )
+        val r = try {
+            withTimeoutOrNull(options.timeoutMs + 3000) { LocationProtocol.current(channel, options.accuracy.id, options.timeoutMs, options.maxCacheAgeMs) }
+        } catch (e: NativeException) {
+            throw LocationException(e.code, e.message.orEmpty())
+        } ?: throw LocationException(LocationProtocol.CurrentErrors.TIMEOUT, "定位超时")
+        return Location(r.latitude, r.longitude, r.accuracy, r.altitude, r.speed, r.time, CoordType.WGS84)
     }
 }
 
@@ -377,14 +372,13 @@ class NativeMediaPicker(private val channel: NativeChannel) : MediaPicker {
  */
 class NativeBiometricService(private val channel: NativeChannel) : BiometricService {
     override suspend fun availability(): BiometricAvailability {
-        val r = channel.await(M.BIOMETRIC, "availability")
-        val available = r.str("available").let { it == "true" || it == "1" }
-        return BiometricAvailability(available, BiometricType.of(r.str("type")), r.str("reason").ifBlank { null })
+        val r = try { BiometricProtocol.availability(channel) } catch (e: NativeException) { return BiometricAvailability(false, BiometricType.NONE, e.code) }
+        return BiometricAvailability(r.available, BiometricType.of(r.type), r.reason.ifBlank { null })
     }
 
     override suspend fun authenticate(reason: String): BiometricOutcome {
-        val r = channel.await(M.BIOMETRIC, "authenticate", nativeArgs("reason" to reason))
-        return if (r.ok) BiometricOutcome("ok") else BiometricOutcome(r.code, r.message)
+        try { BiometricProtocol.authenticate(channel, reason) } catch (e: NativeException) { return BiometricOutcome(e.code, e.message.orEmpty()) }
+        return BiometricOutcome("ok")
     }
 }
 
@@ -462,11 +456,10 @@ class NativeNotificationService(private val channel: NativeChannel) : Notificati
 
 /** scan {} → {ok:true, text} / {ok:false, code: cancelled|unavailable|error, message} */
 class NativeCodeScanner(private val channel: NativeChannel) : CodeScanner {
-    override suspend fun scan(): String? {
-        val r = channel.await(M.SCAN, "scan")
-        if (r.ok) return r.str("text")
-        if (r.code == "cancelled") return null
-        throw ScanException(r.code, r.message)
+    override suspend fun scan(): String? = try {
+        ScanProtocol.scan(channel).text
+    } catch (e: NativeException) {
+        if (e.code == ScanProtocol.ScanErrors.CANCELLED) null else throw ScanException(e.code, e.message.orEmpty())
     }
 }
 

@@ -1,0 +1,34 @@
+{
+  "module": "KRKVModule",
+  "kotlin": "KvProtocol",
+  "version": 1,
+  "doc": "键值存储（MMKV），毫秒级。",
+  "methods": [
+    {"name": "get", "call": "sync", "doc": "按 type 读取；没有这个键或读不出来返回 default",
+      "params": [
+        {"name": "id", "type": "string", "doc": "哪个库，空 = 默认库", "sample": "settings"},
+        {"name": "key", "type": "string", "sample": "launchCount"},
+        {"name": "type", "type": "string", "enum": ["string", "int", "long", "bool", "double"], "sample": "int"},
+        {"name": "default", "type": "string", "sample": "0"}],
+      "returns": {"doc": "值的字符串，bool 为 \"1\" / \"0\"", "sample": "3"}},
+    {"name": "put", "call": "sync",
+      "params": [
+        {"name": "id", "type": "string", "sample": "settings"},
+        {"name": "key", "type": "string", "sample": "launchCount"},
+        {"name": "type", "type": "string", "enum": ["string", "int", "long", "bool", "double"], "sample": "int"},
+        {"name": "value", "type": "string", "sample": "4"}],
+      "returns": {"doc": "\"\"", "sample": ""}},
+    {"name": "contains", "call": "sync",
+      "params": [{"name": "id", "type": "string", "sample": "settings"}, {"name": "key", "type": "string", "sample": "launchCount"}],
+      "returns": {"doc": "\"1\" / \"0\"", "sample": "1"}},
+    {"name": "remove", "call": "sync",
+      "params": [{"name": "id", "type": "string", "sample": "settings"}, {"name": "key", "type": "string", "sample": "launchCount"}],
+      "returns": {"doc": "\"\"", "sample": ""}},
+    {"name": "keys", "call": "sync",
+      "params": [{"name": "id", "type": "string", "sample": "settings"}],
+      "returns": {"doc": "JSON 字符串数组", "sample": "[\"launchCount\"]"}},
+    {"name": "clear", "call": "sync",
+      "params": [{"name": "id", "type": "string", "sample": "settings"}],
+      "returns": {"doc": "\"\"", "sample": ""}}
+  ]
+}

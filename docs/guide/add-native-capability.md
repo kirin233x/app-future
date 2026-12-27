@@ -25,19 +25,21 @@ class Scanner(private val service: ScanService, private val permissions: Permiss
 - `commonTest` 写单测
 
 ## 3. core：协议实现（基于 NativeChannel）
-`shared-core/.../bridge/ChannelServices.kt` 里加实现（Kuikly 页面和原生页面两条通道共用这一份）：
+先写协议文件 `shared-core/protocol/KRScanModule.json`（方法、参数、返回、错误码，照现有的写），在 `docs/modules/bridge.md` 里加两行标记 `<!-- 生成 KRScanModule -->` `<!-- 结束 KRScanModule -->`，再运行 `python3 tools/protocol/gen.py`，得到 `ScanProtocol`、`ScanSamples` 和文档表格。只支持同步、异步单次、只发不收；多次回调（下载进度、长连接）照 `NativeHttpEngine` 手写。
+
+`shared-core/.../bridge/` 里加实现（Kuikly 页面和原生页面两条通道共用这一份；`ChannelServices.kt` 已经很长，新的单独建文件）：
 ```kotlin
-/** 协议：KRScanModule.scan（异步单次）{} → {ok:true, text} / {ok:false, code:"cancelled"} */
 class NativeScanService(private val channel: NativeChannel) : ScanService {
-    override suspend fun scan(): String? {
-        val r = channel.await(M.SCAN, "scan")
-        return if (r.ok) r.str("text") else null
+    override suspend fun scan(): String? = try {
+        ScanProtocol.scan(channel).text
+    } catch (e: NativeException) {
+        if (e.code == ScanProtocol.ScanErrors.CANCELLED) null else throw ScanException(e.code, e.message.orEmpty())
     }
 }
 ```
 - `NativeModuleNames` 加 `const val SCAN = "KRScanModule"`，并加进 `all`（Kuikly 页面据此自动注册通用 `ChannelModule`）
 - `ChannelPlatformServices` 加 `override val scanService: ScanService = NativeScanService(channel)`
-- `commonTest` 用 `FakeNativeChannel` 写协议单测（参考 `ChannelTest`）
+- `commonTest` 用生成的 `ScanSamples.channel()` 写协议单测（参考 `ProtocolTest`）
 
 ## 4. 三端原生
 | 端 | 新建 | 注册 |
@@ -51,7 +53,7 @@ Module 要能在**没有 Kuikly 页面**时工作（原生页面调共享逻辑�
 原生 SDK 的初始化写在三端 `KRSystemModule` 的 `initSdk`，由启动任务决定什么时候做（[startup](../modules/startup.md)）；需要的权限声明放 Manifest / Info.plist / module.json5。
 
 ## 5. 文档与验证
-- `docs/modules/bridge.md` 补协议表，`docs/modules/` 新建 `scan.md`（职责 / 入口 / 接口 / 示例 / 原生 / 测试）
+- `python3 tools/check/rules.py` 会核对三端的方法、字段类型、错误码；`docs/modules/` 新建 `scan.md`（职责 / 入口 / 接口 / 示例 / 原生 / 测试）
 - `./gradlew :shared-core:jvmTest :shared-domain:jvmTest`
 - `./gradlew :androidApp:assembleDebug`
 - `./gradlew -c settings.ohos.gradle.kts :shared-umbrella:compileKotlinOhosArm64`

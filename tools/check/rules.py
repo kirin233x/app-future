@@ -10,6 +10,8 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(1, os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../protocol'))
+import contract
 import modules
 import texts
 
@@ -321,13 +323,20 @@ def check_texts():
     texts.check(FILES, read, fail)
 
 
+def check_protocol():
+    def previous(path):
+        r = subprocess.run(['git', 'show', f'HEAD:{path}'], capture_output=True)
+        return r.stdout.decode() if r.returncode == 0 else None
+    contract.check(read, previous, fail)
+
+
 def sensitive_changes():
     out = subprocess.run(['git', 'status', '--porcelain', '-z', '--no-renames', '-uall'], capture_output=True, text=True).stdout
     return sorted(e[3:] for e in out.split('\0') if e[3:].startswith(SENSITIVE))
 
 
 for check in (check_patterns, check_regex_escape, check_keyboard, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs, check_doc_references,
-              check_skeleton, check_components, check_tests, check_modules, check_texts, check_project_deps):
+              check_skeleton, check_components, check_tests, check_modules, check_texts, check_project_deps, check_protocol):
     check()
 sensitive = sensitive_changes()
 if sensitive:

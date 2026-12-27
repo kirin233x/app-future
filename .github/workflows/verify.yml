@@ -23,7 +23,7 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
-      - run: python3 tools/check/rules.py
+      - run: python3 tools/check/rules.py && python3 tools/protocol/test_contract.py
       - run: ./gradlew :shared-core:jvmTest :shared-domain:jvmTest :androidApp:assembleDebug :androidApp:testDebugUnitTest --console=plain
   ohos-kotlin:
     runs-on: ubuntu-latest

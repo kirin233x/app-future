@@ -1,0 +1,12 @@
+{
+  "module": "KRScanModule",
+  "kotlin": "ScanProtocol",
+  "version": 1,
+  "doc": "相机权限由共享层先申请。详见 [scan](scan.md)。",
+  "methods": [
+    {"name": "scan", "call": "once",
+      "params": [],
+      "result": [{"name": "text", "type": "string", "sample": "https://example.com"}],
+      "errors": {"cancelled": "用户取消", "unavailable": "相机不可用或页面未就绪", "error": "其他错误"}}
+  ]
+}
