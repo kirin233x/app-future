@@ -80,7 +80,7 @@ internal class GaragePage : AppPage() {
         val scope = rememberSafeScope()
         fun edit(spec: PromptSpec, save: suspend (String) -> AppResult<Vehicle>) = scope.launch {
             val text = overlay.prompt(spec) ?: return@launch
-            overlay.withLoading { save(text) }.onSuccess { overlay.toast(i18n("common_saved")) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { save(text) }.onSuccess { overlay.toast(i18n("common_saved")) }.onFailure { overlay.showError(it) }
         }
         CellGroup("${v.model} · ${Masker.vin(v.vin)}") {
             if (v.borrowed) {
@@ -108,10 +108,10 @@ private fun InviteCard(vm: GarageViewModel, i: ShareInvite) {
         HintText(i18n("car_invite_detail", permissionText(i.permissions), untilText(i.untilMillis)))
         Row(Modifier.padding(top = AppDimens.space3), horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
             AppButton(i18n("car_decline"), Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Medium) {
-                scope.launch { overlay.withLoading { vm.decline(i) }.onFailure { overlay.toast(it.userMessage) } }
+                scope.launch { overlay.withLoading { vm.decline(i) }.onFailure { overlay.showError(it) } }
             }
             AppButton(i18n("car_accept"), Modifier.weight(1f), size = ButtonSize.Medium) {
-                scope.launch { overlay.withLoading { vm.accept(i) }.onSuccess { overlay.toast(i18n("car_added", it.name)) }.onFailure { overlay.toast(it.userMessage) } }
+                scope.launch { overlay.withLoading { vm.accept(i) }.onSuccess { overlay.toast(i18n("car_added", it.name)) }.onFailure { overlay.showError(it) } }
             }
         }
     }
@@ -122,5 +122,5 @@ internal suspend fun unbindVehicle(overlay: OverlayController, v: Vehicle, unbin
     val action = if (v.borrowed) i18n("car_return_short") else i18n("car_remove")
     val effect = if (v.borrowed) i18n("car_return_effect") else i18n("car_remove_effect")
     if (!overlay.confirm(i18n("car_confirm_action", action, v.name), effect, confirmText = action, destructive = true)) return
-    overlay.withLoading { unbind(v.vin) }.onFailure { overlay.toast(it.userMessage) }
+    overlay.withLoading { unbind(v.vin) }.onFailure { overlay.showError(it) }
 }

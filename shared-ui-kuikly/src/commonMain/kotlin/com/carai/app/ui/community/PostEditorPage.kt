@@ -86,7 +86,7 @@ internal class PostEditorPage : AppPage() {
                     overlay.toastSuccess(i18n("community_posted"))
                     // 从助手进来时，发布后看到帖子；从社区进来时回到列表顶部
                     if (given.isNotEmpty()) Router.replace(Pages.POST_DETAIL, mapOf("id" to it.id)) else Router.back()
-                }.onFailure { overlay.toast(it.userMessage) }
+                }.onFailure { overlay.showError(it) }
                 submitting = false
             }
         }

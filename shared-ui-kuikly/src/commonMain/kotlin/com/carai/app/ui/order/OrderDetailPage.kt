@@ -71,7 +71,7 @@ internal class OrderDetailPage : AppPage() {
                     scope.launch {
                         if (!overlay.confirm(i18n("order_confirm_cancel_order"), i18n("order_cancel_order_hint"), confirmText = i18n("order_cancel_order"), cancelText = i18n("order_keep_order"))) return@launch
                         cancelling = true
-                        graph.mall.cancelOrder(o).onSuccess { overlay.toast(i18n("common_cancelled")) }.onFailure { overlay.toast(it.userMessage); order.reload() }
+                        graph.mall.cancelOrder(o).onSuccess { overlay.toast(i18n("common_cancelled")) }.onFailure { overlay.showError(it); order.reload() }
                         cancelling = false
                     }
                 }
@@ -83,7 +83,7 @@ internal class OrderDetailPage : AppPage() {
                     scope.launch {
                         if (!overlay.confirm(i18n("order_confirm_receipt_title"), i18n("order_confirm_receipt_hint"), confirmText = i18n("order_confirm_receipt"))) return@launch
                         confirming = true
-                        graph.mall.confirmReceipt(o).onSuccess { overlay.toast(i18n("order_receipt_confirmed")) }.onFailure { overlay.toast(it.userMessage); order.reload() }
+                        graph.mall.confirmReceipt(o).onSuccess { overlay.toast(i18n("order_receipt_confirmed")) }.onFailure { overlay.showError(it); order.reload() }
                         confirming = false
                     }
                 }

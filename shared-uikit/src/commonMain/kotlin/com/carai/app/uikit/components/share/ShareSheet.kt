@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.net.HttpConfig
-import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.share.ShareChannel
@@ -69,7 +68,7 @@ private suspend fun CoreGraph.downloadImage(url: String): String {
 
 private suspend fun OverlayController.shareTo(core: CoreGraph, channel: ShareChannel, content: ShareContent) {
     when (val r = core.share.share(channel, content)) {
-        is AppResult.Failure -> if (r.error !is AppError.Cancelled) toast(r.error.userMessage)
+        is AppResult.Failure -> showError(r.error)
         is AppResult.Success -> when (channel) {
             ShareChannel.COPY_LINK -> toast(i18n("ui_copied"))
             ShareChannel.SAVE_IMAGE -> toastSuccess(i18n("ui_saved_to_album"))
@@ -110,7 +109,7 @@ private fun PosterSheet(
                     scope.launch {
                         when (val r = overlay.withLoading { snapshot.capture(Kit.core) }) {
                             is AppResult.Success -> onPick(channel to r.value)
-                            is AppResult.Failure -> overlay.toastError(r.error.userMessage)
+                            is AppResult.Failure -> overlay.showError(r.error)
                         }
                     }
                 }

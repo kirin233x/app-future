@@ -91,6 +91,7 @@ fun <T> PagingList(
 ) {
     val s by paginator.state.collectAsState()
     ReportPageLoad(s)
+    RefreshErrorToast(s)
     val pullState = rememberPullToRefreshState(s.refreshing && s.items.isNotEmpty())
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }) { paginator.loadMore() }
 
@@ -115,6 +116,13 @@ fun <T> PagingList(
             }
         }
     }
+}
+
+/** 有内容时刷新失败：保留内容，只提示 */
+@Composable
+private fun RefreshErrorToast(state: PagingState<*>) {
+    val overlay = LocalOverlay.current
+    LaunchedEffect(state.refreshError) { state.refreshError?.let { if (state.items.isNotEmpty()) overlay.showError(it) } }
 }
 
 /** 按当前窗口宽度算列数：每列至少 [minItemWidth]，手机上恒为 2 列 */
@@ -142,6 +150,7 @@ fun <T> PagingStaggeredGrid(
 ) {
     val s by paginator.state.collectAsState()
     ReportPageLoad(s)
+    RefreshErrorToast(s)
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0 }) { paginator.loadMore() }
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(columns),

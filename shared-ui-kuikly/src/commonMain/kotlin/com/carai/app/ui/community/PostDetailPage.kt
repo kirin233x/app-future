@@ -82,13 +82,13 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
         if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
             val title = replyTo?.let { i18n("community_reply_to", it.author.name) } ?: i18n("community_write_comment")
             val text = overlay.prompt(PromptSpec(title, initial = vm.draft(replyTo), placeholder = i18n("community_comment_hint"), maxLength = AddCommentUseCase.MAX_LENGTH, confirmText = i18n("common_post"))) ?: return@launch
-            overlay.withLoading { vm.comment(text, replyTo) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { vm.comment(text, replyTo) }.onFailure { overlay.showError(it) }
         }
     }
 
     fun delete(c: Comment) = scope.launch {
         if (!overlay.confirm(i18n("community_confirm_delete_comment"), confirmText = i18n("common_delete"), destructive = true)) return@launch
-        overlay.withLoading { vm.delete(c) }.onSuccess { overlay.toast(i18n("community_deleted")) }.onFailure { overlay.toast(it.userMessage) }
+        overlay.withLoading { vm.delete(c) }.onSuccess { overlay.toast(i18n("community_deleted")) }.onFailure { overlay.showError(it) }
     }
 
     val moderation = rememberModeration(graph)
@@ -100,12 +100,12 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                 if (p.mine) AppIconButton(AppIcons.DELETE, i18n("common_delete")) {
                     scope.launch {
                         if (!overlay.confirm(i18n("community_confirm_delete_post"), i18n("community_cannot_undo"), confirmText = i18n("common_delete"))) return@launch
-                        overlay.withLoading { vm.delete() }.onSuccess { overlay.toast(i18n("community_deleted")) }.onFailure { overlay.toast(it.userMessage) }
+                        overlay.withLoading { vm.delete() }.onSuccess { overlay.toast(i18n("community_deleted")) }.onFailure { overlay.showError(it) }
                     }
                 }
                 AppIconButton(AppIcons.STAR, if (p.favorited) i18n("common_unsave") else i18n("common_favorite"), tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
                     if (Router.ensure(LoginRequired)) scope.launch {
-                        vm.favorite().onSuccess { overlay.toast(if (it.favorited) i18n("common_saved_to_favorites") else i18n("common_removed_from_favorites")) }.onFailure { overlay.toast(it.userMessage) }
+                        vm.favorite().onSuccess { overlay.toast(if (it.favorited) i18n("common_saved_to_favorites") else i18n("common_removed_from_favorites")) }.onFailure { overlay.showError(it) }
                     }
                 }
                 AppIconButton(AppIcons.SHARE, i18n("common_share")) {
@@ -128,7 +128,7 @@ internal fun PostDetail(graph: AppGraph, id: String, topInset: Float, bottomInse
                             AppCard {
                                 PostBody(p, graph, onLike = {
                                     if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) scope.launch {
-                                        vm.like().onFailure { overlay.toast(it.userMessage) }
+                                        vm.like().onFailure { overlay.showError(it) }
                                     }
                                 })
                             }

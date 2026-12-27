@@ -27,7 +27,7 @@
 scope.launch {
     core.media.pickImages(PickOptions(maxCount = 9)).onSuccess { images ->
         val urls = images.map { graph.apiClient.upload<UploadResult>("/files", it.path, "file") }
-    }.onFailure { if (it !is AppError.Cancelled) overlay.toast(it.userMessage) }
+    }.onFailure { overlay.showError(it) }
 }
 ```
 

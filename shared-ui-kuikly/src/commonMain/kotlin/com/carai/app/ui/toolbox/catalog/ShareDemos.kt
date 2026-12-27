@@ -39,7 +39,7 @@ private fun ShareDemo() {
     DemoSection("分享链接") { AppButton("分享", Modifier.fillMaxWidth()) { scope.launch { overlay.share(link) } } }
     DemoSection("直接分享到某个渠道（没接 SDK 时返回失败）") {
         AppButton("分享到微信", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
-            scope.launch { Kit.core.share.share(ShareChannel.WECHAT, link).onFailure { overlay.toast(it.userMessage) } }
+            scope.launch { Kit.core.share.share(ShareChannel.WECHAT, link).onFailure { overlay.showError(it) } }
         }
     }
 }
@@ -54,7 +54,7 @@ private fun SharePosterDemo() {
     DemoSection("海报") { SharePoster(link.copy(imageUrl = ""), Modifier.snapshotTarget(snapshot)) }
     DemoSection("存成图片") {
         AppButton("生成", Modifier.fillMaxWidth()) {
-            scope.launch { snapshot.capture(Kit.core).onSuccess { path = it; overlay.previewImages(listOf("file://$it")) }.onFailure { overlay.toast(it.userMessage) } }
+            scope.launch { snapshot.capture(Kit.core).onSuccess { path = it; overlay.previewImages(listOf("file://$it")) }.onFailure { overlay.showError(it) } }
         }
         if (path.isNotEmpty()) Caption(path)
     }

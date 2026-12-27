@@ -44,7 +44,7 @@ internal class ProfilePage : AppPage() {
         val user = session?.user
 
         fun save(block: suspend () -> AppResult<User>) = scope.launch {
-            overlay.withLoading { block() }.onSuccess { overlay.toast(i18n("common_saved")) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { block() }.onSuccess { overlay.toast(i18n("common_saved")) }.onFailure { overlay.showError(it) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("me_profile"), topInset)

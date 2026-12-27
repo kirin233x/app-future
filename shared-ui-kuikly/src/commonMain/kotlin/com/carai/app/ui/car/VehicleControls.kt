@@ -143,14 +143,14 @@ internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, 
         { command, temperature ->
             if (Router.ensure(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)) {
                 scope.launch {
-                    val order = graph.vehicles.order(command, temperature).getOrElse { overlay.toast(it.userMessage); return@launch }
+                    val order = graph.vehicles.order(command, temperature).getOrElse { overlay.showError(it); return@launch }
                     val approval = command.warning?.let { warning ->
                         overlay.approve(graph, order, i18n("car_confirm_command", command.label), warning, i18n("car_verify_for_command", command.label)) ?: return@launch
                     }
                     graph.core.tracker.click("vehicle_control", mapOf("command" to command.name.lowercase()))
                     graph.vehicles.control(order, approval)
                         .onSuccess { overlay.toast(i18n("car_command_done", command.label)) }
-                        .onFailure { overlay.toast(it.userMessage) }
+                        .onFailure { overlay.showError(it) }
                 }
             }
         }

@@ -1,7 +1,6 @@
 package com.carai.app.ui.common
 
 import com.carai.app.core.i18n.i18n
-import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.verify.Approval
@@ -18,7 +17,7 @@ internal suspend fun OverlayController.approve(
     return when (val r = graph.approver.approve(target, reason)) {
         is AppResult.Success -> r.value
         is AppResult.Failure -> {
-            if (r.error !is AppError.Cancelled) toast(r.error.userMessage)
+            showError(r.error)
             null
         }
     }

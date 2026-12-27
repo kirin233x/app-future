@@ -88,7 +88,7 @@ internal class ProductDetailPage : AppPage() {
                 Row {
                     AppIconButton(AppIcons.STAR, if (p.favorited) i18n("common_unsave") else i18n("common_favorite"), tint = if (p.favorited) AppColors.warning else AppColors.textPrimary) {
                         if (Router.ensure(LoginRequired)) scope.launch {
-                            graph.mall.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) i18n("common_saved_to_favorites") else i18n("common_removed_from_favorites")) }.onFailure { overlay.toast(it.userMessage) }
+                            graph.mall.toggleProductFavorite(p).onSuccess { product.update(it); overlay.toast(if (it.favorited) i18n("common_saved_to_favorites") else i18n("common_removed_from_favorites")) }.onFailure { overlay.showError(it) }
                         }
                     }
                     AppIconButton(AppIcons.SHARE, i18n("common_share")) {

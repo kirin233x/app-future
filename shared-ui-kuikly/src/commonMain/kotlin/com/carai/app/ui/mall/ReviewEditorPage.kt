@@ -70,7 +70,7 @@ internal class ReviewEditorPage : AppPage() {
             scope.launch {
                 submitting = true
                 graph.mall.submitReview(o, CreateReviewRequest(rating, content, photos.urls, anonymous))
-                    .onSuccess { overlay.toast(i18n("mall_review_posted")); Router.back() }.onFailure { overlay.toast(it.userMessage) }
+                    .onSuccess { overlay.toast(i18n("mall_review_posted")); Router.back() }.onFailure { overlay.showError(it) }
                 submitting = false
             }
         }

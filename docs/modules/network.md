@@ -83,7 +83,7 @@ val saved = graph.apiClient.cached<ApiEnvelope<Home>>("/home")   // saved?.value
 页面先显示上次的内容、再刷新：
 ```kotlin
 var home by remember { mutableStateOf(graph.apiClient.cached<ApiEnvelope<Home>>("/home")?.value?.data) }
-LaunchedEffect(Unit) { repo.home().onSuccess { home = it }.onFailure { overlay.toast(it.userMessage) } }
+LaunchedEffect(Unit) { repo.home().onSuccess { home = it }.onFailure { overlay.showError(it) } }
 ```
 - 读的时候路径和参数要和请求时一样。是否太旧由页面按 `savedAtMillis` 决定。
 - 按 URL、参数、登录用户、语言分开存；登出、切换环境时清空；总量有上限，超出淘汰最久没用的。提交修改后用 `removeCached("/orders")` 删掉这个路径开头的缓存。
@@ -173,7 +173,7 @@ homeBreaker.run { http.get<ApiEnvelope<MallHome>>("/mall/home").unwrap() }
 ```kotlin
 // GET + 解析
 @Serializable data class Vehicle(val vin: String, val name: String)
-graph.apiClient.get<List<Vehicle>>("/vehicles").onSuccess { list = it }.onFailure { overlay.toast(it.userMessage) }
+graph.apiClient.get<List<Vehicle>>("/vehicles").onSuccess { list = it }.onFailure { overlay.showError(it) }
 
 // POST JSON
 graph.apiClient.post<Order>("/orders", jsonBody(CreateOrder(sku = "A1")))

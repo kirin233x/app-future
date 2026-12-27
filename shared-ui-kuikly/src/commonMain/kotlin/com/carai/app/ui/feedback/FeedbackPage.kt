@@ -75,7 +75,7 @@ internal class FeedbackPage : AppPage() {
             scope.launch {
                 vm.submit(photos.urls, withDevice, withLogs).onSuccess {
                     if (overlay.confirm(i18n("feedback_received"), i18n("feedback_submitted_hint"), confirmText = i18n("feedback_view_progress"), cancelText = i18n("feedback_ok"))) Router.replace(Pages.FEEDBACK_HISTORY) else Router.back()
-                }.onFailure { overlay.toast(it.userMessage) }
+                }.onFailure { overlay.showError(it) }
             }
         }
 

@@ -100,7 +100,7 @@ internal class SentryEventPage : AppPage() {
         fun delete() = scope.launch {
             if (!overlay.confirm(i18n("car_confirm_delete_event"), i18n("car_delete_event_hint"), confirmText = i18n("common_delete"), destructive = true)) return@launch
             overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.sentryRepository.delete(it.vin, id) } }
-                .onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+                .onSuccess { Router.back(true) }.onFailure { overlay.showError(it) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("car_event_details"), topInset)

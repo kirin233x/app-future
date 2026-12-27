@@ -65,7 +65,7 @@ internal class ScenesPage : AppPage() {
 
         fun run(scene: Scene, ask: Boolean = false) = scope.launch {
             if (running != null) { overlay.toast(i18n("scene_scene_busy")); return@launch }
-            val order = graph.car.scenes.order(scene).getOrElse { overlay.toast(it.userMessage); return@launch }
+            val order = graph.car.scenes.order(scene).getOrElse { overlay.showError(it); return@launch }
             val title = i18n("scene_confirm_run", scene.name)
             val approval = if (scene.warnings.isEmpty()) null
             else overlay.approve(graph, order, title, scene.warnings.joinToString("\n"), i18n("scene_verify_to_run", scene.name), i18n("scene_run")) ?: return@launch
@@ -77,7 +77,7 @@ internal class ScenesPage : AppPage() {
             result.onSuccess { r ->
                 if (r.failed.isEmpty()) overlay.toastSuccess(i18n("scene_scene_done", scene.name))
                 else overlay.confirm(i18n("scene_steps_failed", r.failed.size), r.failed.joinToString("\n") { i18n("scene_step_failure", it.action.label, it.message.ifEmpty { i18n("scene_no_response") }) }, confirmText = i18n("common_got_it"))
-            }.onFailure { overlay.toast(it.userMessage) }
+            }.onFailure { overlay.showError(it) }
         }
 
         // 参数来自外部链接，不可信：必须由用户确认，而且只问一次

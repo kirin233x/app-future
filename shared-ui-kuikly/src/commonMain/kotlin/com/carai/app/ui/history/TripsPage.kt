@@ -101,7 +101,7 @@ internal class TripDetailPage : AppPage() {
         fun delete() = scope.launch {
             if (!overlay.confirm(i18n("history_confirm_delete_trip"), i18n("history_delete_trip_hint"), confirmText = i18n("common_delete"), destructive = true)) return@launch
             overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.tripRepository.delete(it.vin, t.id) } }
-                .onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+                .onSuccess { Router.back(true) }.onFailure { overlay.showError(it) }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "route") { AppCard(DateTimes.formatMillis(t.startedAtMillis, "yyyy-MM-dd")) { Route(t) } }

@@ -37,13 +37,13 @@ private class VerifyFlow(private val graph: AppGraph, private val overlay: Overl
     suspend fun run(action: SensitiveAction): VerifyTicket? {
         val verification = when (val r = overlay.withLoading { verifier.start(action) }) {
             is AppResult.Success -> r.value
-            is AppResult.Failure -> { overlay.toast(r.error.userMessage); return null }
+            is AppResult.Failure -> { overlay.showError(r.error); return null }
         }
         if (verifier.isEnabled && action != SensitiveAction.ENABLE_BIOMETRIC) {
             when (val r = verifier.byBiometric(action, verification, i18n("common_verify_title"))) {
                 is AppResult.Success -> return r.value
                 // 用户自己取消就是不想做了；其他情况改用短信
-                is AppResult.Failure -> if (r.error is AppError.Cancelled) return null else overlay.toast(r.error.userMessage)
+                is AppResult.Failure -> if (r.error is AppError.Cancelled) return null else overlay.showError(r.error)
             }
         }
         val ticket = bySms(verification) ?: return null
@@ -52,14 +52,14 @@ private class VerifyFlow(private val graph: AppGraph, private val overlay: Overl
     }
 
     private suspend fun bySms(verification: Verification): VerifyTicket? {
-        overlay.withLoading { verifier.sendSms(verification) }.errorOrNull()?.let { overlay.toast(it.userMessage); return null }
+        overlay.withLoading { verifier.sendSms(verification) }.errorOrNull()?.let { overlay.showError(it); return null }
         while (true) {
             val code = overlay.prompt(
                 PromptSpec(i18n("common_verify_title"), i18n("common_verify_sms_sent", verification.phone), placeholder = i18n("common_verify_code"), maxLength = 6),
             ) ?: return null
             when (val r = overlay.withLoading { verifier.bySms(verification, code) }) {
                 is AppResult.Success -> return r.value
-                is AppResult.Failure -> overlay.toast(r.error.userMessage)
+                is AppResult.Failure -> overlay.showError(r.error)
             }
         }
     }

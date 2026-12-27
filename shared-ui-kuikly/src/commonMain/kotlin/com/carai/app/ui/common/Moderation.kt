@@ -27,7 +27,7 @@ internal fun rememberModeration(graph: AppGraph): (target: ReportTarget, targetI
             if (choice == 0) {
                 val reason = overlay.actionSheet(ReportReason.entries.map { SheetAction(it.title) }, i18n("common_reason_for_reporting"))?.let { ReportReason.entries[it] } ?: return@launch
                 overlay.withLoading { graph.communityApi.report(target, targetId, reason) }
-                    .onSuccess { overlay.toast(i18n("common_reported")) }.onFailure { overlay.toast(it.userMessage) }
+                    .onSuccess { overlay.toast(i18n("common_reported")) }.onFailure { overlay.showError(it) }
             } else if (overlay.confirm(i18n("common_confirm_block", author.name), i18n("common_block_effect"), confirmText = i18n("common_block_button"))) {
                 graph.messageApi.block(author)
                 overlay.toast(i18n("common_blocked"))

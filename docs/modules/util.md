@@ -41,7 +41,20 @@ Box(Modifier.throttleClick(1000) { sendCommand() })
 | `onSuccess / onFailure / map / flatMap / getOrNull / getOrElse / errorOrNull` | |
 | `appCatching { }` | 把异常包成 `AppResult` |
 | `AppError` | `Network` / `Http` / `Business` / `Unauthorized` / `Parse` / `Validation` / `PermissionDenied` / `Platform` / `Cancelled` / `Unknown` |
-| `error.userMessage` | 给用户看的中文提示 |
+| `error.userMessage` | 给用户看的提示。服务端或系统返回的内部错误（异常类名、SQL、网页、JSON）会换成通用文案，原文只进日志 |
+
+### 失败了怎么处理
+默认动作都有现成的，页面只写有特殊说法的情况：
+
+| 情况 | 默认表现 | 页面怎么写 |
+|---|---|---|
+| 首次加载失败 | 整页错误，可以重试 | `StateView(resource.loadState, onRetry = resource::reload)`、`PagingList` |
+| 有内容时刷新失败 | 内容保留，提示一句 | 同上，不用写；数据不是 `Resource` / `Paginator` 的自己调 `showError` |
+| 点按钮、提交失败 | 提示原因；用户自己取消的不提示；正在显示同一句时不再弹 | `.onFailure { overlay.showError(it) }` |
+| 权限被永久拒绝 | 弹窗引导去系统设置 | 同上；要说清用来做什么时像 `Scanner.kt` 那样自己写 |
+| 登录失效 | 网络层只处理一次：换新令牌，换不了才登出。同时失败的请求都得到 `Unauthorized`，只提示一次 | 不用写 |
+
+页面有更好的说法时在 `onFailure` 里自己处理，不要先调 `showError` 再补一句。
 
 ## 时间 `core.time`
 | API | 说明 |

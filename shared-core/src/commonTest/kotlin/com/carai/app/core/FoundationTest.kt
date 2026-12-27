@@ -212,6 +212,17 @@ class FoundationTest {
 
     // ---------------------------------------------------------------- 格式化 / 地理
 
+    /** 服务端把内部错误当提示返回时，不能原样给用户看 */
+    @Test
+    fun internalErrorsAreNotShownToUsers() {
+        val generic = AppError.Unknown("x").userMessage
+        for (raw in listOf("", "kotlin.NullPointerException: Cannot invoke", "You have an error in your SQL syntax", "<html><body>502</body></html>", """{"code":1}""", "connect to https://10.0.0.1:8080 failed")) {
+            assertEquals(generic, AppError.Business(1, raw).userMessage, raw)
+            assertEquals(generic, AppError.Platform("x", raw).userMessage, raw)
+        }
+        for (ok in listOf("库存不足", "优惠券已过期，请重新选择", "The coupon has expired.", "[内测] 名额已满")) assertEquals(ok, AppError.Business(1, ok).userMessage)
+    }
+
     @Test
     fun formats() {
         assertEquals("999", Formats.count(999))

@@ -38,7 +38,7 @@ internal suspend fun scanCode(graph: AppGraph, overlay: OverlayController): Scan
             e is AppError.Cancelled -> Unit
             e is AppError.PermissionDenied && e.permanent ->
                 if (overlay.confirm(i18n("common_camera_permission"), i18n("common_camera_permission_hint"), confirmText = i18n("common_open_settings"))) graph.core.system.openAppSettings()
-            else -> overlay.toast(e.userMessage)
+            else -> overlay.showError(e)
         }
         null
     }

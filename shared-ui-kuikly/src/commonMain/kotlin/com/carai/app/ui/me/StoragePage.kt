@@ -61,7 +61,7 @@ internal class StoragePage : AppPage() {
             scope.launch {
                 overlay.withLoading { graph.core.storage.clear(selected) }
                     .onSuccess { overlay.toastSuccess(i18n("me_storage_cleaned", Formats.fileSize(bytes))) }
-                    .onFailure { overlay.toast(it.userMessage) }
+                    .onFailure { overlay.showError(it) }
                 usage.reload()
             }
         }

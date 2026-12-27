@@ -57,12 +57,12 @@ internal class BookingsPage : AppPage() {
             overlay.withLoading { graph.service.serviceRepository.cancelBooking(b.id) }
                 .onSuccess { new -> list.updateItem({ it.id == new.id }) { new }; overlay.toast(i18n("common_cancelled")) }
                 // 多半是状态变了，拉一次最新的
-                .onFailure { overlay.toast(it.userMessage); list.refresh() }
+                .onFailure { overlay.showError(it); list.refresh() }
         }
         fun move(b: Booking, date: LocalDate) = scope.launch {
             overlay.withLoading { graph.service.rescheduleBooking(b, date) }
                 .onSuccess { new -> if (new != b) { list.updateItem({ it.id == new.id }) { new }; overlay.toast(i18n("service_rescheduled", new.date)) } }
-                .onFailure { overlay.toast(it.userMessage); list.refresh() }
+                .onFailure { overlay.showError(it); list.refresh() }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("service_my_bookings"), topInset)

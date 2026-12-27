@@ -53,7 +53,7 @@ core.system.openUrl(apps[i].url)
 scope.launch {
     graph.core.location.current(LocationOptions(accuracy = LocationAccuracy.HIGH))
         .onSuccess { showOnMap(it.latitude, it.longitude) }   // GCJ-02，可直接给高德 / 腾讯地图
-        .onFailure { overlay.toast(it.userMessage) }
+        .onFailure { overlay.showError(it) }
 }
 ```
 

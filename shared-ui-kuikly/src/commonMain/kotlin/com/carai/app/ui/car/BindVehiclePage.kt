@@ -57,7 +57,7 @@ internal class BindVehiclePage : AppPage() {
                             submitting = true
                             val r = graph.vehicles.bind(vin)
                             submitting = false
-                            r.onSuccess { finishAndResume() }.onFailure { overlay.toast(it.userMessage) }
+                            r.onSuccess { finishAndResume() }.onFailure { overlay.showError(it) }
                         }
                     }
                 }

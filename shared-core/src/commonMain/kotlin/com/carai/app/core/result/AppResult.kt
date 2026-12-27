@@ -42,16 +42,21 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
         get() = when (this) {
             is Network -> i18n("core_network_error")
             is Http -> if (status >= 500) i18n("core_server_error", status) else i18n("core_request_failed", status)
-            is Business -> message
+            is Business -> message.forUser()
             is Unauthorized -> message
             is Parse -> i18n("core_data_error")
             is Validation -> message
             is PermissionDenied -> if (permanent) i18n("core_permission_closed") else i18n("core_permission_required")
-            is Platform -> message
+            is Platform -> message.forUser()
             is Cancelled -> message
             is Unknown -> i18n("core_unknown_error")
         }
 }
+
+/** 服务端和系统偶尔把内部错误当成提示返回（异常类名、SQL、网页、JSON），用户看不懂，也会暴露实现 */
+private val INTERNAL = Regex("""Exception|Error:|\bSQL|SELECT |<html|<!DOCTYPE|^\s*(\{|\[[\{"])|\bnull\b|https?://|\n\s*at """)
+
+private fun String.forUser() = takeUnless { it.isBlank() || INTERNAL.containsMatchIn(it) } ?: i18n("core_unknown_error")
 
 sealed interface AppResult<out T> {
     data class Success<out T>(val value: T) : AppResult<T>

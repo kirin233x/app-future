@@ -61,7 +61,7 @@ internal class PointsPage : AppPage() {
             overlay.withLoading { graph.user.userRepository.checkIn() }
                 .onSuccess { checkIn.update(it); assets.reload(); list.refresh(); overlay.toastSuccess(i18n("me_checked_in", it.todayReward)) }
                 // 多半是在别的设备上签过了
-                .onFailure { overlay.toast(it.userMessage); checkIn.reload() }
+                .onFailure { overlay.showError(it); checkIn.reload() }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("me_my_points"), topInset)

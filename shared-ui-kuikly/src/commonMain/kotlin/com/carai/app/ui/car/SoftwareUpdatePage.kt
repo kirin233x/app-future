@@ -91,11 +91,11 @@ internal class SoftwareUpdatePage : AppPage() {
         fun change(done: String? = null, action: suspend () -> AppResult<VehicleSoftware>) = scope.launch {
             overlay.withLoading { action() }
                 .onSuccess { soft.update(it); if (done != null) overlay.toast(done) }
-                .onFailure { overlay.toast(it.userMessage) }
+                .onFailure { overlay.showError(it) }
         }
 
         fun install(plan: InstallPlan, title: String, warning: String, done: String?) = scope.launch {
-            val order = software.order(vin, plan).getOrElse { overlay.toast(it.userMessage); return@launch }
+            val order = software.order(vin, plan).getOrElse { overlay.showError(it); return@launch }
             val approval = overlay.approve(graph, order, title, warning, i18n("car_verify_to_install"), confirmText = if (plan is InstallPlan.Once) i18n("car_install") else i18n("car_turn_on")) ?: return@launch
             change(done) { software.install(order, approval) }
         }

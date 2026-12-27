@@ -286,7 +286,7 @@ ExpandableText(content, collapsedLines = 3)
 val overlay = LocalOverlay.current
 overlay.toast("已复制")
 overlay.toastSuccess("已保存")
-overlay.toastError(error.userMessage)
+overlay.showError(error)       // 失败用它：用户取消不提示，同一句不重复
 
 // 加载
 overlay.withLoading("提交中") { repo.submit() }

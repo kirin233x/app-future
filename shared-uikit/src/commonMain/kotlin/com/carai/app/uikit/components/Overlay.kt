@@ -41,7 +41,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * 页面级浮层控制器。BasePage 已自动提供，组件里这样取：
  * ```
  * val overlay = LocalOverlay.current
- * overlay.toast("已复制")；overlay.toastSuccess("已保存")；overlay.toastError(it.userMessage)
+ * overlay.toast("已复制")；overlay.toastSuccess("已保存")；overlay.showError(error)
  * overlay.withLoading("提交中") { … }
  * if (overlay.confirm("确认退出登录？")) logout()
  * val name = overlay.prompt("修改昵称", initial = old) ?: return
@@ -73,6 +73,18 @@ class OverlayController {
     fun toastSuccess(text: String) = toast(text, ToastType.SUCCESS)
     fun toastError(text: String) = toast(text, ToastType.ERROR)
     fun toastWarning(text: String) = toast(text, ToastType.WARNING)
+
+    /**
+     * 操作失败时的默认处理，`.onFailure { overlay.showError(it) }`：用户自己取消的不提示；权限被永久拒绝的引导去系统设置；
+     * 其余提示原因，正在显示同一句时不再弹。页面有更好的说法时自己写 `onFailure`，不用经过它。
+     */
+    fun showError(error: AppError) {
+        if (error is AppError.Cancelled) return
+        val text = error.userMessage
+        if (error is AppError.PermissionDenied && error.permanent) {
+            showConfirm(ConfirmSpec(i18n("ui_no_permission"), text, i18n("common_open_settings")) { if (it) Kit.core.system.openAppSettings() })
+        } else if (toastSpec?.text != text) toast(text)
+    }
 
     /** 不挡操作的加载提示，直到下一个 toast 或 [dismissToast] */
     fun toastLoading(text: String) = toast(text, ToastType.LOADING)
@@ -220,7 +232,7 @@ private fun rememberImageMenu(urls: List<String>): (Int) -> Unit {
             if (overlay.actionSheet(listOf(SheetAction(i18n("ui_save_to_album")))) == null) return@launch
             when (val r = overlay.withLoading { Kit.core.saveImageToAlbum(urls[index]) }) {
                 is AppResult.Success -> overlay.toastSuccess(i18n("ui_saved_to_album"))
-                is AppResult.Failure -> if (r.error !is AppError.Cancelled) overlay.toast(r.error.userMessage)
+                is AppResult.Failure -> overlay.showError(r.error)
             }
         }
     }

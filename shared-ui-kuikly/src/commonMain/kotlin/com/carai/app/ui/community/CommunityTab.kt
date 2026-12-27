@@ -171,7 +171,7 @@ internal fun rememberLikeAction(graph: AppGraph): (Post) -> Unit {
     val scope = rememberSafeScope("like")
     return { post ->
         if (Router.ensure(LoginRequired, AgreementRequired(Agreements.COMMUNITY))) {
-            scope.launch { graph.community.toggleLike(post).onFailure { overlay.toast(it.userMessage) } }
+            scope.launch { graph.community.toggleLike(post).onFailure { overlay.showError(it) } }
         }
     }
 }

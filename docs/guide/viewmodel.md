@@ -53,7 +53,7 @@ class PostDetailViewModel(private val postId: String, private val scope: Corouti
 val vm = rememberViewModel(id) { scope -> graph.community.postDetailViewModel(id, scope) }
 val state by vm.state.collectAsState()
 StateView(LoadState.of(state.post, state.error), onRetry = vm::load) { … }
-overlay.withLoading { vm.delete() }.onFailure { overlay.toast(it.userMessage) }
+overlay.withLoading { vm.delete() }.onFailure { overlay.showError(it) }
 ```
 4. 写单测 ✓：加载成功、失败后重试、每个操作、别处的变化会不会同步过来。
 

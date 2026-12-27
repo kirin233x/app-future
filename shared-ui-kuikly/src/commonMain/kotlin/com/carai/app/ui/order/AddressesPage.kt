@@ -138,7 +138,7 @@ internal class AddressEditPage : AppPage() {
                     AppButton(i18n("order_delete_address"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) {
                         scope.launch {
                             if (!overlay.confirm(i18n("order_confirm_delete_address"), confirmText = i18n("common_delete"))) return@launch
-                            overlay.withLoading { graph.mall.addressRepository.delete(initial.id) }.onSuccess { Router.back() }.onFailure { overlay.toast(it.userMessage) }
+                            overlay.withLoading { graph.mall.addressRepository.delete(initial.id) }.onSuccess { Router.back() }.onFailure { overlay.showError(it) }
                         }
                     }
                 }
@@ -146,7 +146,7 @@ internal class AddressEditPage : AppPage() {
             BottomActionBar(bottomInset) {
                 AppButton(i18n("common_save"), Modifier.fillMaxWidth()) {
                     scope.launch {
-                        overlay.withLoading { graph.mall.saveAddress(Address(initial.id, to, isDefault)) }.onSuccess { Router.back(it.id) }.onFailure { overlay.toast(it.userMessage) }
+                        overlay.withLoading { graph.mall.saveAddress(Address(initial.id, to, isDefault)) }.onSuccess { Router.back(it.id) }.onFailure { overlay.showError(it) }
                     }
                 }
             }

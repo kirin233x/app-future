@@ -132,7 +132,7 @@ internal class ChargingHistoryPage : AppPage() {
             val text = overlay.prompt(PromptSpec(fields[i].first, initial = initial, maxLength = 6, validate = { t -> with(t).let { if (it == null) i18n("history_not_a_number") else it.error() } })) ?: return@launch
             val prices = with(text) ?: return@launch
             overlay.withLoading { graph.vehicles.currentFor(SharePermission.RECORDS).flatMap { graph.car.chargingHistoryRepository.savePrices(it.vin, prices) } }
-                .onSuccess { onChanged() }.onFailure { overlay.toast(it.userMessage) }
+                .onSuccess { onChanged() }.onFailure { overlay.showError(it) }
         }
         val saved = m.savedCents
         val title = when {

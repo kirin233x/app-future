@@ -27,7 +27,7 @@
 scope.launch {
     graph.core.biometric.authenticate("验证身份以查看")
         .onSuccess { showPrivateInfo() }
-        .onFailure { if (it !is AppError.Cancelled) overlay.toast(it.userMessage) }
+        .onFailure { overlay.showError(it) }
 }
 ```
 

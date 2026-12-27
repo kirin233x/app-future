@@ -127,7 +127,7 @@ internal class OrderConfirmPage : AppPage() {
                         submitting = true
                         val r = graph.mall.createOrder(CreateOrderRequest(requestId, id, spec, count, to, coupon?.coupon?.id))
                         submitting = false
-                        r.onSuccess { Router.replace(Pages.ORDER_DETAIL, mapOf("id" to it.id)) }.onFailure { overlay.toast(it.userMessage); coupons.reload() }
+                        r.onSuccess { Router.replace(Pages.ORDER_DETAIL, mapOf("id" to it.id)) }.onFailure { overlay.showError(it); coupons.reload() }
                     }
                 }
             }

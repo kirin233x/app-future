@@ -99,7 +99,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | 新的 Repository / UseCase 写进 `AppGraph` ✓ | 写进本模块的 `XxxGraph` | `AppGraph` 只列模块，否则业务越多它越长 |
 | 业务类的构造函数收整个 `AppGraph` ✓ | 用到什么传什么，别的模块传 `XxxApi` | 看构造函数就知道依赖了谁 |
 | 自己写 `loading` / `error` / `list` 三个状态 | 单个对象 `rememberResource { } + StateView`，列表 `Paginator + PagingList` | 已处理重试、空状态、去重 |
-| `try { repo.list() } catch (e: Exception) { }` ✓（空 catch） | `repo.list().onSuccess { }.onFailure { overlay.toast(it.userMessage) }` | Repository 不抛异常，返回 `AppResult` |
+| `try { repo.list() } catch (e: Exception) { }` ✓（空 catch） | `repo.list().onSuccess { }.onFailure { overlay.showError(it) }` | Repository 不抛异常，返回 `AppResult` |
 | `catch (e: Throwable)` 包住挂起函数 | `appCatching { }` | 会把协程取消也吞掉，页面关了还在跑 |
 | `result.getOrNull()!!`（测试以外） | `onSuccess { }` 或 `?: return` | 失败时崩溃 |
 | 页面里 `var user by remember { ... }` 存一份登录态 / 车辆 | `graph.sessionManager.state.collectAsState()`、`graph.vehicles.garage.collectAsState()` | 两份数据迟早不一致 |

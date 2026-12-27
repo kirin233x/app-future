@@ -63,7 +63,7 @@ internal class ChargeSettingsPage : AppPage() {
             val (vin, _) = saved.value ?: return@launch
             overlay.withLoading { graph.vehicles.saveChargeSettings(vin, draft) }
                 .onSuccess { saved.update(vin to it); overlay.toast(i18n("car_saved_for_vehicle")) }
-                .onFailure { overlay.toast(it.userMessage) }
+                .onFailure { overlay.showError(it) }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {

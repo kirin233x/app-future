@@ -170,6 +170,7 @@ class PagePreviewTest {
         advance(1600)
         var shots = 0
         keyboard = 0
+        AppRuntime.graph.core.network.simulateOffline(false)
         parts.drop(1).forEach { action ->
             val arg = action.substringAfter(':', "")
             when (action.substringBefore(':')) {
@@ -194,6 +195,8 @@ class PagePreviewTest {
                 // 分段计量每帧开销：perf:名称 开始一段，perf 结束并打印
                 "perf" -> { perf?.report(); perf = if (arg.isEmpty()) null else FrameMeter(arg) }
                 "back" -> { root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)); root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)); advance(FRAME) }
+                // 断网：offline:1 之后的请求都失败，offline:0 恢复
+                "offline" -> AppRuntime.graph.core.network.simulateOffline(arg == "1")
                 "name" -> name = arg
                 "shot" -> { save(root, "$name-${arg.ifEmpty { "${++shots}" }}"); shots++ }
                 else -> error("未知动作 $action")

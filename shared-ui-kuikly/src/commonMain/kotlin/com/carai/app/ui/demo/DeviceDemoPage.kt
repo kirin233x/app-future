@@ -55,7 +55,7 @@ internal class DeviceDemoPage : AppPage() {
                                         if (e is AppError.PermissionDenied && e.permanent &&
                                             overlay.confirm("${p.label}权限已关闭", "请到系统设置中开启", confirmText = "去设置")
                                         ) core.permissions.openAppSettings()
-                                        else overlay.toast(e.userMessage)
+                                        else overlay.showError(e)
                                     }
                                 }
                             }

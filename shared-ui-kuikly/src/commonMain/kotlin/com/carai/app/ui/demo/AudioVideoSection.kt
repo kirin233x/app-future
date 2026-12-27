@@ -55,7 +55,7 @@ internal fun AudioSection(core: CoreGraph) {
     val now = recording
     AppButton(if (now == null) "开始录音" else "录好了（${now.durationMs / 1000} 秒）", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
         if (now != null) core.recorder.stop()
-        else scope.launch { core.recorder.record().onSuccess { audio = it }.onFailure { overlay.toast(it.userMessage) } }
+        else scope.launch { core.recorder.record().onSuccess { audio = it }.onFailure { overlay.showError(it) } }
     }
     val file = audio ?: return
     InfoRow("录音", "${file.durationMs / 1000} 秒，${Formats.fileSize(file.size)}")
@@ -63,7 +63,7 @@ internal fun AudioSection(core: CoreGraph) {
     val label = if (playing == null) "播放" else if (playing.paused) "继续" else "暂停（${playing.positionMs / 1000} 秒）"
     AppButton(label, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
         when {
-            playing == null -> scope.launch { core.player.play(file.path).onFailure { overlay.toast(it.userMessage) } }
+            playing == null -> scope.launch { core.player.play(file.path).onFailure { overlay.showError(it) } }
             playing.paused -> core.player.resume()
             else -> core.player.pause()
         }
@@ -76,7 +76,7 @@ internal fun VideoSection(core: CoreGraph) {
     val overlay = LocalOverlay.current
     var video by remember { mutableStateOf<PickedVideo?>(null) }
     fun pick(source: MediaSource) = scope.launch {
-        core.media.pickVideos(VideoPickOptions(source, maxSeconds = 15)).onSuccess { video = it.first() }.onFailure { overlay.toast(it.userMessage) }
+        core.media.pickVideos(VideoPickOptions(source, maxSeconds = 15)).onSuccess { video = it.first() }.onFailure { overlay.showError(it) }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppButton("选视频", Modifier.weight(1f), variant = ButtonVariant.Secondary) { pick(MediaSource.ALBUM) }

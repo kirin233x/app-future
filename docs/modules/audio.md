@@ -25,7 +25,7 @@ var job by remember { mutableStateOf<Job?>(null) }
 
 // 按下
 job = scope.launch {
-    core.recorder.record().onSuccess { send(it) }.onFailure { overlay.toast(it.userMessage) }
+    core.recorder.record().onSuccess { send(it) }.onFailure { overlay.showError(it) }
 }
 core.recorder.stop()     // 松手：发送
 job?.cancel()            // 上滑：取消，不留文件

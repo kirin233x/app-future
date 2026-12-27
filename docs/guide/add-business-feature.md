@@ -62,7 +62,7 @@ internal class VehicleListPage : AppPage() {
         var list by remember { mutableStateOf<List<Vehicle>>(emptyList()) }
         LaunchedEffect(Unit) {
             overlay.withLoading { graph.vehicle.vehicleRepository.list() }
-                .onSuccess { list = it }.onFailure { overlay.toast(it.userMessage) }
+                .onSuccess { list = it }.onFailure { overlay.showError(it) }
         }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("common_my_vehicles"), topInset)   // 文案在 shared-core/i18n/*.json
@@ -74,7 +74,7 @@ internal class VehicleListPage : AppPage() {
 
 ## 检查清单
 - [ ] 颜色 / 字号来自 `AppColors` / `AppFonts`
-- [ ] 网络走 Repository（`ctx.apiClient`），错误用 `userMessage` 提示
+- [ ] 网络走 Repository（`ctx.apiClient`），错误用 `overlay.showError(it)` 提示
 - [ ] 敏感字段展示用 `Masker`
 - [ ] 关键操作埋点（`tracker.click / track`）
 - [ ] 需要登录 / 协议 / 绑车的页面在路由表标 `requires = setOf(LoginRequired, …)`，按钮用 `Router.ensure(...)`

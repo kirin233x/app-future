@@ -63,7 +63,7 @@ internal class CapabilityDemoPage : AppPage() {
                         scope.launch {
                             when (val r = core.media.pickImages(PickOptions(MediaSource.ALBUM, maxCount = 9))) {
                                 is AppResult.Success -> { picked = r.value.map { localImageUrl(it.path) }; out = r.value.joinToString("\n") { "${it.width}x${it.height} ${Formats.trimZero((it.size / 1024.0).toString().take(6))}KB" } }
-                                is AppResult.Failure -> overlay.toast(r.error.userMessage)
+                                is AppResult.Failure -> overlay.showError(r.error)
                             }
                         }
                     }
@@ -71,7 +71,7 @@ internal class CapabilityDemoPage : AppPage() {
                         scope.launch {
                             when (val r = core.media.takePhoto()) {
                                 is AppResult.Success -> picked = r.value.map { localImageUrl(it.path) }
-                                is AppResult.Failure -> overlay.toast(r.error.userMessage)
+                                is AppResult.Failure -> overlay.showError(r.error)
                             }
                         }
                     }
@@ -87,7 +87,7 @@ internal class CapabilityDemoPage : AppPage() {
                         if (!a.available) { overlay.toast("不可用：${a.reason ?: a.type.id}"); return@launch }
                         when (val r = core.biometric.authenticate("验证身份以解锁车辆")) {
                             is AppResult.Success -> { core.system.vibrate(HapticType.SUCCESS); overlay.toast("验证通过（${a.type.id}）") }
-                            is AppResult.Failure -> overlay.toast(r.error.userMessage)
+                            is AppResult.Failure -> overlay.showError(r.error)
                         }
                     }
                 }

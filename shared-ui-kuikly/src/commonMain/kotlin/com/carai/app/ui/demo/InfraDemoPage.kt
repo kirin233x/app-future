@@ -126,7 +126,7 @@ internal class InfraDemoPage : AppPage() {
             scope.launch {
                 when (val r = graph.community.communityRepository.feed(FeedChannel.RECOMMEND, null, 5)) {
                     is AppResult.Success -> post = r.value.items.firstOrNull()
-                    is AppResult.Failure -> overlay.toast(r.error.userMessage)
+                    is AppResult.Failure -> overlay.showError(r.error)
                 }
             }
         }
@@ -140,7 +140,7 @@ internal class InfraDemoPage : AppPage() {
                 scope.launch {
                     when (val r = graph.community.toggleLike(p)) {
                         is AppResult.Success -> post = r.value
-                        is AppResult.Failure -> overlay.toast(r.error.userMessage)
+                        is AppResult.Failure -> overlay.showError(r.error)
                     }
                 }
             })

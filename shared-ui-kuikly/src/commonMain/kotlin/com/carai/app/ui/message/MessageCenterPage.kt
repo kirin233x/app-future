@@ -126,7 +126,7 @@ internal class MessageCenterPage : AppPage() {
         }
 
         fun delete(m: AppMessage) {
-            scope.launch { graph.message.messages.delete(m).onSuccess { change(m) { l -> l.filterNot { it.id == m.id } } }.onFailure { overlay.toast(it.userMessage) } }
+            scope.launch { graph.message.messages.delete(m).onSuccess { change(m) { l -> l.filterNot { it.id == m.id } } }.onFailure { overlay.showError(it) } }
         }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -137,7 +137,7 @@ internal class MessageCenterPage : AppPage() {
                         // 「只进消息中心」的类型不计入 unread，但列表里仍有未读标记
                         if (unread.isEmpty() && lists.none { l -> l.state.value.items.any { !it.read } }) overlay.toast(i18n("message_no_unread_messages"))
                         else scope.launch {
-                            graph.message.messages.markAllRead().onSuccess { lists.forEach { l -> l.update { old -> old.map { it.copy(read = true) } } } }.onFailure { overlay.toast(it.userMessage) }
+                            graph.message.messages.markAllRead().onSuccess { lists.forEach { l -> l.update { old -> old.map { it.copy(read = true) } } } }.onFailure { overlay.showError(it) }
                         }
                     },
                     TopBarAction(i18n("message_notification_settings"), AppIcons.SETTINGS) { Router.push(Pages.NOTIFICATION_SETTINGS) },

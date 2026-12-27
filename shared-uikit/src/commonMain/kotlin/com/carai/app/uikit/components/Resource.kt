@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.net.isCircuitOpen
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onFailure
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 
-/** 一份「进页面就加载」的数据：值 + 加载中 + 错误。已有数据时刷新失败不清空。值为 null 等于还没加载完，「没找到」要返回 Failure */
+/** 一份「进页面就加载」的数据：值 + 加载中 + 错误。已有数据时刷新失败不清空，只提示。值为 null 等于还没加载完，「没找到」要返回 Failure */
 @Stable
 class Resource<T> internal constructor() {
     var value by mutableStateOf<T?>(null)
@@ -61,6 +62,9 @@ fun <T> rememberResourceFlow(vararg keys: Any?, load: () -> Flow<AppResult<T>>):
     // 换语言后重新加载：服务端按 Accept-Language 返回文案
     val resource = remember(LocalAppLanguage.current, *keys) { Resource<T>() }
     val trace = LocalPageLoad.current?.trace ?: EmptyCoroutineContext
+    val overlay = LocalOverlay.current
+    // 首次加载失败由 StateView 显示整页错误；已经有内容的只提示一下。熔断是后台的事，不打扰用户
+    LaunchedEffect(resource, resource.error) { resource.error?.let { if (resource.value != null && !it.isCircuitOpen) overlay.showError(it) } }
     LaunchedEffect(resource, resource.version) { withContext(trace) { resource.collect(load()) } }
     return resource
 }

@@ -118,7 +118,7 @@ internal fun FollowButton(graph: AppGraph, p: AuthorProfile, onChanged: (AuthorP
     AppButton(if (p.followed) i18n("community_following") else i18n("community_follow"), size = ButtonSize.Small, variant = if (p.followed) ButtonVariant.Secondary else ButtonVariant.Primary, loading = busy) {
         if (Router.ensure(LoginRequired)) scope.launch {
             busy = true
-            graph.community.toggleFollow(p).onSuccess(onChanged).onFailure { overlay.toast(it.userMessage) }
+            graph.community.toggleFollow(p).onSuccess(onChanged).onFailure { overlay.showError(it) }
             busy = false
         }
     }

@@ -77,7 +77,7 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
         if (current != null) graph.vehicles.refreshStatus().onFailure {
             statusError = it
             // 已有车况时保留旧数据，只提示；没有时由整页错误态提示
-            if (graph.vehicles.status.value != null) overlay.toast(it.userMessage)
+            if (graph.vehicles.status.value != null) overlay.showError(it)
         }
     }
 

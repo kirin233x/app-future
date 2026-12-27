@@ -35,7 +35,7 @@ internal fun rememberMapLauncher(graph: AppGraph, sendToCar: Boolean = true): (l
                 }
                 if (index < 0 && send.isNotEmpty()) {
                     overlay.withLoading { graph.carApi.sendDestination(name, lat, lng) }
-                        .onSuccess { overlay.toast(i18n("common_sent_to_vehicle")) }.onFailure { overlay.toast(it.userMessage) }
+                        .onSuccess { overlay.toast(i18n("common_sent_to_vehicle")) }.onFailure { overlay.showError(it) }
                     return@launch
                 }
                 val url = apps.getOrNull(index)?.url ?: MapNavigation.webFallback(lat, lng, name)

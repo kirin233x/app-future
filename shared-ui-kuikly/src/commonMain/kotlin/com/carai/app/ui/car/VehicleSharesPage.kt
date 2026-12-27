@@ -165,18 +165,18 @@ internal class VehicleShareEditPage : AppPage() {
         /** 授权等于把车交给别人，和远程解锁一样：先让车主看清给谁什么权限，再验证身份 */
         fun save() = scope.launch {
             val order = graph.car.shares.order(vin, initial.id, ShareRequest(draft.name, draft.phone, draft.permissions, draft.untilMillis))
-                .getOrElse { overlay.toast(it.userMessage); return@launch }
+                .getOrElse { overlay.showError(it); return@launch }
             val r = order.request
             val title = if (isNew) i18n("car_confirm_share", r.name) else i18n("car_confirm_edit_share", r.name)
             val approval = overlay.approve(graph, order, title, i18n("car_share_summary", r.phone, permissionText(r.permissions), untilText(r.untilMillis)), i18n("car_verify_to_share")) ?: return@launch
             overlay.withLoading { graph.car.shares.save(order, approval) }
                 .onSuccess { overlay.toast(if (isNew) i18n("car_invitation_sent") else i18n("car_saved_now")); Router.back(true) }
-                .onFailure { overlay.toast(it.userMessage) }
+                .onFailure { overlay.showError(it) }
         }
 
         fun revoke() = scope.launch {
             if (!overlay.confirm(i18n("car_confirm_remove_share", initial.name), i18n("car_remove_share_hint"), confirmText = i18n("car_remove_access_short"), destructive = true)) return@launch
-            overlay.withLoading { graph.car.shares.revoke(vin, initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { graph.car.shares.revoke(vin, initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.showError(it) }
         }
 
         Column(Modifier.fillMaxSize()) {

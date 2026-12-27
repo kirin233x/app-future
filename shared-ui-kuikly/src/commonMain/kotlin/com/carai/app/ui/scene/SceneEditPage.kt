@@ -110,12 +110,12 @@ internal class SceneEditPage : AppPage() {
         }
 
         fun save() = scope.launch {
-            overlay.withLoading { graph.car.scenes.save(draft) }.onSuccess { overlay.toast(i18n("common_saved")); Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { graph.car.scenes.save(draft) }.onSuccess { overlay.toast(i18n("common_saved")); Router.back(true) }.onFailure { overlay.showError(it) }
         }
 
         fun delete() = scope.launch {
             if (!overlay.confirm(i18n("scene_confirm_delete", initial.name), if (initial.schedule?.enabled == true) i18n("scene_delete_scene_hint") else "", confirmText = i18n("common_delete"), destructive = true)) return@launch
-            overlay.withLoading { graph.car.scenes.delete(initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.toast(it.userMessage) }
+            overlay.withLoading { graph.car.scenes.delete(initial.id) }.onSuccess { Router.back(true) }.onFailure { overlay.showError(it) }
         }
 
         Column(Modifier.fillMaxSize()) {
@@ -130,7 +130,7 @@ internal class SceneEditPage : AppPage() {
                 item(key = "schedule") { ScheduleGroup(draft.schedule, { set(draft.copy(schedule = it)) }) { picking = true } }
                 if (canPin) item(key = "pin") {
                     CellGroup(footer = i18n("scene_shortcut_hint")) {
-                        ListItem(i18n("scene_add_to_home_screen"), icon = AppIcons.ADD, onClick = { scope.launch { graph.core.system.pinShortcut(DesktopShortcuts.scene(initial.id, initial.name)).onFailure { overlay.toast(it.userMessage) } } })
+                        ListItem(i18n("scene_add_to_home_screen"), icon = AppIcons.ADD, onClick = { scope.launch { graph.core.system.pinShortcut(DesktopShortcuts.scene(initial.id, initial.name)).onFailure { overlay.showError(it) } } })
                     }
                 }
                 if (!isNew) item(key = "delete") { AppButton(i18n("scene_delete_scene"), Modifier.fillMaxWidth(), variant = ButtonVariant.Danger) { delete() } }

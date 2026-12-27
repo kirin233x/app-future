@@ -86,7 +86,7 @@ internal class BookingPage : AppPage() {
                                         if (list.isEmpty()) overlay.toast(i18n("service_no_stores", state.city))
                                         else overlay.actionSheet(list.map { SheetAction(it.name, description = it.address, selected = it.id == state.store?.id) }, i18n("service_choose_store_2"))?.let { vm.pickStore(list[it]) }
                                     }
-                                    .onFailure { overlay.toast(it.userMessage) }
+                                    .onFailure { overlay.showError(it) }
                             }
                         })
                         ListItem(i18n("service_date"), state.date?.let { DateTimes.format(it) } ?: i18n("service_select"), icon = AppIcons.CALENDAR, onClick = { showDate = true })
@@ -100,7 +100,7 @@ internal class BookingPage : AppPage() {
                         vm.submit(remark).onSuccess {
                             val view = overlay.confirm(i18n("service_booking_submitted"), "${it.storeName}\n${it.date} · ${it.status}", confirmText = i18n("service_view_booking"), cancelText = i18n("common_got_it"))
                             if (view) Router.replace(Pages.BOOKINGS) else Router.back()
-                        }.onFailure { overlay.toast(it.userMessage) }
+                        }.onFailure { overlay.showError(it) }
                     }
                 }
             }
