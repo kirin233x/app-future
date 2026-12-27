@@ -168,7 +168,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 - 全局状态（登录态、设置、环境、主题）用 `StateFlow` 暴露，UI 里 `collectAsState()`；单一数据源在 domain / core，不在页面里复制一份。
 - 登录态：`SessionManager`（持久化在 `core.secure`）；`AuthInterceptor` 自动加 `Authorization`，过期自动换新令牌，换不到才登出；声明了前置条件的路由会依次引导登录 / 同意协议 / 绑车，完成后 `finishAndResume()` 继续打开原页面。
 - 进程级后台工作写成 `StartupTask`：公共的放 `domain/AppStartup.kt`，业务的放 `XxxGraph.startupTasks`；要联网、采集信息或初始化第三方 SDK 的加 `needsPrivacy = true`。默认只在用户打开界面时执行，后台拉起（推送、小组件、蓝牙）要用才加对应的 `LaunchReason`，见 [startup](docs/modules/startup.md)。
-- 协议：`graph.agreements`（`Agreements` 里登记，改内容要升 `version`）；未同意隐私协议前埋点关闭，依赖授权的 SDK 初始化放 `AppGraph.startTracking`。
+- 协议：`graph.agreements`（`Agreements` 里登记，改内容要升 `version`）；未同意隐私协议前埋点关闭，依赖授权的 SDK 初始化放 `domain/Telemetry.kt` 的 `enable`。
 - 助手：新增业务能力时，同时想一下要不要让助手也能用（`XxxSkill`）；本地意图模型的训练在独立工程 `intent-model/`（Python，不进 Gradle），产物 `IntentModelData.kt` 是生成的，不要手改。
 - 车辆：`graph.vehicles`（`VehicleManager`）是车库 / 车况 / 控车的唯一数据源，页面不要直接调 `VehicleRepository`；爱车以外的模块用 `graph.carApi`。
 - 依赖注入是手写的 `CoreGraph`（平台能力）+ `AppGraph`（公共设施）+ 每个业务模块一个 `XxxGraph`，不用 Koin（鸿蒙不支持）。全进程一份，由 `AppRuntime` 创建（宿主启动时 `AppHost.start`，或第一个 Kuikly 页面兜底），Kuikly 页面与原生页面共用；页面通过 `AppPage.graph` 取；单测里直接 `AppGraph(CoreGraph.forTest(), AppConfig())`，不要用全局 `App` / `Kit`。

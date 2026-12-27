@@ -61,7 +61,7 @@ Android / iOS 与鸿蒙是**两次独立的构建**，源码相同、Kotlin 编�
 1. 先看 `core` 和系统 API 能不能做到。
 2. **commonMain 要用**：确认腾讯镜像有鸿蒙版本（通常带 `-KBA-`），两个 toml 用同一个 alias 各加一条，两份构建文件都加。
 3. **只有某一端用**：放宿主，经 Module 暴露给共享层（[add-native-capability](guide/add-native-capability.md)）。Android 的只加到 `libs.versions.toml`。
-4. 涉及设备信息或联网的 SDK，初始化放在隐私协议同意之后（`AppGraph.startTracking`）。
+4. 涉及设备信息或联网的 SDK，初始化放在隐私协议同意之后（启动任务加 `needsPrivacy = true`；统计类 SDK 放 `Telemetry.enable`）。
 
 ## 5. 升级
 | 升级 | 要一起改 | 注意 |

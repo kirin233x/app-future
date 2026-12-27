@@ -135,6 +135,7 @@ class CommunityGraph(ctx: ModuleContext, messageApi: MessageApi, browsingApi: Br
 
 - 页面里：`graph.community.xxx`（业务），`graph.xxx`（公共设施），`graph.core.xxx` 或 `Kit.core.xxx`（底座）。
 - 单测里：`AppGraph(CoreGraph.forTest(...), AppConfig())`，不碰全局对象。
+- `AppGraph` 只负责组装。有自己状态和规则的公共逻辑单独成类，如埋点、崩溃与隐私授权在 `Telemetry`；只是转一道手的不拆。
 - 不用 Koin 等 DI 框架：鸿蒙工具链不支持，手写容器零反射、启动快。
 - **后台只初始化需要的**：`AppHost.start` 之后由拉起进程的入口调 `AppHost.launch(原因)`，见 [启动任务编排](modules/startup.md)。
 - **全进程一份**：宿主在 App 启动时调 `AppHost.start`（→ `AppRuntime.start`）创建；Kuikly 页面先打开时由 `AppPage` 兜底创建。原生页面和 Kuikly 页面共用，见 [逻辑跨端、页面原生](guide/native-page.md)。

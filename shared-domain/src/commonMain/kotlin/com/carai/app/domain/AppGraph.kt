@@ -118,7 +118,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     val clock get() = core.clock
 
     init {
-        // 合规：确认用户已同意隐私协议之前不采集埋点，见 onAppStart
+        // 合规：确认用户已同意隐私协议之前不采集埋点，见 [Telemetry]
         core.tracker.enabled = false
         core.currentUserId = { sessionManager.current?.user?.id }
         core.httpLogOptions = { httpDebug.options() }
@@ -137,12 +137,10 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     /** 环境管理（现网 / 镜像 / 预发布）；切换后接口地址立即生效，并清理登录态和业务缓存 */
     val env: EnvironmentManager by lazy {
         EnvironmentManager(core.kv(KvIds.SETTINGS), AppEnvironments.all(config.apiBaseUrl), EnvIds.PROD, switchable = config.debug).also {
-            it.addListener { _, new ->
+            it.addListener { _, _ ->
                 sessionManager.logout(LogoutReason.ENV_CHANGED)
                 core.cache.clear()
                 core.offline.clear()
-                core.crash.setContext("env", new.id)
-                core.tracker.putCommonParams(mapOf("env" to new.id))
             }
         }
     }
@@ -290,60 +288,33 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     val logout get() = LogoutUseCase(sessionManager)
 
     private var started = false
-    private var trackingReady = false
+    private val telemetry by lazy { Telemetry(core, sessionManager, agreements, env) { HttpCrashUploader(apiClient) } }
 
     /**
      * App 启动后（首个页面渲染完成、原生 Module 可用时）调用一次：
-     * 路由前置条件（登录 / 协议 / 绑车）、埋点。由 shared-ui-kuikly 的 AppRuntime / AppPage 自动调用。
+     * 路由前置条件（登录 / 协议 / 绑车）、埋点和崩溃上报（[Telemetry]）、换账号时清理数据。由 shared-ui-kuikly 的 AppRuntime / AppPage 自动调用。
      */
     fun onAppStart(pages: GuardPages) {
         if (started) return
         started = true
         core.router.installAppRules(pages, sessionManager, agreements) { carApi }
         modules.flatMap { it.offlineHandlers }.forEach(core.offline::register)
-        core.crash.setContext("env", env.current.value.id)
-        core.crash.setUser(core.currentUserId())
+        telemetry.start()
         var uid = core.currentUserId()
         sessionManager.addListener { s ->
             val next = s?.user?.id
             if (next == uid) return@addListener
             uid = next
-            core.crash.setUser(next)
             core.cache.clearUserData()
             // 重新登录后继续提交该用户离线时留下的操作
             core.offline.wake()
         }
-        if (agreements.isAccepted(Agreements.PRIVACY)) startTracking()
-        agreements.addListener { a, ok -> if (a == Agreements.PRIVACY) { if (ok) startTracking() else stopTracking() } }
     }
 
     /** 登记启动任务，由 AppRuntime 在宿主启动时调用一次，之后按拉起原因执行（docs/modules/startup.md） */
     fun registerStartupTasks() {
         core.startup.awaitPrivacy = { agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) } }
         core.startup.register(commonStartupTasks() + modules.flatMap { it.startupTasks })
-    }
-
-    /** 隐私协议同意后才执行；依赖用户授权的 SDK 初始化也放这里 */
-    private fun startTracking() {
-        core.tracker.enabled = true
-        if (core.crash.uploader == null) core.crash.uploader = HttpCrashUploader(apiClient)
-        core.crash.uploadEnabled = true
-        // 授权前登录的用户 id 没有传给崩溃 SDK，这里补上
-        core.crash.setUser(core.currentUserId())
-        if (trackingReady) return
-        trackingReady = true
-        val d = core.device
-        core.tracker.putCommonParams(
-            mapOf("platform" to d.platformName, "os" to d.osVersion, "app_version" to d.appVersion, "build" to d.versionCode, "channel" to d.channel, "device_id" to d.deviceId, "env" to env.current.value.id),
-        )
-        core.tracker.setUserId(sessionManager.current?.user?.id)
-        sessionManager.addListener { core.tracker.setUserId(it?.user?.id) }
-    }
-
-    /** 撤回隐私授权：停止采集与上报，崩溃只留在本地 */
-    private fun stopTracking() {
-        core.tracker.enabled = false
-        core.crash.uploadEnabled = false
     }
 
     private fun commonHeaders(): Map<String, String> {

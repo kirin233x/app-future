@@ -67,7 +67,7 @@ iOS 进程会退出，没有机会显示：调试包改为下次启动时弹出�
 ## 接入崩溃 SDK
 HTTP 上报接口 `POST /client/crashes`（body `{records:[CrashRecord]}`，2xx 即成功）是**占位**，后端约定后改 `HttpCrashUploader`。
 
-接 Bugly / Sentry 时实现宿主的 `CrashAdapter`（iOS `KRCrashAdapter`）并赋值给 `KRTrackerModule.crashAdapter`：SDK 自己抓原生崩溃，共享层捕获的问题经它转交。只在用户同意隐私协议后调用。SDK 的初始化也要放在同意之后（`AppGraph.startTracking`）。
+接 Bugly / Sentry 时实现宿主的 `CrashAdapter`（iOS `KRCrashAdapter`）并赋值给 `KRTrackerModule.crashAdapter`：SDK 自己抓原生崩溃，共享层捕获的问题经它转交。只在用户同意隐私协议后调用。SDK 的初始化也要放在同意之后（`Telemetry.enable`）。
 
 ## 原生实现
 | 端 | 捕获 | 错误页 |

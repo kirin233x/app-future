@@ -57,6 +57,7 @@ python3 tools/check/rules.py
 | `FormTest` `I18nThemeTest` `KvTimeUtilTest` `MediaUtilTest` `DisplayMathTest` `WindowInfoTest` `LifecycleTest` | 表单校验、语言与字号、时间、二维码、断点与折痕、前后台 |
 | `AuthTest` `SessionSecurityTest` | 登录、401、并发和迟到的 401 只换一次令牌、网络失败不登出、令牌只发给业务域名、旧数据迁移、密钥库写入 / 删除失败后令牌不落盘、不恢复旧登录 |
 | `SessionSwitchTest` `AccountSwitchTest` | 请求或指令进行中换了登录：不借用新令牌、不改新登录的数据；同车同指令只发一次、两辆车互不阻塞 |
+| `TelemetryTest` | 同意、撤回、再次同意隐私协议后的埋点、崩溃上报、设备标识；重复初始化不重复登记 |
 | `AppGraphTest` `CarAppTest` `InfraTest` `NativeApiTest` | 环境切换、协议、车辆、点赞同步、离线、原生页面接口 |
 | `ControlApprovalTest` | 高风险控车没有凭据不下发；确认期间换车、重新登录、改参数、过期、取消都不下发；助手、场景同一套规则 |
 | `WebBridgeTest` `WebTest` | 网页方法的权限、凭证、事件、限频；域名规则、登录票据 |
