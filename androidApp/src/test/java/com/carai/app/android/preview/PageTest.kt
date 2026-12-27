@@ -75,6 +75,8 @@ internal abstract class PageTest {
         KuiklyRenderAdapterManager.krImageAdapter = PlaceholderImages
         KuiklyRenderAdapterManager.krVideoViewAdapter = PlaceholderVideos
         val graph = AppRuntime.graph
+        // 开屏图会盖住主页。能不能弹取决于这台机器下不下得到图，所以先占掉这次机会
+        graph.promotions.takeSplash()
         // 活动弹窗会挡住主页，预览时不弹；要看弹窗用 component_demo?id=image_popup
         CoroutineScope(Dispatchers.Unconfined).launch { graph.promotions.popup.filterNotNull().collect(graph.promotions::onPopupShown) }
         if (System.getProperty("preview.guest") != "1") {
