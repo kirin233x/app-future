@@ -152,7 +152,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](docs/modules/util.md) |
 | 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](docs/modules/util.md) |
 | 组件 | 98 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；失败提示用 `overlay.showError(error)`；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
-| 无障碍 | 图标按钮、只靠颜色区分的状态写 `Modifier.a11y(名称, selected / state)`；`scripts/preview.sh '页面 a11y'` 列出读屏能看到的内容 | [accessibility](docs/guide/accessibility.md) |
+| 无障碍 | 图标按钮、只靠颜色区分的状态写 `Modifier.a11y(名称, selected / state)`；画得小的控件用 `Modifier.touchTarget { .. }` 扩大点击范围；读屏开没开看 `core.screenReader`；`scripts/preview.sh '页面 a11y'` 列出读屏能看到的内容 | [accessibility](docs/guide/accessibility.md) |
 | 网页 / H5 | `Router.openWeb(url, scene = WebScenes.X.id)`，嵌入用 `WebContainer`；给网页加方法写 `WebModule` 登记到本模块 `XxxGraph.webModules`，**不在打开时传回调**；域名权限在 `WebSites` | [web](docs/modules/web.md) |
 | 助手 | 业务模块写 `XxxSkill` 登记到本模块 `XxxGraph.skills`；会影响人身或财产的功能必须 `FunctionRisk.HIGH`；可打开的页面加在 `ui/assistant/AssistantSkills.kt` | [assistant](docs/modules/assistant.md) |
 | 消息 / 通知设置 | `graph.message.messages`（未读数）、`graph.message.notificationSettings`；新消息类型加在 `MessageType` | [business](docs/modules/business.md) |
