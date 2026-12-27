@@ -59,9 +59,11 @@
 
 `vin` 是页面上显示的那辆车，中途换了车或不是自己的车会失败。接口层 `vehicleShareRepository` 是 `internal`，页面调不到。
 
-车主按 `SharePermission`（控车、充电设置、位置、用车记录）和期限授权给别人的手机号；对方在「我的车辆」接受后，车出现在他的 `garage` 里，`borrowed = true`。
+车主按 `SharePermission`（控车、充电设置、位置、用车记录）和期限授权给别人的手机号；对方在「我的车辆」接受后，车出现在他的 `garage` 里，`role` 是 `FAMILY` 或 `GUEST`。
 
-- 用到某项权限的页面先看 `vehicle.allows(SharePermission.X)`，不允许就不显示；`VehicleManager` 的方法也会检查并给出原因。**服务端必须再检查一遍**，并在到期时收回。
+- 规则只有一条，在 `VehicleAccess.kt`：车主什么都能做；其他人（家庭成员、授权用户、以后新增的关系）都看 `permissions` 和到期时间，`role` 只影响怎么称呼。
+- 用到某项权限的页面先看 `vehicle.allows(SharePermission.X, now)`，不允许就不显示；`VehicleManager` 的方法也会检查并给出原因。到期后不再显示车况，缓存里的也不显示。
+- **服务端必须再检查一遍**，没有权限时返回错误码 `40301`：App 显示服务端给的原因，并马上重新拉车库。
 - 没有授权位置时，服务端不能在车况里返回经纬度和地址。
 - 新的隐私数据或能力要授权时，在 `SharePermission` 加一项，授权页自动多一个开关。
 - 邀请的有效期、短信通知、最多几个人由服务端决定。

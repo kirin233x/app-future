@@ -15,6 +15,7 @@ import com.carai.app.domain.vehicle.ShareState
 import com.carai.app.domain.vehicle.ShareUpdate
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
+import com.carai.app.domain.vehicle.VehicleRole
 import com.carai.app.domain.vehicle.VehicleShare
 
 private const val DAY = 86_400_000L
@@ -68,7 +69,7 @@ internal fun MockHttpEngine.installShare(clock: AppClock, garage: MutableList<Ve
             ok(
                 Vehicle(
                     "LCARX200000000002", "${i.ownerName}的车", i.model, i.plate, features = BASIC_FEATURES,
-                    borrowed = true, ownerName = i.ownerName, permissions = i.permissions, accessUntilMillis = i.untilMillis,
+                    role = VehicleRole.GUEST, ownerName = i.ownerName, permissions = i.permissions, accessUntilMillis = i.untilMillis,
                 ).also { garage += it },
             )
         }

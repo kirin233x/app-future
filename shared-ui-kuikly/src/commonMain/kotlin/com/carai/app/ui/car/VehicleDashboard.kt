@@ -16,6 +16,7 @@ import com.carai.app.domain.vehicle.VehicleAbility
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.allows
+import com.carai.app.domain.vehicle.expired
 import com.carai.app.domain.vehicle.freshness
 import com.carai.app.domain.vehicle.reportedAt
 import com.carai.app.domain.vehicle.supports
@@ -28,6 +29,7 @@ import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ButtonVariant
+import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.components.EntryGrid
 import com.carai.app.uikit.components.EntryItem
 import com.carai.app.uikit.components.LoadState
@@ -77,11 +79,15 @@ import com.tencent.kuikly.compose.ui.unit.dp
 /** 爱车面板：续航与车辆 → 快捷控车 → 位置 → 胎压 → 行驶数据 */
 @Composable
 internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, bottom: Float, onRefresh: () -> Unit) {
+    val now = rememberNow(graph)
+    if (vehicle.expired(now)) {
+        EmptyView(i18n("vehicle_access_expired"), icon = AppIcons.KEY) { HintText(i18n("car_access_expired_hint", vehicle.ownerName)) }
+        return
+    }
     if (status == null) {
         StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = onRefresh, loading = { DashboardSkeleton() }) {}
         return
     }
-    val now = rememberNow(graph)
     val navigateTo = rememberMapLauncher(graph, sendToCar = false)
     val list = rememberLazyListState()
     val entry = rememberRevealGroup()
@@ -102,12 +108,12 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
             Reveal(index = 1, group = entry) { AppCard(i18n("car_quick_controls"), action = i18n("common_all"), onAction = { Router.push(Pages.VEHICLE_CONTROL) }) { VehicleControls(graph, status, quickControls(vehicle), now) } }
         }
         item(key = "entries") {
-            AppCard(i18n("car_your_car"), subtitle = if (vehicle.borrowed) i18n("car_shared_by_until", vehicle.ownerName, untilText(vehicle.accessUntilMillis)) else null) {
-                EntryGrid(vehicleEntries(vehicle)) { Router.push(it.key) }
+            AppCard(i18n("car_your_car"), subtitle = if (vehicle.borrowed) i18n("car_shared_by_until", vehicle.ownerName, accessTerm(vehicle, now)) else null) {
+                EntryGrid(vehicleEntries(vehicle, now)) { Router.push(it.key) }
             }
         }
         val place = status.freshness(StatusPart.LOCATION, now)
-        if (vehicle.allows(SharePermission.LOCATION)) item(key = "location") {
+        if (vehicle.allows(SharePermission.LOCATION, now)) item(key = "location") {
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                     AppIcon(AppIcons.LOCATION, size = AppDimens.iconL, tint = AppColors.brand, filled = true)
@@ -134,13 +140,13 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
 }
 
 /** 当前车能用的功能，key 是页面名。被授权的车只显示车主允许的 */
-private fun vehicleEntries(vehicle: Vehicle): List<EntryItem> = listOfNotNull(
-    EntryItem(Pages.SCENES, i18n("common_scenes"), AppIcons.LAYERS).takeIf { vehicle.allows(SharePermission.CONTROL) },
-    EntryItem(Pages.CHARGE_SETTINGS, i18n("car_charging"), AppIcons.BATTERY_CHARGING).takeIf { vehicle.allows(SharePermission.CHARGE) && vehicle.supports(VehicleAbility.CHARGE_SETTINGS) },
-    EntryItem(Pages.CHARGING_HISTORY, i18n("car_energy"), AppIcons.CHARGE).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.TRIPS, i18n("common_trips"), AppIcons.ROUTE).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.DRIVING_REPORT, i18n("car_report"), AppIcons.CHART).takeIf { vehicle.allows(SharePermission.RECORDS) },
-    EntryItem(Pages.SENTRY_EVENTS, i18n("car_sentry"), AppIcons.SHIELD).takeIf { vehicle.allows(SharePermission.RECORDS) && vehicle.supports(VehicleFeature.SENTRY) },
+private fun vehicleEntries(vehicle: Vehicle, now: Long): List<EntryItem> = listOfNotNull(
+    EntryItem(Pages.SCENES, i18n("common_scenes"), AppIcons.LAYERS).takeIf { vehicle.allows(SharePermission.CONTROL, now) },
+    EntryItem(Pages.CHARGE_SETTINGS, i18n("car_charging"), AppIcons.BATTERY_CHARGING).takeIf { vehicle.allows(SharePermission.CHARGE, now) && vehicle.supports(VehicleAbility.CHARGE_SETTINGS) },
+    EntryItem(Pages.CHARGING_HISTORY, i18n("car_energy"), AppIcons.CHARGE).takeIf { vehicle.allows(SharePermission.RECORDS, now) },
+    EntryItem(Pages.TRIPS, i18n("common_trips"), AppIcons.ROUTE).takeIf { vehicle.allows(SharePermission.RECORDS, now) },
+    EntryItem(Pages.DRIVING_REPORT, i18n("car_report"), AppIcons.CHART).takeIf { vehicle.allows(SharePermission.RECORDS, now) },
+    EntryItem(Pages.SENTRY_EVENTS, i18n("car_sentry"), AppIcons.SHIELD).takeIf { vehicle.allows(SharePermission.RECORDS, now) && vehicle.supports(VehicleFeature.SENTRY) },
     EntryItem(Pages.VEHICLE_SHARES, i18n("car_sharing"), AppIcons.KEY).takeUnless { vehicle.borrowed },
     EntryItem(Pages.SOFTWARE_UPDATE, i18n("car_updates"), AppIcons.DOWNLOAD).takeUnless { vehicle.borrowed },
 )

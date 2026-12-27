@@ -69,9 +69,6 @@ data class ShareInvite(
     val untilMillis: Long = 0,
 )
 
-/** 自己的车什么都能做；被授权的车看 [Vehicle.permissions]。服务端也必须检查，这里只负责提前告诉用户 */
-fun Vehicle.allows(permission: SharePermission): Boolean = !borrowed || permission.id in permissions
-
 /** 用车授权的接口，车主这边由 [ShareService] 检查后调用，页面只用它。被授权的车和自己的车一起出现在 `VehicleManager.garage` 里，`borrowed = true` */
 interface VehicleShareRepository {
     suspend fun shares(vin: String): AppResult<List<VehicleShare>>

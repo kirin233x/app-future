@@ -85,7 +85,7 @@ internal class GaragePage : AppPage() {
         CellGroup("${v.model} · ${Masker.vin(v.vin)}") {
             if (v.borrowed) {
                 ListItem(v.name, v.plate, icon = AppIcons.CAR, showArrow = false)
-                ListItem(i18n("car_shared_by", v.ownerName), untilText(v.accessUntilMillis), icon = AppIcons.KEY, showArrow = false)
+                ListItem("${v.role.label} · ${v.ownerName}", accessTerm(v, graph.clock.nowMillis()), icon = AppIcons.KEY, showArrow = false)
             } else ListItem(i18n("common_name"), v.name, icon = AppIcons.CAR, onClick = {
                 edit(PromptSpec(i18n("car_edit_name"), initial = v.name, maxLength = VehicleManager.MAX_NAME, validate = VehicleManager::nameError)) { vm.rename(v.vin, it) }
             })

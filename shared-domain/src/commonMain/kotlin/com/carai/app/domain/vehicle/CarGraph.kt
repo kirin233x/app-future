@@ -33,7 +33,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     private val core = ctx.core
 
     /** 对外接口 */
-    val api: CarApi by lazy { VehicleCarApi(vehicles) }
+    val api: CarApi by lazy { VehicleCarApi(vehicles, core.clock) }
 
     /** 车库 / 车况 / 控车指令的唯一数据源，页面里用 `graph.vehicles` */
     val vehicles by lazy { VehicleManager(RemoteVehicleRepository(ctx.apiClient), ctx.session, core.cache, core.kv(KvIds.SETTINGS), core.clock) }

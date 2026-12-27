@@ -65,9 +65,9 @@ class VehicleShareTest {
         assertTrue(g.car.acceptInvite(invite.id).errorOrNull() != null, "用过的邀请不能再用")
 
         g.vehicles.select(car.vin)
-        assertTrue(car.allows(SharePermission.CONTROL))
+        assertTrue(car.allows(SharePermission.CONTROL, g.clock.nowMillis()))
         assertTrue(g.vehicles.control(ControlCommand.LOCK).getOrNull() != null)
-        assertFalse(car.allows(SharePermission.CHARGE))
+        assertFalse(car.allows(SharePermission.CHARGE, g.clock.nowMillis()))
         assertIs<AppError.Validation>(g.vehicles.chargeSettings().errorOrNull())
         assertIs<AppError.Validation>(g.vehicles.commandRecords(null, 20).errorOrNull())
     }
@@ -75,6 +75,6 @@ class VehicleShareTest {
     @Test
     fun ownVehicleAllowsEverything() = runTest {
         val car = ownerGraph().vehicles.garage.value.current!!
-        assertTrue(SharePermission.entries.all { car.allows(it) })
+        assertTrue(SharePermission.entries.all { car.allows(it, Long.MAX_VALUE) })
     }
 }

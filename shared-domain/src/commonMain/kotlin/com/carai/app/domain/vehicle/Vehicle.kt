@@ -17,12 +17,14 @@ data class Vehicle(
     val upgrades: Map<String, String> = emptyMap(),
     /** 车机系统版本，升级后 [features] 会变 */
     val softwareVersion: String = "",
-    /** 别人授权给我用的车；[permissions] 见 [SharePermission.id]，[accessUntilMillis] 为 0 表示长期 */
-    val borrowed: Boolean = false,
+    /** 我是车主、家庭成员还是被授权的人，见 [VehicleRole]。后面三项只对不是车主的人有意义：[permissions] 见 [SharePermission.id]，[accessUntilMillis] 为 0 表示长期 */
+    @Serializable(with = VehicleRole.Safe::class) val role: VehicleRole = VehicleRole.OWNER,
     val ownerName: String = "",
     val permissions: List<String> = emptyList(),
     val accessUntilMillis: Long = 0,
-)
+) {
+    val borrowed: Boolean get() = role != VehicleRole.OWNER
+}
 
 @Serializable
 data class TirePressure(val position: String, val kpa: Int, val normal: Boolean = true)

@@ -45,6 +45,7 @@ class VehicleWidget(
         val garage = vehicles.garage.value
         if (!garage.loaded) return null
         val vehicle = garage.current ?: return hint(i18n("vehicle_widget_bind"))
+        if (vehicle.expired(clock.nowMillis())) return hint(i18n("vehicle_access_expired"))
         val s = vehicles.status.value?.takeIf { it.vin == vehicle.vin } ?: return null
         val energy = s.reportedAt(StatusPart.ENERGY)
         // 小组件上只有一个时间：写显示出来的内容里最早的那个

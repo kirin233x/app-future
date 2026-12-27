@@ -18,7 +18,9 @@ import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.ShareRequest
 import com.carai.app.domain.vehicle.ShareService
 import com.carai.app.domain.vehicle.ShareState
+import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleShare
+import com.carai.app.domain.vehicle.expired
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
@@ -73,6 +75,11 @@ import kotlinx.datetime.toLocalDateTime
 
 /** 授权到什么时候 */
 internal fun untilText(millis: Long) = if (millis == 0L) i18n("car_no_expiry") else i18n("car_expires_at", DateTimes.formatMillis(millis, "yyyy-MM-dd HH:mm"))
+
+/** 别人授权给我的车能用到什么时候 */
+internal fun accessTerm(vehicle: Vehicle, now: Long): String = vehicle.accessUntilMillis.let {
+    if (vehicle.expired(now)) i18n("car_expired_at", DateTimes.formatMillis(it, "yyyy-MM-dd HH:mm")) else untilText(it)
+}
 
 internal fun permissionText(ids: List<String>) =
     SharePermission.entries.filter { it.id in ids }.joinToString(i18n("common_list_separator")) { it.label }.ifEmpty { i18n("car_view_status_only") }

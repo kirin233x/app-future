@@ -109,15 +109,16 @@ class VehicleManager(
 
     /** [fresh]：已经知道车况变了（推送、场景执行完），不能用变化之前发出的请求 */
     suspend fun refreshStatus(fresh: Boolean = false): AppResult<VehicleStatus> {
-        val vin = _garage.value.current?.vin ?: return noVehicle()
+        val car = _garage.value.current ?: return noVehicle()
         val loginId = session.loginId
-        return loadStatus(vin, loginId, fresh)
+        if (car.expired(clock.nowMillis())) return invalid(i18n("vehicle_access_expired"))
+        return loadStatus(car.vin, loginId, fresh)
     }
 
     /** 准备一条指令：固定是哪次登录、哪辆车、什么参数，并检查能不能执行。给用户确认的和最后执行的都是它 */
     suspend fun order(command: ControlCommand, temperature: Double? = null): AppResult<ControlOrder> =
         currentFor(SharePermission.CONTROL).flatMap { vehicle ->
-            vehicle.unsupportedReason(command)?.let { AppResult.Failure(AppError.Validation(it)) }
+            vehicle.unsupportedReason(command)?.let(::invalid)
                 ?: AppResult.Success(ControlOrder(session.loginId, vehicle.vin, command, temperature))
         }
 
@@ -136,11 +137,12 @@ class VehicleManager(
         }
         if (now != order || (order.command.warning != null && approval?.covers(order, clock.nowMillis()) != true)) return outdated()
         val (loginId, vin, command, temperature) = order
-        val mine = occupy(vin, command) ?: return AppResult.Failure(AppError.Validation(i18n("vehicle_command_running")))
+        val mine = occupy(vin, command) ?: return invalid(i18n("vehicle_command_running"))
         try {
             return repo.sendCommand(vin, ControlRequest(command, temperature))
                 .flatMap { awaitResult(vin, it, loginId) }
                 .flatMap { if (session.loginId == loginId) loadStatus(vin, loginId, fresh = true) else ended() }
+                .also { recheckAccess(it) }
         } finally {
             _running.update { list -> list.filterNot { it === mine } }
         }
@@ -164,11 +166,12 @@ class VehicleManager(
 
     /** [vin] 用读到设置时的那辆车，避免中途换车后存到另一辆上 */
     suspend fun saveChargeSettings(vin: String, settings: ChargeSettings): AppResult<ChargeSettings> =
-        settings.error()?.let { AppResult.Failure(AppError.Validation(it)) } ?: repo.saveChargeSettings(vin, settings)
+        (settings.error() ?: _garage.value.vehicles.firstOrNull { it.vin == vin }?.denial(SharePermission.CHARGE, clock.nowMillis()))?.let(::invalid)
+            ?: repo.saveChargeSettings(vin, settings).also { recheckAccess(it) }
 
     suspend fun bind(vin: String): AppResult<Vehicle> {
         val code = vin.trim().uppercase()
-        if (!VIN_REGEX.matches(code)) return AppResult.Failure(AppError.Validation(i18n("vehicle_invalid_vin")))
+        if (!VIN_REGEX.matches(code)) return invalid(i18n("vehicle_invalid_vin"))
         val loginId = session.loginId
         return repo.bind(code).onSuccess { v ->
             ifSameLogin(loginId) {
@@ -183,7 +186,7 @@ class VehicleManager(
     suspend fun update(vin: String, name: String? = null, plate: String? = null): AppResult<Vehicle> {
         val request = UpdateVehicleRequest(name?.trim(), plate?.trim()?.uppercase())
         val error = request.name?.let(::nameError) ?: request.plate?.let(::plateError)
-        if (error != null) return AppResult.Failure(AppError.Validation(error))
+        if (error != null) return invalid(error)
         val loginId = session.loginId
         return repo.update(vin, request).onSuccess { new ->
             ifSameLogin(loginId) {
@@ -221,15 +224,16 @@ class VehicleManager(
     }
 
     private fun showCachedStatus() {
-        val vin = _garage.value.current?.vin
-        if (_status.value?.vin == vin) return
+        // 授权到期后不再显示别人的车况，缓存里的也不行
+        val vin = _garage.value.current?.takeUnless { it.expired(clock.nowMillis()) }?.vin
+        if (vin != null && _status.value?.vin == vin) return
         _status.value = vin?.let { cache.getEntry(statusKey(it), VehicleStatus.serializer())?.value }
     }
 
     /** 返回的是这次查到的；[status] 里已经有更晚发出的结果时不再写 */
     private suspend fun loadStatus(vin: String, loginId: Long?, fresh: Boolean): AppResult<VehicleStatus> {
         val ticket = order.start()
-        return repo.status(vin, fresh).onSuccess { s -> ifSameLogin(loginId) { if (order.accept(vin, ticket)) publish(s) } }
+        return repo.status(vin, fresh).onSuccess { s -> ifSameLogin(loginId) { if (order.accept(vin, ticket)) publish(s) } }.also { recheckAccess(it) }
     }
 
     private fun publish(s: VehicleStatus) {
@@ -244,34 +248,39 @@ class VehicleManager(
      * 当前车；没有绑车、或车主没有授权 [permission] 时失败。按车查数据的业务（场景、行程、升级…）都从这里取车架号。
      * 直接打开二级页时车库可能还没加载：先加载，失败时返回真实原因。
      */
-    suspend fun currentFor(permission: SharePermission): AppResult<Vehicle> = current { it.denied(permission) }
+    suspend fun currentFor(permission: SharePermission): AppResult<Vehicle> = current { it.denial(permission, clock.nowMillis()) }
 
     /** 只有车主能做的事：升级系统、授权给别人 */
     suspend fun currentOwned(): AppResult<Vehicle> =
-        current { if (it.borrowed) AppResult.Failure(AppError.Validation(i18n("vehicle_owner_only"))) else null }
+        current { it.ownerDenial() }
 
     /** 同上，并且还是用户看着的那辆 [vin]：中途换了车就失败，不会做到另一辆车上 */
     suspend fun currentOwned(vin: String): AppResult<Vehicle> =
         currentOwned().flatMap { if (it.vin == vin) AppResult.Success(it) else outdated() }
 
-    private suspend fun current(check: (Vehicle) -> AppResult.Failure?): AppResult<Vehicle> {
+    private suspend fun current(denial: (Vehicle) -> String?): AppResult<Vehicle> {
         if (!_garage.value.loaded) refresh().let { if (it is AppResult.Failure) return it }
         val vehicle = _garage.value.current ?: return noVehicle()
-        return check(vehicle) ?: AppResult.Success(vehicle)
+        return denial(vehicle)?.let(::invalid) ?: AppResult.Success(vehicle)
     }
 
     private suspend fun <T> withCurrent(permission: SharePermission, ability: VehicleAbility? = null, block: suspend (vin: String) -> AppResult<T>): AppResult<T> =
-        currentFor(permission).flatMap { car -> ability?.let(car::unsupportedReason)?.let { AppResult.Failure(AppError.Validation(it)) } ?: block(car.vin) }
+        currentFor(permission).flatMap { car -> ability?.let(car::unsupportedReason)?.let(::invalid) ?: block(car.vin).also { recheckAccess(it) } }
 
-    private fun Vehicle.denied(permission: SharePermission): AppResult.Failure? =
-        if (allows(permission)) null else AppResult.Failure(AppError.Validation(i18n("vehicle_not_permitted", permission.label)))
+    /** 服务端说没有权限：车主刚收回或改了授权，手机里的已经过时，重新拉一份，页面随之变化 */
+    private suspend fun recheckAccess(result: AppResult<*>) {
+        val error = (result as? AppResult.Failure)?.error
+        if (error is AppError.Business && error.code == ACCESS_DENIED) refresh()
+    }
+
+    private fun invalid(message: String) = AppResult.Failure(AppError.Validation(message))
 
     /** 发起操作的那次登录已经结束，剩下的步骤不能再用现在的身份去做 */
     private fun ended() = AppResult.Failure(AppError.Unauthorized())
 
-    private fun outdated() = AppResult.Failure(AppError.Validation(i18n("vehicle_confirm_outdated")))
+    private fun outdated() = invalid(i18n("vehicle_confirm_outdated"))
 
-    private fun noVehicle() = AppResult.Failure(AppError.Validation(i18n("common_no_vehicle")))
+    private fun noVehicle() = invalid(i18n("common_no_vehicle"))
 
     companion object {
         const val MAX_NAME = 12
