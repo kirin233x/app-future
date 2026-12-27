@@ -18,14 +18,18 @@ import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
+import com.carai.app.uikit.components.AppGuide
 import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.EmptyView
+import com.carai.app.uikit.components.GuideStep
 import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Text
+import com.carai.app.uikit.components.overlay.overlayAnchor
+import com.carai.app.uikit.components.overlay.rememberOverlayAnchor
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -106,9 +110,19 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
 private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle) {
     val overlay = LocalOverlay.current
     val scope = rememberSafeScope("car_header")
+    val name = rememberOverlayAnchor()
+    val assistant = rememberOverlayAnchor()
+    val status by graph.vehicles.status.collectAsState()
+    AppGuide(
+        "car.header", ready = status != null,
+        steps = listOf(
+            GuideStep(name, i18n("car_guide_switch"), i18n("car_guide_switch_hint")),
+            GuideStep(assistant, i18n("common_assistant"), i18n("car_guide_assistant_hint")),
+        ),
+    )
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(
-            Modifier.weight(1f).throttleClick {
+            Modifier.weight(1f).overlayAnchor(name).throttleClick {
                 scope.launch {
                     val cars = garage.vehicles.map { SheetAction(it.name, icon = AppIcons.CAR, description = it.model, selected = it.vin == current.vin) }
                     val i = overlay.actionSheet(cars + SheetAction(i18n("car_add_new_vehicle"), icon = AppIcons.ADD), i18n("car_switch_vehicle")) ?: return@launch
@@ -126,7 +140,7 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary),
             )
         }
-        AppIconButton(AppIcons.SPARKLE, i18n("common_assistant")) { Router.push(Pages.ASSISTANT) }
+        AppIconButton(AppIcons.SPARKLE, i18n("common_assistant"), Modifier.overlayAnchor(assistant)) { Router.push(Pages.ASSISTANT) }
         AppIconButton(AppIcons.MORE, i18n("common_more")) {
             scope.launch {
                 when (overlay.actionSheet(listOf(SheetAction(i18n("car_manage_vehicles"), icon = AppIcons.SETTINGS), SheetAction(if (current.borrowed) i18n("car_return_vehicle") else i18n("car_remove_vehicle"), icon = AppIcons.LINK, destructive = true)), Masker.vin(current.vin))) {

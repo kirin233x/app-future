@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
+import com.carai.app.domain.AppBadges
 import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.AssistantSession
 import com.carai.app.ui.base.AppPage
@@ -52,6 +53,7 @@ internal class AssistantPage : AppPage() {
         var showAbilities by remember { mutableStateOf(false) }
         val say: (String) -> Unit = { text -> scope.launch { session.send(text) } }
 
+        LaunchedEffect(Unit) { graph.badges.opened(AppBadges.ASSISTANT) }
         // 看最后一条是谁，不看条数：「思考中」换成回复时条数不变
         LaunchedEffect(messages.lastOrNull()?.id) { if (messages.size > 1) list.animateScrollToItem(messages.size - 1) }
         // 回答边生成边变长，每长一行左右跟着滚一次

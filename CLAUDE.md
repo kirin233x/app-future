@@ -124,6 +124,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 生物识别 | `core.biometric.authenticate("原因")`：只弹一次系统验证；控车不用它 | [biometric](docs/modules/biometric.md) |
 | 敏感操作验证 | `rememberVerify(graph)(SensitiveAction.X)` 拿到凭证，请求带 `ticket.headers`；指纹签名，用不了时自动改短信 | [verify](docs/modules/verify.md) |
 | 开屏 / 首页弹窗 | `graph.promotions`，后台下发、控制次数和时间；单独弹一张图用 `overlay.imagePopup(url)` | [promotion](docs/modules/promotion.md) |
+| 新功能引导 / 红点 | 引导 `AppGuide(id, ready, steps)`；红点 `graph.badges`，位置登记在 `domain/AppBadges.kt`，上级自动汇总 | [guide](docs/modules/guide.md) |
 | 桌面小组件 | `core.homeWidgets.update(id, HomeWidgetContent(..))`，三端原生显示；车况小组件由 `VehicleWidget` 更新 | [widget](docs/modules/widget.md) |
 | 安全存储 | `core.secure`：令牌、密钥（KV 不放敏感数据） | [secure](docs/modules/secure.md) |
 | 通知 / 推送 | `core.notifications.show(..)` / `requestPermission()`；推送 SDK 接 `KRPushModule` | [notify](docs/modules/notify.md) |
@@ -148,7 +149,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 格式化 / 轮询 | `Formats.count/price/distance/temperature/mileage`；`poll(intervalMs, timeoutMs) { PollStep }`（控车指令结果） | [util](docs/modules/util.md) |
 | 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](docs/modules/util.md) |
 | 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](docs/modules/util.md) |
-| 组件 | 97 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；失败提示用 `overlay.showError(error)`；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
+| 组件 | 98 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；失败提示用 `overlay.showError(error)`；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
 | 网页 / H5 | `Router.openWeb(url, scene = WebScenes.X.id)`，嵌入用 `WebContainer`；给网页加方法写 `WebModule` 登记到本模块 `XxxGraph.webModules`，**不在打开时传回调**；域名权限在 `WebSites` | [web](docs/modules/web.md) |
 | 助手 | 业务模块写 `XxxSkill` 登记到本模块 `XxxGraph.skills`；会影响人身或财产的功能必须 `FunctionRisk.HIGH`；可打开的页面加在 `ui/assistant/AssistantSkills.kt` | [assistant](docs/modules/assistant.md) |
 | 消息 / 通知设置 | `graph.message.messages`（未读数）、`graph.message.notificationSettings`；新消息类型加在 `MessageType` | [business](docs/modules/business.md) |

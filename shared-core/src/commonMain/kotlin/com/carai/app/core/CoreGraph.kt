@@ -102,6 +102,7 @@ import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.offline.OfflineQueue
 import com.carai.app.core.perf.ImagePrefetch
 import com.carai.app.core.recent.PageRestore
+import com.carai.app.core.recent.SeenRecords
 import com.carai.app.core.startup.LaunchGuard
 import com.carai.app.core.storage.KeptFiles
 import com.carai.app.core.util.Ids
@@ -143,6 +144,7 @@ import kotlinx.serialization.json.Json
  * | [imagePrefetch] | 下一屏图片提前下载的预算和取消，列表组件已接好 |
  * | [tracer] | 全链路追踪：一次操作里的请求和原生调用 |
  * | [recent] / [drafts] | 搜索历史、草稿 |
+ * | [seen] | 看过哪些新功能和引导，按账号记 |
  *
  * 由 AppRuntime 创建（全进程一份）；业务层的 AppGraph 持有它。
  */
@@ -258,6 +260,9 @@ class CoreGraph(private val platform: PlatformServices) {
     val restore: PageRestore by lazy {
         PageRestore(kv(KvIds.RECENT), clock) { currentUserId() }.also { lifecycle.onLeave(it::save) }
     }
+
+    /** 看过哪些新功能和引导 */
+    val seen: SeenRecords by lazy { SeenRecords(kv(KvIds.RECENT)) { currentUserId() } }
 
     private var recentLists: Map<String, RecentList> = emptyMap()
 

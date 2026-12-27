@@ -258,6 +258,35 @@ class PagePreviewTest {
         advance(100)
     }
 
+    /** 首次进爱车页出现引导，看完就不再出现；切走时不出现，也不算看过 */
+    @Test
+    fun guideShowsOnce() {
+        prepare()
+        val seen = AppRuntime.graph.core.kv(KvIds.RECENT)
+        fun open(tab: String) = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, "{\"tab\":\"$tab\"}")).setup()
+        fun View.shows(text: String): Boolean = contentDescription?.contains(text) == true || this is ViewGroup && (0 until childCount).any { getChildAt(it).shows(text) }
+        seen.putString("seen.u1", "{}")
+        var controller = open("community")
+        advance(3_000)
+        assertEquals("看不到爱车页时不出现", "{}", seen.getString("seen.u1"))
+        controller.pause().stop().destroy()
+        advance(100)
+
+        controller = open("car")
+        advance(3_000)
+        val root = controller.get().window.decorView
+        assertTrue("第一步", root.shows("切换车辆"))
+        gesture(root, 300f, 500f, 300f, 500f, 60)
+        advance(800)
+        assertTrue("第二步", root.shows("直接说要做什么") && !root.shows("切换车辆"))
+        gesture(root, 300f, 500f, 300f, 500f, 60)
+        advance(800)
+        assertTrue("看完关掉", !root.shows("直接说要做什么"))
+        assertTrue(seen.getString("seen.u1").orEmpty().contains("car.header"))
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
     private fun recordImages(onLoad: (src: String, params: JSONObject?) -> Unit) {
         KuiklyRenderAdapterManager.krImageAdapter = object : IKRImageAdapter {
             override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) = error("应当走带参数的方法")
@@ -295,6 +324,8 @@ class PagePreviewTest {
             graph.sessionManager.login(Session("preview", user = User("u1", "预览用户", "13800138000")))
             Agreements.all.forEach { graph.agreements.accept(it) }
         }
+        // 引导会盖住爱车页，要看引导用 component_demo?id=guide
+        graph.core.seen.mark("car.header")
         graph.core.theme.setMode(if (System.getProperty("preview.theme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
         // 不跟随运行环境的语言和字号，截图才稳定
         graph.core.i18n.select(AppLanguage.of(System.getProperty("preview.lang")) ?: AppLanguage.DEFAULT)

@@ -1,6 +1,7 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.badge.BadgeTree
 import com.carai.app.core.config.ConfigBase
 import com.carai.app.core.config.RemoteConfig
 import com.carai.app.core.crash.CrashHttpInterceptor
@@ -253,6 +254,12 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
 
     /** 车库 / 车况 / 控车：全局状态，爱车模块和组装代码用；别的模块用 [carApi] */
     val vehicles: VehicleManager get() = car.vehicles
+
+    /** 红点，位置见 [AppBadges] */
+    val badges: BadgeTree by lazy {
+        sessionManager.addListener { core.seen.onUserChanged() }
+        BadgeTree(core.seen).also { it.registerBadges(this) }
+    }
 
     // ---- 模块对外接口 ----
     val carApi: CarApi get() = car.api

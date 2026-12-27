@@ -7,9 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.badge.BadgeValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.Formats
 import com.carai.app.core.util.maskPhone
+import com.carai.app.domain.AppBadges
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.config.Flags
 import com.carai.app.domain.session.User
@@ -71,6 +73,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     val savedOnDevice by graph.sessionManager.savedOnDevice.collectAsState()
     val user = session?.user
     val unread by graph.messageApi.unread.collectAsState(graph.messageApi.unreadNow)
+    val assistantBadge by remember { graph.badges.of(AppBadges.ASSISTANT) }.collectAsState(BadgeValue())
     LaunchedEffect(user?.id) { graph.messageApi.refreshUnread() }
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
@@ -120,7 +123,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
             }
             item(key = "more") {
                 CellGroup {
-                    ListItem(i18n("common_assistant"), i18n("me_assistant_hint"), icon = AppIcons.SPARKLE, onClick = { Router.push(Pages.ASSISTANT) })
+                    ListItem(i18n("common_assistant"), i18n("me_assistant_hint"), icon = AppIcons.SPARKLE, badge = assistantBadge.text, onClick = { Router.push(Pages.ASSISTANT) })
                     ListItem(i18n("common_following"), icon = AppIcons.HEART, onClick = { Router.push(Pages.FOLLOWING) })
                     ListItem(i18n("me_browsing_history"), icon = AppIcons.HISTORY, onClick = { Router.push(Pages.BROWSING) })
                     ListItem(i18n("common_addresses"), icon = AppIcons.LOCATION, onClick = { Router.push(Pages.ADDRESSES) })

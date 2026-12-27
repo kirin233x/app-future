@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.badge.BadgeValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.startup.LaunchMode
+import com.carai.app.domain.AppBadges
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.ui.agreement.PrivacyGate
@@ -45,8 +47,16 @@ private val mainTabs = listOf(
     MainTab("mall", { i18n("main_shop") }, AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
     MainTab("car", { i18n("main_car") }, AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
     MainTab("service", { i18n("common_service") }, AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
-    MainTab("me", { i18n("main_me") }, AppIcons.TAB_ME, badge = { g -> if (g.sessionManager.state.collectAsState().value == null) "" else null }) { g, i -> MeTab(g, i) },
+    MainTab("me", { i18n("main_me") }, AppIcons.TAB_ME, badge = { meBadge(it) }) { g, i -> MeTab(g, i) },
 )
+
+/** 没登录时红点提示登录，登录后是未读数和新功能 */
+@Composable
+private fun meBadge(graph: AppGraph): String? {
+    val session by graph.sessionManager.state.collectAsState()
+    val badge by remember { graph.badges.of(AppBadges.ME) }.collectAsState(BadgeValue())
+    return badge.text ?: if (session == null) "" else null
+}
 
 /** App 主页，默认「爱车」。切 Tab 用 `Router.toMain("service")` 或 `carai://home?tab=service` */
 @Page(Pages.HOME)

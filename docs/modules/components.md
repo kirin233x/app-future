@@ -440,6 +440,7 @@ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag
 | **分享海报** `SharePoster` | 图片 + 标题 + 二维码；任何一块界面都能用 snapshotTarget 存成图片。 | `share_poster` |
 | **开屏页** `SplashScreen` | 全屏图片加倒计时，随时可以跳过。首页已接好，内容由后台下发，见 promotion.md。 | `splash_screen` |
 | **活动弹窗** `overlay.imagePopup` | 一张竖图加关闭按钮，和确认框排队弹出。 | `image_popup` |
+| **新功能引导** `AppGuide` | 周围变暗，逐个介绍组件。每个账号只出现一次，组件不在屏幕里就跳过，见 guide.md。 | `guide` |
 
 <details><summary>示例代码</summary>
 
@@ -540,6 +541,9 @@ SplashScreen(localImageUrl(path), onFinish = { splash = null }, onOpen = { openL
 
 // 活动弹窗
 if (overlay.imagePopup(imageUrl)) openLink(link)
+
+// 新功能引导
+AppGuide("car.header", ready = status != null, steps = listOf(GuideStep(anchor, "助手", "可以直接说话控车")))
 ```
 </details>
 
