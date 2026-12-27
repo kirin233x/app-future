@@ -95,6 +95,7 @@ abstract class BasePage : ComposeContainer() {
                 load.firstFrame()
                 core.perf.onFirstScreen()
                 core.startup.onPageShown()
+                load.interactiveAfter(::awaitSmoothFrames)
             }
             val w = pageWindow
             AppTheme {

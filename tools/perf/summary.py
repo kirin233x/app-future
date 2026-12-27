@@ -17,6 +17,8 @@ METRICS = [
     ('助手首帧，第一次使用（ms）', r'Perf\]:page (\d+)ms \{page=assistant'),
     ('首页首个有效内容（ms）', r'Perf\]:content (\d+)ms \{.*page=home'),
     ('帖子详情首个有效内容（ms）', r'Perf\]:content (\d+)ms \{.*page=post_detail'),
+    ('首页可交互（ms）', r'Perf\]:interactive (\d+)ms \{page=home'),
+    ('首页打开期间调用原生（次）', r'Perf\]:content \d+ms \{page=home.*?bridge_calls=(\d+)'),
     ('社区滚动：原生指令总数', r'PERF \[scroll\] 帧 .*? 共 (\d+)'),
     ('社区滚动：单帧指令峰值', r'PERF \[scroll\] 帧 .*?峰值 (\d+)'),
     ('社区滚动：Kuikly 线程单帧中位（us）', r'PERF \[scroll\] 帧 .*?Kuikly线程 us 中位 (\d+)'),

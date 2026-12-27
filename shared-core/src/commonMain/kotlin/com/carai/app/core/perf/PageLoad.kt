@@ -2,9 +2,10 @@ package com.carai.app.core.perf
 
 import com.carai.app.core.trace.SpanStatus
 import com.carai.app.core.trace.Trace
+import kotlinx.coroutines.CompletableDeferred
 
 /** 页面打开的结果。骨架屏、转圈不算任何一种 */
-enum class PageOutcome { CONTENT, EMPTY, ERROR, /** 还没出内容就离开了 */ LEFT }
+enum class PageOutcome { CONTENT, EMPTY, ERROR, /** 还没出内容就离开了 */ LEFT, /** 一帧都没画出来就离开了 */ BLANK }
 
 /**
  * 一次页面打开，从创建到用户看见内容。由 BasePage 创建，`StateView`、分页列表自动汇报；自己画加载状态的页面调 [loading] / [shown]。
@@ -14,6 +15,9 @@ enum class PageOutcome { CONTENT, EMPTY, ERROR, /** 还没出内容就离开了 
  */
 class PageLoad(private val page: String, private val perf: PerfMonitor, val trace: Trace) {
     private val startMs = perf.now()
+    private val bridgeStart = perf.bridge.now
+    private val done = CompletableDeferred<PageOutcome>()
+    private var interactive = false
     /** 正在加载的块 */
     private var waiting = setOf<Any>()
     private var fallback: PageOutcome? = null
@@ -48,12 +52,23 @@ class PageLoad(private val page: String, private val perf: PerfMonitor, val trac
         if (!finished && waiting.isEmpty()) finish(fallback ?: PageOutcome.CONTENT)
     }
 
-    fun left() { if (!finished) finish(PageOutcome.LEFT) }
+    fun left() { if (!finished) finish(if (framed) PageOutcome.LEFT else PageOutcome.BLANK) }
+
+    /** 内容出来以后界面不再卡顿、点击有反应的时刻，由 BasePage 判断；没有内容的页面不统计 */
+    suspend fun interactiveAfter(settle: suspend () -> Unit) {
+        val result = done.await()
+        if (interactive || result != PageOutcome.CONTENT && result != PageOutcome.EMPTY) return
+        settle()
+        interactive = true
+        perf.record(PerfMonitor.INTERACTIVE, perf.now() - startMs, mapOf("page" to page))
+    }
 
     private fun finish(result: PageOutcome) {
         outcome = result
         waiting = emptySet()
-        perf.record(PerfMonitor.CONTENT, perf.now() - startMs, mapOf("page" to page, "result" to result.name.lowercase()))
-        trace.end(when (result) { PageOutcome.CONTENT, PageOutcome.EMPTY -> SpanStatus.OK; PageOutcome.ERROR -> SpanStatus.ERROR; PageOutcome.LEFT -> SpanStatus.CANCELLED })
+        val bridge = perf.bridge.now - bridgeStart
+        perf.record(PerfMonitor.CONTENT, perf.now() - startMs, mapOf("page" to page, "result" to result.name.lowercase(), "bridge_calls" to bridge.calls, "bridge_sync_ms" to bridge.syncMicros / 1000))
+        trace.end(when (result) { PageOutcome.CONTENT, PageOutcome.EMPTY -> SpanStatus.OK; PageOutcome.ERROR -> SpanStatus.ERROR; PageOutcome.LEFT, PageOutcome.BLANK -> SpanStatus.CANCELLED })
+        done.complete(result)
     }
 }

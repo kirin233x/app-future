@@ -233,7 +233,7 @@ class CoreGraph(private val platform: PlatformServices) {
     /** 每个库在 AppGraph 里 `by lazy` 建一次，不要重复创建 */
     fun database(name: String, migrations: List<List<Sql>>) = Database(platform.sqlEngine, name, migrations)
 
-    val perf: PerfMonitor = PerfMonitor(clock) { name, params -> tracker.track(name, params) }
+    val perf: PerfMonitor = PerfMonitor(clock, platform.bridgeStats) { name, params -> tracker.track(name, params) }
 
     /** 全链路追踪，见 docs/modules/trace.md */
     val tracer: Tracer = Tracer(clock) { tracker.track(Tracer.EVENT, it) }

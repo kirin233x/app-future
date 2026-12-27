@@ -34,7 +34,7 @@ class PerfTrace internal constructor(private val monitor: PerfMonitor, private v
  * ```
  * 掉帧、卡死、内存由原生 APM SDK 采集更准，这里不做。
  */
-class PerfMonitor(private val clock: AppClock, private val report: (name: String, params: Map<String, Any?>) -> Unit) {
+class PerfMonitor(private val clock: AppClock, val bridge: BridgeStats = BridgeStats(), private val report: (name: String, params: Map<String, Any?>) -> Unit) {
     private val log = Logger("Perf")
     private val _records = MutableStateFlow<List<PerfRecord>>(emptyList())
     /** 最近 100 条，调试面板查看 */
@@ -69,6 +69,7 @@ class PerfMonitor(private val clock: AppClock, private val report: (name: String
         const val STARTUP_TASK = "startup_task"
         const val PAGE = "page"
         const val CONTENT = "content"
+        const val INTERACTIVE = "interactive"
         const val HTTP = "http"
     }
 }

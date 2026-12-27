@@ -179,6 +179,8 @@ interface PlatformServices {
     val homeWidgetService: com.carai.app.core.widget.HomeWidgetService
     /** 崩溃上报的原生出口（Bugly / Sentry 等 SDK 适配器）；null = 没有 */
     val crashSink: com.carai.app.core.crash.CrashSink? get() = null
+    /** 调用原生的次数和耗时，由通道累加 */
+    val bridgeStats: com.carai.app.core.perf.BridgeStats get() = com.carai.app.core.perf.BridgeStats()
 }
 
 private fun unsupported() = AppResult.Failure(AppError.Platform("unsupported", i18n("core_unsupported")))

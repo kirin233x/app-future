@@ -56,6 +56,7 @@ import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.HttpResponse
 import com.carai.app.core.net.NetworkException
 import com.carai.app.core.net.TransferProgress
+import com.carai.app.core.perf.BridgeStats
 import com.carai.app.core.permission.Permission
 import com.carai.app.core.permission.PermissionService
 import com.carai.app.core.permission.PermissionStatus
@@ -114,6 +115,7 @@ class ChannelPlatformServices(
     override val deviceKeyService: DeviceKeyService = NativeDeviceKeyService(channel),
     override val homeWidgetService: HomeWidgetService = NativeHomeWidgetService(channel),
     override val crashSink: CrashSink? = NativeCrashSink(channel),
+    override val bridgeStats: BridgeStats = BridgeStats(),
 ) : PlatformServices
 
 // ---------------------------------------------------------------- KV（KRKVModule，同步）
