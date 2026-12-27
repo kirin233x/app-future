@@ -15,9 +15,12 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
 import com.carai.app.core.i18n.AppLanguage
+import com.carai.app.core.lifecycle.MemoryLevel
+import com.carai.app.core.lifecycle.MemoryPressure
 import com.carai.app.core.theme.FontSizeMode
 import com.carai.app.core.theme.ThemeManager
 import com.carai.app.core.theme.ThemeMode
@@ -53,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
 
 /** 在 JVM 上渲染真实的 Kuikly 页面并截图，不需要手机 / 模拟器。用法见 docs/guide/page-preview.md 与 scripts/preview.sh */
 @RunWith(RobolectricTestRunner::class)
@@ -87,6 +91,48 @@ class PagePreviewTest {
         assertTrue("键盘收起后页面没有恢复", root.height / density - 330 < bottom())
         controller.pause().stop().destroy()
         advance(100)
+    }
+
+    /** 内存告急：没选中的 Tab 放掉图片，当前 Tab 不受影响；压力缓解后不会一起重新加载，切回去才加载 */
+    @Test
+    fun hiddenTabReleasesItsImagesUnderMemoryPressure() {
+        prepare()
+        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, """{"tab":"community"}""")).setup()
+        val root = controller.get().window.decorView
+        advance(3200)
+        val community = images(root)
+        assertTrue("社区有图片", community.size > 5)
+        tapTab(root, 1)
+        advance(2500)
+        val mall = images(root) - community.toSet()
+        assertTrue("精选有图片", mall.isNotEmpty())
+        // 计时跟随虚拟时钟
+        AppRuntime.graph.core.memory.scope = CoroutineScope(Dispatchers.Main)
+        AppRuntime.graph.core.memory.update(MemoryLevel.CRITICAL)
+        advance(600)
+        val kept = images(root)
+        assertTrue("看不见的还留着", kept.none { it in community || it.isOffScreen(root) })
+        assertTrue("当前 Tab 的图片不能动", kept.containsAll(mall))
+        advance(MemoryPressure.HOLD_MS + 500)
+        assertEquals(MemoryLevel.NORMAL, AppRuntime.graph.core.memory.level.value)
+        assertTrue("缓解后不重新加载看不见的", images(root).none { it.isOffScreen(root) })
+        tapTab(root, 0)
+        advance(1200)
+        assertTrue("切回来要重新显示", images(root).count { !it.isOffScreen(root) } >= community.size - 2)
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
+    /** 没选中的 Tab 移到了屏幕右边很远的地方 */
+    private fun View.isOffScreen(root: View) = IntArray(2).also(::getLocationInWindow)[0] >= root.width * 3
+
+    private fun images(v: View): List<ImageView> = listOfNotNull((v as? ImageView)?.takeIf { it.drawable != null }) + if (v is ViewGroup) (0 until v.childCount).flatMap { images(v.getChildAt(it)) } else emptyList()
+
+    private fun tapTab(root: View, index: Int) {
+        val d = root.resources.displayMetrics
+        val x = root.width / d.density / 5 * (index + 0.5f)
+        val y = root.height / d.density - 40
+        gesture(root, x, y, x, y, 60)
     }
 
     private fun prepare() {

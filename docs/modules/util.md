@@ -89,6 +89,24 @@ val r: AppResult<CommandResult> = poll(intervalMs = 2_000, timeoutMs = 30_000) {
 ## 前后台 `core.lifecycle`
 `foreground: StateFlow<Boolean>`；`onReturn { awayMs -> }` 回到前台时回调，按离开时长决定要不要刷新，返回取消函数。轮询和长连接在后台要停。单个页面的可见性用 `rememberPageVisible()`。
 
+## 内存压力 `core.memory`
+系统提醒内存紧张时，让出能重新加载的东西，避免 App 被系统结束。看 `core.memory.level`：
+
+| 级别 | 什么时候 | 现在让出什么 |
+|---|---|---|
+| `LOW` | 有点紧 | 装饰性循环动画（`NativeLoop`）停下 |
+| `CRITICAL` | 快要被系统结束 | 再加上：没选中的 Tab、被盖住的页面里的图片（`AppImage`），占位和滚动位置保留 |
+
+| 端 | 来源 | 能给出的级别 |
+|---|---|---|
+| Android | `onTrimMemory` / `onLowMemory` | 两级都有；Android 14 起 App 在前台时系统不再提醒，只在退到后台后提醒 |
+| iOS | `didReceiveMemoryWarning` | 只有 `CRITICAL` |
+| 鸿蒙 | `EntryAbility.onMemoryLevel` | 两级都有；系统的 `MODERATE` 还不紧张，忽略 |
+
+- 系统不通知「缓解」，30 秒没有新的提醒就恢复成 `NORMAL`。重复提醒只延长时间，不会重复处理。
+- 恢复后不要马上全部重新加载：图片等到再次看见时才加载。新的使用方照这个做。
+- 图片库自己的内存缓存由 Glide、SDWebImage 响应系统提醒清理，共享层不管。
+
 ## 屏幕控制 `uikit.util`
 写在页面里，页面被盖住、切后台或关闭时自动还原；多处同时使用时最后加入的生效。
 

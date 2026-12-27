@@ -2,6 +2,7 @@ package com.carai.app.core.platform
 
 import com.carai.app.core.crypto.CipherService
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.location.LocationProvider
 import com.carai.app.core.log.LogSink
 import com.carai.app.core.net.HttpEngine
@@ -77,6 +78,8 @@ data class SystemState(
     val reduceMotion: Boolean? = null,
     /** App 是否在前台 */
     val foreground: Boolean? = null,
+    /** 系统提醒内存紧张；是事件不是状态，同一级可以连续来 */
+    val memory: MemoryLevel? = null,
 )
 
 /** 震动反馈类型（控车成功 / 失败、长按、选择） */

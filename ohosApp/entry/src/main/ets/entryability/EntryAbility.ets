@@ -64,6 +64,10 @@ export default class EntryAbility extends UIAbility {
     SystemObserver.onConfiguration(newConfig);
   }
 
+  onMemoryLevel(level: AbilityConstant.MemoryLevel): void {
+    SystemObserver.onMemoryLevel(level);
+  }
+
   onWindowStageCreate(windowStage: window.WindowStage): void {
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {

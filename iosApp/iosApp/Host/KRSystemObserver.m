@@ -64,6 +64,7 @@
         [center addObserver:self selector:@selector(refreshConfig) name:name object:nil];
     }
     [center addObserver:self selector:@selector(onReduceMotion) name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
+    [center addObserver:self selector:@selector(onMemoryWarning) name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
     // 用 WillEnterForeground / DidEnterBackground：下拉通知中心、来电横幅只是失去焦点，不算进后台
     [center addObserver:self selector:@selector(onForeground) name:UIApplicationWillEnterForegroundNotification object:nil];
     [center addObserver:self selector:@selector(onBackground) name:UIApplicationDidEnterBackgroundNotification object:nil];
@@ -79,6 +80,8 @@
 }
 
 - (void)onReduceMotion { [self push:@{@"reduceMotion": UIAccessibilityIsReduceMotionEnabled() ? @"1" : @"0"}]; }
+/// 是事件不是状态，不经过 push 的去重。iOS 只有这一级，收到时已经很紧张
+- (void)onMemoryWarning { if (_emit) _emit(@{@"event": @"progress", @"memory": @"critical"}); }
 - (void)onForeground { [self push:@{@"foreground": @"1"}]; }
 - (void)onBackground { [self push:@{@"foreground": @"0"}]; }
 

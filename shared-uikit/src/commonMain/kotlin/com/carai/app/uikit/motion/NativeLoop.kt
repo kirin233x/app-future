@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.uikit.theme.AppMotion
 import com.carai.app.uikit.util.MotionCurve
 import com.carai.app.uikit.util.rememberNativeMotion
@@ -41,7 +42,7 @@ import kotlin.math.sin
  * 系统执行的无限循环：[layer] 描述起点（0f）和终点（1f），中间由系统插值，共享层零开销。每轮从起点重新开始，
  * 所以要让起点和终点看起来一样（波浪平移一个周期、扩散到完全透明）。
  *
- * App 在后台、所在 Tab 没选中、减弱动效时自动停（显示起点）；回来后重新开始。
+ * App 在后台、所在 Tab 没选中、内存紧张、减弱动效时自动停（显示起点）；回来后重新开始。
  * ```
  * NativeLoop(1600, layer = { t -> scaleX = 1 + t; scaleY = 1 + t; alpha = 0.4f * (1 - t) }) { Ring() }
  * ```
@@ -57,7 +58,8 @@ fun NativeLoop(
     content: @Composable () -> Unit,
 ) {
     val foreground by Kit.core.lifecycle.foreground.collectAsState()
-    val active = running && foreground && LocalTabActive.current.value && !AppMotion.reduced
+    val memory by Kit.core.memory.level.collectAsState()
+    val active = running && foreground && memory == MemoryLevel.NORMAL && LocalTabActive.current.value && !AppMotion.reduced
     // 停止 = 换一个新节点：三端对「取消循环动画」的处理不一致，移除节点最可靠
     key(active) {
         var on by remember { mutableStateOf(false) }

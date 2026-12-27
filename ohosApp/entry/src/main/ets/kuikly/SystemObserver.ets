@@ -1,4 +1,4 @@
-import { Configuration, ConfigurationConstant } from '@kit.AbilityKit';
+import { AbilityConstant, Configuration, ConfigurationConstant } from '@kit.AbilityKit';
 import { i18n } from '@kit.LocalizationKit';
 import { connection } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -12,6 +12,7 @@ export interface SystemState {
   language?: string;
   fontScale?: string;
   foreground?: string;
+  memory?: string;
 }
 
 type Listener = (state: SystemState) => void;
@@ -49,6 +50,16 @@ export class SystemObserver {
   static onForeground(on: boolean): void {
     const state: SystemState = { foreground: on ? '1' : '0' };
     SystemObserver.push(state);
+  }
+
+  /** EntryAbility.onMemoryLevel 转发。是事件不是状态，不经过 push 的去重；MODERATE 还不紧张，忽略 */
+  static onMemoryLevel(level: AbilityConstant.MemoryLevel): void {
+    if (level === AbilityConstant.MemoryLevel.MEMORY_LEVEL_MODERATE) {
+      return;
+    }
+    const memory = level === AbilityConstant.MemoryLevel.MEMORY_LEVEL_CRITICAL ? 'critical' : 'low';
+    const state: SystemState = { event: 'progress', memory: memory };
+    SystemObserver.listener?.(state);
   }
 
   static configState(): SystemState {

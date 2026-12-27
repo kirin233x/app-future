@@ -1,6 +1,7 @@
 package com.carai.app.core.bridge
 
 import com.carai.app.core.bridge.NativeModuleNames as M
+import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.platform.ScreenOrientation
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
@@ -34,7 +35,7 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
     /** 异步单次：{} → {ok:true, type: wifi|cellular|ethernet|none|unknown} */
     override suspend fun networkType(): NetworkType = NetworkType.of(ask("networkType")?.str("type"))
 
-    /** 异步多次：{} → {event:"progress", network, dark, language, fontScale, reduceMotion, foreground}，只带变化的字段；首次带全部。cancelObserve 取消 */
+    /** 异步多次：{} → {event:"progress", network, dark, language, fontScale, reduceMotion, foreground, memory: low|critical}，只带变化的字段（memory 每次都带）；首次带全部。cancelObserve 取消 */
     override fun observe(onChange: (SystemState) -> Unit): () -> Unit {
         val release = runCatching {
             channel.call(M.SYSTEM, "observe", "{}") { raw ->
@@ -47,6 +48,7 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
                         fontScale = r.str("fontScale").toFloatOrNull(),
                         reduceMotion = r.str("reduceMotion").ifBlank { null }?.let { it == "true" || it == "1" },
                         foreground = r.str("foreground").ifBlank { null }?.let { it == "true" || it == "1" },
+                        memory = MemoryLevel.of(r.str("memory")),
                     ),
                 )
                 false

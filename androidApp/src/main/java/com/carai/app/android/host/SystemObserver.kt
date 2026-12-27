@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.database.ContentObserver
 import android.app.Activity
 import android.app.Application
-import android.content.ComponentCallbacks
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.net.ConnectivityManager
@@ -17,7 +17,7 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号、减弱动效、前后台。进程内只有共享层一个订阅者，重复订阅会替换前一个。
+ * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号、减弱动效、前后台、内存紧张。进程内只有共享层一个订阅者，重复订阅会替换前一个。
  * 只推送变化的字段，首次推送全部；一律在主线程回调。
  */
 internal object SystemObserver {
@@ -37,10 +37,13 @@ internal object SystemObserver {
     private fun register(app: Application) {
         if (registered) return
         registered = true
-        app.registerComponentCallbacks(object : ComponentCallbacks {
+        app.registerComponentCallbacks(object : ComponentCallbacks2 {
             override fun onConfigurationChanged(newConfig: Configuration) = push(configState(newConfig))
             @Deprecated("Deprecated in Java")
-            override fun onLowMemory() {}
+            override fun onLowMemory() = memory("critical")
+            override fun onTrimMemory(level: Int) {
+                memoryLevel(level)?.let(::memory)
+            }
         })
         app.registerActivityLifecycleCallbacks(foreground)
         // 「移除动画」没有广播，监听设置项
@@ -76,6 +79,19 @@ internal object SystemObserver {
         override fun onActivityPaused(activity: Activity) = Unit
         override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
         override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
+    /** 是事件不是状态：同一级再次出现也要告诉共享层 */
+    private fun memory(level: String) {
+        emit?.invoke(JSONObject(mapOf("event" to "progress", "memory" to level)))
+    }
+
+    /** Android 14 起前台不再收到 RUNNING_*，只剩退到后台后的几级；界面刚隐藏（UI_HIDDEN）不代表内存紧张 */
+    @Suppress("DEPRECATION")
+    fun memoryLevel(trim: Int): String? = when (trim) {
+        ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL, ComponentCallbacks2.TRIM_MEMORY_MODERATE, ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> "critical"
+        ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW, ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> "low"
+        else -> null
     }
 
     private fun push(state: Map<String, String>) {

@@ -20,6 +20,7 @@ internal fun AppGraph.commonStartupTasks(): List<StartupTask> = listOf(
         core.crash.start(scope)
     },
     StartupTask("system_state", StartupStage.PROCESS) { scope ->
+        core.memory.scope = scope
         core.observeSystem()
         // 没等到启动成功就切到后台：用户自己离开的，不算失败
         scope.launch { core.lifecycle.foreground.first { !it }; core.launchGuard.left() }

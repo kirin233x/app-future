@@ -21,6 +21,7 @@ import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.ReleaseWhenHidden
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -226,7 +227,7 @@ val LocalTabActive = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(t
 private fun TabPane(key: String, selected: State<String>, content: @Composable (String) -> Unit) {
     val active = remember(key) { derivedStateOf { selected.value == key } }
     Box(Modifier.fillMaxSize().offset { IntOffset(if (active.value) 0 else 20000, 0) }) {
-        CompositionLocalProvider(LocalTabActive provides active) { TabPaneContent(key, content) }
+        CompositionLocalProvider(LocalTabActive provides active) { ReleaseWhenHidden(active) { TabPaneContent(key, content) } }
     }
 }
 

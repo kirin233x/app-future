@@ -13,6 +13,7 @@ import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.LocalImagesReleased
 import com.carai.app.uikit.util.rememberNativeMotion
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.coil3.AsyncImagePainter
@@ -78,6 +79,12 @@ fun AppImage(
         Box(m) { if (indicator) ImageFallback(AppIcons.IMAGE, null) }
         return
     }
+    var ratio by remember(url) { mutableStateOf(0f) }
+    if (LocalImagesReleased.current.value) {
+        // 高度由图片撑开的，占住原来的比例，回来时滚动位置不变
+        Box(m, propagateMinConstraints = true) { if (ratio > 0f) Box(Modifier.aspectRatio(ratio)) }
+        return
+    }
     var attempt by remember(url) { mutableStateOf(0) }
     var phase by remember(url, attempt) { mutableStateOf(ImagePhase.LOADING) }
     val started = remember(url, attempt) { TimeSource.Monotonic.markNow() }
@@ -93,6 +100,7 @@ fun AppImage(
                         if (phase != ImagePhase.READY) instant = started.elapsedNow().inWholeMilliseconds < INSTANT_MS
                         phase = ImagePhase.READY
                         val s = state.painter.intrinsicSize
+                        if (s.isSpecified && s.height > 0f) ratio = s.width / s.height
                         if (s.isSpecified) onLoaded?.invoke(s.width.toInt(), s.height.toInt())
                     }
                     is AsyncImagePainter.State.Error -> phase = ImagePhase.FAILED

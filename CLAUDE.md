@@ -133,6 +133,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 远程配置 / 升级 | `graph.remoteConfig[Flags.X]`，开关登记在 `domain/config/Flags.kt`；`graph.updates` | [config](docs/modules/config.md) |
 | 启动任务 | `StartupTask(name, stage, reasons, after, needsPrivacy)` 登记，宿主调 `AppHost.launch(原因)`；耗时看调试面板 | [startup](docs/modules/startup.md) |
 | 性能 | `core.perf.trace("x")`；启动 / 页面 / 慢请求自动采集 | [perf](docs/modules/perf.md) |
+| 内存压力 | `core.memory.level`：让出能重新加载的东西；图片和装饰动画已处理 | [util](docs/modules/util.md) |
 | 全链路追踪 | 打开页面自动记录；自己记用 `core.tracer.start("x")` + `scope.launch(trace)`，不放令牌、VIN、正文 | [trace](docs/modules/trace.md) |
 | 草稿 / 搜索历史 | `core.drafts`、`graph.searchHistory(scene)` | [storage](docs/modules/storage.md) |
 | 屏幕控制 | `KeepScreenOn` / `SecureScreen` / `ScreenBrightness` / `LockOrientation` / `rememberPageVisible`（离开页面自动还原） | [util](docs/modules/util.md) |

@@ -85,6 +85,7 @@ import com.carai.app.core.db.Database
 import com.carai.app.core.db.FakeSqlEngine
 import com.carai.app.core.db.Sql
 import com.carai.app.core.db.SqlEngine
+import com.carai.app.core.lifecycle.MemoryPressure
 import com.carai.app.core.net.CircuitBreakers
 import com.carai.app.core.notify.FakeNotificationService
 import com.carai.app.core.notify.NotificationService
@@ -128,7 +129,7 @@ import kotlinx.serialization.json.Json
  * | [share] | 分享到各渠道 |
  * | [storage] | 存储空间统计与清理 |
  * | [events] | 页面间事件 |
- * | [lifecycle] | App 前后台 |
+ * | [lifecycle] / [memory] | App 前后台、内存压力 |
  * | [secure] | 系统级安全存储（Keystore / Keychain / 关键资产） |
  * | [notifications] | 本地通知、角标、推送令牌 |
  * | [scanner] | 扫码 |
@@ -266,6 +267,7 @@ class CoreGraph(private val platform: PlatformServices) {
 
     /** App 前后台状态 */
     val lifecycle: AppLifecycle = AppLifecycle(clock)
+    val memory: MemoryPressure = MemoryPressure()
 
     /** 语言、日期数字格式、服务端文案 */
     val i18n: I18n by lazy { I18n(kv(KvIds.SETTINGS), device.systemLanguage) }
@@ -299,7 +301,7 @@ class CoreGraph(private val platform: PlatformServices) {
     }
 
     /**
-     * 订阅系统状态（网络 / 深色 / 语言 / 字号 / 减弱动效 / 前后台）并分发给各能力，返回取消函数。进程级调用一次（AppRuntime.start）。
+     * 订阅系统状态（网络 / 深色 / 语言 / 字号 / 减弱动效 / 前后台 / 内存紧张）并分发给各能力，返回取消函数。进程级调用一次（AppRuntime.start）。
      */
     fun observeSystem(): () -> Unit = system.observe { s ->
         s.network?.let(network::update)
@@ -307,6 +309,7 @@ class CoreGraph(private val platform: PlatformServices) {
         s.fontScale?.let(theme::onSystemFontScaleChanged)
         s.reduceMotion?.let(theme::onSystemReduceMotionChanged)
         s.foreground?.let(lifecycle::update)
+        s.memory?.let(memory::update)
         s.language?.let(i18n::onSystemLanguageChanged)
     }
 
