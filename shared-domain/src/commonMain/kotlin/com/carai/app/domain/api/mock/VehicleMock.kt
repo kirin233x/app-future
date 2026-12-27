@@ -121,7 +121,7 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock): MockCars {
 private const val HOUR = 3_600_000L
 
 /** 低配车型：没有电动后备箱、座椅加热、宠物模式 */
-internal val BASIC_FEATURES = (VehicleAbility.entries - VehicleAbility.TRUNK_CLOSE).map { it.id } + VehicleFeature.DEFROST.id + VehicleFeature.SENTRY.id
+internal val BASIC_FEATURES = (VehicleAbility.entries - VehicleAbility.TRUNK_CLOSE - VehicleAbility.NEAR_CONTROL).map { it.id } + VehicleFeature.DEFROST.id + VehicleFeature.SENTRY.id
 
 private fun VehicleStatus.apply(r: ControlRequest): VehicleStatus = when (r.command) {
     ControlCommand.LOCK -> copy(locked = true)

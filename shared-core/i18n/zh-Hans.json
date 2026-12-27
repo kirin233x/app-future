@@ -1167,6 +1167,8 @@
   "vehicle_ability_find": "闪灯鸣笛",
   "vehicle_ability_charge_settings": "充电设置",
   "vehicle_ability_destination": "发送目的地到车机",
+  "vehicle_ability_near_control": "近场控车",
+  "vehicle_no_connection": "没有网络，指令没有发出",
   "vehicle_confirm_outdated": "车辆、账号或确认已变化，请重新操作",
   "vehicle_command_running": "指令执行中，请稍候",
   "vehicle_command_unknown": "车辆可能已经执行，也可能没有。请先查看车况或查询结果，不要重复操作",

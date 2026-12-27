@@ -17,7 +17,9 @@ enum class VehicleAbility(val id: String, private val textId: String) {
     TRUNK_CLOSE("trunk_close", textId = "vehicle_ability_trunk_close"),
     FIND("find", textId = "vehicle_ability_find"),
     CHARGE_SETTINGS("charge_settings", textId = "vehicle_ability_charge_settings"),
-    DESTINATION("destination", textId = "vehicle_ability_destination");
+    DESTINATION("destination", textId = "vehicle_ability_destination"),
+    /** 允许这部手机在车旁边直接控车，见 [CommandChannel] */
+    NEAR_CONTROL("near_control", textId = "vehicle_ability_near_control");
 
     val label: String get() = i18n(textId)
 }

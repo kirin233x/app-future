@@ -35,6 +35,7 @@ class VehicleManager(
     cache: CacheStore,
     private val kv: KeyValueStore,
     private val clock: AppClock,
+    channels: List<CommandChannel>,
 ) {
     /** 按账号隔离，退出登录时由 AppGraph 统一清掉 */
     private val cache = cache.namespace("vehicle", perUser = true)
@@ -46,7 +47,7 @@ class VehicleManager(
     /** 当前车的车况；先是缓存，刷新成功后为最新（看 updatedAtMillis） */
     val status: StateFlow<VehicleStatus?> = _status.asStateFlow()
 
-    private val sender = CommandSender(repo)
+    private val sender = CommandSender(channels)
     /** 执行中的指令，含不是当前车的。按钮的 loading 用 `running.of(vin)` */
     val running: StateFlow<List<RunningCommand>> = sender.running
 
@@ -131,7 +132,8 @@ class VehicleManager(
         }
         if (now != order || (order.command.warning != null && approval?.covers(order, clock.nowMillis()) != true)) return outdated()
         val (loginId, vin, command, temperature) = order
-        return finish(vin, loginId, sender.send(vin, ControlRequest(command, temperature)) { session.loginId == loginId })
+        val vehicle = _garage.value.vehicles.firstOrNull { it.vin == vin } ?: return outdated()
+        return finish(vin, loginId, sender.send(vehicle, ControlRequest(command, temperature)) { session.loginId == loginId })
     }
 
     /** 结果未知的指令再查一次，不会重新下发 */

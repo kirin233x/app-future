@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.update
  */
 class RunningCommand internal constructor(val vin: String, val command: ControlCommand) {
     internal var id: String = Ids.uuid()
+    /** 从哪个通道发的，就从哪个通道查 */
+    internal var channel: CommandChannel? = null
 }
 
 /** 这辆车正在执行的指令 */
@@ -35,8 +37,10 @@ private const val NOT_FOUND = 40401
  *
  * 结果未知的会记住（页面关掉、中途取消也一样）。再次下发同一条指令时先查上一次的结果：
  * 已经成功就直接返回，确定没执行才重新发，还不知道就不发。
+ *
+ * @param channels 按优先顺序排列，用第一个有授权并且连得上的
  */
-internal class CommandSender(private val repo: VehicleRepository) {
+internal class CommandSender(private val channels: List<CommandChannel>) {
     private val _running = MutableStateFlow<List<RunningCommand>>(emptyList())
     val running: StateFlow<List<RunningCommand>> = _running.asStateFlow()
 
@@ -49,7 +53,8 @@ internal class CommandSender(private val repo: VehicleRepository) {
     }
 
     /** [active] 变成 false（换了登录）后不再继续 */
-    suspend fun send(vin: String, request: ControlRequest, active: () -> Boolean): AppResult<Unit> {
+    suspend fun send(vehicle: Vehicle, request: ControlRequest, active: () -> Boolean): AppResult<Unit> {
+        val vin = vehicle.vin
         val mine = occupy(vin, request.command) ?: return AppResult.Failure(AppError.Validation(i18n("vehicle_command_running")))
         try {
             when (val last = settleLast(vin, request.command)) {
@@ -59,7 +64,7 @@ internal class CommandSender(private val repo: VehicleRepository) {
             if (!active()) return ended()
             // 先记下再发：之后不管是断网还是页面关了，都知道有一条没有结果的指令
             unsettled.update { it + mine }
-            val outcome = execute(mine, request, active)
+            val outcome = execute(vehicle, mine, request, active)
             if (outcome != Outcome.Unknown) forget(mine)
             return outcome.toResult()
         } finally {
@@ -72,16 +77,35 @@ internal class CommandSender(private val repo: VehicleRepository) {
 
     private suspend fun settleLast(vin: String, command: ControlCommand): Outcome? {
         val last = unsettled.value.lastOrNull { it.vin == vin && it.command == command } ?: return null
-        val outcome = when (val r = repo.commandResult(vin, last.id)) {
-            is AppResult.Failure -> if (r.error.isNotFound) Outcome.NotReceived else Outcome.Unknown
+        val outcome = when (val r = last.result()) {
+            is AppResult.Failure -> if (r.error.isNotFound || r.error.isNotSent) Outcome.NotReceived else Outcome.Unknown
             is AppResult.Success -> r.value.outcome() ?: Outcome.Unknown
         }
         if (outcome != Outcome.Unknown) forget(last)
         return outcome
     }
 
-    private suspend fun execute(mine: RunningCommand, request: ControlRequest, active: () -> Boolean): Outcome {
-        val sent = repo.sendCommand(mine.vin, mine.id, request)
+    private suspend fun RunningCommand.result(): AppResult<CommandTicket> = channel?.result(vin, id) ?: AppResult.Failure(notSent(""))
+
+    /** 只有确定没送出去才换下一个通道；可能已经送到的不换，否则车会收到两次 */
+    private suspend fun deliver(vehicle: Vehicle, mine: RunningCommand, request: ControlRequest): AppResult<CommandTicket> {
+        var last = notSent(i18n("vehicle_no_connection"))
+        for (channel in channels) {
+            if (channel.requires?.let { !vehicle.supports(it) } == true || !channel.available(mine.vin)) continue
+            mine.channel = channel
+            when (val r = channel.send(mine.vin, mine.id, request)) {
+                is AppResult.Failure -> if (r.error.isNotSent) last = r.error else return r
+                is AppResult.Success -> return r
+            }
+        }
+        mine.channel = null
+        return AppResult.Failure(last)
+    }
+
+    private suspend fun execute(vehicle: Vehicle, mine: RunningCommand, request: ControlRequest, active: () -> Boolean): Outcome {
+        val sent = deliver(vehicle, mine, request)
+        // 一个通道都没送出去
+        if (mine.channel == null) return Outcome.Failed((sent as AppResult.Failure).error)
         val doubt = (sent as? AppResult.Failure)?.error
         when (sent) {
             is AppResult.Failure -> if (!sent.error.maybeDelivered) return Outcome.Failed(sent.error)
@@ -92,7 +116,7 @@ internal class CommandSender(private val repo: VehicleRepository) {
         }
         val result = poll(intervalMs = 1_000, timeoutMs = if (doubt == null) RESULT_TIMEOUT_MS else DOUBT_TIMEOUT_MS) {
             if (!active()) return@poll PollStep.Done(Outcome.Failed(AppError.Unauthorized()))
-            when (val r = repo.commandResult(mine.vin, mine.id)) {
+            when (val r = mine.result()) {
                 is AppResult.Success -> r.value.outcome()?.let { PollStep.Done(it) } ?: PollStep.Continue
                 is AppResult.Failure -> when {
                     // 服务端没有这条指令：确实没送到，是真的失败

@@ -1167,6 +1167,8 @@
   "vehicle_ability_find": "find my car",
   "vehicle_ability_charge_settings": "charge settings",
   "vehicle_ability_destination": "sending destinations to the car",
+  "vehicle_ability_near_control": "nearby control",
+  "vehicle_no_connection": "No connection. The command wasn't sent",
   "vehicle_confirm_outdated": "The vehicle, account or confirmation has changed. Please try again",
   "vehicle_command_running": "Already in progress, please wait",
   "vehicle_command_unknown": "The vehicle may or may not have done it. Check its status or the result before trying again",
