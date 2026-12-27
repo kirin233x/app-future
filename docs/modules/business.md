@@ -100,6 +100,7 @@
 | `mine()` / `save(scene)` / `delete(id)` | 当前车的场景，按车保存在服务端 |
 | `order(scene)` / `run(order, approval?) { progress -> }` | 有高风险步骤的要带 [`approval`](verify.md#操作确认-graphapprover)。服务端依次下发，App 只查询进度，离开页面不影响执行；有步骤失败时仍返回成功，看 `SceneRun.failed` |
 
+- 执行后等不到结果、下发时断网，返回的错误满足 `isCommandUnknown`：车可能已经执行了，不能当成失败，也不要让用户再点一次。等结果时断一下网会继续等。
 - 场景里能用的操作就是 `ControlCommand`，加了新指令这里自动能选，不用改页面。
 - 有 `warning` 的指令：手动执行前先确认并验证身份；不能放进定时场景；助手遇到会打开页面，不直接执行。
 - 定时由服务端或车端按车辆所在时区执行，手机不参与。推荐场景在 `SceneTemplates`。

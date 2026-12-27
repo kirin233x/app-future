@@ -10,8 +10,10 @@ import com.carai.app.domain.scene.SceneAction
 import com.carai.app.domain.scene.SceneRun
 import com.carai.app.domain.scene.SceneSchedule
 import com.carai.app.domain.scene.SceneTemplates
+import com.carai.app.domain.support.FaultyBackend
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.VehicleFeature
+import com.carai.app.domain.vehicle.isCommandUnknown
 import com.carai.app.domain.vehicle.isOn
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -96,5 +98,33 @@ class SceneTest {
         assertIs<AssistantReply.Open>(say("搬东西"), "要确认的操作不能由助手直接执行")
         assertTrue(!g.vehicles.refreshStatus().getOrNull()!!.trunkOpen)
         assertTrue(assertIs<AssistantReply.Text>(say("洗车")).suggestions.isNotEmpty())
+    }
+
+    /** 等结果时断了几秒网：场景还在执行，不能说失败，用户再点一次车就会执行两遍 */
+    @Test
+    fun losingTheNetworkWhileWaitingIsNotAFailure() = runTest {
+        val backend = FaultyBackend()
+        val g = ownerGraph(backend)
+        val scene = g.car.scenes.save(warm).getOrNull()!!
+        backend.fail("scene-runs", times = 6)
+        assertTrue(g.car.scenes.run(scene).getOrNull()!!.finished)
+
+        backend.fail("scene-runs")
+        assertTrue(g.car.scenes.run(scene).errorOrNull()!!.isCommandUnknown, "一直查不到：不知道有没有执行")
+    }
+
+    /** 服务端已经开始执行，回复丢了 */
+    @Test
+    fun losingTheReplyIsUnknown() = runTest {
+        val backend = FaultyBackend()
+        val g = ownerGraph(backend)
+        val scene = g.car.scenes.save(warm).getOrNull()!!
+        val stop = backend.loseReply("/runs")
+        assertTrue(g.car.scenes.run(scene).errorOrNull()!!.isCommandUnknown)
+        stop()
+        // 明确拒绝的仍然是失败
+        g.car.scenes.delete(scene.id)
+        val rejected = g.car.scenes.run(scene).errorOrNull()!!
+        assertTrue(!rejected.isCommandUnknown && rejected.userMessage.isNotEmpty())
     }
 }

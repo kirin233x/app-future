@@ -21,6 +21,18 @@ fun List<RunningCommand>.of(vin: String): Set<ControlCommand> = filter { it.vin 
 /** 不知道指令有没有执行：等不到结果，或者发出去以后断网。**不能当成失败**，见 [VehicleManager.checkResult] */
 val AppError.isCommandUnknown: Boolean get() = this is AppError.Platform && code == COMMAND_UNKNOWN
 
+/** 控车、场景共用：不知道有没有执行 */
+internal fun commandUnknown() = AppError.Platform(COMMAND_UNKNOWN, i18n("vehicle_command_unknown"))
+
+/** 请求可能已经到了服务端：断网、超时、服务端出错、回复看不懂。明确拒绝的（参数错误、没有权限）不算 */
+internal val AppError.maybeDelivered: Boolean
+    get() = when (this) {
+        is AppError.Network -> (cause as? NetworkException)?.retryable != false
+        is AppError.Http -> status >= 500
+        is AppError.Parse, is AppError.Unknown -> true
+        else -> false
+    }
+
 private const val COMMAND_UNKNOWN = "command_unknown"
 private const val NOT_FOUND = 40401
 
@@ -146,7 +158,7 @@ internal class CommandSender(private val channels: List<CommandChannel>, private
     private fun invalid(message: String) = AppResult.Failure(AppError.Validation(message))
 
     private fun CommandOutcome?.toResult(): AppResult<Unit> = when (this) {
-        null -> AppResult.Failure(AppError.Platform(COMMAND_UNKNOWN, i18n("vehicle_command_unknown")))
+        null -> AppResult.Failure(commandUnknown())
         CommandOutcome.Done -> AppResult.Success(Unit)
         is CommandOutcome.Failed -> AppResult.Failure(error)
         CommandOutcome.NotReceived -> AppResult.Failure(AppError.Platform("command_not_received", i18n("vehicle_command_not_received")))
@@ -160,15 +172,6 @@ internal class CommandSender(private val channels: List<CommandChannel>, private
     }
 
     private val AppError.isNotFound: Boolean get() = (this is AppError.Business && code == NOT_FOUND) || (this is AppError.Http && status == 404)
-
-    /** 请求可能已经到了服务端：断网、超时、服务端出错、回复看不懂。明确拒绝的（参数错误、没有权限）不算 */
-    private val AppError.maybeDelivered: Boolean
-        get() = when (this) {
-            is AppError.Network -> (cause as? NetworkException)?.retryable != false
-            is AppError.Http -> status >= 500
-            is AppError.Parse, is AppError.Unknown -> true
-            else -> false
-        }
 
     private companion object {
         const val RESULT_TIMEOUT_MS = 30_000L

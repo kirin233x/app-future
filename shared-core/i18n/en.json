@@ -201,7 +201,6 @@
   "common_max_length": "Up to {0} characters",
   "common_max_images": "Up to {0} images",
   "common_submitting": "Submitting, please wait",
-  "common_vehicle_timeout": "The vehicle didn't respond in time. Check its status later.",
   "common_no_vehicle": "Add a vehicle first",
   "common_assistant": "Assistant",
   "common_coupons": "Coupons",

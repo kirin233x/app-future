@@ -8,6 +8,7 @@ import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.support.FaultyBackend
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.Destination
 import com.carai.app.domain.vehicle.VehicleFeature
@@ -23,7 +24,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** 登录好、车库已加载的业务容器 */
-internal suspend fun ownerGraph(): AppGraph = AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true)).apply {
+internal suspend fun ownerGraph(backend: FaultyBackend? = null): AppGraph = (if (backend == null) AppGraph(CoreGraph.forTest(), AppConfig(useMockApi = true)) else AppGraph(CoreGraph.forTest(httpEngine = backend), AppConfig(useMockApi = false))).apply {
     login("13812345678", MockApi.MOCK_SMS_CODE)
     vehicles.refresh()
 }

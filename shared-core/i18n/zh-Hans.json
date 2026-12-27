@@ -201,7 +201,6 @@
   "common_max_length": "最多 {0} 字",
   "common_max_images": "最多 {0} 张图片",
   "common_submitting": "正在提交，请稍候",
-  "common_vehicle_timeout": "车辆响应超时，请稍后查看车况",
   "common_no_vehicle": "请先绑定车辆",
   "common_assistant": "助手",
   "common_coupons": "优惠券",
