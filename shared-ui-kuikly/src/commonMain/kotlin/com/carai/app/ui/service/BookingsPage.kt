@@ -70,7 +70,7 @@ internal class BookingsPage : AppPage() {
                 list, Modifier.weight(1f), key = { it.id }, contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 16).dp), verticalSpacing = 12.dp, emptyText = i18n("service_no_bookings"),
             ) { b -> BookingCard(b, onMove = { moving = b }) { cancel(b) } }
         }
-        BookingDateSheet(moving != null, moving?.let { DateTimes.parseLocal(it.date, DateTimes.DATE_PATTERN)?.date }, graph.clock, onDismiss = { moving = null }) { date ->
+        BookingDateSheet(moving != null, moving?.let { DateTimes.parseLocal(it.date, DateTimes.DATE_PATTERN)?.date }, { graph.service.storeTime.earliest(moving?.timeZone.orEmpty()) }, onDismiss = { moving = null }) { date ->
             moving?.let { move(it, date) }
             moving = null
         }

@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
-import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.service.BookingType
 import com.carai.app.ui.base.AppPage
@@ -112,16 +111,16 @@ internal class BookingPage : AppPage() {
             showCity = false
             path.lastOrNull()?.name?.let(vm::pickCity)
         }
-        BookingDateSheet(showDate, state.date, graph.clock, onDismiss = { showDate = false }) {
+        BookingDateSheet(showDate, state.date, { graph.service.storeTime.earliest(state.store?.timeZone.orEmpty()) }, onDismiss = { showDate = false }) {
             vm.pickDate(it)
             showDate = false
         }
     }
 }
 
-/** 选预约日期：明天起 60 天内。新建和改期共用 */
+/** 选预约日期：门店当地的明天起 60 天内。新建和改期共用 */
 @Composable
-internal fun BookingDateSheet(visible: Boolean, selected: LocalDate?, clock: AppClock, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
-    val tomorrow = remember(visible) { DateTimes.today(clock = clock).plus(1, DateTimeUnit.DAY) }
+internal fun BookingDateSheet(visible: Boolean, selected: LocalDate?, earliest: () -> LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val tomorrow = remember(visible) { earliest() }
     DatePickerSheet(visible, selected?.takeIf { it >= tomorrow } ?: tomorrow, onDismiss = onDismiss, min = tomorrow, max = tomorrow.plus(60, DateTimeUnit.DAY), onConfirm = onPick)
 }

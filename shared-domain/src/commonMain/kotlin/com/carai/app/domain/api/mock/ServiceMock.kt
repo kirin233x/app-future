@@ -2,6 +2,7 @@ package com.carai.app.domain.api.mock
 
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.json.AppJson
+import com.carai.app.core.net.IDEMPOTENCY_KEY_HEADER
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
@@ -66,6 +67,8 @@ internal fun MockHttpEngine.installService(clock: AppClock) {
         ok(listOf("体验中心", "授权服务中心", "交付中心").mapIndexed { i, n -> Store("$city-$i", "CarAI $city$n", "${city}示例大道 ${100 + i} 号", "4000000000", 22.53 + 0.01 * i, 113.94 + 0.01 * i).also { stores[it.id] = it } })
     }
     val today = DateTimes.today(clock = clock)
+    val created = HashMap<String, Booking>()
+    val cars = HashMap<String, String?>()
     val bookings = mutableListOf(
         Booking("b2", BookingType.TEST_DRIVE, "CarAI 深圳市体验中心", DateTimes.format(today.plus(3, DateTimeUnit.DAY)), "已确认", "4000000000", cancellable = true),
         Booking("b1", BookingType.MAINTENANCE, "CarAI 深圳市授权服务中心", DateTimes.format(today.minus(40, DateTimeUnit.DAY)), "已完成", "4000000000"),
@@ -88,8 +91,15 @@ internal fun MockHttpEngine.installService(clock: AppClock) {
     route(HttpMethod.POST, "/bookings") { req ->
         req.authed {
             val r = req.body<BookingRequest>()
+            val key = req.header(IDEMPOTENCY_KEY_HEADER).orEmpty()
+            created[key]?.let { return@authed ok(it) }
+            if (bookings.any { it.type == r.type && it.date == r.date && it.cancellable && cars[it.id] == r.vin }) return@authed fail(40902, "这一天已经有预约了，可以在「我的预约」里修改")
             val store = stores[r.storeId]
-            ok(Booking("b${bookings.size + 1}", r.type, store?.name.orEmpty(), r.date, "待确认", store?.phone.orEmpty(), cancellable = true).also { bookings.add(0, it) })
+            val booking = Booking("b${bookings.size + 1}", r.type, store?.name.orEmpty(), r.date, "待确认", store?.phone.orEmpty(), cancellable = true)
+            bookings.add(0, booking)
+            cars[booking.id] = r.vin
+            if (key.isNotEmpty()) created[key] = booking
+            ok(booking)
         }
     }
 }

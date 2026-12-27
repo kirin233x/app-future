@@ -15,8 +15,10 @@ class ServiceGraph(private val ctx: ModuleContext, private val carApi: CarApi) :
     /** 「附近」指哪里：手机位置、搜索到的地点、默认位置 */
     val places by lazy { PlaceService(core.location, placeRepository, core.clock) }
 
-    val createBooking get() = CreateBookingUseCase(serviceRepository, core.clock)
-    val rescheduleBooking get() = RescheduleBookingUseCase(serviceRepository, core.clock)
+    val storeTime by lazy { StoreTime(core.serverClock) }
+
+    val createBooking get() = CreateBookingUseCase(serviceRepository, storeTime)
+    val rescheduleBooking get() = RescheduleBookingUseCase(serviceRepository, storeTime)
 
     fun bookingViewModel(type: BookingType, scope: CoroutineScope) = BookingViewModel(type, scope, serviceRepository, carApi, createBooking)
 
