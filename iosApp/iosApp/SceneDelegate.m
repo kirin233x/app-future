@@ -2,6 +2,7 @@
 #import "AppDelegate.h"
 #import "KuiklyRenderViewController.h"
 #import "KRPageStack.h"
+#import <shared/shared.h>
 
 @implementation SceneDelegate
 
