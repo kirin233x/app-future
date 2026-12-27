@@ -8,6 +8,7 @@ import com.carai.app.uikit.components.overlay.blockTouches
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.focusWhenOpened
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -83,7 +84,7 @@ fun AppDialog(
                 image?.invoke()
                 Column(Modifier.fillMaxWidth().padding(AppDimens.space5).padding(top = AppDimens.space1), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                     if (title != null) Text(
-                        title, Modifier.fillMaxWidth(),
+                        title, Modifier.fillMaxWidth().focusWhenOpened(),
                         style = TextStyle(fontSize = AppFonts.title, lineHeight = AppFonts.title * 1.35f, color = AppColors.textPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                     )
                     if (!message.isNullOrEmpty()) DialogMessage(message, maxTextHeight)

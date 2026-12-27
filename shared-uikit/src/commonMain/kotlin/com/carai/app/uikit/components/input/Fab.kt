@@ -9,6 +9,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11yClickable
 import com.carai.app.uikit.util.pressable
 import com.tencent.kuikly.compose.animation.AnimatedVisibility
 import com.tencent.kuikly.compose.animation.core.tween
@@ -39,6 +40,7 @@ import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.draw.shadow
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.semantics.contentDescription
 import com.tencent.kuikly.compose.ui.semantics.semantics
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
@@ -102,7 +104,7 @@ fun ButtonGroup(items: List<ButtonGroupItem>, modifier: Modifier = Modifier, onC
             Row(
                 Modifier.fillMaxHeight().alpha(if (item.enabled) 1f else DISABLED_ALPHA)
                     .background(if (pressed) AppColors.track else Color.Transparent)
-                    .clickable(source, indication = null, enabled = item.enabled) { onClick(i) }
+                    .a11yClickable(item.enabled, Role.Button, source) { onClick(i) }
                     .padding(horizontal = AppDimens.space4),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),

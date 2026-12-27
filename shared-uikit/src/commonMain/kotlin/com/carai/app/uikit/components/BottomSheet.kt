@@ -19,6 +19,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.focusWhenOpened
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.animation.core.animate
 import com.tencent.kuikly.compose.animation.core.tween
@@ -124,7 +125,7 @@ private fun SheetHeader(title: String?, leading: (@Composable () -> Unit)?, trai
         }
         if (hasBar) Box(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = AppDimens.space2)) {
             if (title != null) Text(
-                title, Modifier.align(Alignment.Center).padding(horizontal = 72.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                title, Modifier.align(Alignment.Center).focusWhenOpened().padding(horizontal = 72.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontSize = AppFonts.title, color = AppColors.textPrimary, fontWeight = FontWeight.Bold),
             )
             if (leading != null) Box(Modifier.align(Alignment.CenterStart)) { leading() }

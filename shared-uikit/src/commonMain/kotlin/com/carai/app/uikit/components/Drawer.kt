@@ -6,9 +6,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
+import com.carai.app.uikit.util.plainClick
+import com.carai.app.uikit.util.tapToFocus
 import com.tencent.kuikly.compose.BackHandler
 import com.tencent.kuikly.compose.animation.core.Animatable
 import com.tencent.kuikly.compose.animation.core.tween
@@ -79,14 +83,14 @@ fun AppDrawer(
     ) {
         Box(
             Modifier.fillMaxSize().graphicsLayer { alpha = open.value }.background(AppColors.mask)
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                .a11y(i18n("ui_close")).plainClick(onClick = onDismiss),
         )
         Column(
             Modifier.align(if (side == DrawerSide.LEFT) Alignment.CenterStart else Alignment.CenterEnd).width(width).fillMaxHeight()
                 .graphicsLayer { translationX = sign * (1f - open.value) * size.width }
                 .clip(shape).background(AppColors.cardBg)
                 // 吃掉点击，避免点到面板空白处时落到遮罩上
-                .clickable(remember { MutableInteractionSource() }, indication = null) {},
+                .tapToFocus { },
             content = content,
         )
     }

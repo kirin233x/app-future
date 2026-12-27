@@ -16,6 +16,7 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 import com.tencent.kuikly.compose.ui.unit.Dp
@@ -53,7 +54,7 @@ fun Banner(
         autoPlayMs = autoPlayMs, peek = peek, sideScale = if (card) 0.92f else 1f, indicator = indicator, initialPage = initialPage, onPageChange = onPageChange,
     ) { i ->
         val item = items[i]
-        Box(itemModifier(item).let { if (card) it.clip(shape) else it }.fillMaxSize().clickable { onClick(item) }) {
+        Box(itemModifier(item).let { if (card) it.clip(shape) else it }.fillMaxSize().clickable(role = Role.Button) { onClick(item) }) {
             AppImage(item.imageUrl, Modifier.fillMaxSize())
             if (showTitle && item.title != null) {
                 Box(

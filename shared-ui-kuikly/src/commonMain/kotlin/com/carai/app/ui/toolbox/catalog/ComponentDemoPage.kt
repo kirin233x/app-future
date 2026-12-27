@@ -1,6 +1,7 @@
 package com.carai.app.ui.toolbox.catalog
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppTopBar
@@ -12,6 +13,7 @@ import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Column
@@ -46,7 +48,7 @@ internal class ComponentDemoPage : AppPage() {
                     DemoSection("代码") {
                         Row {
                             Text(demo.code, Modifier.weight(1f), style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textBody, fontFamily = FontFamily.Monospace))
-                            AppIcon(AppIcons.COPY, Modifier.throttleClick { graph.core.system.copyToClipboard(demo.code); overlay.toast("已复制") }, tint = AppColors.textSecondary)
+                            AppIcon(AppIcons.COPY, Modifier.a11y(i18n("common_copy")).throttleClick { graph.core.system.copyToClipboard(demo.code); overlay.toast("已复制") }, tint = AppColors.textSecondary)
                         }
                     }
                 }

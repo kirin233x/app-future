@@ -13,6 +13,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.pressable
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.tween
@@ -34,6 +35,7 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.draw.clip
+import com.tencent.kuikly.compose.ui.semantics.clearAndSetSemantics
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -61,13 +63,13 @@ fun ActionButton(
         verticalArrangement = Arrangement.spacedBy(AppDimens.space2),
     ) {
         Box(
-            Modifier.pressable(enabled = enabled && !loading, scale = 0.92f, onClick = onClick).size(size).clip(CircleShape).background(bg),
+            Modifier.a11y(label).pressable(enabled = enabled && !loading, scale = 0.92f, onClick = onClick).size(size).clip(CircleShape).background(bg),
             contentAlignment = Alignment.Center,
         ) {
             if (loading) CircularProgressIndicator(Modifier.size(size * 0.4f), color = fg, strokeWidth = 2.dp)
             else AppIcon(icon, size = size * 0.45f, tint = fg, filled = active)
         }
-        Text(label, maxLines = 1, style = textStyle(AppFonts.caption, AppColors.textBody))
+        Text(label, Modifier.clearAndSetSemantics { }, maxLines = 1, style = textStyle(AppFonts.caption, AppColors.textBody))
     }
 }
 

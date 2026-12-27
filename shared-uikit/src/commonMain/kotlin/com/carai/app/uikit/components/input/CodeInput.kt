@@ -12,6 +12,7 @@ import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
 import com.carai.app.uikit.util.plainClick
+import com.carai.app.uikit.util.tapToFocus
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.RepeatMode
 import com.tencent.kuikly.compose.animation.core.animateFloat
@@ -121,7 +122,7 @@ fun AmountField(
     val line by animateColorAsState(when { error != null -> AppColors.danger; focused -> AppColors.brand; else -> AppColors.divider }, tween(AppMotion.FAST))
     Column(modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).plainClick(enabled) { requester.requestFocus() },
+            Modifier.fillMaxWidth().height(56.dp).tapToFocus(enabled) { requester.requestFocus() },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
         ) {

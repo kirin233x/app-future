@@ -8,6 +8,7 @@ import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.focusWhenOpened
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -62,7 +63,7 @@ fun ActionSheet(
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.cardBg)) {
                 if (title != null) {
                     Text(
-                        title, Modifier.fillMaxWidth().padding(horizontal = AppDimens.space4, vertical = AppDimens.space3), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                        title, Modifier.fillMaxWidth().focusWhenOpened().padding(horizontal = AppDimens.space4, vertical = AppDimens.space3), maxLines = 3, overflow = TextOverflow.Ellipsis,
                         style = TextStyle(fontSize = AppFonts.caption, lineHeight = AppFonts.caption * 1.4f, color = AppColors.textSecondary, textAlign = if (leftAligned) TextAlign.Start else TextAlign.Center),
                     )
                     AppDivider()

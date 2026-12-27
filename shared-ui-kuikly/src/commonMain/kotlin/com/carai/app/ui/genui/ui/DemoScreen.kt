@@ -42,6 +42,7 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -87,7 +88,7 @@ fun DemoScreen(controller: ChatController, topInset: Float, bottomInset: Float) 
             items(QUICK_QUESTIONS) { q ->
                 Box(
                     Modifier.clip(RoundedCornerShape(16.dp)).background(Tokens.brandSoft)
-                        .clickable { controller.ask(q) }
+                        .clickable(role = Role.Button) { controller.ask(q) }
                         .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
                     Text(q, color = Tokens.brand, fontSize = 13.sp)
@@ -143,7 +144,7 @@ private fun Header(controller: ChatController, topInset: Float, settingsOpen: Bo
         }
         Box(
             Modifier.clip(RoundedCornerShape(16.dp)).background(if (settingsOpen) Tokens.brand else Tokens.brandSoft)
-                .clickable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 7.dp)
+                .clickable(role = Role.Button, onClick = onToggle).padding(horizontal = 14.dp, vertical = 7.dp)
         ) {
             Text("设置", color = if (settingsOpen) Color.White else Tokens.brand, fontSize = 14.sp)
         }
@@ -173,7 +174,7 @@ private fun SettingsPanel(controller: ChatController) {
             Box(Modifier.width(4.dp))
             Box(
                 Modifier.clip(RoundedCornerShape(14.dp)).border(1.dp, Tokens.divider, RoundedCornerShape(14.dp))
-                    .clickable { controller.clear() }.padding(horizontal = 12.dp, vertical = 6.dp)
+                    .clickable(role = Role.Button) { controller.clear() }.padding(horizontal = 12.dp, vertical = 6.dp)
             ) { Text("清空对话", color = Tokens.textBody, fontSize = 13.sp) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Tokens.divider))
@@ -195,7 +196,7 @@ private fun <T> Segment(options: List<Pair<String, T>>, selected: T, onSelect: (
             val on = value == selected
             Box(
                 Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) Tokens.brand else Tokens.subtleBg)
-                    .clickable { onSelect(value) }.padding(horizontal = 12.dp, vertical = 6.dp)
+                    .clickable(role = Role.Button) { onSelect(value) }.padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(label, color = if (on) Color.White else Tokens.textBody, fontSize = 13.sp)
             }
@@ -251,7 +252,7 @@ private fun AssistantCard(item: ChatItem.Assistant, controller: ChatController, 
         }
         if (controller.showLogs.value) {
             val issueCount = result.issues.size
-            Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     item.source + (if (result.trace.isNotEmpty()) " · 工具 ${result.trace.size} 次" else "") +
                         " · 解析问题 $issueCount 条",

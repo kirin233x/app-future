@@ -2,6 +2,7 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -9,6 +10,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
 import com.carai.app.uikit.util.pressable
 import com.tencent.kuikly.compose.animation.animateColorAsState
@@ -50,14 +52,14 @@ fun Chip(
     val fg by animateColorAsState(if (selected) AppColors.brand else AppColors.textBody, tween(AppMotion.FAST))
     val line by animateColorAsState(if (selected) AppColors.brand else Color.Transparent, tween(AppMotion.FAST))
     Row(
-        modifier.pressable(enabled, throttleMs = 0, onClick = onClick).alpha(if (enabled) 1f else DISABLED_ALPHA)
+        modifier.a11y(selected = selected).pressable(enabled, throttleMs = 0, onClick = onClick).alpha(if (enabled) 1f else DISABLED_ALPHA)
             .height(32.dp).clip(CircleShape).background(bg).border(1.dp, line, CircleShape).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
     ) {
         if (icon != null) AppIcon(icon, size = AppDimens.iconS, tint = fg)
         Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = textStyle(AppFonts.caption, fg, if (selected) FontWeight.Medium else FontWeight.Normal))
-        if (onClose != null) AppIcon(AppIcons.CLOSE, Modifier.plainClick(enabled, onClose), size = 14.dp, tint = if (selected) fg else AppColors.textSecondary)
+        if (onClose != null) AppIcon(AppIcons.CLOSE, Modifier.a11y(i18n("ui_remove")).plainClick(enabled, onClick = onClose), size = 14.dp, tint = if (selected) fg else AppColors.textSecondary)
     }
 }
 

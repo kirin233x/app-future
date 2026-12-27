@@ -11,6 +11,7 @@ import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.a11y
 import com.tencent.kuikly.compose.foundation.Canvas
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
@@ -34,6 +35,7 @@ import com.tencent.kuikly.compose.ui.geometry.Size
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.drawscope.Stroke
 import com.tencent.kuikly.compose.ui.input.pointer.pointerInput
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.style.TextAlign
@@ -126,7 +128,7 @@ fun DonutChart(
         Column(Modifier.weight(1f)) {
             items.forEachIndexed { i, s ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { selected = if (selected == i) null else i }.padding(vertical = 5.dp),
+                    Modifier.fillMaxWidth().a11y(selected = selected == i).clickable(role = Role.Button) { selected = if (selected == i) null else i }.padding(vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
                 ) {

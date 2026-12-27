@@ -2,12 +2,15 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.CheckRole
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
 import com.carai.app.uikit.util.pressable
 import com.tencent.kuikly.compose.animation.animateColorAsState
@@ -32,16 +35,20 @@ import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.lerp
+import com.tencent.kuikly.compose.ui.semantics.clearAndSetSemantics
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.IntOffset
 import com.tencent.kuikly.compose.ui.unit.dp
 
-/** 开关（随主题着色；[loading] 时显示转圈、不可点，用于开关需要等服务端结果的场景，如「高温保护」） */
+/**
+ * 开关（随主题着色；[loading] 时显示转圈、不可点，用于开关需要等服务端结果的场景，如「高温保护」）。
+ * [label] 是读屏时的名称，文字和开关分开放时要传；整行都能点的用 [SwitchItem]
+ */
 @Composable
-fun AppSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) {
+fun AppSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false, label: String? = null) {
     val p by animateFloatAsState(if (checked) 1f else 0f, tween(AppMotion.NORMAL, easing = AppMotion.standard))
     Box(
-        modifier.plainClick(enabled = enabled && !loading) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA)
+        modifier.a11y(label, state = onOffText(checked)).plainClick(enabled = enabled && !loading, CheckRole) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA)
             .width(46.dp).height(28.dp).clip(CircleShape).background(lerp(AppColors.track, AppColors.brand, p)),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -65,16 +72,19 @@ fun SwitchItem(
     loading: Boolean = false,
 ) {
     Row(
-        Modifier.fillMaxWidth().plainClick(enabled = enabled && !loading) { onCheckedChange(!checked) }.padding(vertical = AppDimens.space3),
+        Modifier.fillMaxWidth().a11y(state = onOffText(checked)).plainClick(enabled = enabled && !loading, CheckRole) { onCheckedChange(!checked) }.padding(vertical = AppDimens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = AppDimens.space3), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
             Text(title, style = textStyle(AppFonts.body, if (enabled) AppColors.textPrimary else AppColors.disabled))
             if (description != null) Text(description, style = textStyle(AppFonts.caption, if (enabled) AppColors.textSecondary else AppColors.disabled))
         }
-        AppSwitch(checked, onCheckedChange, enabled = enabled, loading = loading)
+        // 整行已经能读能点，开关本身不再单独读
+        Box(Modifier.clearAndSetSemantics { }) { AppSwitch(checked, onCheckedChange, enabled = enabled, loading = loading) }
     }
 }
+
+private fun onOffText(on: Boolean) = if (on) i18n("common_on") else i18n("common_off")
 
 /**
  * 状态按钮：按下保持选中（座椅加热、收藏、免打扰）。与 [AppSwitch] 的区别是它本身就是一个带文字的按钮，适合并排放。
@@ -92,7 +102,7 @@ fun AppToggleButton(
     val bg by animateColorAsState(if (checked) AppColors.brand else AppColors.subtleBg, tween(AppMotion.FAST))
     val fg by animateColorAsState(if (checked) AppColors.textOnBrand else AppColors.textBody, tween(AppMotion.FAST))
     Row(
-        modifier.pressable(enabled, throttleMs = 0) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA)
+        modifier.a11y(state = onOffText(checked)).pressable(enabled, throttleMs = 0, role = CheckRole) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA)
             .height(AppDimens.buttonHeightM).clip(CircleShape).background(bg).padding(horizontal = AppDimens.space4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppDimens.space1, Alignment.CenterHorizontally),

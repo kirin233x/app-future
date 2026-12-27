@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -12,7 +13,9 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
+import com.carai.app.uikit.util.tapToFocus
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.foundation.background
@@ -98,7 +101,7 @@ fun AppTextField(
         if (label != null) FieldLabel(label, required, Modifier.padding(bottom = AppDimens.space2))
         Row(
             Modifier.fillMaxWidth().height(AppDimens.buttonHeight).fieldBox(focused, error != null)
-                .plainClick(enabled = enabled && !readOnly) { focusRequester.requestFocus() }
+                .tapToFocus(enabled = enabled && !readOnly) { focusRequester.requestFocus() }
                 .padding(horizontal = AppDimens.space3),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
@@ -116,7 +119,7 @@ fun AppTextField(
                 focusRequester = focusRequester, onFocusChange = { focused = it; onFocusChange(it) },
             )
             if (clearable && focused && value.isNotEmpty() && enabled && !readOnly) ClearIcon { onValueChange("") }
-            if (password) AppIcon(if (revealed) AppIcons.EYE else AppIcons.EYE_OFF, Modifier.plainClick { revealed = !revealed }, tint = AppColors.textSecondary)
+            if (password) AppIcon(if (revealed) AppIcons.EYE else AppIcons.EYE_OFF, Modifier.a11y(if (revealed) i18n("ui_hide_password") else i18n("ui_show_password")).plainClick { revealed = !revealed }, tint = AppColors.textSecondary)
             if (suffix != null) Text(suffix, style = textStyle(color = AppColors.textSecondary))
             trailing?.invoke()
         }
@@ -142,7 +145,7 @@ internal fun FieldCount(length: Int, max: Int, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun ClearIcon(onClick: () -> Unit) {
-    AppIcon(AppIcons.ERROR, Modifier.plainClick(onClick = onClick), size = AppDimens.iconM, tint = AppColors.textHint, filled = true)
+    AppIcon(AppIcons.ERROR, Modifier.a11y(i18n("ui_clear")).plainClick(onClick = onClick), size = AppDimens.iconM, tint = AppColors.textHint, filled = true)
 }
 
 /**
@@ -166,7 +169,7 @@ fun AppTextArea(
     var focused by remember { mutableStateOf(false) }
     val requester = remember { FocusRequester() }
     Column(modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)) {
-        Column(Modifier.fillMaxWidth().fieldBox(focused, error != null).plainClick(enabled) { requester.requestFocus() }.padding(AppDimens.space3)) {
+        Column(Modifier.fillMaxWidth().fieldBox(focused, error != null).tapToFocus(enabled) { requester.requestFocus() }.padding(AppDimens.space3)) {
             PlainTextField(
                 value, onValueChange, Modifier.fillMaxWidth().heightIn(min = minHeight, max = maxHeight), placeholder,
                 maxLength = maxLength, singleLine = false, enabled = enabled, focusRequester = requester,

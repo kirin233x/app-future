@@ -35,6 +35,7 @@ import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppSkins
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.window.readablePadding
@@ -100,7 +101,7 @@ internal class SettingsPage : AppPage() {
                         ListItem(i18n("me_text_size"), fontSize.title(), icon = AppIcons.TEXT, onClick = {
                             choose(i18n("me_text_size"), FontSizeMode.entries.map { it.title() }, FontSizeMode.entries.indexOf(fontSize)) { theme.setFontSize(FontSizeMode.entries[it]) }
                         })
-                        ListItem(i18n("me_reduce_motion"), icon = AppIcons.SLIDERS, subtitle = i18n("me_reduce_motion_hint"), showArrow = false, trailing = { AppSwitch(reduceMotion, theme::setReduceMotion) })
+                        ListItem(i18n("me_reduce_motion"), icon = AppIcons.SLIDERS, subtitle = i18n("me_reduce_motion_hint"), showArrow = false, trailing = { AppSwitch(reduceMotion, theme::setReduceMotion, label = i18n("me_reduce_motion")) })
                     }
                 }
                 item(key = "general") {
@@ -111,7 +112,7 @@ internal class SettingsPage : AppPage() {
                         })
                         ListItem(i18n("me_notifications"), if (notify) i18n("common_on") else i18n("common_off"), icon = AppIcons.BELL, onClick = { Router.push(Pages.NOTIFICATION_SETTINGS) })
                         // 没有配置大模型时，助手只用本机模型，这个开关没有意义
-                        if (graph.config.llm.isValid) ListItem(i18n("me_cloud_assistant"), icon = AppIcons.SPARKLE, subtitle = i18n("me_cloud_assistant_hint"), showArrow = false, trailing = { AppSwitch(cloudAssistant, graph.settings::setCloudAssistant) })
+                        if (graph.config.llm.isValid) ListItem(i18n("me_cloud_assistant"), icon = AppIcons.SPARKLE, subtitle = i18n("me_cloud_assistant_hint"), showArrow = false, trailing = { AppSwitch(cloudAssistant, graph.settings::setCloudAssistant, label = i18n("me_cloud_assistant")) })
                         ListItem(i18n("me_system_permissions"), icon = AppIcons.SETTINGS, onClick = { graph.core.system.openAppSettings() })
                         ListItem(i18n("me_storage"), icon = AppIcons.DATABASE, onClick = { Router.push(Pages.STORAGE) })
                         ListItem(i18n("me_version"), if (update == UpdateState.UpToDate) graph.core.device.appVersion.ifEmpty { "-" } else i18n("me_new_version", updateInfo.latest), icon = AppIcons.INFO, onClick = {
@@ -125,7 +126,7 @@ internal class SettingsPage : AppPage() {
                             ListItem(a.title, icon = AppIcons.FILE, onClick = { Router.push(Pages.AGREEMENT, mapOf("id" to a.id, "view" to 1)) })
                         }
                         if (session != null) ListItem(i18n("me_fast_verify"), icon = AppIcons.FINGERPRINT, subtitle = i18n("me_fast_verify_hint"), showArrow = false, trailing = {
-                            AppSwitch(fastVerify, { on ->
+                            AppSwitch(fastVerify, label = i18n("me_fast_verify"), onCheckedChange = { on ->
                                 scope.launch {
                                     if (on) verify(SensitiveAction.ENABLE_BIOMETRIC)
                                     else { graph.verifier.disable(); overlay.toast(i18n("me_fast_verify_off")) }
@@ -165,7 +166,7 @@ internal class SettingsPage : AppPage() {
         Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
             AppSkins.all.forEach { item ->
                 Box(
-                    Modifier.pressable(scale = 0.9f) { graph.core.theme.setSkin(item.id) }.size(28.dp).clip(CircleShape).background(item.palette(dark).brand),
+                    Modifier.a11y(i18n(item.nameId), selected = item.id == selected).pressable(scale = 0.9f) { graph.core.theme.setSkin(item.id) }.size(28.dp).clip(CircleShape).background(item.palette(dark).brand),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (item.id == selected) AppIcon(AppIcons.CHECK, size = AppDimens.iconS, tint = AppColors.textOnBrand)

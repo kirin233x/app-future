@@ -2,6 +2,7 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -9,6 +10,7 @@ import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -67,7 +69,7 @@ fun AppTopBar(
 ) {
     TopBarLayout(
         Modifier.background(containerColor).padding(top = topInset.dp),
-        left = { if (showBack) TopBarButton(AppIcons.BACK, onClick = onBack) },
+        left = { if (showBack) TopBarButton(AppIcons.BACK, i18n("ui_back"), onClick = onBack) },
         center = { TopBarTitle(title, subtitle) },
         right = {
             actions.forEach { TopBarActionView(it, AppColors.textPrimary) }
@@ -102,9 +104,9 @@ fun ScrollTopBar(
         Box(Modifier.fillMaxWidth().height(AppDimens.topBarHeight + topInset.dp).graphicsLayer { alpha = progress() }.background(bg), contentAlignment = Alignment.BottomCenter) { AppDivider() }
         TopBarLayout(
             Modifier.padding(top = topInset.dp),
-            left = { if (showBack) FadingButton(progress, onMedia, AppIcons.BACK, onClick = onBack) },
+            left = { if (showBack) FadingButton(progress, onMedia, AppIcons.BACK, i18n("ui_back"), onClick = onBack) },
             center = { Box(Modifier.graphicsLayer { alpha = ((progress() - 0.4f) / 0.6f).coerceIn(0f, 1f) }) { TopBarTitle(title, null) } },
-            right = { actions.forEach { a -> if (a.icon != null) FadingButton(progress, onMedia, a.icon, a.badge, a.enabled, a.onClick) else TopBarActionView(a, AppColors.textPrimary) } },
+            right = { actions.forEach { a -> if (a.icon != null) FadingButton(progress, onMedia, a.icon, a.label, a.badge, a.enabled, a.onClick) else TopBarActionView(a, AppColors.textPrimary) } },
         )
     }
 }
@@ -132,18 +134,18 @@ fun EditTopBar(title: String, topInset: Float, onCancel: () -> Unit, confirmEnab
         Modifier.fillMaxWidth().background(AppColors.cardBg).padding(top = topInset.dp).height(AppDimens.topBarHeight + AppDimens.space2).padding(horizontal = AppDimens.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundAction(AppIcons.CLOSE, AppColors.subtleBg, AppColors.textPrimary, onClick = onCancel)
+        RoundAction(AppIcons.CLOSE, i18n("ui_cancel"), AppColors.subtleBg, AppColors.textPrimary, onClick = onCancel)
         Column(Modifier.weight(1f).padding(horizontal = AppDimens.space2)) {
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.title, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
             if (subtitle != null) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary))
         }
-        RoundAction(AppIcons.CHECK, if (confirmEnabled) AppColors.brand else AppColors.subtleBg, if (confirmEnabled) AppColors.textOnBrand else AppColors.disabled, confirmEnabled, onConfirm)
+        RoundAction(AppIcons.CHECK, i18n("ui_done"), if (confirmEnabled) AppColors.brand else AppColors.subtleBg, if (confirmEnabled) AppColors.textOnBrand else AppColors.disabled, confirmEnabled, onConfirm)
     }
 }
 
 @Composable
-private fun RoundAction(icon: IconData, bg: Color, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(Modifier.size(AppDimens.touchTarget).throttleClick(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+private fun RoundAction(icon: IconData, label: String, bg: Color, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(Modifier.size(AppDimens.touchTarget).a11y(label).throttleClick(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(Modifier.size(36.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) { AppIcon(icon, size = AppDimens.iconM, tint = tint) }
     }
 }
@@ -158,8 +160,8 @@ private fun TopBarTitle(title: String, subtitle: String?) {
 
 /** 顶栏图标按钮：点击区 44dp */
 @Composable
-private fun TopBarButton(icon: IconData, tint: Color = AppColors.textPrimary, badge: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(Modifier.size(AppDimens.touchTarget).throttleClick(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+private fun TopBarButton(icon: IconData, label: String, tint: Color = AppColors.textPrimary, badge: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(Modifier.size(AppDimens.touchTarget).a11y(label).throttleClick(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         Box {
             AppIcon(icon, size = AppDimens.iconL, tint = if (enabled) tint else AppColors.disabled)
             badge?.let { TabBadge(it) }
@@ -169,7 +171,7 @@ private fun TopBarButton(icon: IconData, tint: Color = AppColors.textPrimary, ba
 
 @Composable
 private fun TopBarActionView(a: TopBarAction, tint: Color) {
-    if (a.icon != null) TopBarButton(a.icon, tint, a.badge, a.enabled, a.onClick)
+    if (a.icon != null) TopBarButton(a.icon, a.label, tint, a.badge, a.enabled, a.onClick)
     else Box(
         Modifier.height(AppDimens.touchTarget).widthIn(min = AppDimens.touchTarget).throttleClick(enabled = a.enabled, onClick = a.onClick).padding(horizontal = AppDimens.space2),
         contentAlignment = Alignment.Center,
@@ -178,9 +180,9 @@ private fun TopBarActionView(a: TopBarAction, tint: Color) {
 
 /** 头图上的按钮：两套样式叠放，按进度交叉淡化 */
 @Composable
-private fun FadingButton(progress: () -> Float, onMedia: Boolean, icon: IconData, badge: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
-    if (!onMedia) { TopBarButton(icon, badge = badge, enabled = enabled, onClick = onClick); return }
-    Box(Modifier.size(AppDimens.touchTarget).throttleClick(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+private fun FadingButton(progress: () -> Float, onMedia: Boolean, icon: IconData, label: String, badge: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+    if (!onMedia) { TopBarButton(icon, label, badge = badge, enabled = enabled, onClick = onClick); return }
+    Box(Modifier.size(AppDimens.touchTarget).a11y(label).throttleClick(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(Modifier.size(34.dp).graphicsLayer { alpha = 1f - progress() }.background(Color(0x52000000), CircleShape), contentAlignment = Alignment.Center) {
             AppIcon(icon, size = AppDimens.iconM, tint = Color.White)
         }

@@ -15,6 +15,7 @@ import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -163,7 +164,7 @@ private fun MonthDays(month: YearMonth, onSelect: (LocalDate) -> Unit, state: (L
 @Composable
 private fun DayCell(date: LocalDate, s: DayState, onClick: () -> Unit) {
     val edge = s.start || s.end
-    Box(Modifier.fillMaxSize().plainClick(s.enabled, onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().a11y(selected = edge).plainClick(s.enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         // 区间底色：中间整格，首尾各半格，连成一条
         if (s.inside) Box(Modifier.fillMaxWidth().height(DAY_CIRCLE).background(AppColors.brandSoft))
         else if (s.linked && s.start != s.end) {

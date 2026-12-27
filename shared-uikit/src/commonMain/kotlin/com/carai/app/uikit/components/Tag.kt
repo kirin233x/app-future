@@ -1,11 +1,13 @@
 package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
@@ -74,7 +76,7 @@ fun Tag(
         Text(text, color = fg, fontSize = font, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (onClose != null) {
             // 点击区撑满标签高度并加宽，视觉上只有一个小叉
-            Box(Modifier.throttleClick(onClick = onClose).fillMaxHeight().padding(start = 4.dp, end = padding - 2.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.a11y(i18n("ui_remove")).throttleClick(onClick = onClose).fillMaxHeight().padding(start = 4.dp, end = padding - 2.dp), contentAlignment = Alignment.Center) {
                 AppIcon(AppIcons.CLOSE, size = iconSize, tint = fg)
             }
         }

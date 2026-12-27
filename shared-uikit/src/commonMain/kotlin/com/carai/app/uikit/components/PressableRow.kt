@@ -7,6 +7,7 @@ import com.carai.app.core.util.Throttler
 import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11yClickable
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.foundation.background
@@ -16,6 +17,7 @@ import com.tencent.kuikly.compose.foundation.interaction.collectIsPressedAsState
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.composed
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.semantics.Role
 
 private fun nowMillis(): Long = if (Kit.isInstalled) Kit.core.clock.nowMillis() else 0L
 
@@ -26,5 +28,5 @@ internal fun Modifier.pressableRow(enabled: Boolean = true, base: Color = Color.
     val down = AppColors.subtleBg
     val bg by animateColorAsState(if (pressed) down else if (base.alpha == 0f) down.copy(alpha = 0f) else base, tween(AppMotion.FAST))
     val throttler = remember { Throttler(600) { nowMillis() } }
-    background(bg).clickable(source, indication = null, enabled = enabled) { if (throttler.tryAcquire()) onClick() }
+    background(bg).a11yClickable(enabled, Role.Button, source) { if (throttler.tryAcquire()) onClick() }
 }

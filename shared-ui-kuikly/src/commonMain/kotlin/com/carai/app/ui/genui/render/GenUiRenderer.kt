@@ -32,6 +32,7 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.compose.ui.unit.sp
@@ -200,7 +201,7 @@ private fun GListItem(node: UiNode, ctx: DataContext, env: RenderEnv, divider: B
         if (divider) Box(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 12.dp).background(Tokens.divider))
         Row(
             Modifier.fillMaxWidth()
-                .then(if (action != null) Modifier.clickable { env.onAction(action, title) } else Modifier)
+                .then(if (action != null) Modifier.clickable(role = Role.Button) { env.onAction(action, title) } else Modifier)
                 .padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -262,7 +263,7 @@ fun DemoButton(
     }
     Box(
         modifier.heightIn(min = 42.dp).clip(RoundedCornerShape(10.dp)).background(bg)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = fg, fontSize = 15.sp * AppFonts.scale, fontWeight = FontWeight.Medium)

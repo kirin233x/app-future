@@ -6,6 +6,7 @@
 - 图标只用 `AppIcon(AppIcons.X)`，不用字符或 emoji。尺寸用 `iconS / iconM / iconL / iconXL`。缺图标：改 `tools/icons/icons.json` 后 `cd tools/icons && npm i && npm run gen`。
 - 同一行的图标与文字垂直居中；同类元素左边缘对齐；间距是 4 的倍数。
 - 可点击区域 ≥ `AppDimens.touchTarget`（视觉可以更小，点击区要够）。
+- 只有图标的按钮、只靠颜色区分的状态要写 `Modifier.a11y(..)`，见 [accessibility.md](accessibility.md)。
 - 浅色、深色都要好看，两套都截图确认。
 
 ## 动效

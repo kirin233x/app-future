@@ -22,6 +22,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.ReleaseWhenHidden
+import com.carai.app.uikit.util.a11y
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Brush
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.IntOffset
@@ -133,7 +135,7 @@ private fun FlatTabBar(items: List<TabItem>, selectedKey: String, bottomInset: F
                 val selected = item.key == selectedKey
                 val color = if (selected) AppColors.brand else AppColors.textSecondary
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().clickable { onSelect(item) },
+                    Modifier.weight(1f).fillMaxHeight().a11y(selected = selected).clickable(role = Role.Button) { onSelect(item) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 ) {

@@ -16,6 +16,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.tween
@@ -46,6 +47,7 @@ import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.StrokeCap
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.input.pointer.pointerInput
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.style.TextAlign
 import com.tencent.kuikly.compose.ui.text.style.TextOverflow
@@ -86,7 +88,7 @@ internal fun VideoControls(state: VideoState, title: String?, fullscreen: Boolea
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Scrim))).padding(horizontal = AppDimens.space1),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ControlButton(if (state.wantPlay && !state.interrupted) AppIcons.PAUSE else AppIcons.PLAY, filled = true) { state.toggle(); touch++ }
+                    ControlButton(if (state.wantPlay && !state.interrupted) AppIcons.PAUSE else AppIcons.PLAY, if (state.wantPlay && !state.interrupted) i18n("ui_pause") else i18n("ui_play"), filled = true) { state.toggle(); touch++ }
                     val shown = dragging?.let { (it * state.durationMs).toInt() } ?: state.positionMs
                     TimeText(videoTime(shown))
                     VideoSeekBar(
@@ -97,8 +99,8 @@ internal fun VideoControls(state: VideoState, title: String?, fullscreen: Boolea
                         onSeek = { state.seekTo((it * state.durationMs).toInt()); dragging = null; touch++ },
                     )
                     TimeText(videoTime(state.durationMs))
-                    ControlButton(if (state.muted) AppIcons.MUTE else AppIcons.VOLUME) { state.muted = !state.muted; touch++ }
-                    if (onFullscreen != null) ControlButton(if (fullscreen) AppIcons.FULLSCREEN_EXIT else AppIcons.FULLSCREEN) { onFullscreen() }
+                    ControlButton(if (state.muted) AppIcons.MUTE else AppIcons.VOLUME, if (state.muted) i18n("ui_unmute") else i18n("ui_mute")) { state.muted = !state.muted; touch++ }
+                    if (onFullscreen != null) ControlButton(if (fullscreen) AppIcons.FULLSCREEN_EXIT else AppIcons.FULLSCREEN, if (fullscreen) i18n("ui_exit_fullscreen") else i18n("ui_fullscreen")) { onFullscreen() }
                 }
             }
         }
@@ -114,7 +116,7 @@ internal fun VideoControls(state: VideoState, title: String?, fullscreen: Boolea
                 }
                 VideoStatus.PLAYING -> Unit
                 else -> Box(
-                    Modifier.size(56.dp).clip(CircleShape).background(Scrim).throttleClick { state.play(); touch++ },
+                    Modifier.size(56.dp).clip(CircleShape).background(Scrim).a11y(i18n("ui_play")).throttleClick { state.play(); touch++ },
                     contentAlignment = Alignment.Center,
                 ) { AppIcon(if (state.status == VideoStatus.ENDED) AppIcons.REFRESH else AppIcons.PLAY, size = 26.dp, tint = Color.White, filled = true) }
             }
@@ -123,8 +125,8 @@ internal fun VideoControls(state: VideoState, title: String?, fullscreen: Boolea
 }
 
 @Composable
-private fun ControlButton(icon: IconData, filled: Boolean = false, onClick: () -> Unit) {
-    Box(Modifier.size(AppDimens.touchTarget).clickable { onClick() }, contentAlignment = Alignment.Center) {
+private fun ControlButton(icon: IconData, label: String, filled: Boolean = false, onClick: () -> Unit) {
+    Box(Modifier.size(AppDimens.touchTarget).a11y(label).clickable(role = Role.Button) { onClick() }, contentAlignment = Alignment.Center) {
         AppIcon(icon, size = AppDimens.iconM, tint = Color.White, filled = filled)
     }
 }

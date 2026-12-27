@@ -13,6 +13,8 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
+import com.carai.app.uikit.util.plainClick
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.spring
@@ -73,7 +75,7 @@ fun SideBar(titles: List<String>, selectedIndex: Int, modifier: Modifier = Modif
                         val selected = i == selectedIndex
                         val color by animateColorAsState(if (selected) AppColors.brand else AppColors.textBody, tween(AppMotion.FAST))
                         Box(
-                            Modifier.fillMaxWidth().height(SideBarItemHeight).clickable(remember { MutableInteractionSource() }, indication = null) { onSelect(i) }.padding(horizontal = AppDimens.space2),
+                            Modifier.fillMaxWidth().height(SideBarItemHeight).a11y(selected = selected).plainClick { onSelect(i) }.padding(horizontal = AppDimens.space2),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(t, maxLines = 2, style = TextStyle(fontSize = AppFonts.caption, color = color, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, textAlign = TextAlign.Center))

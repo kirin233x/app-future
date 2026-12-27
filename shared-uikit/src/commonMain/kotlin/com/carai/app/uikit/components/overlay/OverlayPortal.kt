@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.tencent.kuikly.core.base.ViewRef
 
 /**
  * 页面内的浮层栈：组件写在页面任意深处，内容画到 OverlayHost 里，后打开的在上。
@@ -24,6 +25,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 @Stable
 internal class OverlayStack {
     val entries = mutableStateListOf<OverlayEntry>()
+
+    /** 读屏打开时，最后点的组件。弹窗关闭后焦点回到它 */
+    var lastClicked: ViewRef<*>? = null
 }
 
 @Stable

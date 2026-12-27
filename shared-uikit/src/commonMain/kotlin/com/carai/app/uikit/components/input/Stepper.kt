@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.InputFilters
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -13,6 +14,7 @@ import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.foundation.background
@@ -33,6 +35,7 @@ import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.input.pointer.pointerInput
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.input.KeyboardType
 import com.tencent.kuikly.compose.ui.text.style.TextAlign
@@ -71,12 +74,12 @@ fun Stepper(
             .clip(RoundedCornerShape(AppDimens.radiusSmall)).background(AppColors.subtleBg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepperButton(AppIcons.MINUS, enabled && value - step >= min - EPS) { move(-step) }
+        StepperButton(AppIcons.MINUS, i18n("ui_decrease"), enabled && value - step >= min - EPS) { move(-step) }
         Box(Modifier.widthIn(min = 48.dp), contentAlignment = Alignment.Center) {
             if (editable && enabled) StepperInput(value, min, max, onValueChange)
             else Text(format(value), maxLines = 1, style = textStyle(weight = FontWeight.Medium, align = TextAlign.Center))
         }
-        StepperButton(AppIcons.ADD, enabled && value + step <= max + EPS) { move(step) }
+        StepperButton(AppIcons.ADD, i18n("ui_increase"), enabled && value + step <= max + EPS) { move(step) }
     }
 }
 
@@ -94,12 +97,12 @@ private fun StepperInput(value: Double, min: Double, max: Double, onValueChange:
 }
 
 @Composable
-private fun StepperButton(icon: IconData, enabled: Boolean, onStep: () -> Boolean) {
+private fun StepperButton(icon: IconData, label: String, enabled: Boolean, onStep: () -> Boolean) {
     val step by rememberUpdatedState(onStep)
     var pressed by remember { mutableStateOf(false) }
     val bg by animateColorAsState(if (pressed) AppColors.track else Color.Transparent, tween(AppMotion.FAST))
     Box(
-        Modifier.size(AppDimens.buttonHeightM).background(bg).then(
+        Modifier.size(AppDimens.buttonHeightM).a11y(label, state = if (enabled) null else i18n("ui_disabled"), role = Role.Button).background(bg).then(
             if (!enabled) Modifier else Modifier.pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()

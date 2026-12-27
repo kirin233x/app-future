@@ -1,6 +1,7 @@
 package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -8,6 +9,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.tween
@@ -38,7 +40,9 @@ fun SubHeader(title: String, modifier: Modifier = Modifier, icon: IconData? = nu
         if (icon != null) AppIcon(icon, Modifier.padding(end = AppDimens.space2), size = AppDimens.iconS, tint = AppColors.textSecondary)
         Text(title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary, fontWeight = FontWeight.Medium))
         if (action != null || expanded != null) {
-            Row(Modifier.height(40.dp).throttleClick(intervalMs = 250, onClick = onAction).padding(start = AppDimens.space3), verticalAlignment = Alignment.CenterVertically) {
+            // 只有箭头时用标题当名称
+            val state = if (expanded == null) null else if (expanded) i18n("ui_expanded") else i18n("ui_collapsed")
+            Row(Modifier.height(40.dp).a11y(if (action == null) title else null, state = state).throttleClick(intervalMs = 250, onClick = onAction).padding(start = AppDimens.space3), verticalAlignment = Alignment.CenterVertically) {
                 if (action != null) Text(action, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.brand))
                 if (expanded != null) {
                     val turn = animateFloatAsState(if (expanded) 180f else 0f, tween(AppMotion.NORMAL, easing = AppMotion.standard))

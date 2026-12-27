@@ -29,6 +29,8 @@ import com.tencent.kuikly.compose.ui.unit.dp
 import androidx.compose.runtime.remember
 import com.carai.app.core.platform.HapticType
 import com.carai.app.uikit.page.Kit
+import com.carai.app.uikit.util.a11y
+import com.carai.app.uikit.util.plainClick
 
 /**
  * 侧边导航：折叠屏展开、平板、手机横屏时代替底部 TabBar（[TabScaffold] 会自动切换，一般不用直接写）。
@@ -60,7 +62,7 @@ fun NavRail(items: List<TabItem>, selectedKey: String, modifier: Modifier = Modi
 private fun RailItem(item: TabItem, selected: Boolean, onSelect: (TabItem) -> Unit) {
     val color = if (selected) AppColors.brand else AppColors.textPrimary.copy(alpha = 0.62f)
     Column(
-        Modifier.width(TabBarDefaults.railWidth).height(ItemHeight).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+        Modifier.width(TabBarDefaults.railWidth).height(ItemHeight).a11y(selected = selected).plainClick {
             if (!selected) Kit.core.system.vibrate(HapticType.SELECTION)
             onSelect(item)
         },

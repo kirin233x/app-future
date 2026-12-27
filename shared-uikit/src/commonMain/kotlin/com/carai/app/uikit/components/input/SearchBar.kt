@@ -15,6 +15,7 @@ import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
 import com.carai.app.uikit.util.plainClick
 import com.carai.app.uikit.util.pressable
+import com.carai.app.uikit.util.tapToFocus
 import com.tencent.kuikly.compose.animation.AnimatedVisibility
 import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.animation.expandHorizontally
@@ -65,7 +66,7 @@ fun SearchBar(
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f)
-                .let { if (onClick != null) it.pressable(scale = 0.99f, onClick = onClick) else it.plainClick { requester.requestFocus() } }
+                .let { if (onClick != null) it.pressable(scale = 0.99f, onClick = onClick) else it.tapToFocus { requester.requestFocus() } }
                 .height(AppDimens.buttonHeightM).clip(CircleShape).background(AppColors.subtleBg).padding(horizontal = AppDimens.space3),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),

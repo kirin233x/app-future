@@ -3,6 +3,7 @@ package com.carai.app.uikit.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -10,6 +11,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -64,7 +66,7 @@ fun Collapse(
     val angle by animateFloatAsState(if (expanded) 180f else 0f, tween(AppMotion.NORMAL, easing = AppMotion.standard))
     Column(modifier.layoutId(CellSlot(pad)).fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().pressableRow(enabled) { onExpandedChange(!expanded) }.heightIn(min = 52.dp).padding(horizontal = pad, vertical = 10.dp),
+            Modifier.fillMaxWidth().a11y(state = if (expanded) i18n("ui_expanded") else i18n("ui_collapsed")).pressableRow(enabled) { onExpandedChange(!expanded) }.heightIn(min = 52.dp).padding(horizontal = pad, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) AppIcon(icon, Modifier.padding(end = AppDimens.space3), size = AppDimens.iconL, tint = if (enabled) AppColors.textPrimary else AppColors.disabled)

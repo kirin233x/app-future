@@ -14,6 +14,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.LocalImagesReleased
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.rememberDecodeSize
 import com.carai.app.uikit.util.rememberNativeMotion
 import com.carai.app.uikit.util.throttleClick
@@ -41,6 +42,7 @@ import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.Shape
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.layout.ContentScale
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.Dp
@@ -166,7 +168,7 @@ fun ImageGrid(
     if (urls.isEmpty()) return
     val shape = RoundedCornerShape(AppDimens.radiusSmall)
     if (urls.size == 1) {
-        AppImage(urls[0], modifier.fillMaxWidth(0.7f).aspectRatio(4f / 3f).clickable(enabled = onClick != null) { onClick?.invoke(0) }, shape = shape)
+        AppImage(urls[0], modifier.fillMaxWidth(0.7f).aspectRatio(4f / 3f).a11y(i18n("ui_photo")).clickable(enabled = onClick != null, role = Role.Image) { onClick?.invoke(0) }, shape = shape)
         return
     }
     val shown = urls.take(maxCount)
@@ -178,7 +180,7 @@ fun ImageGrid(
                     val index = row * columns + col
                     Box(Modifier.weight(1f).aspectRatio(1f)) {
                         if (col < items.size) {
-                            AppImage(items[col], Modifier.fillMaxSize().clickable(enabled = onClick != null) { onClick?.invoke(index) }, shape = shape)
+                            AppImage(items[col], Modifier.fillMaxSize().a11y(i18n("ui_photo_of", index + 1, urls.size)).clickable(enabled = onClick != null, role = Role.Image) { onClick?.invoke(index) }, shape = shape)
                             if (index == shown.lastIndex && urls.size > shown.size) {
                                 Box(Modifier.fillMaxSize().clip(shape).background(Color(0x66000000)), contentAlignment = Alignment.Center) {
                                     Text("+${urls.size - shown.size}", style = TextStyle(fontSize = AppFonts.title, color = Color.White, fontWeight = FontWeight.Medium))

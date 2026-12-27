@@ -2,10 +2,13 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.CheckRole
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.tween
@@ -46,7 +49,7 @@ fun AppCheckbox(
     round: Boolean = false,
 ) {
     Row(
-        modifier.plainClick(enabled) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA),
+        modifier.a11y(state = checkedText(checked, indeterminate)).plainClick(enabled, CheckRole) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
     ) {
@@ -87,6 +90,9 @@ internal fun CheckMark(checked: Boolean, indeterminate: Boolean = false, round: 
     }
 }
 
+private fun checkedText(checked: Boolean, partly: Boolean = false) =
+    if (partly) i18n("ui_partly_checked") else if (checked) i18n("ui_checked") else i18n("ui_unchecked")
+
 internal val CONTROL_SIZE = 20.dp
 
 /**
@@ -110,14 +116,14 @@ fun CheckboxGroup(
             // 有上限时最多选到 max 项，选满即视为全选
             val all = usable.isNotEmpty() && (selected.containsAll(usable) || selected.size >= max)
             val room = (max - selected.size).coerceAtLeast(0)
-            ChoiceRow(selectAllText, null, true, { onChange(if (all) selected - usable else selected + (usable - selected).take(room)) }, bold = true) {
+            ChoiceRow(selectAllText, null, true, checkedText(all, !all && selected.isNotEmpty()), { onChange(if (all) selected - usable else selected + (usable - selected).take(room)) }, bold = true) {
                 CheckMark(all, indeterminate = !all && selected.isNotEmpty())
             }
             AppDivider()
         }
         options.forEachIndexed { i, text ->
             val on = i in selected
-            ChoiceRow(text, null, i !in disabled && (on || selected.size < max), { onChange(if (on) selected - i else selected + i) }) { CheckMark(on) }
+            ChoiceRow(text, null, i !in disabled && (on || selected.size < max), checkedText(on), { onChange(if (on) selected - i else selected + i) }) { CheckMark(on) }
         }
     }
 }
@@ -126,7 +132,7 @@ fun CheckboxGroup(
 @Composable
 fun AppRadio(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, label: String? = null, enabled: Boolean = true) {
     Row(
-        modifier.plainClick(enabled, onClick).alpha(if (enabled) 1f else DISABLED_ALPHA),
+        modifier.a11y(selected = selected).plainClick(enabled, CheckRole, onClick).alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppDimens.space2),
     ) {
@@ -173,15 +179,15 @@ fun RadioGroup(
         }
     } else {
         Column(modifier.fillMaxWidth()) {
-            options.forEachIndexed { i, text -> ChoiceRow(text, descriptions?.getOrNull(i), i !in disabled, { onSelect(i) }) { RadioMark(i == selectedIndex) } }
+            options.forEachIndexed { i, text -> ChoiceRow(text, descriptions?.getOrNull(i), i !in disabled, if (i == selectedIndex) i18n("ui_selected") else null, { onSelect(i) }) { RadioMark(i == selectedIndex) } }
         }
     }
 }
 
 @Composable
-private fun ChoiceRow(text: String, description: String?, enabled: Boolean, onClick: () -> Unit, bold: Boolean = false, mark: @Composable () -> Unit) {
+private fun ChoiceRow(text: String, description: String?, enabled: Boolean, state: String?, onClick: () -> Unit, bold: Boolean = false, mark: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().plainClick(enabled, onClick).alpha(if (enabled) 1f else DISABLED_ALPHA)
+        Modifier.fillMaxWidth().a11y(state = state).plainClick(enabled, CheckRole, onClick).alpha(if (enabled) 1f else DISABLED_ALPHA)
             .heightIn(min = AppDimens.touchTarget).padding(vertical = AppDimens.space2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppDimens.space3),

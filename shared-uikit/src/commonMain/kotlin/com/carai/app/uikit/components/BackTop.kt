@@ -5,9 +5,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.spring
@@ -44,7 +46,7 @@ fun BackTop(visible: Boolean, modifier: Modifier = Modifier, backdrop: GlassBack
             alpha = show.value.coerceIn(0f, 1f)
             scaleX = 0.6f + 0.4f * show.value
             scaleY = scaleX
-        }.throttleClick(onClick = onClick),
+        }.a11y(i18n("ui_back_to_top")).throttleClick(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         GlassBackground(Modifier.fillMaxSize(), cornerRadius = AppDimens.touchTarget / 2, backdrop = backdrop)

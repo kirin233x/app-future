@@ -18,6 +18,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
 import com.carai.app.uikit.util.pressable
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
@@ -220,7 +221,7 @@ private fun AddCell(text: String, count: String, onClick: () -> Unit) {
 @Composable
 private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit, onClick: () -> Unit) {
     val stopped = item.status == UploadStatus.Failed || item.status == UploadStatus.Paused
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(AppDimens.radiusSmall)).plainClick(onClick = onClick)) {
+    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(AppDimens.radiusSmall)).a11y(i18n("ui_photo")).plainClick(onClick = onClick)) {
         AppImage(item.preview, Modifier.fillMaxSize())
         if (item.status != UploadStatus.Done) Column(
             Modifier.fillMaxSize().background(AppColors.mask),
@@ -242,7 +243,7 @@ private fun UploadCell(item: UploadItem, enabled: Boolean, onRemove: () -> Unit,
             }
         }
         if (enabled) Box(
-            Modifier.align(Alignment.TopEnd).plainClick(onClick = onRemove).padding(AppDimens.space1).size(18.dp).clip(CircleShape).background(Color(0x8C000000)),
+            Modifier.align(Alignment.TopEnd).a11y(i18n("ui_remove")).plainClick(onClick = onRemove).padding(AppDimens.space1).size(18.dp).clip(CircleShape).background(Color(0x8C000000)),
             contentAlignment = Alignment.Center,
         ) { AppIcon(AppIcons.CLOSE, size = 10.dp, tint = Color.White) }
     }

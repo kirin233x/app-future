@@ -2,6 +2,7 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -9,6 +10,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.foundation.background
@@ -27,6 +29,7 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.layout.Layout
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.Constraints
@@ -45,9 +48,9 @@ import kotlin.math.roundToInt
 fun Pagination(current: Int, totalPages: Int, modifier: Modifier = Modifier, onChange: (Int) -> Unit) {
     if (totalPages <= 0) return
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.space1, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        PageArrow(AppIcons.BACK, current > 1) { onChange(current - 1) }
+        PageArrow(AppIcons.BACK, i18n("ui_previous_page"), current > 1) { onChange(current - 1) }
         pageWindow(current, totalPages).forEach { p -> if (p == null) PageGap() else PageNumber(p, p == current) { onChange(p) } }
-        PageArrow(AppIcons.ARROW_RIGHT, current < totalPages) { onChange(current + 1) }
+        PageArrow(AppIcons.ARROW_RIGHT, i18n("ui_next_page"), current < totalPages) { onChange(current + 1) }
     }
 }
 
@@ -66,7 +69,7 @@ private val CellSize = 34.dp
 @Composable
 private fun PageNumber(page: Int, selected: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(if (selected) AppColors.brand else Color.Transparent, tween(AppMotion.FAST))
-    Box(Modifier.height(AppDimens.touchTarget).widthIn(min = CellSize).clickable(enabled = !selected, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.height(AppDimens.touchTarget).widthIn(min = CellSize).a11y(selected = selected).clickable(enabled = !selected, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(Modifier.height(CellSize).widthIn(min = CellSize).background(bg, RoundedCornerShape(AppDimens.radiusSmall)).padding(horizontal = AppDimens.space1), contentAlignment = Alignment.Center) {
             Text("$page", maxLines = 1, style = TextStyle(fontSize = AppFonts.caption, color = if (selected) AppColors.textOnBrand else AppColors.textBody, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal))
         }
@@ -77,8 +80,8 @@ private fun PageNumber(page: Int, selected: Boolean, onClick: () -> Unit) {
 private fun PageGap() = Box(Modifier.size(CellSize, AppDimens.touchTarget), contentAlignment = Alignment.Center) { AppIcon(AppIcons.MORE, size = AppDimens.iconS, tint = AppColors.textSecondary) }
 
 @Composable
-private fun PageArrow(icon: IconData, enabled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(CellSize, AppDimens.touchTarget).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+private fun PageArrow(icon: IconData, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(CellSize, AppDimens.touchTarget).a11y(label).clickable(enabled = enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         AppIcon(icon, size = AppDimens.iconS, tint = if (enabled) AppColors.textBody else AppColors.disabled)
     }
 }

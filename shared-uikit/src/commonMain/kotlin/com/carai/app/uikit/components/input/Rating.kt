@@ -3,10 +3,13 @@ package com.carai.app.uikit.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import com.carai.app.core.i18n.i18n
+import com.carai.app.core.util.Formats
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.util.a11y
 import com.tencent.kuikly.compose.foundation.gestures.detectHorizontalDragGestures
 import com.tencent.kuikly.compose.foundation.gestures.detectTapGestures
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -52,7 +55,7 @@ fun RatingBar(
         .pointerInput(max, allowHalf) {
             detectHorizontalDragGestures { change, _ -> change.consume(); report?.invoke(valueAt(change.position.x, this.size.width)) }
         }
-    Row(modifier.then(gestures), horizontalArrangement = Arrangement.spacedBy(spacing)) {
+    Row(modifier.a11y(i18n("ui_rating", Formats.number(rating.toDouble(), 1), max)).then(gestures), horizontalArrangement = Arrangement.spacedBy(spacing)) {
         for (i in 0 until max) Star((rating - i).coerceIn(0f, 1f), size)
     }
 }

@@ -14,6 +14,7 @@ import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.tapToFocus
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.animation.core.animate
 import com.tencent.kuikly.compose.animation.core.tween
@@ -121,7 +122,7 @@ fun SwipeAction(
         ) {
             content()
             // 打开时盖一层：点内容是收起，不触发内容自己的点击
-            if (open) Box(Modifier.matchParentSize().clickable { group.close() })
+            if (open) Box(Modifier.matchParentSize().tapToFocus { group.close() })
         }
     }
 }

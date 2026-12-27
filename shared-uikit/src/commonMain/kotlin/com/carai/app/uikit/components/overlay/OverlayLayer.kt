@@ -25,6 +25,7 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.input.pointer.pointerInput
+import com.tencent.kuikly.core.base.ViewRef
 import com.tencent.kuikly.core.base.event.EventHandlerFn
 
 /** 一个浮层的进出场进度。只在 graphicsLayer / 绘制里读 [value]，避免每帧重组 */
@@ -88,7 +89,14 @@ internal fun OverlayLayer(
     onHidden: () -> Unit = {},
     content: @Composable BoxScope.(Presence) -> Unit,
 ) {
-    val presence = rememberPresence(visible, enterMillis, exitMillis, onHidden)
+    val stack = LocalOverlayStack.current
+    val openedFrom = remember { arrayOfNulls<ViewRef<*>>(1) }
+    if (visible && openedFrom[0] == null) openedFrom[0] = stack.lastClicked
+    val presence = rememberPresence(visible, enterMillis, exitMillis) {
+        openedFrom[0]?.view?.accessibilityFocus()
+        openedFrom[0] = null
+        onHidden()
+    }
     if (!presence.present) return
     val dismiss by rememberUpdatedState(onDismiss)
     val outside by rememberUpdatedState(dismissOnOutside)

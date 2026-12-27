@@ -14,7 +14,9 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
+import com.carai.app.uikit.util.tapToFocus
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.tween
@@ -80,12 +82,12 @@ fun FilterBar(
             content()
             val menu = shown
             if (menu != null && p > 0f) {
-                Box(Modifier.matchParentSize().alpha(p).background(AppColors.mask).plainClick { open = null })
+                Box(Modifier.matchParentSize().alpha(p).background(AppColors.mask).a11y(i18n("ui_close")).plainClick { open = null })
                 Box(
                     Modifier.layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
                         layout(placeable.width, placeable.height) { placeable.place(0, ((p - 1f) * placeable.height).roundToInt()) }
-                    }.clip(RoundedCornerShape(bottomStart = AppDimens.radiusCard, bottomEnd = AppDimens.radiusCard)).background(AppColors.cardBg).plainClick {},
+                    }.clip(RoundedCornerShape(bottomStart = AppDimens.radiusCard, bottomEnd = AppDimens.radiusCard)).background(AppColors.cardBg).tapToFocus { },
                 ) {
                     val current = selected[menu.key].orEmpty()
                     val commit: (Set<Int>) -> Unit = { s ->
@@ -122,7 +124,7 @@ private fun SinglePanel(menu: FilterMenu, selected: Set<Int>, onCommit: (Set<Int
         menu.options.forEachIndexed { i, text ->
             val on = i == current
             Row(
-                Modifier.fillMaxWidth().height(AppDimens.touchTarget).plainClick { onCommit(if (i == 0) emptySet() else setOf(i)) }.padding(horizontal = AppDimens.pagePadding),
+                Modifier.fillMaxWidth().height(AppDimens.touchTarget).a11y(selected = on).plainClick { onCommit(if (i == 0) emptySet() else setOf(i)) }.padding(horizontal = AppDimens.pagePadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text, Modifier.weight(1f), style = textStyle(AppFonts.body, if (on) AppColors.brand else AppColors.textPrimary, if (on) FontWeight.Medium else FontWeight.Normal))

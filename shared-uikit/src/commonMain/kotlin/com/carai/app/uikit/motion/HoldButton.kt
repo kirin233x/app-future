@@ -30,10 +30,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.util.MotionCurve
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.rememberNativeMotion
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,7 +68,7 @@ fun HoldButton(
         modifier.fillMaxWidth().height(AppDimens.buttonHeight + 6.dp)
             .then(rememberNativeMotion(holding, MotionCurve.Quick)).graphicsLayer { val s = if (holding) 0.98f else 1f; scaleX = s; scaleY = s }
             .clip(RoundedCornerShape(26.dp)).background(tint.copy(alpha = 0.14f))
-            .pointerInput(active, holdMs) {
+            .a11y(text, role = Role.Button).pointerInput(active, holdMs) {
                 if (!active) return@pointerInput
                 detectTapGestures(onPress = {
                     pressed = true

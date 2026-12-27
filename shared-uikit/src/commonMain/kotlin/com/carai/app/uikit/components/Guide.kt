@@ -22,6 +22,7 @@ import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.focusWhenOpened
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.background
@@ -140,7 +141,7 @@ private fun Spotlight(target: IntRect, width: Dp, height: Dp) {
 @Composable
 private fun GuideBubble(step: GuideStep, index: Int, total: Int, onSkip: () -> Unit, onNext: () -> Unit) {
     Column(Modifier.widthIn(max = 280.dp).padding(AppDimens.space4), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-        Text(step.title, style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
+        Text(step.title, Modifier.focusWhenOpened(), style = TextStyle(fontSize = AppFonts.body, color = AppColors.textPrimary, fontWeight = FontWeight.Bold))
         Text(step.text, style = TextStyle(fontSize = AppFonts.caption, lineHeight = AppFonts.caption * 1.5f, color = AppColors.textSecondary))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(if (total > 1) "${index + 1}/$total" else "", Modifier.weight(1f), style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textHint))

@@ -11,7 +11,7 @@ PAGES=$(IFS=';'; echo "$*")
   -Ppreview.pages="$PAGES" -Ppreview.out="$OUT" -Ppreview.theme="${THEME:-light}" -Ppreview.guest="${GUEST:-0}" \
   -Ppreview.lang="${UI_LANG:-zh-Hans}" -Ppreview.skin="${SKIN:-default}" -Ppreview.font="${FONT:-standard}" -Ppreview.size="${SIZE:-}" >"$LOG" 2>&1
 CODE=$?
-grep -E "PREVIEW |^e: |FAILED|KRException|onUnhandledException|error:|went wrong" "$LOG" | awk '!s[$0]++' | cut -c1-300 | head -200
+grep -E "PREVIEW |A11Y |^e: |FAILED|KRException|onUnhandledException|error:|went wrong" "$LOG" | awk '!s[$0]++' | cut -c1-300 | head -200
 # 页面异常后会自动显示错误页或恢复，截图未必看得出来，这里直接判失败
 CRASHES=$(grep -c "onUnhandledException" "$LOG"); if [ "$CRASHES" -gt 0 ]; then echo "!! 页面异常 $CRASHES 次"; CODE=1; fi
 echo "exit $CODE（完整日志 $LOG）"; exit $CODE

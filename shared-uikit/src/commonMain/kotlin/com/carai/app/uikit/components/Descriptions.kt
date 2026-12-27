@@ -2,12 +2,14 @@ package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import com.carai.app.core.i18n.i18n
 import com.carai.app.core.util.GridMath
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -86,7 +88,7 @@ private fun DescriptionValue(item: DescriptionItem, modifier: Modifier, align: T
     Row(modifier, horizontalArrangement = if (align == TextAlign.End) Arrangement.End else Arrangement.Start) {
         Text(item.value.ifEmpty { "-" }, Modifier.weight(1f, fill = false), color = AppColors.textPrimary, fontSize = AppFonts.caption, lineHeight = 20.sp * AppFonts.scale, textAlign = align)
         if (item.onCopy != null) {
-            Box(Modifier.throttleClick(onClick = item.onCopy).height(20.dp).padding(start = AppDimens.space2), contentAlignment = Alignment.Center) {
+            Box(Modifier.a11y(i18n("common_copy")).throttleClick(onClick = item.onCopy).height(20.dp).padding(start = AppDimens.space2), contentAlignment = Alignment.Center) {
                 AppIcon(AppIcons.COPY, size = 14.dp, tint = AppColors.textSecondary)
             }
         }

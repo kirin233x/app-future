@@ -10,13 +10,14 @@ import com.carai.app.uikit.page.Kit
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.composed
+import com.tencent.kuikly.compose.ui.semantics.Role
 
 internal fun nowMillis(): Long = if (Kit.isInstalled) Kit.core.clock.nowMillis() else 0L
 
 /** 防连点：[intervalMs] 内只响应第一次点击（下单、控车指令等） */
 fun Modifier.throttleClick(intervalMs: Long = 600, enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
     val throttler = remember(intervalMs) { Throttler(intervalMs) { nowMillis() } }
-    clickable(enabled = enabled) { if (throttler.tryAcquire()) onClick() }
+    a11yClickable(enabled, Role.Button) { if (throttler.tryAcquire()) onClick() }
 }
 
 /**

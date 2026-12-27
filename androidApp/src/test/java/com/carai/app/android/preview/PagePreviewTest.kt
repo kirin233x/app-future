@@ -1,72 +1,31 @@
 package com.carai.app.android.preview
 
-import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.os.Looper
-import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
-import com.carai.app.core.i18n.AppLanguage
 import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.lifecycle.MemoryPressure
 import com.carai.app.core.storage.KvIds
-import com.carai.app.core.theme.FontSizeMode
-import com.carai.app.core.theme.ThemeManager
-import com.carai.app.core.theme.ThemeMode
 import com.carai.app.core.tracker.MemoryTrackerProvider
 import com.carai.app.core.tracker.TrackType
-import com.carai.app.domain.agreement.Agreements
-import com.carai.app.domain.session.Session
-import com.carai.app.domain.session.User
 import com.carai.app.ui.runtime.AppRuntime
-import com.tencent.kuikly.core.render.android.adapter.HRImageLoadOption
-import com.tencent.kuikly.core.render.android.adapter.IKRImageAdapter
-import com.tencent.kuikly.core.render.android.adapter.IKRVideoView
-import com.tencent.kuikly.core.render.android.adapter.IKRVideoViewAdapter
-import com.tencent.kuikly.core.render.android.adapter.IKRVideoViewListener
-import com.tencent.kuikly.core.render.android.adapter.KuiklyRenderAdapterManager
-import com.tencent.kuikly.core.render.android.expand.component.KRTextFieldView
-import com.tencent.kuikly.core.render.android.expand.component.KRVideoPlayState
-import com.tencent.kuikly.core.render.android.expand.component.KRVideoViewContentMode
-import com.tencent.kuikly.core.render.android.expand.module.KeyboardStatusListener
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowChoreographer
-import org.robolectric.shadows.ShadowLog
-import java.io.File
-import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 
 /** 在 JVM 上渲染真实的 Kuikly 页面并截图，不需要手机 / 模拟器。用法见 docs/guide/page-preview.md 与 scripts/preview.sh */
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi", shadows = [ShadowMMKV::class], instrumentedPackages = ["com.tencent.mmkv"])
-class PagePreviewTest {
+internal class PagePreviewTest : PageTest() {
     @Test
     fun capture() {
         val specs = System.getProperty("preview.pages")
@@ -287,52 +246,6 @@ class PagePreviewTest {
         advance(100)
     }
 
-    private fun recordImages(onLoad: (src: String, params: JSONObject?) -> Unit) {
-        KuiklyRenderAdapterManager.krImageAdapter = object : IKRImageAdapter {
-            override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) = error("应当走带参数的方法")
-            override fun fetchDrawable(imageLoadOption: HRImageLoadOption, imageParams: JSONObject?, callback: (drawable: Drawable?) -> Unit) {
-                onLoad(imageLoadOption.src, imageParams)
-                PlaceholderImages.fetchDrawable(imageLoadOption, callback)
-            }
-        }
-    }
-
-    /** 没选中的 Tab 移到了屏幕右边很远的地方 */
-    private fun View.isOffScreen(root: View) = IntArray(2).also(::getLocationInWindow)[0] >= root.width * 3
-
-    private fun images(v: View): List<ImageView> = listOfNotNull((v as? ImageView)?.takeIf { it.drawable != null }) + if (v is ViewGroup) (0 until v.childCount).flatMap { images(v.getChildAt(it)) } else emptyList()
-
-    private fun tapTab(root: View, index: Int) {
-        val d = root.resources.displayMetrics
-        val x = root.width / d.density / 5 * (index + 0.5f)
-        val y = root.height / d.density - 40
-        gesture(root, x, y, x, y, 60)
-    }
-
-    private fun prepare() {
-        // Kuikly 每帧注册 vsync：必须手动推进时钟，否则主线程永远不空闲
-        ShadowChoreographer.setPaused(true)
-        ShadowChoreographer.setFrameDelay(Duration.ofMillis(FRAME))
-        ShadowLog.stream = System.out
-        KuiklyRenderAdapterManager.krImageAdapter = PlaceholderImages
-        KuiklyRenderAdapterManager.krVideoViewAdapter = PlaceholderVideos
-        val graph = AppRuntime.graph
-        // 活动弹窗会挡住主页，预览时不弹；要看弹窗用 component_demo?id=image_popup
-        CoroutineScope(Dispatchers.Unconfined).launch { graph.promotions.popup.filterNotNull().collect(graph.promotions::onPopupShown) }
-        if (System.getProperty("preview.guest") != "1") {
-            graph.agreements.accept(Agreements.PRIVACY)
-            graph.sessionManager.login(Session("preview", user = User("u1", "预览用户", "13800138000")))
-            Agreements.all.forEach { graph.agreements.accept(it) }
-        }
-        // 引导会盖住爱车页，要看引导用 component_demo?id=guide
-        graph.core.seen.mark("car.header")
-        graph.core.theme.setMode(if (System.getProperty("preview.theme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
-        // 不跟随运行环境的语言和字号，截图才稳定
-        graph.core.i18n.select(AppLanguage.of(System.getProperty("preview.lang")) ?: AppLanguage.DEFAULT)
-        graph.core.theme.setSkin(System.getProperty("preview.skin") ?: ThemeManager.DEFAULT_SKIN)
-        graph.core.theme.setFontSize(FontSizeMode.of(System.getProperty("preview.font") ?: FontSizeMode.STANDARD.id))
-    }
-
     /** `页面?参数 动作 动作…`，动作见 docs/guide/page-preview.md */
     private fun runSpec(spec: String) {
         val parts = spec.split(" ").filter { it.isNotEmpty() }
@@ -373,6 +286,8 @@ class PagePreviewTest {
                 "back" -> { root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)); root.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)); advance(FRAME) }
                 // 断网：offline:1 之后的请求都失败，offline:0 恢复
                 "offline" -> AppRuntime.graph.core.network.simulateOffline(arg == "1")
+                // 列出读屏软件能看到的元素
+                "a11y" -> screenReaderNodes(root).forEach { println("A11Y $it") }
                 "name" -> name = arg
                 "shot" -> { save(root, "$name-${arg.ifEmpty { "${++shots}" }}"); shots++ }
                 else -> error("未知动作 $action")
@@ -385,170 +300,7 @@ class PagePreviewTest {
         advance(100)
     }
 
-    private fun resize(controller: org.robolectric.android.controller.ActivityController<KuiklyRenderActivity>, w: Int, h: Int) {
-        org.robolectric.RuntimeEnvironment.setQualifiers("+w${w}dp-h${h}dp-${if (w > h) "land" else "port"}")
-        // 不用 controller.configurationChange：它会把 windowConfiguration 的变化也算上而重建页面，真机按 manifest 的 configChanges 只回调
-        val activity = controller.get()
-        val app = activity.application.resources
-        @Suppress("DEPRECATION") activity.resources.updateConfiguration(app.configuration, app.displayMetrics)
-        activity.onConfigurationChanged(app.configuration)
-        // Robolectric 的窗口不会跟着配置变，显式指定大小
-        val d = activity.resources.displayMetrics.density
-        activity.window.setLayout((w * d).toInt(), (h * d).toInt())
-        advance(FRAME * 3)
-        println("RESIZE ${w}x$h → ${activity.window.decorView.width / d}x${activity.window.decorView.height / d}")
-    }
-
-    private fun fold(activity: KuiklyRenderActivity, args: List<String>) {
-        val rect = args.drop(1).map { it.toFloat() } + List(4) { 0f }
-        activity.sendFold(args[0], rect[0], rect[1], rect[2], rect[3])
-    }
-
-    /** 推进虚拟时间；每帧让出一点真实时间，等 Kuikly 线程把这一帧处理完 */
-    private fun advance(ms: Long) = repeat((ms / FRAME).toInt().coerceAtLeast(1)) {
-        val start = System.nanoTime()
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME))
-        val main = System.nanoTime() - start
-        Thread.sleep(if (perf == null) 6 else 14)
-        perf?.endFrame(main)
-    }
-
-    private var keyboard = 0
-
-    private fun fields(v: View): List<KRTextFieldView> = listOfNotNull(v as? KRTextFieldView) + if (v is ViewGroup) (0 until v.childCount).flatMap { fields(v.getChildAt(it)) } else emptyList()
-
-    /** 真机上由系统键盘触发，这里直接通知页面里的每个输入框 */
-    private fun reportKeyboard(root: View, height: Int) = fields(root).forEach { v ->
-        val listener = KRTextFieldView::class.java.getDeclaredField("keyboardStatusListener").apply { isAccessible = true }.get(v) as? KeyboardStatusListener
-        // 没有监听说明这个输入框没挂 reportKeyboard，真机上会被键盘挡住
-        if (listener == null) println("PREVIEW 警告：有输入框没有监听键盘高度")
-        listener?.onHeightChanged((height * v.resources.displayMetrics.density).toInt())
-    }
-
-    private var perf: FrameMeter? = null
-    private var held = floatArrayOf(0f, 0f)
-    private var heldSince = 0L
-
-    private fun touch(root: View, action: Int, x: Float, y: Float) {
-        val d = root.resources.displayMetrics.density
-        if (action == MotionEvent.ACTION_DOWN) heldSince = SystemClock.uptimeMillis()
-        val e = MotionEvent.obtain(heldSince, SystemClock.uptimeMillis(), action, x * d, y * d, 0)
-        root.dispatchTouchEvent(e)
-        e.recycle()
-        advance(FRAME)
-    }
-
-    private fun gesture(root: View, x1: Float, y1: Float, x2: Float, y2: Float, duration: Long, release: Boolean = true) {
-        val d = root.resources.displayMetrics.density
-        val down = SystemClock.uptimeMillis()
-        fun send(action: Int, x: Float, y: Float) {
-            val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x * d, y * d, 0)
-            root.dispatchTouchEvent(e)
-            e.recycle()
-            advance(FRAME)
-        }
-        val steps = (duration / FRAME).toInt().coerceAtLeast(1)
-        send(MotionEvent.ACTION_DOWN, x1, y1)
-        if (x1 != x2 || y1 != y2) for (i in 1..steps) send(MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
-        if (release) send(MotionEvent.ACTION_UP, x2, y2)
-    }
-
-    /** 以 (x, y) 为中心，两指间距从 from 变到 to（dp） */
-    private fun pinch(root: View, x: Float, y: Float, from: Float, to: Float) {
-        val d = root.resources.displayMetrics.density
-        val down = SystemClock.uptimeMillis()
-        val props = Array(2) { MotionEvent.PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
-        fun send(action: Int, count: Int, gap: Float) {
-            val coords = Array(count) { i -> MotionEvent.PointerCoords().apply { this.x = (x + (i * 2 - 1) * gap / 2) * d; this.y = y * d; pressure = 1f; size = 1f } }
-            val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, count, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0)
-            root.dispatchTouchEvent(e)
-            e.recycle()
-            advance(FRAME)
-        }
-        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
-        send(MotionEvent.ACTION_DOWN, 1, from)
-        send(MotionEvent.ACTION_POINTER_DOWN or second, 2, from)
-        for (i in 1..20) send(MotionEvent.ACTION_MOVE, 2, from + (to - from) * i / 20)
-        send(MotionEvent.ACTION_POINTER_UP or second, 2, to)
-        send(MotionEvent.ACTION_UP, 1, to)
-    }
-
-    private fun save(v: View, name: String) {
-        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(b)
-        v.draw(canvas)
-        val top = v.height - keyboard * v.resources.displayMetrics.density
-        if (keyboard > 0) canvas.drawRect(0f, top, v.width.toFloat(), v.height.toFloat(), Paint().apply { color = 0xFFB0B4BC.toInt() })
-        val f = File(System.getProperty("preview.out") ?: "build/previews", "$name.png")
-        f.parentFile?.mkdirs()
-        f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        println("PREVIEW ${f.absolutePath}")
-    }
-
     private companion object {
-        const val FRAME = 16L
         const val DWELL = 13_000L
     }
-}
-
-/** 预览不联网：按 URL 生成稳定的渐变色块代替图片；文件名以 fail / loading 开头的分别模拟加载失败、一直加载中 */
-private object PlaceholderImages : IKRImageAdapter {
-    override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) {
-        val name = imageLoadOption.src.substringAfterLast('/')
-        if (name.startsWith("loading")) return
-        if (name.startsWith("fail")) { callback(null); return }
-        val hue = (imageLoadOption.src.hashCode() and 0xffff) % 360f
-        val b = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888)
-        val colors = intArrayOf(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.35f, 0.85f)), android.graphics.Color.HSVToColor(floatArrayOf((hue + 40) % 360, 0.55f, 0.6f)))
-        Canvas(b).drawRect(0f, 0f, 300f, 200f, Paint().apply { shader = LinearGradient(0f, 0f, 300f, 200f, colors, null, Shader.TileMode.CLAMP) })
-        callback(BitmapDrawable(null, b))
-    }
-}
-
-/** 预览里没有解码器：用色块模拟一段 10 秒的视频，按真实协议回调状态与进度；地址含 invalid 时模拟失败 */
-private object PlaceholderVideos : IKRVideoViewAdapter {
-    override fun createVideoView(context: Context, src: String, listener: IKRVideoViewListener): IKRVideoView = FakeVideo(context, src, listener)
-
-    private class FakeVideo(context: Context, private val src: String, private val listener: IKRVideoViewListener) : View(context), IKRVideoView {
-        private var position = 0L
-        private var playing = false
-        private val tick = object : Runnable {
-            override fun run() {
-                if (!playing) return
-                position = (position + 250).coerceAtMost(TOTAL)
-                listener.playTimeDidChangedWithCurrentTime(position, TOTAL)
-                if (position >= TOTAL) { playing = false; listener.videoPlayStateDidChangedWithState(KRVideoPlayState.KRVideoPlayStatePlayEnd, emptyMap()) } else postDelayed(this, 250)
-            }
-        }
-
-        init { setBackgroundColor(0xFF3A5A78.toInt()) }
-
-        override fun preplay() = Unit
-        override fun play() {
-            post {
-                if ("invalid" in src) { listener.videoPlayStateDidChangedWithState(KRVideoPlayState.KRVideoPlayStateFaild, emptyMap()); return@post }
-                playing = true
-                listener.videoFirstFrameDidDisplay()
-                listener.videoPlayStateDidChangedWithState(KRVideoPlayState.KRVideoPlayStatePlaying, emptyMap())
-                removeCallbacks(tick)
-                post(tick)
-            }
-        }
-        override fun pause() { if (playing) { playing = false; listener.videoPlayStateDidChangedWithState(KRVideoPlayState.KRVideoPlayStatePaused, emptyMap()) } }
-        override fun stop() { playing = false }
-        override fun setVideoContentMode(videoViewContentMode: KRVideoViewContentMode) = Unit
-        override fun setMuted(muted: Boolean) = Unit
-        override fun setRate(rate: Float) = Unit
-        override fun seekToTime(seekToTimeMs: Long) { position = seekToTimeMs; listener.playTimeDidChangedWithCurrentTime(position, TOTAL) }
-        override fun setProp(propKey: String, propValue: Any): Boolean {
-            if (propKey != "seekTo") return false
-            val parts = propValue.toString().split('#')
-            seekToTime(parts[0].toLong())
-            if (parts[2] == "1" && !playing) play()
-            return true
-        }
-        override fun call(method: String, params: String?) = Unit
-    }
-
-    private const val TOTAL = 10_000L
 }

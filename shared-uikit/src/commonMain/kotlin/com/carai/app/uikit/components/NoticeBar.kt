@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -14,6 +15,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.animation.core.Animatable
 import com.tencent.kuikly.compose.animation.core.LinearEasing
@@ -153,7 +155,7 @@ private fun NoticeFrame(modifier: Modifier, color: Color, icon: IconData, onClic
         AppIcon(icon, Modifier.padding(end = AppDimens.space2), size = AppDimens.iconS, tint = color)
         Box(Modifier.weight(1f).padding(vertical = if (wrap) AppDimens.space2 else 0.dp), contentAlignment = Alignment.CenterStart) { content() }
         when {
-            onClose != null -> Box(Modifier.throttleClick(onClick = onClose).height(36.dp).padding(horizontal = AppDimens.space3), contentAlignment = Alignment.Center) { AppIcon(AppIcons.CLOSE, size = 14.dp, tint = color) }
+            onClose != null -> Box(Modifier.a11y(i18n("ui_close")).throttleClick(onClick = onClose).height(36.dp).padding(horizontal = AppDimens.space3), contentAlignment = Alignment.Center) { AppIcon(AppIcons.CLOSE, size = 14.dp, tint = color) }
             onClick != null -> AppIcon(AppIcons.ARROW_RIGHT, Modifier.padding(start = AppDimens.space2, end = AppDimens.space3), size = 14.dp, tint = color)
             else -> Spacer(Modifier.width(AppDimens.space3))
         }

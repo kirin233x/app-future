@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
@@ -11,6 +12,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.foundation.background
@@ -30,6 +32,7 @@ import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.layout.Layout
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.style.TextOverflow
@@ -67,7 +70,7 @@ private fun TreeBranch(node: TreeNode, depth: Int, expanded: Set<String>, onExpa
     val selected = node.key == selectedKey
     Row(
         Modifier.fillMaxWidth().height(AppDimens.touchTarget).clip(RoundedCornerShape(AppDimens.radiusSmall)).background(if (selected) AppColors.brandSoft else Color.Transparent)
-            .clickable { if (folder) onExpandedChange(if (isOpen) expanded - node.key else expanded + node.key) else onSelect(node) }
+            .a11y(selected = selected, state = if (!folder) null else if (isOpen) i18n("ui_expanded") else i18n("ui_collapsed")).clickable(role = Role.Button) { if (folder) onExpandedChange(if (isOpen) expanded - node.key else expanded + node.key) else onSelect(node) }
             .padding(start = AppDimens.space1 + AppDimens.space5 * depth, end = AppDimens.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -130,7 +130,7 @@ internal class AddressEditPage : AppPage() {
                         AppTextArea(to.address, { set(to.copy(address = it)) }, i18n("order_address_hint"), maxLength = 100, minHeight = 64.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             BodyText(i18n("order_set_as_default"), Modifier.weight(1f))
-                            AppSwitch(isDefault, { isDefault = it })
+                            AppSwitch(isDefault, { isDefault = it }, label = i18n("order_set_as_default"))
                         }
                     }
                 }

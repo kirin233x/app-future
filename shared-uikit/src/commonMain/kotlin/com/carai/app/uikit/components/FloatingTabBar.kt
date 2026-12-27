@@ -8,6 +8,8 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.MotionCurve
+import com.carai.app.uikit.util.a11y
+import com.carai.app.uikit.util.a11yClickable
 import com.carai.app.uikit.util.rememberNativeMotion
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
@@ -32,6 +34,7 @@ import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.TransformOrigin
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
+import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -118,7 +121,7 @@ private fun FloatingTabItem(item: TabItem, selected: Boolean, folded: Boolean, m
     // 先取成普通值，见 rememberNativeMotion 的说明
     val pressed = isPressed
     val idle = AppColors.textPrimary.copy(alpha = 0.62f)
-    Box(modifier.clickable(interactionSource = touch, indication = null) { onSelect(item) }, contentAlignment = Alignment.Center) {
+    Box(modifier.a11y(selected = selected).a11yClickable(true, Role.Button, touch) { onSelect(item) }, contentAlignment = Alignment.Center) {
         Box(rememberNativeMotion(folded).graphicsLayer { translationY = if (folded) 0f else -8.dp.toPx() }) {
             // 选中时图标放大一点并回弹，按下时缩小
             Box(

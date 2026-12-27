@@ -13,6 +13,8 @@ import androidx.compose.runtime.snapshotFlow
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.a11y
+import com.carai.app.uikit.util.plainClick
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.spring
 import com.tencent.kuikly.compose.foundation.background
@@ -162,7 +164,7 @@ private fun TabLabel(title: String, selected: Boolean, line: Boolean, badge: Str
     // 颜色直接切换：Kuikly 里改文字颜色会重新测量文字，做渐变就是每帧测量一次
     val color = if (!selected) AppColors.textSecondary else if (line) AppColors.textPrimary else AppColors.brand
     Box(
-        Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick).padding(horizontal = TAB_PADDING),
+        Modifier.a11y(selected = selected).plainClick(onClick = onClick).padding(horizontal = TAB_PADDING),
         contentAlignment = Alignment.Center,
     ) {
         Text(

@@ -60,7 +60,7 @@ fun PickerSheet(
 
 @Composable
 private fun HeaderButton(text: String, color: Color, weight: FontWeight, enabled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.fillMaxHeight().plainClick(enabled, onClick).alpha(if (enabled) 1f else DISABLED_ALPHA).padding(horizontal = AppDimens.pagePadding), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxHeight().plainClick(enabled, onClick = onClick).alpha(if (enabled) 1f else DISABLED_ALPHA).padding(horizontal = AppDimens.pagePadding), contentAlignment = Alignment.Center) {
         Text(text, style = textStyle(AppFonts.body, color, weight))
     }
 }

@@ -6,6 +6,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
@@ -42,7 +43,7 @@ fun SegmentedControl(options: List<String>, selectedIndex: Int, modifier: Modifi
             options.forEachIndexed { i, text ->
                 val on = i == selectedIndex
                 val color by animateColorAsState(if (on) AppColors.textPrimary else AppColors.textSecondary, tween(AppMotion.FAST))
-                Box(Modifier.plainClick(enabled) { if (!on) onSelect(i) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.a11y(selected = on).plainClick(enabled) { if (!on) onSelect(i) }, contentAlignment = Alignment.Center) {
                     Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = textStyle(AppFonts.caption, color, if (on) FontWeight.Medium else FontWeight.Normal))
                 }
             }
