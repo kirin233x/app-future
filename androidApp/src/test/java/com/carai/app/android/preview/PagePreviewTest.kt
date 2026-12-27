@@ -210,7 +210,9 @@ internal class PagePreviewTest : PageTest() {
         val covers = shown.filter { "/recommend-" in it }
         println("PREFETCH ${prefetched.size} shown=${covers.size} ready=$ready unused=${(prefetched - shown).size}")
         assertTrue("提前下好的 $ready / ${covers.size}，用不上的 ${prefetched - shown}", ready >= covers.size / 2 && covers.size >= 8)
-        val before = prefetched.size
+        // 往下滑时排好队的先下完，剩下的才是往回滑引起的
+        var before: Int
+        do { before = prefetched.size; advance(1_500) } while (prefetched.size != before)
         repeat(3) { gesture(root, 200f, 300f, 200f, 640f, 300); advance(300) }
         assertEquals("往回滑", before, prefetched.size)
         controller.pause().stop().destroy()
