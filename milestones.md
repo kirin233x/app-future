@@ -121,7 +121,7 @@
 | B01 | 待复审 | `e9e5c87` | 盘点环境、CI、基线 | verify --host 通过，无基线失败，[M0](docs/milestones/M0.md) | 助手真机耗时、后端鉴权待外验 |
 | B02 | 待复审 | `2bae778` → `be991e1` | `scripts/perf.sh`，Robolectric 跑真实页面 | 5 次原始值与中位数，[baseline](docs/perf/baseline.md) | 真机冷启动、慢帧、内存待外验；只加脚本，删掉即回滚 |
 | B03 | 待复审 | `e9e5c87` → `2bae778` | `FaultyBackend`，`AccountSwitchTest` 已改用 | `FaultyBackendTest` 4 条，乱序场景连跑 20 次一致 | 只在测试源集，正式包没有 |
-| F18 | 待复审 | `be991e1` → `e7e0c39`，`d87cba3` → `7e37f7a` | 协议文件 `shared-core/protocol/` 生成类型、样例、文档并核对三端，**覆盖 13 / 20** | `test_contract.py`、`ProtocolTest`、`ProtocolModuleTest`，[M1](docs/milestones/M1.md) | 敏感文件：`bridge/`、`rules.py`。其余 7 个模块未迁移；iOS、鸿蒙运行待真机。还原提交即回滚，没有改原生协议 |
+| F18 | 待复审 | `be991e1` → `e7e0c39`，`d87cba3` → `7e37f7a`、`a6c619c` | 协议文件 `shared-core/protocol/` 生成类型、样例、文档并核对三端，**覆盖 20 / 20** | `test_contract.py`、`ProtocolTest`、`ProtocolStreamTest`、`ProtocolModuleTest`，[M1](docs/milestones/M1.md) | 敏感文件：`bridge/`、`rules.py`。iOS、鸿蒙运行待真机。还原提交即回滚，没有改原生协议 |
 | F01 | 待复审 | `c388d4b` → `ef6746e` | `core.tracer`；社区打开帖子详情，所有页面自动记录 | `TracerTest`、`OpenPostTraceTest`，[M1](docs/milestones/M1.md) | 服务端关联待外验；`trace_percent = 0` 关闭 |
 | F09 | 待复审 | `ef6746e` → `37bc0c7` | `PageLoad`，`BasePage` / `StateView` / 分页自动汇报 | `PageLoadTest`，[M1](docs/milestones/M1.md) | 自身开销、原生慢帧和内存待真机 |
 | F02 | 待复审 | `37bc0c7` → `666647f` | `core.launchGuard`，三端 `CrashCatcher` 计数，`SafeHome` | `LaunchGuardTest`、`AppStartupTest`，[M2](docs/milestones/M2.md) | 三端真机杀进程验证待外验 |
@@ -140,7 +140,7 @@
 | F19 | 待复审 | `3263da2` → `7e71daf` | 底座所有点击、选择、弹窗组件 | `AccessibilityTest`，[M5](docs/milestones/M5.md)、[逐端限制](docs/guide/accessibility.md) | 三端读屏真机待外验 |
 | F15 | 待复审 | `32e8c1a` → `ecd17dc` | `Experiments`，社区推荐流 | `ExperimentsTest`、真实首页测试，[M6](docs/milestones/M6.md) | 服务端不下发即为默认布局 |
 | F16 | 待复审 | `ecd17dc` → `2963ae8` | `OpsCard`，服务页一个楼层 | `OpsCardTest`、真实服务页测试，[M6](docs/milestones/M6.md) | `exp.service_floor` 下发 `off` 即关闭 |
-| Q01 | 待复审 | `2ab79fb` → `23d14bc` | `verify.yml`：Android release、iOS 编译；`tools/release/check.py` | `test_release.py`、CI 运行记录，[M7](docs/milestones/M7.md) | **鸿蒙 HAP 没有做**，要华为 SDK 和签名；真机包待外验 |
+| Q01 | 待复审 | `2ab79fb` → `23d14bc` | `verify.yml`：Android release、iOS 编译；`tools/release/check.py` | `test_release.py`、CI 运行记录，[M7](docs/milestones/M7.md) | **鸿蒙 HAP 没有做**，要华为 SDK 和签名（用户选择 CI 只做 Android 和 iOS）；真机包待外验 |
 | Q02 | 待复审 | `095d243` → `ad6dae2` | 12 张界面基线，场景与测试对照表 | `scripts/baseline.sh`、`BitmapDiffTest`，[M7](docs/milestones/M7.md) | 首批基线还没有人看过；iOS、鸿蒙没有截图基线 |
 | Q03 | 待复审 | `ad6dae2` → `daed456` | `tools/perf/compare.py`，只提醒不拦截 | `test_compare.py`，[m7](docs/perf/m7.md)、[m8](docs/perf/m8.md) | 真机慢帧、内存待外验 |
 | V01 | 待复审 | `daed456` → `94d1c8a` | `VehicleAbility`；爱车、控车、场景、助手、小组件 | `VehicleAbilityTest`，[M8](docs/milestones/M8.md) | V01–V10 都只有 Mock / Fake 验证，真车和后端待外验 |
