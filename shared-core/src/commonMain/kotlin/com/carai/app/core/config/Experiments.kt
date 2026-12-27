@@ -6,9 +6,13 @@ import com.carai.app.core.platform.DeviceInfo
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.tracker.Tracker
 import com.carai.app.core.update.Versions
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 
@@ -45,15 +49,27 @@ data class ExperimentRule(
     }
 }
 
+/** 某一刻算出来的分组。界面照它显示，曝光也报它：等到上报时再算，可能已经换了账号、换了配置或者过期了 */
+data class Assignment(
+    val experiment: Experiment,
+    val variant: String,
+    /** 按谁分的：用户 id 或 deviceId */
+    internal val unit: String,
+    /** 真的进了实验。用默认方案、指定方案时为 false，不算实验数据 */
+    internal val tracked: Boolean,
+)
+
 /**
  * 灰度实验（`graph.experiments`）。**怎么分由服务端定，客户端按固定算法算自己在哪一组**：同一个账号每次都一样，不用存；
  * 没登录按设备算，换账号重新算。拿不到配置、配置写错、版本不符、已经结束，都用默认方案。
  * 只能用来换样式、文案、排序，不能用来关掉登录、授权、二次确认等安全校验。
  * ```
- * val layout by remember(uid) { graph.experiments.flow(AppExperiments.COMMUNITY_LAYOUT) }.collectAsState(graph.experiments[AppExperiments.COMMUNITY_LAYOUT])
- * // 用户真的看到了才上报
- * graph.experiments.exposed(AppExperiments.COMMUNITY_LAYOUT)
+ * val layout by rememberExperiment(graph, AppExperiments.COMMUNITY_LAYOUT)
+ * if (layout.variant == "grid") …
+ * // 用户真的看到了才上报，报的是正显示着的这一个
+ * graph.experiments.exposed(layout)
  * ```
+ * 到了开始、结束时间会自己重新算，不用等配置变化；回到前台也重新算一次。
  */
 class Experiments(
     private val config: RemoteConfig,
@@ -61,19 +77,45 @@ class Experiments(
     private val clock: AppClock,
     private val tracker: Tracker,
     private val account: Flow<String?>,
+    private val foreground: Flow<Boolean> = flowOf(true),
     private val userId: () -> String?,
 ) {
     private val reported = HashSet<String>()
 
-    operator fun get(experiment: Experiment): String = forced(experiment) ?: assigned(experiment) ?: experiment.default
+    operator fun get(experiment: Experiment): String = current(experiment).variant
 
-    fun flow(experiment: Experiment): Flow<String> = combine(config.values, account) { _, _ -> this[experiment] }.distinctUntilChanged()
+    /** 现在的分组 */
+    fun current(experiment: Experiment): Assignment {
+        val forced = forced(experiment)
+        val assigned = if (forced == null) assigned(experiment) else null
+        return Assignment(experiment, forced ?: assigned ?: experiment.default, unit(), assigned != null)
+    }
 
-    /** 用户看到了受实验影响的内容。没进实验的不报；同一账号、同一方案一次启动只报一次 */
-    fun exposed(experiment: Experiment) {
-        if (forced(experiment) != null) return
-        val variant = assigned(experiment) ?: return
-        if (reported.add("${unit()}/${experiment.id}/$variant")) tracker.track("experiment_exposure", mapOf("id" to experiment.id, "variant" to variant))
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun flow(experiment: Experiment): Flow<Assignment> = combine(config.values, account, foreground) { _, _, _ -> }.transformLatest {
+        while (true) {
+            emit(current(experiment))
+            delay(untilNextChange(experiment) ?: break)
+        }
+    }.distinctUntilChanged()
+
+    /**
+     * 用户看到了 [shown] 这个方案的内容。没进实验的不报；同一账号、同一方案一次启动只报一次。
+     * 看到之后、上报之前换了账号的不报：埋点会记到新账号头上。
+     */
+    fun exposed(shown: Assignment) {
+        if (!shown.tracked || shown.unit != unit()) return
+        if (reported.add("${shown.unit}/${shown.experiment.id}/${shown.variant}")) tracker.track("experiment_exposure", mapOf("id" to shown.experiment.id, "variant" to shown.variant))
+    }
+
+    /**
+     * 多久以后分组可能因为时间到了而变化，没有就是 null。
+     * 最长 [MAX_WAIT_MS] 核对一次：系统休眠、校准时间之后，等待的长短会不准
+     */
+    private fun untilNextChange(experiment: Experiment): Long? {
+        val rule = config[ExperimentRule.KEY].firstOrNull { it.id == experiment.id } ?: return null
+        val now = clock.nowMillis()
+        return listOf(rule.startMs, rule.endMs).filter { it > now }.minOrNull()?.let { (it - now).coerceAtMost(MAX_WAIT_MS) }
     }
 
     /** 指定方案：调试面板用；服务端下发 `exp.<实验 id>` 可以让所有人用同一个方案（全量、紧急关停） */
@@ -106,6 +148,8 @@ class Experiments(
     private fun unit() = userId() ?: device.deviceId
 
     companion object {
+        private const val MAX_WAIT_MS = 3_600_000L
+
         fun forceKey(experiment: Experiment) = ConfigKey.string("exp.${experiment.id}", "")
     }
 }

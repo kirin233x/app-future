@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.carai.app.core.config.Assignment
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.asString
 import com.carai.app.domain.AppGraph
@@ -12,6 +13,7 @@ import com.carai.app.domain.config.AppExperiments
 import com.carai.app.domain.genui.OpsCard
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.rememberExperiment
 import com.carai.app.ui.genui.render.RenderEnv
 import com.carai.app.ui.genui.render.RenderNode
 import com.carai.app.uikit.components.AppButton
@@ -56,12 +58,12 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
             val h = home.value ?: return@StateView
             val list = rememberLazyListState()
             TabBarScrollEffect(list)
-            val floorOn by remember { graph.experiments.flow(AppExperiments.SERVICE_FLOOR) }.collectAsState(graph.experiments[AppExperiments.SERVICE_FLOOR])
-            val floor = remember(h, floorOn) { if (floorOn == "on") OpsCard.parse(h.floor) else null }
+            val shown by rememberExperiment(graph, AppExperiments.SERVICE_FLOOR)
+            val floor = remember(h, shown.variant) { if (shown.variant == "on") OpsCard.parse(h.floor) else null }
             LaunchedEffect(floor) { if (!floor?.reason.isNullOrEmpty()) graph.core.tracker.track("ops_card_rejected", mapOf("place" to "service", "reason" to floor?.reason)) }
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = readablePadding(720.dp, top = 16.dp, bottom = insets.bottom.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (h.notice.isNotEmpty()) item { NoticeBar(h.notice) }
-                floor?.card?.let { card -> item(key = "floor") { ServiceFloor(graph, card, insets.bottom.dp, openLink) } }
+                floor?.card?.let { card -> item(key = "floor") { ServiceFloor(graph, card, shown, insets.bottom.dp, openLink) } }
                 h.groups.forEach { group ->
                     item(key = group.title) {
                         AppCard(group.title) {
@@ -87,11 +89,8 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
 
 /** 运营楼层：内容后台配置，点击只能打开链接 */
 @Composable
-private fun ServiceFloor(graph: AppGraph, card: OpsCard, bottomInset: Dp, openLink: (String?) -> Unit) {
-    val exposure = rememberExposure(card.id) {
-        graph.core.tracker.exposure("service_floor", mapOf("id" to card.id))
-        graph.experiments.exposed(AppExperiments.SERVICE_FLOOR)
-    }
+private fun ServiceFloor(graph: AppGraph, card: OpsCard, shown: Assignment, bottomInset: Dp, openLink: (String?) -> Unit) {
+    val exposure = rememberExposure(card.id, onSeen = { graph.experiments.exposed(shown) }) { graph.core.tracker.exposure("service_floor", mapOf("id" to card.id)) }
     val env = remember(card) {
         RenderEnv({ action, _ ->
             graph.core.tracker.click("service_floor", mapOf("id" to card.id))

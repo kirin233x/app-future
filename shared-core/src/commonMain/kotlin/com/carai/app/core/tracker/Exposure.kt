@@ -15,7 +15,13 @@ data class ExposureRule(val minRatio: Float = 0.5f, val minMillis: Long = 1_000)
  * 同一个内容 id 在一个实例里只算一次，要重新算就新建一个。[active] 为 false（切到后台、切走 Tab、有弹层）时重新计时。
  * 只能在 [scope] 所在的线程调用。
  */
-class ExposureTracker(private val scope: CoroutineScope, private val rule: ExposureRule = ExposureRule(), private val onExposed: (ids: List<String>) -> Unit) {
+class ExposureTracker(
+    private val scope: CoroutineScope,
+    private val rule: ExposureRule = ExposureRule(),
+    /** 每次看够都马上回调，不等凑批，看过的再看到也算。要记下「当时是什么样子」（实验方案）时用，去重由它自己做 */
+    private val onSeen: ((id: String) -> Unit)? = null,
+    private val onExposed: (ids: List<String>) -> Unit,
+) {
     /** 内容 id → 正在显示它的位置。循环轮播里同一张图会同时有两份 */
     private val shown = HashMap<String, MutableSet<Any>>()
     private val timers = HashMap<String, Job>()
@@ -59,11 +65,12 @@ class ExposureTracker(private val scope: CoroutineScope, private val rule: Expos
     }
 
     private fun startTimer(id: String) {
-        if (!active || id in exposed || id in timers) return
+        if (!active || id in timers || id in exposed && onSeen == null) return
         timers[id] = scope.launch {
             delay(rule.minMillis)
             timers.remove(id)
-            exposed += id
+            onSeen?.invoke(id)
+            if (!exposed.add(id)) return@launch
             pending += id
             if (pending.size >= BATCH) flush() else if (flushing == null) flushing = scope.launch { delay(FLUSH_MS); flushing = null; flush() }
         }

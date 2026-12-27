@@ -82,4 +82,29 @@ class ExposureTest {
         t.active = false
         assertEquals("last", seen.last(), "离开时马上给出，不丢")
     }
+
+    /** 凑批上报会晚几秒，这期间排版可能换了；看到的那一刻要马上知道 */
+    @Test
+    fun seenIsToldAtOnceWithWhatWasShownThen() = runTest {
+        var layout = "grid"
+        val at = mutableListOf<String>()
+        val t = ExposureTracker(backgroundScope, ExposureRule(0.5f, 1_000), { at += "$it:$layout" }) { batches += it }.apply { active = true }
+        t.update("a", "x", 1f); t.update("b", "y", 1f)
+        wait(1_000)
+        layout = "list"
+        // z 还没看够，显示它的组件就换了一个：重新计时
+        t.update("c", "z", 1f)
+        wait(900)
+        t.update("c", "z", 0f); t.update("d", "z", 1f)
+        wait(1_000)
+        assertEquals(listOf("x:grid", "y:grid", "z:list"), at)
+        wait(3_000)
+        assertEquals(listOf("x", "y", "z"), seen)
+
+        // 换了排版后又看到同一条：新排版要知道，内容曝光不重复
+        t.update("a", "x", 0f); t.update("e", "x", 1f)
+        wait(4_000)
+        assertEquals("x:list", at.last())
+        assertEquals(listOf("x", "y", "z"), seen)
+    }
 }

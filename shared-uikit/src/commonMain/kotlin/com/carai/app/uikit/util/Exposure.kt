@@ -31,13 +31,15 @@ import com.tencent.kuikly.compose.ui.unit.dp
  * 切到后台、被新页面盖住、切走 Tab、有弹窗 / 面板 / 大图 / 加载遮罩时暂停，回来重新计时。
  * 识别不了：页面里自己叠上去的悬浮按钮、系统弹窗（权限、分享面板）、分屏时别的 App、画中画。
  * @param key 变了就重新开始算（换账号、换数据源）
+ * @param onSeen 每次看够都马上回调，不等凑批，看过的再看到也算；实验曝光用它，报的才是看到时显示的那个方案
  * @param enabled 页面自己知道内容被挡住时传 false
  */
 @Composable
-fun rememberExposure(key: Any? = Unit, rule: ExposureRule = ExposureRule(), enabled: Boolean = true, onExposed: (ids: List<String>) -> Unit): ExposureTracker {
+fun rememberExposure(key: Any? = Unit, rule: ExposureRule = ExposureRule(), enabled: Boolean = true, onSeen: ((id: String) -> Unit)? = null, onExposed: (ids: List<String>) -> Unit): ExposureTracker {
     val scope = rememberCoroutineScope()
     val report by rememberUpdatedState(onExposed)
-    val tracker = remember(key) { ExposureTracker(scope, rule) { report(it) } }
+    val seen by rememberUpdatedState(onSeen)
+    val tracker = remember(key) { ExposureTracker(scope, rule, if (onSeen == null) null else { id -> seen?.invoke(id) }) { report(it) } }
     val shown by rememberUpdatedState(rememberPageVisible() && enabled)
     val tabActive = LocalTabActive.current
     val overlay = LocalOverlay.current

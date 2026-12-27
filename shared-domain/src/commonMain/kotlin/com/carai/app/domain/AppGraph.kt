@@ -201,7 +201,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
 
     /** 灰度实验，登记在 [AppExperiments] */
     val experiments: Experiments by lazy {
-        Experiments(remoteConfig, core.device, core.serverClock, core.tracker, sessionManager.state.map { it?.user?.id }) { sessionManager.current?.user?.id }
+        Experiments(remoteConfig, core.device, core.serverClock, core.tracker, sessionManager.state.map { it?.user?.id }, core.lifecycle.foreground) { sessionManager.current?.user?.id }
     }
 
     private fun configBase() = when (core.launchGuard.mode.value) {

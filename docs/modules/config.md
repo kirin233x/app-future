@@ -18,8 +18,10 @@ val on by remember { graph.remoteConfig.flow(Flags.SCAN) }.collectAsState(graph.
 
 ```kotlin
 val COMMUNITY_LAYOUT = Experiment("community_layout", listOf("grid", "list"))
-val layout by remember { graph.experiments.flow(AppExperiments.COMMUNITY_LAYOUT) }.collectAsState(graph.experiments[AppExperiments.COMMUNITY_LAYOUT])
-graph.experiments.exposed(AppExperiments.COMMUNITY_LAYOUT)   // 用户真的看到了才调，例如接在列表曝光的回调里
+val layout by rememberExperiment(graph, AppExperiments.COMMUNITY_LAYOUT)
+val shown = layout                                    // 这一次画出来的方案
+if (shown.variant == "grid") { ... }
+rememberExposure(feed, onSeen = { graph.experiments.exposed(shown) }) { ... }   // 用户真的看到了才报
 ```
 **谁负责什么**：服务端决定做什么实验、放多少人、什么时候结束；客户端按约定的算法算出自己在哪一组，不存结果。服务端不下发每个人的分组：配置存在本地，换账号后会用错。
 
@@ -32,11 +34,12 @@ graph.experiments.exposed(AppExperiments.COMMUNITY_LAYOUT)   // 用户真的看�
 |---|---|
 | `variants` | 方案 → 百分比，加起来不超过 100 |
 | `layer` + `from` / `to` | 占这一层的哪一段人。同一层的实验段不重叠就不会同时进两个；不写 `layer` 就是单独放量，加大 `to` 时原来的人不换组 |
-| 其他 | 平台、版本、时间，不写就是不限；时间按服务器校准过的判断 |
+| 其他 | 平台、版本、时间，不写就是不限；时间按服务器校准过的判断。开着的页面到了开始、结束时间会自己换，回到前台也重新算；不轮询，只等到下一个时间点（最长一小时核对一次） |
 
 - **用默认方案、也不报曝光**的情况：没下发、写错、版本不符、没开始或已结束、不在放量范围、这个版本不认识的方案。一条写错只影响这一条。
 - **关停**：从列表里删掉，客户端下次拉到配置就回到默认。**全量**：下发 `"exp.community_layout": "list"`，所有人用这个方案，不算实验数据；之后发版删掉实验代码。
 - 登录后按账号分组，没登录按设备。重启不变，换账号重新算。同一账号同一方案一次启动只报一次 `experiment_exposure`（`id`、`variant`）。
+- 界面用 `rememberExperiment` 拿到 `Assignment` 照着显示，看到后把**同一个** `Assignment` 传给 `exposed(..)`（`rememberExposure(onSeen = ..)`）：上报时再算一次可能已经过期或换了账号，会记错方案。
 - 开始实验后不要改 `variants` 的比例和 `id`，会有人换组；要改就换一个新 `id`。
 - **不能用实验关掉安全校验**：登录、授权、控车确认、协议都不接实验和开关。
 - 调试面板可以指定方案。

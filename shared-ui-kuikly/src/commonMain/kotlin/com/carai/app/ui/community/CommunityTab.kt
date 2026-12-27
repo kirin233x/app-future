@@ -30,6 +30,7 @@ import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.rememberExperiment
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
 import com.carai.app.uikit.components.AppIconButton
@@ -109,7 +110,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         graph.core.events.events<AuthorFollowChanged>().collect { feeds[FeedChannel.FOLLOWING.ordinal].let { f -> if (f.state.value.loaded) f.refresh() } }
     }
     val onLike = rememberLikeAction(graph)
-    val layout by remember { graph.experiments.flow(AppExperiments.COMMUNITY_LAYOUT) }.collectAsState(graph.experiments[AppExperiments.COMMUNITY_LAYOUT])
+    val layout by rememberExperiment(graph, AppExperiments.COMMUNITY_LAYOUT)
     val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp)
 
     // 宽屏：左边列表、右边详情。折叠起来时正在看的帖子用独立页面接着打开，不打断阅读
@@ -140,11 +141,12 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
                     return@TabPager
                 }
                 LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
-                val exposure = rememberExposure(feed) { ids ->
+                // 先取出来：报的是这一次画出来的方案，不是回调那一刻的
+                val shown = layout
+                val exposure = rememberExposure(feed, onSeen = if (channel != FeedChannel.RECOMMEND) null else { _ -> graph.experiments.exposed(shown) }) { ids ->
                     graph.core.tracker.exposure("post", mapOf("channel" to channel.id, "ids" to ids.joinToString(",")))
-                    if (channel == FeedChannel.RECOMMEND) graph.experiments.exposed(AppExperiments.COMMUNITY_LAYOUT)
                 }
-                if (channel == FeedChannel.RECOMMEND && layout == "grid") {
+                if (channel == FeedChannel.RECOMMEND && shown.variant == "grid") {
                     val grid = rememberLazyStaggeredGridState()
                     TabBarScrollEffect(grid)
                     PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding, restoreKey = "community.${channel.id}", cover = { it.images.firstOrNull() }) { PostCard(it, Modifier.exposure(exposure, it.id, insets.bottom.dp), open) { onLike(it) } }
