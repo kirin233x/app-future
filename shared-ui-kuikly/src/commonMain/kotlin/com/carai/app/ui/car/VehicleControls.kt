@@ -1,10 +1,8 @@
 package com.carai.app.ui.car
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
@@ -52,7 +50,6 @@ import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -165,21 +162,6 @@ internal fun withTime(text: String, status: VehicleStatus, part: StatusPart): St
     val at = status.reportedAt(part) ?: return i18n("car_as_of", text, i18n("car_unknown"))
     return i18n("car_as_of", text, DateTimes.formatMillis(at, "MM-dd HH:mm"))
 }
-
-/** 每分钟更新一次的当前时间：页面一直开着时，车况也会从「实时」变成「过期」 */
-@Composable
-internal fun rememberNow(graph: AppGraph): Long {
-    var now by remember { mutableStateOf(graph.clock.nowMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(MINUTE_MS)
-            now = graph.clock.nowMillis()
-        }
-    }
-    return now
-}
-
-private const val MINUTE_MS = 60_000L
 
 /** 这辆车正在执行的指令，用来显示 loading */
 @Composable

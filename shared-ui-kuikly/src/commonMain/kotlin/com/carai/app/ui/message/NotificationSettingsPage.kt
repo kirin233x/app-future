@@ -18,6 +18,7 @@ import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.endMinuteText
 import com.carai.app.ui.common.minuteText
 import com.carai.app.ui.common.minuteToTime
+import com.carai.app.ui.common.rememberNow
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppTopBar
@@ -85,7 +86,8 @@ internal class NotificationSettingsPage : AppPage() {
                 item(key = "general") {
                     CellGroup(footer = i18n("message_security_always_on")) {
                         SwitchItem(i18n("message_push_notifications"), prefs.enabled, { on -> settings.update { it.copy(enabled = on) } }, description = i18n("message_push_hint"))
-                        val mutedUntil = settings.mutedUntilText()
+                        val now = rememberNow(graph)
+                        val mutedUntil = remember(prefs, now) { settings.mutedUntilText() }
                         ListItem(
                             i18n("message_mute_for_now"), mutedUntil?.let { i18n("message_until", it) } ?: i18n("common_off"), enabled = prefs.enabled,
                             onClick = {
