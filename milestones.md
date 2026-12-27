@@ -127,7 +127,7 @@
 | F02 | 待复审 | `37bc0c7` → `666647f` | `core.launchGuard`，三端 `CrashCatcher` 计数，`SafeHome` | `LaunchGuardTest`、`AppStartupTest`，[M2](docs/milestones/M2.md) | 三端真机杀进程验证待外验 |
 | F03 | 待复审 | `666647f` → `0282e18` | `core.breakers`；助手云端、精选顶部 | `CircuitBreakerTest`、`MallHomeTest`，[M2](docs/milestones/M2.md) | 远程开关可关 |
 | F04 | 待复审 | `0282e18` → `931bf57` | `core.memory`；图片、装饰动画 | `MemoryPressureTest`、`SystemObserverTest`、真实首页测试，[M2](docs/milestones/M2.md) | 真机内存数字待外验 |
-| F13 | 待复审 | `931bf57` → `931bf57` | `overlay.showError`，`Resource` 与分页列表 | `FoundationTest`、断网截图，[M2](docs/milestones/M2.md) | 权限弹窗待真机；还原提交即回滚 |
+| F13 | 待复审 | `931bf57` → `188262b` | `overlay.showError`，`Resource` 与分页列表 | `FoundationTest`、断网截图，[M2](docs/milestones/M2.md) | 权限弹窗待真机；还原提交即回滚 |
 
 ### 最终复审记录
 
