@@ -13,6 +13,8 @@ import com.carai.app.core.lifecycle.MemoryPressure
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.tracker.MemoryTrackerProvider
 import com.carai.app.core.tracker.TrackType
+import com.carai.app.domain.session.Session
+import com.carai.app.domain.session.User
 import com.carai.app.ui.runtime.AppRuntime
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
@@ -22,6 +24,7 @@ import org.robolectric.Robolectric
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 
 /** 在 JVM 上渲染真实的 Kuikly 页面并截图，不需要手机 / 模拟器。用法见 docs/guide/page-preview.md 与 scripts/preview.sh */
@@ -94,10 +97,17 @@ internal class PagePreviewTest : PageTest() {
         AppRuntime.graph.core.tracker.addProvider(events)
         fun exposed(prefix: String) = events.events.filter { it.type == TrackType.EXPOSURE && it.name == "post" }
             .flatMap { (it.params["ids"] as String).split(',') }.filter { it.startsWith(prefix) }.map { it.substringAfterLast('-').toInt() }
+        // 换个没用过的账号：实验曝光每个账号一次启动只报一次
+        AppRuntime.graph.sessionManager.login(Session("exposure", user = User("exposure", "预览用户", "13800138000")))
+        CoroutineScope(Dispatchers.Main).launch { AppRuntime.graph.remoteConfig.refresh() }
         val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, """{"tab":"community"}""")).setup()
         val root = controller.get().window.decorView
+        advance(600)
+        fun experiments() = events.events.filter { it.name == "experiment_exposure" }.map { it.params["variant"] }
+        assertTrue("打开了但还没看到帖子", experiments().isEmpty())
         // 停留时间按真实时钟算，每帧约 6 毫秒
         advance(DWELL)
+        assertEquals("看到帖子才算进实验", listOf("grid"), experiments())
         val first = exposed("recommend")
         assertTrue("首屏 $first", first.isNotEmpty() && first.max() < 10)
 

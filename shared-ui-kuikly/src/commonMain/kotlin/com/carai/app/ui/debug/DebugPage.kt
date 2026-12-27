@@ -7,10 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
+import com.carai.app.core.config.Experiments
 import com.carai.app.core.startup.LaunchGuard
 import com.carai.app.core.storage.Paths
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.tracker.MemoryTrackerProvider
+import com.carai.app.domain.config.AppExperiments
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.demo.DemoScaffold
 import com.carai.app.ui.demo.Output
@@ -70,6 +72,18 @@ internal class DebugPage : AppPage() {
                     ListItem(key.name, subtitle = if (overridden) "已覆盖，点击恢复" else "跟随服务端", showArrow = false, trailing = {
                         AppSwitch(remember(values) { graph.remoteConfig[key] }, { on -> graph.remoteConfig.override(key.name, on.toString()) })
                     }, onClick = { graph.remoteConfig.override(key.name, null) })
+                }
+            }
+            section("实验（点击切换方案，本地覆盖）") {
+                val values by graph.remoteConfig.values.collectAsState()
+                AppExperiments.all.forEach { e ->
+                    val key = Experiments.forceKey(e)
+                    val current = remember(values) { graph.experiments[e] }
+                    ListItem(e.id, current, subtitle = if (key.name in graph.remoteConfig.overrides) "已指定，不上报曝光" else "跟随服务端", showArrow = false, onClick = {
+                        // 依次切换各方案，最后回到跟随服务端
+                        val forced = graph.remoteConfig[key].takeIf { key.name in graph.remoteConfig.overrides }
+                        graph.remoteConfig.override(key.name, if (forced == null) e.variants.first() else e.variants.getOrNull(e.variants.indexOf(forced) + 1))
+                    })
                 }
             }
             section("网络") { NetworkSection(graph) { out = it } }

@@ -3,6 +3,7 @@ package com.carai.app.domain
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.badge.BadgeTree
 import com.carai.app.core.config.ConfigBase
+import com.carai.app.core.config.Experiments
 import com.carai.app.core.config.RemoteConfig
 import com.carai.app.core.crash.CrashHttpInterceptor
 import com.carai.app.core.crash.HttpCrashUploader
@@ -54,6 +55,7 @@ import com.carai.app.domain.auth.TokenRefresher
 import com.carai.app.domain.common.ModuleContext
 import com.carai.app.domain.common.ModuleGraph
 import com.carai.app.domain.community.CommunityGraph
+import com.carai.app.domain.config.AppExperiments
 import com.carai.app.domain.config.Flags
 import com.carai.app.domain.contract.BrowsingApi
 import com.carai.app.domain.contract.CarApi
@@ -195,6 +197,11 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     /** 远程配置与功能开关，配置项在 [Flags] */
     val remoteConfig: RemoteConfig by lazy {
         RemoteConfig(core.kv(KvIds.SETTINGS), core.clock, overridable = config.debug, configBase()) { apiClient.get<ApiEnvelope<JsonObject>>("/app/config").unwrap() }
+    }
+
+    /** 灰度实验，登记在 [AppExperiments] */
+    val experiments: Experiments by lazy {
+        Experiments(remoteConfig, core.device, core.serverClock, core.tracker, sessionManager.state.map { it?.user?.id }) { sessionManager.current?.user?.id }
     }
 
     private fun configBase() = when (core.launchGuard.mode.value) {

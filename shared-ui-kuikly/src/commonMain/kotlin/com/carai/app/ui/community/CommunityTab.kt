@@ -22,6 +22,7 @@ import com.carai.app.domain.community.Post
 import com.carai.app.domain.community.PostChanged
 import com.carai.app.domain.community.PostDeleted
 import com.carai.app.domain.community.PostPublished
+import com.carai.app.domain.config.AppExperiments
 import com.carai.app.domain.contract.AuthorBlocked
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
@@ -108,6 +109,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         graph.core.events.events<AuthorFollowChanged>().collect { feeds[FeedChannel.FOLLOWING.ordinal].let { f -> if (f.state.value.loaded) f.refresh() } }
     }
     val onLike = rememberLikeAction(graph)
+    val layout by remember { graph.experiments.flow(AppExperiments.COMMUNITY_LAYOUT) }.collectAsState(graph.experiments[AppExperiments.COMMUNITY_LAYOUT])
     val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = insets.bottom.dp)
 
     // 宽屏：左边列表、右边详情。折叠起来时正在看的帖子用独立页面接着打开，不打断阅读
@@ -138,8 +140,11 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
                     return@TabPager
                 }
                 LaunchedEffect(feed) { if (!feed.state.value.loaded) feed.refresh() }
-                val exposure = rememberExposure(feed) { ids -> graph.core.tracker.exposure("post", mapOf("channel" to channel.id, "ids" to ids.joinToString(","))) }
-                if (channel == FeedChannel.RECOMMEND) {
+                val exposure = rememberExposure(feed) { ids ->
+                    graph.core.tracker.exposure("post", mapOf("channel" to channel.id, "ids" to ids.joinToString(",")))
+                    if (channel == FeedChannel.RECOMMEND) graph.experiments.exposed(AppExperiments.COMMUNITY_LAYOUT)
+                }
+                if (channel == FeedChannel.RECOMMEND && layout == "grid") {
                     val grid = rememberLazyStaggeredGridState()
                     TabBarScrollEffect(grid)
                     PagingStaggeredGrid(feed, columns = 2, state = grid, key = { it.id }, contentPadding = padding, restoreKey = "community.${channel.id}", cover = { it.images.firstOrNull() }) { PostCard(it, Modifier.exposure(exposure, it.id, insets.bottom.dp), open) { onLike(it) } }
