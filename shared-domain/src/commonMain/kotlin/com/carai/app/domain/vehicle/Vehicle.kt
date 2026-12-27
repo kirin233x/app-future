@@ -11,8 +11,12 @@ data class Vehicle(
     val model: String,
     val plate: String = "",
     val imageUrl: String = "",
-    /** 这款车支持哪些可选功能，取值见 [VehicleFeature.id]；不认识的忽略 */
+    /** 现在能用的能力，取值见 [VehicleAbility.id] 和 [VehicleFeature.id]；不认识的忽略，没有的当作不支持 */
     val features: List<String> = emptyList(),
+    /** 升级车机系统后才能用的：能力 → 需要的版本 */
+    val upgrades: Map<String, String> = emptyMap(),
+    /** 车机系统版本，升级后 [features] 会变 */
+    val softwareVersion: String = "",
     /** 别人授权给我用的车；[permissions] 见 [SharePermission.id]，[accessUntilMillis] 为 0 表示长期 */
     val borrowed: Boolean = false,
     val ownerName: String = "",

@@ -37,9 +37,4 @@ enum class VehicleFeature(
 /** 控车页里排在哪：[COMFORT] 是一排按钮，[MODE] 是带说明的开关 */
 enum class FeatureGroup { COMFORT, MODE }
 
-fun Vehicle.supports(feature: VehicleFeature): Boolean = feature.id in features
-
-/** 门窗、空调这类每辆车都有的指令总是支持 */
-fun Vehicle.supports(command: ControlCommand): Boolean = VehicleFeature.of(command)?.let { supports(it) } ?: true
-
 fun VehicleStatus.isOn(feature: VehicleFeature): Boolean = feature.id in active

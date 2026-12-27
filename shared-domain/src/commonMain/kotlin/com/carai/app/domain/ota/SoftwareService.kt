@@ -31,8 +31,10 @@ class SoftwareService(
     private val session: SessionManager,
     private val clock: AppClock,
 ) {
-    /** 当前车的系统 */
-    suspend fun current(): AppResult<VehicleSoftware> = vehicles.currentOwned().flatMap { repo.software(it.vin) }
+    /** 当前车的系统。发现装好了新版本就刷新车库：能用的功能会变 */
+    suspend fun current(): AppResult<VehicleSoftware> = vehicles.currentOwned().flatMap { car ->
+        repo.software(car.vin).also { r -> if (r is AppResult.Success && r.value.version != car.softwareVersion) vehicles.refresh() }
+    }
 
     suspend fun download(vin: String, version: String): AppResult<VehicleSoftware> = vehicles.currentOwned(vin).flatMap { repo.download(vin, version) }
 

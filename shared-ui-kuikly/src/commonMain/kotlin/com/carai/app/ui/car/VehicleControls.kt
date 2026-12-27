@@ -17,11 +17,13 @@ import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.FeatureGroup
+import com.carai.app.domain.vehicle.Support
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.isOn
 import com.carai.app.domain.vehicle.of
+import com.carai.app.domain.vehicle.support
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.common.approve
 import com.carai.app.uikit.components.ActionButton
@@ -59,9 +61,9 @@ private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("ca
 private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen })
 private val find = ControlSpec(AppIcons.HORN, { i18n("car_find") }, ControlCommand.FIND)
 
-/** 爱车首页的快捷按钮 / 控车页的全部按钮 */
-internal val quickControls = listOf(lock, ac, window, trunk)
-internal val allControls = listOf(lock, ac, window, trunk, find)
+/** 这辆车能用的按钮：爱车首页的快捷按钮 / 控车页的全部按钮 */
+internal fun quickControls(vehicle: Vehicle) = listOf(lock, ac, window, trunk).filter { vehicle.supports(it.on) }
+internal fun allControls(vehicle: Vehicle) = quickControls(vehicle) + listOf(find).filter { vehicle.supports(it.on) }
 
 internal val VehicleFeature.icon: IconData
     get() = when (this) {
@@ -89,16 +91,21 @@ internal val ControlCommand.icon: IconData
 internal fun comfortControls(vehicle: Vehicle): List<ControlSpec> =
     VehicleFeature.entries.filter { it.group == FeatureGroup.COMFORT && vehicle.supports(it) }.map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }) }
 
-/** 这款车支持的模式，每个一行开关 */
+/** 这款车支持的模式，每个一行开关；升级系统后才有的也列出来，不能点 */
 @Composable
 internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus) {
-    val modes = VehicleFeature.entries.filter { it.group == FeatureGroup.MODE && vehicle.supports(it) }
+    val modes = VehicleFeature.entries.filter { it.group == FeatureGroup.MODE && vehicle.support(it) != Support.No }
     if (modes.isEmpty()) return
     val running = runningCommands(graph, vehicle.vin)
     val control = rememberVehicleControl(graph)
     CellGroup(i18n("car_vehicle_modes")) {
         modes.forEach { f ->
-            SwitchItem(f.label, status.isOn(f), { on -> control(if (on) f.on else f.off, null) }, description = f.description, loading = f.on in running || f.off in running)
+            val update = vehicle.support(f) as? Support.NeedsUpdate
+            SwitchItem(
+                f.label, status.isOn(f), { on -> control(if (on) f.on else f.off, null) },
+                description = update?.let { i18n("car_available_after_update", it.version) } ?: f.description,
+                enabled = update == null, loading = f.on in running || f.off in running,
+            )
         }
     }
 }

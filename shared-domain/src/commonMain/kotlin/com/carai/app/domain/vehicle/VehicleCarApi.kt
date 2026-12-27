@@ -16,7 +16,7 @@ class VehicleCarApi(private val vehicles: VehicleManager) : CarApi {
 
     override suspend fun ensureLoaded(): AppResult<Unit> = if (vehicles.garage.value.loaded) AppResult.Success(Unit) else vehicles.refresh().map { }
 
-    override fun destinationTarget(): CarBrief? = vehicles.garage.value.current?.takeIf { it.allows(SharePermission.CONTROL) }?.toBrief()
+    override fun destinationTarget(): CarBrief? = vehicles.garage.value.current?.takeIf { it.allows(SharePermission.CONTROL) && it.supports(VehicleAbility.DESTINATION) }?.toBrief()
 
     override suspend fun sendDestination(name: String, latitude: Double, longitude: Double) = vehicles.sendDestination(Destination(name, latitude, longitude))
 

@@ -10,7 +10,9 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.util.Formats
 import com.carai.app.domain.vehicle.ControlCommand
+import com.carai.app.domain.vehicle.VehicleAbility
 import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
@@ -75,12 +77,12 @@ internal class VehicleControlPage : AppPage() {
                     item(key = "controls") {
                         AppCard {
                             CarSideArt(Modifier.fillMaxWidth().padding(horizontal = AppDimens.space5, vertical = AppDimens.space2), lightsOn = !s.locked)
-                            VehicleControls(graph, s, allControls)
+                            garage.current?.let { VehicleControls(graph, s, allControls(it)) }
                         }
                     }
-                    item(key = "climate") { ClimateCard(s) }
                     val vehicle = garage.current
                     if (vehicle != null) {
+                        if (vehicle.supports(VehicleAbility.CLIMATE)) item(key = "climate") { ClimateCard(s) }
                         val comfort = comfortControls(vehicle)
                         if (comfort.isNotEmpty()) item(key = "comfort") { AppCard(i18n("car_heating_and_defrost")) { VehicleControls(graph, s, comfort) } }
                         item(key = "modes") { VehicleModes(graph, vehicle, s) }

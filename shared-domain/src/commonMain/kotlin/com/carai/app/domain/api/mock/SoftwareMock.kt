@@ -38,7 +38,12 @@ internal fun MockHttpEngine.installSoftware(clock: AppClock, cars: MockCars) {
             when {
                 progress < 1 -> change(vin) { it.copy(progress = progress) }
                 u.state == UpdateState.DOWNLOADING -> change(vin) { it.copy(state = UpdateState.READY, progress = 0.0) }
-                else -> now.copy(version = u.version, installedAtMillis = clock.nowMillis(), update = null).also { state[vin] = it }
+                else -> {
+                    state[vin] = now.copy(version = u.version, installedAtMillis = clock.nowMillis(), update = null)
+                    // 新版本带来的功能
+                    val i = cars.vehicles.indexOfFirst { it.vin == vin }
+                    cars.vehicles[i] = cars.vehicles[i].let { v -> v.copy(softwareVersion = u.version, features = v.features + v.upgrades.keys, upgrades = emptyMap()) }
+                }
             }
             ok(of(vin))
         }

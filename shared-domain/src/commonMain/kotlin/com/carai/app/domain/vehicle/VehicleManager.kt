@@ -117,8 +117,8 @@ class VehicleManager(
     /** 准备一条指令：固定是哪次登录、哪辆车、什么参数，并检查能不能执行。给用户确认的和最后执行的都是它 */
     suspend fun order(command: ControlCommand, temperature: Double? = null): AppResult<ControlOrder> =
         currentFor(SharePermission.CONTROL).flatMap { vehicle ->
-            if (vehicle.supports(command)) AppResult.Success(ControlOrder(session.loginId, vehicle.vin, command, temperature))
-            else AppResult.Failure(AppError.Validation(i18n("vehicle_feature_unsupported", VehicleFeature.of(command)?.label.orEmpty())))
+            vehicle.unsupportedReason(command)?.let { AppResult.Failure(AppError.Validation(it)) }
+                ?: AppResult.Success(ControlOrder(session.loginId, vehicle.vin, command, temperature))
         }
 
     /** 马上下发一条指令。[ControlCommand.warning] 不为空的要先走 [order] 让用户确认 */
@@ -154,13 +154,13 @@ class VehicleManager(
     }
 
     /** 把目的地发到当前车的导航 */
-    suspend fun sendDestination(destination: Destination): AppResult<Unit> = withCurrent(SharePermission.CONTROL) { repo.sendDestination(it, destination) }
+    suspend fun sendDestination(destination: Destination): AppResult<Unit> = withCurrent(SharePermission.CONTROL, VehicleAbility.DESTINATION) { repo.sendDestination(it, destination) }
 
     /** 当前车的控车记录 */
     suspend fun commandRecords(cursor: String?, size: Int): AppResult<Page<CommandRecord>> = withCurrent(SharePermission.RECORDS) { repo.commandRecords(it, cursor, size) }
 
     /** 当前车的充电设置 */
-    suspend fun chargeSettings(): AppResult<ChargeSettings> = withCurrent(SharePermission.CHARGE) { repo.chargeSettings(it) }
+    suspend fun chargeSettings(): AppResult<ChargeSettings> = withCurrent(SharePermission.CHARGE, VehicleAbility.CHARGE_SETTINGS) { repo.chargeSettings(it) }
 
     /** [vin] 用读到设置时的那辆车，避免中途换车后存到另一辆上 */
     suspend fun saveChargeSettings(vin: String, settings: ChargeSettings): AppResult<ChargeSettings> =
@@ -260,8 +260,8 @@ class VehicleManager(
         return check(vehicle) ?: AppResult.Success(vehicle)
     }
 
-    private suspend fun <T> withCurrent(permission: SharePermission, block: suspend (vin: String) -> AppResult<T>): AppResult<T> =
-        currentFor(permission).flatMap { block(it.vin) }
+    private suspend fun <T> withCurrent(permission: SharePermission, ability: VehicleAbility? = null, block: suspend (vin: String) -> AppResult<T>): AppResult<T> =
+        currentFor(permission).flatMap { car -> ability?.let(car::unsupportedReason)?.let { AppResult.Failure(AppError.Validation(it)) } ?: block(car.vin) }
 
     private fun Vehicle.denied(permission: SharePermission): AppResult.Failure? =
         if (allows(permission)) null else AppResult.Failure(AppError.Validation(i18n("vehicle_not_permitted", permission.label)))

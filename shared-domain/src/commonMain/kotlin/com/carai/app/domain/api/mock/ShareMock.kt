@@ -67,7 +67,7 @@ internal fun MockHttpEngine.installShare(clock: AppClock, garage: MutableList<Ve
             invites -= i
             ok(
                 Vehicle(
-                    "LCARX200000000002", "${i.ownerName}的车", i.model, i.plate, features = listOf(VehicleFeature.DEFROST.id, VehicleFeature.SENTRY.id),
+                    "LCARX200000000002", "${i.ownerName}的车", i.model, i.plate, features = BASIC_FEATURES,
                     borrowed = true, ownerName = i.ownerName, permissions = i.permissions, accessUntilMillis = i.untilMillis,
                 ).also { garage += it },
             )

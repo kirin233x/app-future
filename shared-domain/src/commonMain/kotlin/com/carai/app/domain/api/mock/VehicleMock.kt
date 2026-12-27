@@ -19,6 +19,7 @@ import com.carai.app.domain.vehicle.Destination
 import com.carai.app.domain.vehicle.TirePressure
 import com.carai.app.domain.vehicle.UpdateVehicleRequest
 import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.domain.vehicle.VehicleAbility
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 
@@ -32,7 +33,7 @@ internal interface MockCars {
 /** 车辆：内存中保存车库与车况，指令第 2 次查询时执行成功并改变车况。返回 [MockCars]，给授权、场景接口共用 */
 internal fun MockHttpEngine.installVehicle(clock: AppClock): MockCars {
     val garage = mutableListOf(
-        Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345", features = VehicleFeature.entries.map { it.id }),
+        Vehicle("LCARA100000000001", "我的座驾", "CarAI S1 长续航版", "粤B12345", features = (VehicleAbility.entries.map { it.id } + VehicleFeature.entries.map { it.id }), softwareVersion = "3.1.0"),
     )
     val status = HashMap<String, VehicleStatus>()
     val charge = HashMap<String, ChargeSettings>()
@@ -62,7 +63,7 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock): MockCars {
         req.authed {
             val vin = req.body<BindVehicleRequest>().vin
             if (garage.any { it.vin == vin }) fail(40901, "该车辆已绑定")
-            else ok(Vehicle(vin, "新车 ${vin.takeLast(4)}", "CarAI X1", features = listOf(VehicleFeature.DEFROST.id, VehicleFeature.SENTRY.id)).also { garage += it })
+            else ok(Vehicle(vin, "新车 ${vin.takeLast(4)}", "CarAI X1", features = BASIC_FEATURES, upgrades = mapOf(VehicleFeature.CAMP_MODE.id to "3.2.0"), softwareVersion = "3.1.0").also { garage += it })
         }
     }
     route(HttpMethod.PUT, "/vehicles/{vin}") { req ->
@@ -114,6 +115,9 @@ internal fun MockHttpEngine.installVehicle(clock: AppClock): MockCars {
 }
 
 private const val HOUR = 3_600_000L
+
+/** 低配车型：没有电动后备箱、座椅加热、宠物模式 */
+internal val BASIC_FEATURES = (VehicleAbility.entries - VehicleAbility.TRUNK_CLOSE).map { it.id } + VehicleFeature.DEFROST.id + VehicleFeature.SENTRY.id
 
 private fun VehicleStatus.apply(r: ControlRequest): VehicleStatus = when (r.command) {
     ControlCommand.LOCK -> copy(locked = true)

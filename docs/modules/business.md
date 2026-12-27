@@ -42,7 +42,9 @@
 
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [操作确认](verify.md#操作确认-graphapprover)。
 
-**只有部分车型有的功能**（加热、除霜、哨兵、宠物 / 露营模式）登记在 `VehicleFeature`：车辆接口的 `features` 说支持哪些，车况的 `active` 说哪些开着。不支持的不显示，`control` 也会拒绝；助手按清单自动生成「打开 / 关闭」两个功能。
+**车能做什么**由服务端按车型、配置、车机系统版本算好，放在车辆接口的 `features`；App 不维护车型表。没写的一律当作不支持，包括车锁、空调、车窗这些基础功能（`VehicleAbility`）。硬件有、但要升级系统才能用的放在 `upgrades`（`{"camp_mode": "3.2.0"}`），页面显示「升级到 3.2.0 后可用」。装好新系统后车库会自动刷新。
+- 页面、助手、场景、下发检查都问 `vehicle.support(..)`（能用 / 要升级 / 不支持），不要按车型名判断。
+- 能开关的可选功能（加热、除霜、哨兵、宠物 / 露营模式）登记在 `VehicleFeature`，车况的 `active` 说哪些开着；助手按它自动生成「打开 / 关闭」，新功能加一项和两条 `ControlCommand` 就都有了。
 
 ### 用车授权 `shares: ShareService`、`acceptInvite(id)`
 | 接口 | 说明 |
