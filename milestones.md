@@ -114,7 +114,7 @@
 
 ## 进度与证据（执行 Agent 持续追加）
 
-当前下一项：F15。任务完成后同步更新下一项。证据多时存入 docs/ 下的阶段报告并在此链接，禁止提交原始用户数据。
+当前下一项：Q01。任务完成后同步更新下一项。证据多时存入 docs/ 下的阶段报告并在此链接，禁止提交原始用户数据。
 
 | 任务 | 状态 | 起止 SHA / PR | 实现和真实调用方 | 测试命令、结果与证据 | 回滚、阻塞与下一步 |
 |---|---|---|---|---|---|
@@ -138,6 +138,8 @@
 | F12 | 待复审 | `939df4f` → `4396690` | `PromptQueue`，所有弹窗、升级、活动 | `PromptQueueTest`、`PromotionTest`，[M5](docs/milestones/M5.md) | 还原提交即回滚 |
 | F17 | 待复审 | `4396690` → `3589456` | `AppGuide` 用在爱车页，`graph.badges` 用在「我的」 | `BadgeTreeTest`、真实首页测试，[M5](docs/milestones/M5.md) | 去掉 `AppGuide` 一行即关闭 |
 | F19 | 待复审 | `3263da2` → `7e71daf` | 底座所有点击、选择、弹窗组件 | `AccessibilityTest`，[M5](docs/milestones/M5.md)、[逐端限制](docs/guide/accessibility.md) | 三端读屏真机待外验 |
+| F15 | 待复审 | `32e8c1a` → `ecd17dc` | `Experiments`，社区推荐流 | `ExperimentsTest`、真实首页测试，[M6](docs/milestones/M6.md) | 服务端不下发即为默认布局 |
+| F16 | 待复审 | `ecd17dc` → `2963ae8` | `OpsCard`，服务页一个楼层 | `OpsCardTest`、真实服务页测试，[M6](docs/milestones/M6.md) | `exp.service_floor` 下发 `off` 即关闭 |
 
 ### 最终复审记录
 
