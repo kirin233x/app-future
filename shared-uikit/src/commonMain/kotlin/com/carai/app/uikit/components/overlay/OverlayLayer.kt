@@ -100,7 +100,7 @@ internal fun OverlayLayer(
     if (!presence.present) return
     val dismiss by rememberUpdatedState(onDismiss)
     val outside by rememberUpdatedState(dismissOnOutside)
-    OverlayPortal {
+    OverlayPortal(modal = visible) {
         Box(Modifier.fillMaxSize()) {
             // 触摸拦截与遮罩分成两层：iOS 上透明度为 0 的视图收不到触摸
             Box(Modifier.fillMaxSize().blockTouches { if (outside) dismiss() }) {

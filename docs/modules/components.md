@@ -646,7 +646,7 @@ App 主动弹的要传 `rule = PromptRule(PromptPriority.NOTICE, key, valid, onS
 |---|---|---|
 | Android | `imageParams` = `{"width","height","zoom"}` | `KRImageAdapter`：Glide，宽高用控件自己的，只读 `zoom` |
 | iOS | 同上，宽高是像素 | `KRImageHandler`：SDWebImage 限制总像素，为控件面积的 4 倍；比例超过控件 4 倍的长图裁剪显示时偏软 |
-| 鸿蒙 | `decodeToView` = `1`，`zoom` 大于 1 时不传 | `image_decode.cpp`：打开 ArkUI 的 `autoResize`；要放大看的图按原图解码，没有总像素上限 |
+| 鸿蒙 | `decodeToView` = `1`，`zoom` 大于 1 时不传 | `view_props.cpp`：打开 ArkUI 的 `autoResize`；要放大看的图按原图解码，没有总像素上限 |
 
 加载情况按页面汇总成 `perf_image`，见 [perf](perf.md)。
 

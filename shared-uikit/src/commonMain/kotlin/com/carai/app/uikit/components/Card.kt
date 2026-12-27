@@ -8,6 +8,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.util.touchTarget
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -92,7 +93,7 @@ private fun CardHeader(title: String, subtitle: String?, action: String?, onActi
 @Composable
 internal fun MoreLink(text: String, onClick: (() -> Unit)?) {
     Row(
-        (if (onClick != null) Modifier.throttleClick(onClick = onClick) else Modifier).padding(start = AppDimens.space4, top = AppDimens.space1, bottom = AppDimens.space1),
+        (if (onClick != null) Modifier.touchTarget { throttleClick(onClick = onClick) } else Modifier).padding(start = AppDimens.space4, top = AppDimens.space1, bottom = AppDimens.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)

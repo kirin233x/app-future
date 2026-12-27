@@ -94,7 +94,10 @@ class ProtocolStreamTest {
         val system = NativeSystemService(channel)
         val states = mutableListOf<SystemState>()
         system.observe { states += it }
-        assertEquals(SystemState(NetworkType.WIFI, true, "zh-Hans-CN", 1.15f, false, true, MemoryLevel.LOW), states.single())
+        assertEquals(
+            SystemState(NetworkType.WIFI, dark = true, language = "zh-Hans-CN", fontScale = 1.15f, reduceMotion = false, screenReader = true, foreground = true, memory = MemoryLevel.LOW),
+            states.single(),
+        )
         assertTrue(system.openUrl("https://example.com") && system.canOpenUrl("https://example.com") && system.canPinShortcut())
         assertEquals(NetworkType.WIFI, system.networkType())
         system.setShortcuts(listOf(AppShortcut("s1", "回家", "carai://home")))

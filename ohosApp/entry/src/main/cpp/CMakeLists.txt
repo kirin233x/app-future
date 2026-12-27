@@ -11,7 +11,7 @@ endif()
 
 include_directories(${NATIVERENDER_ROOT_PATH} ${NATIVERENDER_ROOT_PATH}/include)
 
-add_library(entry SHARED napi_init.cpp host_bridge.cpp image_decode.cpp)
+add_library(entry SHARED napi_init.cpp host_bridge.cpp view_props.cpp)
 
 # Kotlin 业务产物：shared 模块编出的 libshared.so（./ohosApp/build_shared.sh 拷贝到 entry/libs/arm64-v8a）
 add_library(kuikly_shared SHARED IMPORTED)

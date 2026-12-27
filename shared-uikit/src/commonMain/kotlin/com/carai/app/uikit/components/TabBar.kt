@@ -23,6 +23,7 @@ import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.ReleaseWhenHidden
 import com.carai.app.uikit.util.a11y
+import com.carai.app.uikit.util.hiddenFromReader
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -225,13 +226,13 @@ fun TabScaffold(
 val LocalTabActive = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(true) }
 
 /**
- * 未选中的页移出可视区但保留状态。只在布局阶段读选中项，切换时不重组页面内容。
+ * 未选中的页移出可视区但保留状态，读屏也读不到。切换时只重组这一层，不重组页面内容。
  * 切换不做整页淡入：整页半透明要离屏合成，首次进入时又正好在创建页面，反而显得卡。
  */
 @Composable
 private fun TabPane(key: String, selected: State<String>, content: @Composable (String) -> Unit) {
     val active = remember(key) { derivedStateOf { selected.value == key } }
-    Box(Modifier.fillMaxSize().offset { IntOffset(if (active.value) 0 else 20000, 0) }) {
+    Box(Modifier.fillMaxSize().hiddenFromReader(!active.value).offset { IntOffset(if (active.value) 0 else 20000, 0) }) {
         CompositionLocalProvider(LocalTabActive provides active) { ReleaseWhenHidden(active) { TabPaneContent(key, content) } }
     }
 }

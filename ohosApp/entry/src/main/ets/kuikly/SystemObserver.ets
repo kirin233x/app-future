@@ -1,3 +1,4 @@
+import { accessibility } from '@kit.AccessibilityKit';
 import { AbilityConstant, Configuration, ConfigurationConstant } from '@kit.AbilityKit';
 import { i18n } from '@kit.LocalizationKit';
 import { connection } from '@kit.NetworkKit';
@@ -11,6 +12,7 @@ export interface SystemState {
   dark?: string;
   language?: string;
   fontScale?: string;
+  screenReader?: string;
   foreground?: string;
   memory?: string;
 }
@@ -18,21 +20,24 @@ export interface SystemState {
 type Listener = (state: SystemState) => void;
 
 /**
- * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号。进程内只有共享层一个订阅者，重复订阅会替换前一个。
+ * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号、读屏。进程内只有共享层一个订阅者，重复订阅会替换前一个。
  * 只推送变化的字段，首次推送全部。只在 UI 主线程使用。
  */
 export class SystemObserver {
   private static listener: Listener | null = null;
   private static last: SystemState = {};
   private static netConnection: connection.NetConnection | null = null;
+  private static accessibilityRegistered: boolean = false;
   private static latest: Configuration | null = null;
 
   static start(listener: Listener): void {
     SystemObserver.listener = listener;
     SystemObserver.last = {};
     SystemObserver.registerNetwork();
+    SystemObserver.registerAccessibility();
     const state = SystemObserver.configState();
     state.network = SystemObserver.networkType();
+    state.screenReader = SystemObserver.screenReader();
     SystemObserver.push(state);
   }
 
@@ -94,6 +99,30 @@ export class SystemObserver {
     }
   }
 
+  /** 用「触摸浏览」判断读屏是否打开。isScreenReaderOpenSync 要 API 18，这里最低支持 12 */
+  static screenReader(): string {
+    try {
+      return accessibility.isOpenTouchGuideSync() ? '1' : '0';
+    } catch (e) {
+      return '0';
+    }
+  }
+
+  private static registerAccessibility(): void {
+    if (SystemObserver.accessibilityRegistered) {
+      return;
+    }
+    try {
+      accessibility.on('touchGuideStateChange', (on: boolean) => {
+        const state: SystemState = { screenReader: on ? '1' : '0' };
+        SystemObserver.push(state);
+      });
+      SystemObserver.accessibilityRegistered = true;
+    } catch (e) {
+      hilog.warn(0x30, 'CarAI', '%{public}s', 'accessibility observer unavailable');
+    }
+  }
+
   private static registerNetwork(): void {
     if (SystemObserver.netConnection) {
       return;
@@ -141,6 +170,10 @@ export class SystemObserver {
     }
     if (state.fontScale !== undefined && state.fontScale !== last.fontScale) {
       changed.fontScale = last.fontScale = state.fontScale;
+      dirty = true;
+    }
+    if (state.screenReader !== undefined && state.screenReader !== last.screenReader) {
+      changed.screenReader = last.screenReader = state.screenReader;
       dirty = true;
     }
     if (state.foreground !== undefined && state.foreground !== last.foreground) {

@@ -41,6 +41,7 @@ class NativeSystemService(private val channel: NativeChannel) : SystemService {
                         language = e.language?.ifBlank { null },
                         fontScale = e.fontScale?.toFloatOrNull(),
                         reduceMotion = e.reduceMotion?.let { it == "1" },
+                        screenReader = e.screenReader?.let { it == "1" },
                         foreground = e.foreground?.let { it == "1" },
                         memory = MemoryLevel.of(e.memory.orEmpty()),
                     ),

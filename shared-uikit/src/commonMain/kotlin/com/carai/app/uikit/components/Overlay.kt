@@ -26,6 +26,7 @@ import com.carai.app.uikit.components.overlay.OverlayStackContent
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.page.Kit
+import com.carai.app.uikit.util.hiddenFromReader
 import com.carai.app.uikit.util.rememberPageVisible
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.saveImageToAlbum
@@ -216,7 +217,7 @@ fun OverlayHost(bottomInset: Float = 0f, content: @Composable () -> Unit) {
     LaunchedEffect(visible) { controller.requests.setPageVisible(visible) }
     CompositionLocalProvider(LocalOverlay provides controller, LocalOverlayStack provides stack, LocalKeyboardState provides keyboard) {
         Box(Modifier.fillMaxSize()) {
-            KeyboardAvoidingPage(bottomInset.dp, content)
+            Box(Modifier.fillMaxSize().hiddenFromReader(stack.covered)) { KeyboardAvoidingPage(bottomInset.dp, content) }
             controller.requests.Content()
             PreviewLayer(controller.previewSpec) { controller.previewSpec = null }
             SnackbarLayer(controller.snackbarSpec, bottomInset, controller::finishSnackbar)

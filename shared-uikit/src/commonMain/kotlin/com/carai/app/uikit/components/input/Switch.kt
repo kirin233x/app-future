@@ -14,6 +14,7 @@ import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.a11yState
 import com.carai.app.uikit.util.plainClick
 import com.carai.app.uikit.util.pressable
+import com.carai.app.uikit.util.touchTarget
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.animateFloatAsState
 import com.tencent.kuikly.compose.animation.core.tween
@@ -49,7 +50,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 fun AppSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false, label: String? = null) {
     val p by animateFloatAsState(if (checked) 1f else 0f, tween(AppMotion.NORMAL, easing = AppMotion.standard))
     Box(
-        modifier.a11yState(onOffText(checked), enabled, loading, label).plainClick(enabled = enabled && !loading, CheckRole) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA)
+        modifier.a11yState(onOffText(checked), enabled, loading, label).touchTarget { plainClick(enabled = enabled && !loading, CheckRole) { onCheckedChange(!checked) } }.alpha(if (enabled) 1f else DISABLED_ALPHA)
             .width(46.dp).height(28.dp).clip(CircleShape).background(lerp(AppColors.track, AppColors.brand, p)),
         contentAlignment = Alignment.CenterStart,
     ) {

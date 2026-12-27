@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.crash.CrashReporter
 import com.carai.app.core.log.Logger
@@ -30,9 +31,12 @@ import com.carai.app.uikit.bridge.toDeviceInfo
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.OverlayHost
 import com.carai.app.uikit.theme.AppTheme
+import com.carai.app.uikit.util.LocalScreenReader
 import com.carai.app.uikit.util.ReleaseWhenHidden
 import com.tencent.kuikly.compose.ComposeContainer
 import com.tencent.kuikly.compose.setContent
+import com.tencent.kuikly.compose.ui.semantics.isTraversalGroup
+import com.tencent.kuikly.compose.ui.semantics.semantics
 import com.tencent.kuikly.core.module.Module
 import com.tencent.kuikly.core.nvi.serialization.json.JSONObject
 
@@ -103,10 +107,12 @@ abstract class BasePage : ComposeContainer() {
                 load.interactiveAfter(::awaitSmoothFrames)
             }
             val w = pageWindow
+            val reader = Kit.core.screenReader.collectAsState().value ?: pageData.isAccessibilityRunning
             AppTheme {
-                CompositionLocalProvider(LocalWindowInfo provides w.info.inset(w.left, w.right), LocalPageLoad provides load) {
+                CompositionLocalProvider(LocalWindowInfo provides w.info.inset(w.left, w.right), LocalPageLoad provides load, LocalScreenReader provides reader) {
                     // 横屏刘海、iPhone Duo 的侧边状态栏：整页让开，页面不用逐个处理
-                    Box(Modifier.fillMaxSize().background(AppColors.pageBg).padding(start = w.left.dp, end = w.right.dp)) {
+                    // 语义变化时 Kuikly 才会把名称、角色发给原生：读屏中途打开时改一下这个标记，让整页重新发一遍
+                    Box(Modifier.fillMaxSize().semantics { isTraversalGroup = reader }.background(AppColors.pageBg).padding(start = w.left.dp, end = w.right.dp)) {
                         OverlayHost(bottomInset) {
                             RouteRejectionToast()
                             ReleaseWhenHidden(pageVisible) { Content() }
@@ -116,6 +122,10 @@ abstract class BasePage : ComposeContainer() {
             }
         }
     }
+
+    /** 决定要不要把名称、角色发给原生。鸿蒙的 pageData 里没有这一项；另外两端只有打开页面时的值 */
+    override fun isAccessibilityRunning(): Boolean =
+        (if (Kit.isInstalled) core.screenReader.value else null) ?: super.isAccessibilityRunning()
 
     private fun readWindow(): PageWindow {
         val s = pageData.safeAreaInsets

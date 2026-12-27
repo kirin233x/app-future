@@ -76,6 +76,8 @@ data class SystemState(
     val fontScale: Float? = null,
     /** 系统的「减弱动态效果 / 移除动画」 */
     val reduceMotion: Boolean? = null,
+    /** 读屏（TalkBack、旁白、屏幕朗读）是否打开 */
+    val screenReader: Boolean? = null,
     /** App 是否在前台 */
     val foreground: Boolean? = null,
     /** 系统提醒内存紧张；是事件不是状态，同一级可以连续来 */

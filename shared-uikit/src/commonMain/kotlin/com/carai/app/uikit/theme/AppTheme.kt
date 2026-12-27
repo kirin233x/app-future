@@ -31,6 +31,7 @@ data class AppPalette(
     val divider: Color,
     val textPrimary: Color,
     val textBody: Color,
+    /** 说明、时间等。在页面、卡片、浮层底色上对比度都不低于 4.5:1（`PaletteTest`） */
     val textSecondary: Color,
     val textOnBrand: Color,
     val brand: Color,
@@ -53,7 +54,7 @@ data class AppPalette(
 val LightPalette = AppPalette(
     isDark = false,
     pageBg = Color(0xFFF3F5F9), cardBg = Color.White, subtleBg = Color(0xFFF6F7FA), divider = Color(0xFFEDEFF3),
-    textPrimary = Color(0xFF1A1D23), textBody = Color(0xFF3A3F47), textSecondary = Color(0xFF8A8F99), textOnBrand = Color.White,
+    textPrimary = Color(0xFF1A1D23), textBody = Color(0xFF3A3F47), textSecondary = Color(0xFF686E79), textOnBrand = Color.White,
     brand = Color(0xFF2F6BFF), brandSoft = Color(0xFFEAF0FF), disabled = Color(0xFFB8C2D6),
     success = Color(0xFF1FA35C), warning = Color(0xFFE08600), danger = Color(0xFFE5484D), mask = Color(0x80000000),
     floatBg = Color.White, inverseBg = Color(0xF5202329),
@@ -63,7 +64,7 @@ val LightPalette = AppPalette(
 val DarkPalette = AppPalette(
     isDark = true,
     pageBg = Color(0xFF0F1115), cardBg = Color(0xFF1A1D23), subtleBg = Color(0xFF242830), divider = Color(0xFF2C3038),
-    textPrimary = Color(0xFFF2F3F5), textBody = Color(0xFFD0D3D9), textSecondary = Color(0xFF8A8F99), textOnBrand = Color.White,
+    textPrimary = Color(0xFFF2F3F5), textBody = Color(0xFFD0D3D9), textSecondary = Color(0xFF969BA5), textOnBrand = Color.White,
     brand = Color(0xFF4D82FF), brandSoft = Color(0xFF1E2A47), disabled = Color(0xFF4A5060),
     success = Color(0xFF2FBF71), warning = Color(0xFFF0A020), danger = Color(0xFFF0605F), mask = Color(0xA0000000),
     floatBg = Color(0xFF2A2F38), inverseBg = Color(0xFA3A404B),

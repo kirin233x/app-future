@@ -13,30 +13,31 @@ import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.view.accessibility.AccessibilityManager
 import org.json.JSONObject
 import java.util.Locale
 
 /**
- * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号、减弱动效、前后台、内存紧张。进程内只有共享层一个订阅者，重复订阅会替换前一个。
+ * 系统状态订阅（KRSystemModule.observe）：网络、深色、语言、字号、减弱动效、读屏、前后台、内存紧张。进程内只有共享层一个订阅者，重复订阅会替换前一个。
  * 只推送变化的字段，首次推送全部；一律在主线程回调。
  */
 internal object SystemObserver {
     private var emit: ((JSONObject) -> Unit)? = null
     private var last: Map<String, String> = emptyMap()
-    private var registered = false
+    private var registered: Application? = null
 
     fun start(onChange: (JSONObject) -> Unit) = HostRuntime.runOnMain {
         emit = onChange
         last = emptyMap()
         register(HostRuntime.app)
-        push(configState(HostRuntime.app.resources.configuration) + mapOf("network" to currentNetwork(HostRuntime.app), "reduceMotion" to reduceMotion(HostRuntime.app)))
+        push(configState(HostRuntime.app.resources.configuration) + mapOf("network" to currentNetwork(HostRuntime.app), "reduceMotion" to reduceMotion(HostRuntime.app), "screenReader" to screenReader(HostRuntime.app)))
     }
 
     fun stop() = HostRuntime.runOnMain { emit = null }
 
     private fun register(app: Application) {
-        if (registered) return
-        registered = true
+        if (registered === app) return
+        registered = app
         app.registerComponentCallbacks(object : ComponentCallbacks2 {
             override fun onConfigurationChanged(newConfig: Configuration) = push(configState(newConfig))
             @Deprecated("Deprecated in Java")
@@ -52,6 +53,7 @@ internal object SystemObserver {
                 override fun onChange(selfChange: Boolean) = push(mapOf("reduceMotion" to reduceMotion(app)))
             })
         }
+        accessibility(app)?.addTouchExplorationStateChangeListener { push(mapOf("screenReader" to screenReader(app))) }
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
         // 部分机型在回调数超限时抛 RuntimeException；拿不到网络事件只影响离线提示，不能影响启动
         runCatching {
@@ -62,6 +64,11 @@ internal object SystemObserver {
             })
         }
     }
+
+    private fun accessibility(context: Context) = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+
+    /** 和 Kuikly 判断读屏的条件一致：密码管理器等也算无障碍服务，但不需要名称和焦点 */
+    private fun screenReader(context: Context): String = if (accessibility(context)?.run { isEnabled && isTouchExplorationEnabled } == true) "1" else "0"
 
     private fun reduceMotion(context: Context): String =
         if (Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) "1" else "0"

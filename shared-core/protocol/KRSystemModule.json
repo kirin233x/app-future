@@ -93,6 +93,7 @@
           {"name": "language", "type": "string", "optional": true, "doc": "BCP-47", "sample": "zh-Hans-CN"},
           {"name": "fontScale", "type": "string", "optional": true, "sample": "1.15"},
           {"name": "reduceMotion", "type": "string", "enum": ["1", "0"], "optional": true, "unused": {"鸿蒙": "系统不提供"}, "sample": "0"},
+          {"name": "screenReader", "type": "string", "enum": ["1", "0"], "optional": true, "doc": "读屏（TalkBack、旁白、屏幕朗读）开着没有", "sample": "1"},
           {"name": "foreground", "type": "string", "enum": ["1", "0"], "optional": true, "sample": "1"},
           {"name": "memory", "type": "string", "enum": ["low", "critical"], "optional": true, "doc": "是事件不是状态，每次收到系统提醒都推一条，不去重", "sample": "low"}]}]},
     {"name": "cancelObserve", "call": "post",

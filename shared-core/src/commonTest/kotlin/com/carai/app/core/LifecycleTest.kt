@@ -29,6 +29,20 @@ class LifecycleTest {
         assertEquals(listOf(30_000L), away)
     }
 
+    /** 系统没告诉之前是「不知道」，不能当成没开：页面这时要用打开时的状态 */
+    @Test
+    fun screenReaderCanBeTurnedOnAndOffWhileRunning() {
+        val system = FakeSystemService()
+        val core = CoreGraph.forTest(systemService = system)
+        core.observeSystem()
+        system.emit(SystemState(dark = true))
+        assertEquals(null, core.screenReader.value)
+        system.emit(SystemState(screenReader = true))
+        assertEquals(true, core.screenReader.value)
+        system.emit(SystemState(screenReader = false))
+        assertEquals(false, core.screenReader.value)
+    }
+
     @Test
     fun reduceMotionFollowsSystemOrSetting() {
         val system = FakeSystemService()

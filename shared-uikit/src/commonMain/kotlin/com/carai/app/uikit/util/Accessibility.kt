@@ -1,17 +1,18 @@
 package com.carai.app.uikit.util
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import com.carai.app.core.i18n.i18n
 import com.carai.app.uikit.components.overlay.LocalOverlayStack
 import com.tencent.kuikly.compose.extension.nativeRef
+import com.tencent.kuikly.compose.extension.setProp
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.gestures.detectTapGestures
 import com.tencent.kuikly.compose.foundation.interaction.MutableInteractionSource
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.composed
 import com.tencent.kuikly.compose.ui.input.pointer.pointerInput
-import com.tencent.kuikly.compose.ui.platform.LocalConfiguration
 import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.semantics.contentDescription
 import com.tencent.kuikly.compose.ui.semantics.role
@@ -58,7 +59,7 @@ internal fun Modifier.tapToFocus(enabled: Boolean = true, onTap: () -> Unit): Mo
  */
 internal fun Modifier.a11yClickable(enabled: Boolean, role: Role, source: MutableInteractionSource? = null, onClick: () -> Unit): Modifier = composed {
     val described = if (enabled) Modifier else Modifier.a11y(state = i18n("ui_disabled"))
-    if (!LocalConfiguration.current.pageData.isAccessibilityRunning) return@composed described.tap(enabled, role, source, onClick)
+    if (!LocalScreenReader.current) return@composed described.tap(enabled, role, source, onClick)
     val stack = LocalOverlayStack.current
     val self = remember { arrayOfNulls<ViewRef<*>>(1) }
     described.nativeRef { self[0] = it }.tap(enabled, role, source) { stack.lastClicked = self[0]; onClick() }
@@ -68,9 +69,18 @@ private fun Modifier.tap(enabled: Boolean, role: Role, source: MutableInteractio
     if (source == null) clickable(enabled = enabled, role = role, onClick = onClick)
     else clickable(source, indication = null, enabled = enabled, role = role, onClick = onClick)
 
+/** 读屏是否打开，BasePage 提供。页面开着时用户也可能打开或关掉读屏 */
+internal val LocalScreenReader = compositionLocalOf { false }
+
+/**
+ * 读屏跳过这个组件和里面的所有内容，显示和点击不受影响。用在被弹窗盖住、移到屏幕外的内容上。
+ * 协议 `a11yHidden` 见 docs/modules/native-view.md
+ */
+internal fun Modifier.hiddenFromReader(hidden: Boolean): Modifier = setProp("a11yHidden", if (hidden) "1" else "0")
+
 /** 弹窗的标题：打开后读屏焦点移到这里，否则会停在被盖住的内容上 */
 internal fun Modifier.focusWhenOpened(): Modifier = composed {
-    if (!LocalConfiguration.current.pageData.isAccessibilityRunning) return@composed this
+    if (!LocalScreenReader.current) return@composed this
     val self = remember { arrayOfNulls<ViewRef<*>>(1) }
     LaunchedEffect(Unit) {
         // 等进场动画结束，位置定了再移

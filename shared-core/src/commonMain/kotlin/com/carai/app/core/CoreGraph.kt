@@ -106,6 +106,9 @@ import com.carai.app.core.recent.SeenRecords
 import com.carai.app.core.startup.LaunchGuard
 import com.carai.app.core.storage.KeptFiles
 import com.carai.app.core.util.Ids
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
 
 /**
@@ -285,6 +288,10 @@ class CoreGraph(private val platform: PlatformServices) {
     val lifecycle: AppLifecycle = AppLifecycle(clock)
     val memory: MemoryPressure = MemoryPressure()
 
+    private val _screenReader = MutableStateFlow<Boolean?>(null)
+    /** 读屏是否打开，随时会变；系统还没告诉时为 null */
+    val screenReader: StateFlow<Boolean?> = _screenReader.asStateFlow()
+
     /** 语言、日期数字格式、服务端文案 */
     val i18n: I18n by lazy { I18n(kv(KvIds.SETTINGS), device.systemLanguage) }
 
@@ -322,13 +329,14 @@ class CoreGraph(private val platform: PlatformServices) {
     }
 
     /**
-     * 订阅系统状态（网络 / 深色 / 语言 / 字号 / 减弱动效 / 前后台 / 内存紧张）并分发给各能力，返回取消函数。进程级调用一次（AppRuntime.start）。
+     * 订阅系统状态（网络 / 深色 / 语言 / 字号 / 减弱动效 / 读屏 / 前后台 / 内存紧张）并分发给各能力，返回取消函数。进程级调用一次（AppRuntime.start）。
      */
     fun observeSystem(): () -> Unit = system.observe { s ->
         s.network?.let(network::update)
         s.dark?.let(theme::onSystemDarkChanged)
         s.fontScale?.let(theme::onSystemFontScaleChanged)
         s.reduceMotion?.let(theme::onSystemReduceMotionChanged)
+        s.screenReader?.let { _screenReader.value = it }
         s.foreground?.let(lifecycle::update)
         s.memory?.let(memory::update)
         s.language?.let(i18n::onSystemLanguageChanged)

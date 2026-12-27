@@ -57,6 +57,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.util.touchTarget
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -185,7 +186,7 @@ private fun Hero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: 
         ProgressBar(if (hasEnergy) status.batteryPercent / 100f else 0f, Modifier.fillMaxWidth(), color = energy, trackColor = AppColors.track)
         VehicleArt(vehicle, status, now, Modifier.padding(horizontal = AppDimens.space2, vertical = AppDimens.space4))
         Row(
-            Modifier.align(Alignment.CenterHorizontally).throttleClick(onClick = onRefresh).padding(AppDimens.space1),
+            Modifier.align(Alignment.CenterHorizontally).touchTarget { throttleClick(onClick = onRefresh) }.padding(AppDimens.space1),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
             AppIcon(AppIcons.REFRESH, size = 14.dp, tint = AppColors.textSecondary)

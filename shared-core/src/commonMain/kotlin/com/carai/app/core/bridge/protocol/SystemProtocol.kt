@@ -156,6 +156,7 @@ internal object SystemProtocol {
             val language: String? = r.optional("language") { stringField(it) }  // BCP-47
             val fontScale: String? = r.optional("fontScale") { stringField(it) }
             val reduceMotion: String? = r.optional("reduceMotion") { stringField(it) }
+            val screenReader: String? = r.optional("screenReader") { stringField(it) }  // 读屏（TalkBack、旁白、屏幕朗读）开着没有
             val foreground: String? = r.optional("foreground") { stringField(it) }
             val memory: String? = r.optional("memory") { stringField(it) }  // 是事件不是状态，每次收到系统提醒都推一条，不去重
         }

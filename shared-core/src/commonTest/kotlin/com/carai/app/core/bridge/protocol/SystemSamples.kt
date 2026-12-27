@@ -31,7 +31,7 @@ internal object SystemSamples {
     const val PIN_SHORTCUT_PARAMS = """{"id": "s1", "title": "回家", "link": "carai://home"}"""
     const val PIN_SHORTCUT = """{"ok": true}"""
     const val OBSERVE_PARAMS = """{}"""
-    const val OBSERVE_CHANGED = """{"event": "progress", "network": "wifi", "dark": "1", "language": "zh-Hans-CN", "fontScale": "1.15", "reduceMotion": "0", "foreground": "1", "memory": "low"}"""
+    const val OBSERVE_CHANGED = """{"event": "progress", "network": "wifi", "dark": "1", "language": "zh-Hans-CN", "fontScale": "1.15", "reduceMotion": "0", "screenReader": "1", "foreground": "1", "memory": "low"}"""
     const val CANCEL_OBSERVE_PARAMS = """{}"""
 
     fun channel() = FakeNativeChannel()

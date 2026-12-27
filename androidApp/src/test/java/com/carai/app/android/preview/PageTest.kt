@@ -75,6 +75,8 @@ internal abstract class PageTest {
         KuiklyRenderAdapterManager.krImageAdapter = PlaceholderImages
         KuiklyRenderAdapterManager.krVideoViewAdapter = PlaceholderVideos
         val graph = AppRuntime.graph
+        // 每个测试是新的 Application，共享层还是同一份：重新订阅，系统状态才会从新的这个来
+        graph.core.observeSystem()
         // 开屏图会盖住主页。能不能弹取决于这台机器下不下得到图，所以先占掉这次机会
         graph.promotions.takeSplash()
         // 活动弹窗会挡住主页，预览时不弹；要看弹窗用 component_demo?id=image_popup

@@ -108,3 +108,11 @@ Android 11 及以下没有 GPU 模糊，自动改用接近不透明的底色；A
 
 - 地址规则：`shared-core` 的 `MediaUtilTest`。
 - 预览：`scripts/preview.sh 'component_demo?id=video' 'component_demo?id=web_view'`。预览里视频是模拟播放器，网页内容不渲染，播放器和浏览器内核必须上真机验证。
+
+## 自定义视图属性
+共享层用 `Modifier.setProp(名称, 值)` 设置、Kuikly 不认识的属性，由三端自己处理。视图会被复用，要能还原。
+
+| 属性 | 值 | Android `view/ViewProps.kt` | iOS `Views/KRViewProps.m` | 鸿蒙 `cpp/view_props.cpp` |
+|---|---|---|---|---|
+| `a11yHidden` | `"1"` 读屏跳过它和里面所有内容，`"0"` 恢复 | `importantForAccessibility` | `accessibilityElementsHidden` | `NODE_ACCESSIBILITY_MODE` |
+| `decodeToView` | `"1"`，只有鸿蒙用，见 [components](components.md) | — | — | `NODE_IMAGE_AUTO_RESIZE` |

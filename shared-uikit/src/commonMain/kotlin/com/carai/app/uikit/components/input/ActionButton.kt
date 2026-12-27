@@ -37,6 +37,7 @@ import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.semantics.clearAndSetSemantics
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
+import com.tencent.kuikly.compose.ui.text.style.TextAlign
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -71,7 +72,8 @@ fun ActionButton(
             if (loading) CircularProgressIndicator(Modifier.size(size * 0.4f), color = fg, strokeWidth = 2.dp)
             else AppIcon(icon, size = size * 0.45f, tint = fg, filled = active)
         }
-        Text(label, Modifier.clearAndSetSemantics { }, maxLines = 1, style = textStyle(AppFonts.caption, AppColors.textBody))
+        // 大字号时一行放不下「方向盘加热」，两行比截断好
+        Text(label, Modifier.clearAndSetSemantics { }, maxLines = 2, style = textStyle(AppFonts.caption, AppColors.textBody).copy(textAlign = TextAlign.Center))
     }
 }
 

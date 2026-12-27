@@ -64,6 +64,7 @@ import com.carai.app.uikit.util.rememberExposure
 import com.carai.app.uikit.util.rememberRestored
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
+import com.carai.app.uikit.util.touchTarget
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -248,7 +249,7 @@ internal fun PostBody(post: Post, graph: AppGraph, onLike: () -> Unit, maxLines:
 @Composable
 private fun LikeButton(post: Post, onLike: () -> Unit) {
     val color = if (post.liked) AppColors.danger else AppColors.textSecondary
-    Row(Modifier.a11y(if (post.likes > 0) i18n("community_like") else null, selected = post.liked).throttleClick(onClick = onLike).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(Modifier.a11y(if (post.likes > 0) i18n("community_like") else null, selected = post.liked).touchTarget { throttleClick(onClick = onLike) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         BurstIcon(post.liked)
         Text(Formats.count(post.likes, zero = i18n("community_like")), style = TextStyle(fontSize = AppFonts.caption, color = color))
     }

@@ -176,12 +176,12 @@
 | setShortcuts：长按桌面图标的菜单，整组替换 | `{items: [{id: string, title: string, link: string}]}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`unsupported` 这一端或当前桌面不支持、`failed` 系统返回失败 |
 | canPinShortcut：iOS、鸿蒙恒为 false | `{}` | `{ok: true, can: bool}` |
 | pinShortcut：系统确认框弹出就算成功 | `{id: string, title: string, link: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`unsupported` 这一端或当前桌面不支持、`failed` 系统返回失败 |
-| observe：第一次带全部状态，之后只带变化的 | `{}` | `{event: progress, network?: wifi\|cellular\|ethernet\|none\|unknown, dark?: 1\|0, language?: string, fontScale?: string, reduceMotion?: 1\|0, foreground?: 1\|0, memory?: low\|critical}` |
+| observe：第一次带全部状态，之后只带变化的 | `{}` | `{event: progress, network?: wifi\|cellular\|ethernet\|none\|unknown, dark?: 1\|0, language?: string, fontScale?: string, reduceMotion?: 1\|0, screenReader?: 1\|0, foreground?: 1\|0, memory?: low\|critical}` |
 | cancelObserve | `{}` | 不回调 |
 
 差异：`setShortcuts.items` 鸿蒙 不使用（快捷方式只能写在工程里，返回 unsupported）；`setShortcuts.title` 鸿蒙 不使用（同 items）；`setShortcuts.link` 鸿蒙 不使用（同 items）；`pinShortcut.title` iOS 不使用（返回 unsupported）；`pinShortcut.title` 鸿蒙 不使用（返回 unsupported）；`pinShortcut.link` iOS 不使用（返回 unsupported）；`pinShortcut.link` 鸿蒙 不使用（返回 unsupported）；`observe.reduceMotion` 鸿蒙 不使用（系统不提供）。
 
-字段：`seq` 递增序号；`value` 0–1，-1 恢复系统亮度；`id` 见 `NativeSdks`；`language` BCP-47；`memory` 是事件不是状态，每次收到系统提醒都推一条，不去重。
+字段：`seq` 递增序号；`value` 0–1，-1 恢复系统亮度；`id` 见 `NativeSdks`；`language` BCP-47；`screenReader` 读屏（TalkBack、旁白、屏幕朗读）开着没有；`memory` 是事件不是状态，每次收到系统提醒都推一条，不去重。
 <!-- 结束 KRSystemModule -->
 
 `observe` 进程内只有共享层一个订阅者，再次调用会替换前一个；主线程回调。事件名必须是 `progress`：鸿蒙宿主通道收到其它事件会当成终态并释放回调。
