@@ -5,6 +5,8 @@ on:
   push:
     branches: [master]
   pull_request:
+  # macOS 机器紧张时 iOS 会排不上队被取消，可以在 Actions 页面手动再跑一次
+  workflow_dispatch:
 concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
