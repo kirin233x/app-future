@@ -53,7 +53,7 @@ jobs:
       - run: |
           set -o pipefail
           xcodebuild -workspace iosApp.xcworkspace -scheme iosApp -configuration Debug -sdk iphonesimulator \
-            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|warning: .*iosApp/iosApp|^e: |BUILD|FAILED"
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO -IDEBuildingContinueBuildingAfterErrors=YES build | tee build.log | grep -E "error:|warning: .*iosApp/iosApp|^e: |BUILD|FAILED"
         working-directory: iosApp
       - if: failure()
         run: tail -150 iosApp/build.log

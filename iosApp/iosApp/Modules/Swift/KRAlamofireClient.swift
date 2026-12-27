@@ -4,8 +4,8 @@ import Foundation
 /// KRHttpModule 的网络实现（Alamofire）。ObjC 的 KRHttpModule 负责参数 / 回调，这里只管请求。
 /// 事件以 JSON 字符串回传：headers / chunk / progress / complete / error（协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt））。
 @objcMembers
-final class KRAlamofireClient: NSObject {
-    static let shared = KRAlamofireClient()
+public final class KRAlamofireClient: NSObject {
+    public static let shared = KRAlamofireClient()
 
     private let trust = KRHostTrustManager()
 
@@ -23,7 +23,7 @@ final class KRAlamofireClient: NSObject {
     private var requests: [String: Request] = [:]
     private let lock = NSLock()
 
-    func request(_ id: String, params: [String: Any], onEvent: @escaping (String) -> Void) {
+    public func request(_ id: String, params: [String: Any], onEvent: @escaping (String) -> Void) {
         let urlString = params["url"] as? String ?? ""
         let method = HTTPMethod(rawValue: (params["method"] as? String ?? "GET").uppercased())
         let timeout = (params["timeout"] as? NSNumber)?.doubleValue ?? 30
@@ -145,7 +145,7 @@ final class KRAlamofireClient: NSObject {
         lock.lock(); requests[id] = req; lock.unlock()
     }
 
-    func cancel(_ id: String) {
+    public func cancel(_ id: String) {
         lock.lock(); let r = requests.removeValue(forKey: id); lock.unlock()
         r?.cancel()
     }
