@@ -1,6 +1,7 @@
 package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
+import com.carai.app.core.config.ConfigBase
 import com.carai.app.core.config.RemoteConfig
 import com.carai.app.core.crash.CrashHttpInterceptor
 import com.carai.app.core.crash.HttpCrashUploader
@@ -24,6 +25,7 @@ import com.carai.app.core.net.socket.SocketRequest
 import com.carai.app.core.net.unwrap
 import com.carai.app.core.perf.PerfHttpInterceptor
 import com.carai.app.core.recent.RecentList
+import com.carai.app.core.startup.LaunchMode
 import com.carai.app.core.storage.KvIds
 import com.carai.app.core.trace.TraceInterceptor
 import com.carai.app.core.update.UpdateChecker
@@ -189,7 +191,13 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     // ---- 远程配置、升级、推送、长连接 ----
     /** 远程配置与功能开关，配置项在 [Flags] */
     val remoteConfig: RemoteConfig by lazy {
-        RemoteConfig(core.kv(KvIds.SETTINGS), core.clock, overridable = config.debug) { apiClient.get<ApiEnvelope<JsonObject>>("/app/config").unwrap() }
+        RemoteConfig(core.kv(KvIds.SETTINGS), core.clock, overridable = config.debug, configBase()) { apiClient.get<ApiEnvelope<JsonObject>>("/app/config").unwrap() }
+    }
+
+    private fun configBase() = when (core.launchGuard.mode.value) {
+        LaunchMode.NORMAL -> ConfigBase.LATEST
+        LaunchMode.VERIFIED_CONFIG -> ConfigBase.VERIFIED
+        LaunchMode.SAFE -> ConfigBase.DEFAULTS
     }
 
     val updates: UpdateChecker by lazy { UpdateChecker(core.kv(KvIds.SETTINGS), core.clock, core.device.appVersion) }
@@ -318,6 +326,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     /** 登记启动任务，由 AppRuntime 在宿主启动时调用一次，之后按拉起原因执行（docs/modules/startup.md） */
     fun registerStartupTasks() {
         core.startup.awaitPrivacy = { agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) } }
+        core.startup.onHealthy = { if (core.launchGuard.mode.value == LaunchMode.NORMAL) remoteConfig.markVerified() }
         core.startup.register(commonStartupTasks() + modules.flatMap { it.startupTasks })
     }
 

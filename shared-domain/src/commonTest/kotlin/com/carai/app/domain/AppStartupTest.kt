@@ -6,7 +6,10 @@ import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.platform.FakeSystemService
+import com.carai.app.core.startup.LaunchGuard
+import com.carai.app.core.startup.LaunchMode
 import com.carai.app.core.startup.LaunchReason
+import com.carai.app.core.storage.Paths
 import com.carai.app.core.time.SystemClock
 import com.carai.app.core.widget.FakeHomeWidgetService
 import com.carai.app.domain.agreement.Agreements
@@ -29,6 +32,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.builtins.serializer
 
 /** 后台拉起时只初始化用得到的部分 */
 class AppStartupTest {
@@ -129,6 +133,47 @@ class AppStartupTest {
         assertEquals(listOf("web_engine"), system.initializedSdks)
         assertEquals(0, assistantBuilt, "用到之前不创建")
     }
+
+    /** 连续几次打不开后：可选的初始化都不做，用户数据都在，恢复后补上 */
+    @Test
+    fun safeModeStartsOnlyWhatIsNeededToRecover() = runTest {
+        val core = graph.core
+        core.launchGuard.begin()
+        core.launchGuard.simulate(LaunchGuard.UNSAFE + 1)
+        core.launchGuard.begin()
+        graph.sessionManager.login(Session("mock-token", user = User("u1", "小李")))
+        core.drafts.save("post", "草稿", String.serializer())
+        startProcess()
+        core.startup.launch(LaunchReason.NORMAL)
+        core.startup.onPageShown()
+        settle()
+        assertEquals(setOf("crash", "system_state", "remote_config"), done)
+        assertTrue(system.initializedSdks.isEmpty())
+        assertNotNull(graph.sessionManager.token)
+        assertEquals("草稿", core.drafts.load("post", String.serializer()))
+
+        core.startup.exitSafeMode()
+        settle()
+        assertTrue(listOf("push", "realtime", "web_engine").all { it in done }, "$done")
+        assertEquals(LaunchMode.NORMAL, core.launchGuard.mode.value)
+        core.launchGuard.begin()
+        assertEquals(0, core.launchGuard.failures, "恢复后正常运行了一段时间")
+    }
+
+    /** 用这份配置启动成功后才算验证过 */
+    @Test
+    fun healthyLaunchVerifiesTheConfig() = runTest {
+        graph.core.launchGuard.begin()
+        startProcess()
+        graph.core.startup.launch(LaunchReason.NORMAL)
+        advanceTimeBy(LaunchGuard.HEALTHY_AFTER_MS + 5_000)
+        assertEquals("1", graph.core.files.readText(launchFile), "首页没有显示出来，不算成功")
+        graph.core.startup.onPageShown()
+        advanceTimeBy(LaunchGuard.HEALTHY_AFTER_MS + 1)
+        assertEquals("0", graph.core.files.readText(launchFile))
+    }
+
+    private val launchFile get() = Paths.join(graph.core.files.filesDir, LaunchGuard.FILE)
 
     /** 登记助手技能会创建所有业务模块，只有真的用到助手才做，而且只做一次 */
     @Test

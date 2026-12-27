@@ -6,9 +6,19 @@ static const NSUInteger kMaxStack = 20000;
 static NSUncaughtExceptionHandler *gPrevious = NULL;
 
 /// 与 KRFileModule.filesDir 同一个目录，共享层从 filesDir/crash 读
-static NSString *CrashDir(void) {
+static NSString *FilesPath(NSString *name) {
     NSString *files = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject ?: @"";
-    return [files stringByAppendingPathComponent:@"crash"];
+    return [files stringByAppendingPathComponent:name];
+}
+
+static NSString *CrashDir(void) { return FilesPath(@"crash"); }
+
+/// 连续几次没有启动成功，由共享层的 LaunchGuard 还原或清零。必须在初始化任何 SDK 之前，否则 SDK 崩溃时数不到
+static void MarkLaunch(void) {
+    NSString *path = FilesPath(@"launch/failures");
+    [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];
+    NSInteger count = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil].integerValue;
+    [[NSString stringWithFormat:@"%ld", (long)count + 1] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
 static void WriteCrash(NSString *source, NSString *type, NSString *message, NSString *stack) {
@@ -37,6 +47,7 @@ static void OnNativeException(NSException *e) {
 + (void)install {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
+        MarkLaunch();
         gPrevious = NSGetUncaughtExceptionHandler();
         NSSetUncaughtExceptionHandler(&OnNativeException);
         // 渲染层在抛出异常的线程上同步发这个通知（KuiklyRenderCore.m 的 kKuiklyFatalExceptionNotification），不用每个页面各接一次

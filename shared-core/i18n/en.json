@@ -721,6 +721,9 @@
   "main_shop": "Shop",
   "main_car": "Car",
   "main_me": "Me",
+  "main_safe_title": "CarAI had trouble opening",
+  "main_safe_hint": "Some features are off for now. Your sign-in, drafts and vehicles are unchanged.",
+  "main_safe_exit": "Restore all",
 
   "mall_not_reviewable": "This order can't be reviewed now",
   "mall_no_rating": "Please rate first",

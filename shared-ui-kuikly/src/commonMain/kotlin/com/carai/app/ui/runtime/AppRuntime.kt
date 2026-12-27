@@ -72,6 +72,7 @@ object AppRuntime {
         RoutingChannel.hostChannel = HostChannel(host)
         dispatcher = HostDispatcher(host)
         install(deviceInfoFrom(conf), appConfigFrom { conf[it] })
+        Kit.core.launchGuard.begin()
         conf["processStartMs"]?.toDoubleOrNull()?.let { Kit.core.perf.onLaunch(it.toLong()) }
         _scope = CoroutineScope(SupervisorJob() + dispatcher!! + Kit.core.crash.handler("runtime"))
         api.scope = _scope
@@ -82,6 +83,7 @@ object AppRuntime {
             listOf(StartupTask("shortcuts", StartupStage.IDLE) { s -> s.launch { graph.core.i18n.language.collect { graph.core.system.setShortcuts(DesktopShortcuts.menu) } } }),
         )
         graph.core.startup.start(scope)
+        graph.core.launchGuard.ready()
         log.i("started by host: ${graph.core.device.platformName} env=${graph.env.current.value.id}")
     }
 

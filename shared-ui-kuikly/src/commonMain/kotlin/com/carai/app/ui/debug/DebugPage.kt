@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.carai.app.uikit.util.rememberSafeScope
 import androidx.compose.runtime.setValue
+import com.carai.app.core.startup.LaunchGuard
 import com.carai.app.core.storage.Paths
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.tracker.MemoryTrackerProvider
@@ -79,6 +80,12 @@ internal class DebugPage : AppPage() {
             section("启动任务") {
                 AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {
                     out = core.startup.records.value.joinToString("\n") { "+${it.startMs}ms ${it.name} ${it.stage} ${it.state} ${it.durationMs}ms" }.ifEmpty { "（宿主没有调用 AppHost.start）" }
+                }
+            }
+            section("启动自愈（杀掉 App 再打开生效）") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton("用验证过的配置", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.launchGuard.simulate(LaunchGuard.SUSPECT); overlay.toast("已设置") }
+                    AppButton("进安全模式", Modifier.weight(1f), variant = ButtonVariant.Secondary) { core.launchGuard.simulate(LaunchGuard.UNSAFE); overlay.toast("已设置") }
                 }
             }
             section("性能（最近 100 条）") {

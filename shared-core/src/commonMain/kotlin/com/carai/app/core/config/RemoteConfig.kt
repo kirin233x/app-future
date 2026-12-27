@@ -32,6 +32,9 @@ class ConfigKey<T>(val name: String, val default: T, internal val parse: (JsonEl
     }
 }
 
+/** 启动时用哪份配置 */
+enum class ConfigBase { LATEST, /** 上次启动成功时用的 */ VERIFIED, /** 全部用内置默认值 */ DEFAULTS }
+
 /**
  * 远程配置与功能开关：不发版就能关掉有问题的功能、调参数、灰度。
  * 优先级：本地覆盖（调试面板）→ 服务端 → [ConfigKey.default]。格式不对的值按默认值处理，不会崩溃。
@@ -40,16 +43,20 @@ class ConfigKey<T>(val name: String, val default: T, internal val parse: (JsonEl
  * if (graph.remoteConfig[Flags.GENUI]) { ... }
  * val enabled by graph.remoteConfig.flow(Flags.GENUI).collectAsState(Flags.GENUI.default)
  * ```
+ * 新配置让 App 一打开就崩溃时，由 [base] 退回上次验证过的或内置默认值；有问题的那份 24 小时内不再采用，除非服务端改了内容。
  * 上次拿到的配置持久化在本地，启动立即可用；[fetch] 失败时继续用旧的。
  */
 class RemoteConfig(
     private val kv: KeyValueStore,
     private val clock: AppClock,
     private val overridable: Boolean,
+    private val base: ConfigBase = ConfigBase.LATEST,
     private val fetch: suspend () -> AppResult<JsonObject>,
 ) {
     private val log = Logger("RemoteConfig")
-    private val _remote = MutableStateFlow(kv.getObject<JsonObject>(KEY_VALUES) ?: JsonObject(emptyMap()))
+    private val _remote = MutableStateFlow(initial())
+    /** 启动时用的那份；运行中途更新的还没经过启动考验 */
+    private val loaded = _remote.value
     private val _overrides = MutableStateFlow(if (overridable) kv.getObject<JsonObject>(KEY_OVERRIDES) ?: JsonObject(emptyMap()) else JsonObject(emptyMap()))
     private val _values = MutableStateFlow(merged())
     /** 生效中的全部配置（不含默认值） */
@@ -68,6 +75,7 @@ class RemoteConfig(
         if (minIntervalMs > 0 && now - last in 0 until minIntervalMs) return true
         return when (val r = fetch()) {
             is AppResult.Success -> {
+                if (isRejected(r.value, now)) return true.also { log.w("skip rejected config") }
                 _remote.value = r.value
                 kv.putObject(KEY_VALUES, r.value)
                 kv.putLong(KEY_TIME, now)
@@ -86,6 +94,25 @@ class RemoteConfig(
         _values.value = merged()
     }
 
+    /** 用这份配置启动成功了，记下来，出问题时退回到它 */
+    fun markVerified() = kv.putObject(KEY_VERIFIED, loaded)
+
+    private fun initial(): JsonObject {
+        val empty = JsonObject(emptyMap())
+        val latest = kv.getObject<JsonObject>(KEY_VALUES) ?: empty
+        if (base == ConfigBase.LATEST) return latest
+        val verified = kv.getObject<JsonObject>(KEY_VERIFIED) ?: empty
+        if (latest != verified) {
+            log.w("reject latest config")
+            kv.putObject(KEY_REJECTED, latest)
+            kv.putLong(KEY_REJECTED_TIME, clock.nowMillis())
+            kv.putObject(KEY_VALUES, verified)
+        }
+        return if (base == ConfigBase.VERIFIED) verified else empty
+    }
+
+    private fun isRejected(value: JsonObject, now: Long) = value == kv.getObject<JsonObject>(KEY_REJECTED) && now - kv.getLong(KEY_REJECTED_TIME, 0) in 0 until REJECT_MS
+
     private fun merged() = JsonObject(_remote.value + _overrides.value)
 
     private fun <T> JsonObject.read(key: ConfigKey<T>): T = this[key.name]?.let(key.parse) ?: key.default
@@ -94,5 +121,9 @@ class RemoteConfig(
         const val KEY_VALUES = "config.values"
         const val KEY_OVERRIDES = "config.overrides"
         const val KEY_TIME = "config.time"
+        const val KEY_VERIFIED = "config.verified"
+        const val KEY_REJECTED = "config.rejected"
+        const val KEY_REJECTED_TIME = "config.rejected_time"
+        const val REJECT_MS = 24 * 3_600_000L
     }
 }

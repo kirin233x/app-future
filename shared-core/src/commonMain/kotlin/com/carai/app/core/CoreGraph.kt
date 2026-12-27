@@ -98,6 +98,7 @@ import com.carai.app.core.secure.InMemorySecureStore
 import com.carai.app.core.secure.InstallAwareSecureStore
 import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.offline.OfflineQueue
+import com.carai.app.core.startup.LaunchGuard
 import com.carai.app.core.util.Ids
 import kotlinx.serialization.json.Json
 
@@ -239,7 +240,10 @@ class CoreGraph(private val platform: PlatformServices) {
     val tracer: Tracer = Tracer(clock) { tracker.track(Tracer.EVENT, it) }
 
     /** 启动任务编排，见 docs/modules/startup.md */
-    val startup: Startup = Startup(clock, perf) { task, e -> crash.report(e, "startup $task") }
+    val startup: Startup by lazy { Startup(clock, perf, launchGuard) { task, e -> crash.report(e, "startup $task") } }
+
+    /** 连续启动失败时逐步退回，见 docs/modules/startup.md「启动自愈」 */
+    val launchGuard: LaunchGuard = LaunchGuard(files) { "${device.appVersion}/${device.versionCode}" }
 
     val drafts: DraftBox by lazy { DraftBox(kv(KvIds.RECENT), clock) { currentUserId() } }
 
@@ -283,7 +287,7 @@ class CoreGraph(private val platform: PlatformServices) {
                 "network" to network.type.value.id,
                 "trace" to tracer.records.value.lastOrNull()?.traceId.orEmpty(),
             )
-        }
+        }.also { it.onFatal = launchGuard::crashed }
     }
 
     /**

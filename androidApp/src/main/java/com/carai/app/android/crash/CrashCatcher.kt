@@ -26,6 +26,7 @@ object CrashCatcher {
     /** 在 HostRuntime.start 之前调用：共享层初始化自身的崩溃也要抓到 */
     fun install(app: Application) {
         dir = File(app.filesDir, "crash")
+        markLaunch(app)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
             if (isPageCoroutine(thread) && PageErrorGuard.onPageDead(e)) {
@@ -36,6 +37,16 @@ object CrashCatcher {
             previous?.uncaughtException(thread, e)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) runCatching { readExitReasons(app) }
+    }
+
+    /** 连续几次没有启动成功，由共享层的 LaunchGuard 还原或清零。必须在初始化任何 SDK 之前，否则 SDK 崩溃时数不到 */
+    private fun markLaunch(app: Application) {
+        runCatching {
+            val file = File(app.filesDir, "launch/failures")
+            file.parentFile?.mkdirs()
+            val count = if (file.exists()) file.readText().trim().toIntOrNull() ?: 0 else 0
+            file.writeText("${count + 1}")
+        }
     }
 
     /** 线程真的要死时由系统调用 Thread.dispatchUncaughtException；协程框架只是借用这个处理器，返回后线程照常运行 */

@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 
 /**
  * 启动任务编排：按「为什么拉起、什么阶段、依赖谁」执行 [StartupTask]。
@@ -29,6 +30,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class Startup(
     private val clock: AppClock,
     private val perf: PerfMonitor,
+    private val guard: LaunchGuard,
     private val onError: (task: String, error: Throwable) -> Unit,
 ) {
     private val log = Logger("Startup")
@@ -37,11 +39,17 @@ class Startup(
     private var scope: CoroutineScope? = null
     private var startedAt = 0L
     private val pageShown = CompletableDeferred<Unit>()
+    /** 只有页面真的显示才完成；[pageShown] 等不到会超时放行 */
+    private val firstPage = CompletableDeferred<Unit>()
     private val idle = Mutex()
+    private var watching: Job? = null
 
     private val _records = MutableStateFlow<List<StartupRecord>>(emptyList())
     /** 已执行的任务，调试面板查看 */
     val records: StateFlow<List<StartupRecord>> = _records.asStateFlow()
+
+    /** 启动成功后执行，由 AppGraph 提供 */
+    var onHealthy: () -> Unit = {}
 
     /** 等到用户同意隐私协议；由 AppGraph 提供 */
     var awaitPrivacy: suspend () -> Unit = {}
@@ -60,20 +68,41 @@ class Startup(
 
     fun launch(reason: LaunchReason) {
         val names = sorted(tasks.values.filter { reason in it.reasons })
-            .filter { it.name !in results }
+            .filter { it.name !in results && (it.essential || guard.mode.value != LaunchMode.SAFE) }
+        if (reason == LaunchReason.NORMAL && watching == null) observe()
         if (names.isEmpty()) return
         log.i("launch ${reason.id}: ${names.joinToString { it.name }}")
         names.forEach { begin(it, gated = reason == LaunchReason.NORMAL) }
         if (reason == LaunchReason.NORMAL) scope?.launch {
             // 第一个页面是原生页面、或页面出错时收不到首帧通知，不能一直等
             delay(PAGE_TIMEOUT_MS)
-            onPageShown()
+            pageShown.complete(Unit)
         }
     }
 
     /** 第一个页面的首帧画完，由 BasePage 调用 */
     fun onPageShown() {
+        firstPage.complete(Unit)
         pageShown.complete(Unit)
+    }
+
+    /** 安全模式下用户选择恢复完整功能：补上没执行的任务 */
+    fun exitSafeMode() {
+        guard.exitSafeMode()
+        observe()
+        launch(LaunchReason.NORMAL)
+    }
+
+    /** 首页真的显示出来、又正常运行了一会儿，这次启动才算成功 */
+    private fun observe() {
+        guard.opened()
+        watching?.cancel()
+        watching = scope?.launch {
+            firstPage.await()
+            delay(LaunchGuard.HEALTHY_AFTER_MS)
+            guard.healthy()
+            onHealthy()
+        }
     }
 
     private fun begin(task: StartupTask, gated: Boolean) {

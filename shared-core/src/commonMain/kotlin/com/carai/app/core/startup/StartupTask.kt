@@ -40,6 +40,7 @@ enum class StartupStage {
  * ```
  * @param reasons 哪些原因拉起时执行。[StartupStage.PROCESS] 的任务总会执行，不看这个
  * @param after 依赖的任务名。依赖会自动带上：蓝牙任务依赖 A，那么蓝牙拉起时 A 也执行，不用给 A 也加上蓝牙
+ * @param essential 安全模式（连续几次一打开就崩溃，[LaunchMode.SAFE]）下也执行。只给「没有它就没法恢复」的；[StartupStage.PROCESS] 的总会执行
  * @param needsPrivacy 要联网、采集信息或初始化第三方 SDK 时为 true，用户同意隐私协议后才执行
  */
 class StartupTask(
@@ -48,6 +49,7 @@ class StartupTask(
     val reasons: Set<LaunchReason> = setOf(LaunchReason.NORMAL),
     val after: Set<String> = emptySet(),
     val needsPrivacy: Boolean = false,
+    val essential: Boolean = false,
     val run: suspend (scope: CoroutineScope) -> Unit,
 )
 

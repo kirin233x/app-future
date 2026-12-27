@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.startup.LaunchMode
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.ui.agreement.PrivacyGate
@@ -56,6 +57,11 @@ internal class MainPage : AppPage() {
         val privacyAccepted = remember(accepted) { graph.agreements.isAccepted(Agreements.PRIVACY) }
         if (!privacyAccepted) {
             PrivacyGate(graph, topInset, bottomInset)
+            return
+        }
+        val mode by graph.core.launchGuard.mode.collectAsState()
+        if (mode == LaunchMode.SAFE) {
+            SafeHome(graph, topInset, bottomInset)
             return
         }
         // 带着目标 Tab 进来的（外部链接、快捷方式）不展示开屏，直接到用户要去的地方

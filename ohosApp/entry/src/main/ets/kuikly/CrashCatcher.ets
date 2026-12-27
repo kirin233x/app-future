@@ -42,6 +42,7 @@ export class CrashCatcher {
       return;
     }
     CrashCatcher.installed = true;
+    CrashCatcher.markLaunch(filesDir);
     try {
       errorManager.on('error', {
         // 同一个错误系统先后回调两个方法；onException 能拿到结构化的错误，这里只打日志避免记两次
@@ -57,6 +58,23 @@ export class CrashCatcher {
       hilog.warn(0x30, 'CarAI', '%{public}s', 'errorManager unavailable');
     }
     CrashCatcher.watchSystemEvents();
+  }
+
+  /** 连续几次没有启动成功，由共享层的 LaunchGuard 还原或清零。必须在初始化任何 SDK 之前，否则 SDK 崩溃时数不到 */
+  private static markLaunch(filesDir: string): void {
+    const dir = `${filesDir}/launch`;
+    const path = `${dir}/failures`;
+    try {
+      if (!fileIo.accessSync(dir)) {
+        fileIo.mkdirSync(dir);
+      }
+      const count = fileIo.accessSync(path) ? parseInt(fileIo.readTextSync(path)) || 0 : 0;
+      const file = fileIo.openSync(path, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+      fileIo.writeSync(file.fd, `${count + 1}`);
+      fileIo.closeSync(file);
+    } catch (e) {
+      hilog.warn(0x30, 'CarAI', '%{public}s', 'launch mark failed');
+    }
   }
 
   /** Index 页的 registerExceptionCallback 调用。返回可读的堆栈，供错误页显示 */

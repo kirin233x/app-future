@@ -721,6 +721,9 @@
   "main_shop": "精选",
   "main_car": "爱车",
   "main_me": "我的",
+  "main_safe_title": "App 刚才没能正常打开",
+  "main_safe_hint": "已经临时关闭可能出问题的功能。登录状态、草稿和车辆都没有变化。",
+  "main_safe_exit": "恢复完整功能",
 
   "mall_not_reviewable": "这个订单现在不能评价",
   "mall_no_rating": "请先打分",

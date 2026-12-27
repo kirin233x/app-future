@@ -11,6 +11,7 @@ import com.carai.app.core.bridge.NativeSocketEngine
 import com.carai.app.core.bridge.NativeSqlEngine
 import com.carai.app.core.bridge.NativeSystemService
 import com.carai.app.core.bridge.parseNativeObject
+import com.carai.app.core.config.ConfigBase
 import com.carai.app.core.config.ConfigKey
 import com.carai.app.core.config.RemoteConfig
 import com.carai.app.core.db.Database
@@ -283,6 +284,33 @@ class PlatformExtTest {
         // 正式包不认本地覆盖
         next.override("f", "false")
         assertTrue(RemoteConfig(kv, clock, overridable = false) { body }[flag])
+    }
+
+    /** 一打开就崩溃时退回能用的配置；有问题的那份不再采用，直到服务端改了内容 */
+    @Test
+    fun badConfigFallsBack() = runTest {
+        val n = ConfigKey.int("n", 0)
+        fun body(value: Int) = JsonObject(mapOf("n" to JsonPrimitive(value)))
+        var remote = body(1)
+        fun config(base: ConfigBase = ConfigBase.LATEST) = RemoteConfig(kv, clock, overridable = false, base) { AppResult.Success(remote) }
+        config().refresh()
+        config().markVerified()
+        remote = body(2)
+        val running = config()
+        running.refresh()
+        running.markVerified()
+        assertEquals(1, config(ConfigBase.VERIFIED)[n], "运行中途拿到的还没经过启动考验，不算验证过")
+        val next = config()
+        next.refresh()
+        assertEquals(1, next[n], "有问题的那份不再采用")
+        assertEquals(0, config(ConfigBase.DEFAULTS)[n])
+        remote = body(3)
+        next.refresh()
+        assertEquals(3, next[n], "服务端改过就用新的")
+        config(ConfigBase.VERIFIED)
+        clock.advanceMillis(25 * 3_600_000L)
+        assertTrue(config().refresh())
+        assertEquals(3, config()[n], "过了 24 小时再给一次机会")
     }
 
     @Test

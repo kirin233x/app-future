@@ -77,6 +77,9 @@ class CrashReporter(
 
     var uploader: CrashUploader? = null
 
+    /** 本次运行发生了致命问题、进程还在（页面已经不能用） */
+    var onFatal: () -> Unit = {}
+
     /** 是否允许把数据发出设备（隐私协议已同意） */
     var uploadEnabled: Boolean = false
         set(value) {
@@ -126,6 +129,7 @@ class CrashReporter(
             if (crash != null) {
                 // 鸿蒙的原生崩溃由系统在启动几秒后才告知，也走 live 导入，但它属于上次运行
                 val current = live && crash.time !in 1 until startedAt
+                if (current && crash.kind == CrashKind.FATAL) onFatal()
                 add(
                     crash.kind, crash.source, crash.type.substringAfterLast('.'), crash.message, crash.stack,
                     if (crash.time > 0) crash.time else clock.nowMillis(),
