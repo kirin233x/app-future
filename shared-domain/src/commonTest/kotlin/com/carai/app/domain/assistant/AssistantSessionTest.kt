@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Instant
 import kotlinx.serialization.json.JsonObject
 import com.carai.app.core.net.HttpResponse
+import com.carai.app.core.result.map
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import com.carai.app.core.storage.InMemoryKeyValueStore
+import com.carai.app.domain.verify.Approval
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -69,7 +71,7 @@ class AssistantSessionTest {
     private val host = object : AssistantHost {
         override fun ensure(requires: Set<RouteRequirement>) = requires.isEmpty() || allowed
         override fun open(page: String, params: Map<String, String>): Boolean { opened += page; return true }
-        override suspend fun authenticate(reason: String): AppResult<Unit> { authCount++; return auth }
+        override suspend fun approve(target: Any, reason: String): AppResult<Approval> { authCount++; return auth.map { Approval(target, Long.MAX_VALUE) } }
     }
 
     private fun session(cloud: CloudAgent? = null, habits: AssistantHabits? = null): AssistantSession {

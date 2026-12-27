@@ -37,9 +37,10 @@
 | `running: StateFlow<List<RunningCommand>>` | 执行中的指令，含别的车；按钮 loading 用 `running.of(vin)`，页面里是 `runningCommands(graph, vin)` |
 | `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 退出或重新登录时状态自动清空，之前发起的请求晚到的结果会被丢弃 |
 | `sendDestination(Destination)` | 把目的地发到车机，由车上的人确认后才开始导航。页面用 `rememberMapLauncher(graph)`，已经带这一项 |
-| `control(command, temperature?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
+| `order(command, temperature?)` | 准备一条指令：固定登录、车辆、参数，并检查权限和车型 |
+| `control(order, approval?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
 
-新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份。
+新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份，没有确认过的 `control` 会拒绝，见 [控车确认](verify.md#控车确认-graphapprover)。
 
 **只有部分车型有的功能**（加热、除霜、哨兵、宠物 / 露营模式）登记在 `VehicleFeature`：车辆接口的 `features` 说支持哪些，车况的 `active` 说哪些开着。不支持的不显示，`control` 也会拒绝；助手按清单自动生成「打开 / 关闭」两个功能。
 
@@ -55,7 +56,7 @@
 | 接口 | 说明 |
 |---|---|
 | `mine()` / `save(scene)` / `delete(id)` | 当前车的场景，按车保存在服务端 |
-| `run(scene) { progress -> }` | 服务端依次下发，App 只查询进度，离开页面不影响执行；有步骤失败时仍返回成功，看 `SceneRun.failed` |
+| `order(scene)` / `run(order, approval?) { progress -> }` | 有高风险步骤的要带 [`approval`](verify.md#控车确认-graphapprover)。服务端依次下发，App 只查询进度，离开页面不影响执行；有步骤失败时仍返回成功，看 `SceneRun.failed` |
 
 - 场景里能用的操作就是 `ControlCommand`，加了新指令这里自动能选，不用改页面。
 - 有 `warning` 的指令：手动执行前先确认并验证身份；不能放进定时场景；助手遇到会打开页面，不直接执行。

@@ -74,6 +74,7 @@ import com.carai.app.domain.upload.UploadRepository
 import com.carai.app.domain.user.UserGraph
 import com.carai.app.domain.vehicle.CarGraph
 import com.carai.app.domain.vehicle.VehicleManager
+import com.carai.app.domain.verify.Approver
 import com.carai.app.domain.verify.RemoteVerifyRepository
 import com.carai.app.domain.verify.SensitiveVerifier
 import com.carai.app.domain.web.AccountWebModule
@@ -205,7 +206,10 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
     val authRepository: AuthRepository by lazy { RemoteAuthRepository(apiClient, core.clock, plainClient) }
     val uploadRepository: UploadRepository by lazy { RemoteUploadRepository(apiClient) }
 
-    /** 敏感操作前验证本人（指纹签名或短信），页面里用 `rememberVerify(graph)`，见 docs/modules/verify.md */
+    /** 高风险操作（控车、含控车的场景）前在手机上验证本人，见 docs/modules/verify.md */
+    val approver by lazy { Approver(core.biometric, core.clock) }
+
+    /** 敏感操作前向服务端证明是本人（指纹签名或短信），页面里用 `rememberVerify(graph)`，见 docs/modules/verify.md */
     val verifier by lazy {
         val user = sessionManager.state.map { it?.user?.id }.distinctUntilChanged()
         SensitiveVerifier(RemoteVerifyRepository(apiClient), core.deviceKeys, core.secure, { core.device.deviceModel }, user) { sessionManager.current?.user?.id }
@@ -256,7 +260,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig) {
 
     /** 新开一次助手会话，由页面持有 */
     fun assistantSession(): AssistantSession {
-        val host = CoreAssistantHost(core)
+        val host = CoreAssistantHost(core, approver)
         val cloud = CloudAgent(LlmClient(config.llm, llmClient), assistant) { f -> core.router.meets(f.requires) }
         return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value } }, host, core.clock, AssistantHabits(core.kv(KvIds.RECENT)) { sessionManager.current?.user?.id })
     }

@@ -1104,6 +1104,7 @@
   "vehicle_charge_limit_range": "充电上限只能在 {0}% 到 {1}% 之间",
   "vehicle_same_start_and_end": "开始和结束时间不能相同",
   "vehicle_feature_unsupported": "这款车不支持{0}",
+  "vehicle_confirm_outdated": "车辆、账号或确认已变化，请重新操作",
   "vehicle_command_running": "指令执行中，请稍候",
   "vehicle_invalid_vin": "请输入 17 位车架号（不含 I、O、Q）",
   "vehicle_command_failed": "指令执行失败",

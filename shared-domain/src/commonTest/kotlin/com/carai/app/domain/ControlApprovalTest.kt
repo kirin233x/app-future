@@ -1,0 +1,175 @@
+package com.carai.app.domain
+
+import com.carai.app.core.CoreGraph
+import com.carai.app.core.biometric.BiometricAvailability
+import com.carai.app.core.biometric.BiometricOutcome
+import com.carai.app.core.biometric.BiometricType
+import com.carai.app.core.biometric.FakeBiometricService
+import com.carai.app.core.net.HttpEngine
+import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.HttpRequest
+import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.errorOrNull
+import com.carai.app.core.result.flatMap
+import com.carai.app.core.result.getOrNull
+import com.carai.app.core.time.FixedClock
+import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.assistant.AssistantMessage
+import com.carai.app.domain.assistant.AssistantSession
+import com.carai.app.domain.assistant.ConfirmState
+import com.carai.app.domain.router.GuardPages
+import com.carai.app.domain.scene.Scene
+import com.carai.app.domain.scene.SceneAction
+import com.carai.app.domain.session.Session
+import com.carai.app.domain.session.User
+import com.carai.app.domain.vehicle.ControlCommand
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** 高风险控车：不管从页面、助手还是场景进来，用户确认的是什么，执行的就只能是什么 */
+class ControlApprovalTest {
+    private val clock = FixedClock(Instant.parse("2026-12-27T00:00:00Z"))
+    private val biometric = FakeBiometricService()
+    private val backend = MockApi.install(MockHttpEngine(), clock)
+
+    /** 真正发到车上的：地址里带着车架号 */
+    private val sent = mutableListOf<String>()
+    private val graph = AppGraph(
+        CoreGraph.forTest(clock = clock, biometricService = biometric, httpEngine = object : HttpEngine {
+            override suspend fun execute(request: HttpRequest) = backend.execute(request).also {
+                if (request.method == HttpMethod.POST && ("/commands" in request.url || "/run" in request.url)) sent += request.url
+            }
+        }),
+        AppConfig(useMockApi = false),
+    ).apply { onAppStart(GuardPages("login", "agreement", "bind")) }
+    private val vehicles get() = graph.vehicles
+    private val current get() = vehicles.garage.value.current!!.vin
+
+    private suspend fun signIn(user: String = "u1") {
+        graph.sessionManager.login(Session("mock-token-$user", user = User(user, user)))
+        graph.agreements.accept(Agreements.PRIVACY)
+        graph.agreements.accept(Agreements.CAR_CONTROL)
+        vehicles.refresh()
+    }
+
+    /** 换到另一辆车，返回换之前的那辆 */
+    private suspend fun switchCar(): String = current.also { assertNotNull(vehicles.bind("LCARA100000000009").getOrNull()) }
+
+    @Test
+    fun riskyCommandsNeedApprovalFromAnyEntrance() = runTest {
+        signIn()
+        ControlCommand.entries.filter { it.warning != null && vehicles.garage.value.current!!.let { c -> vehicles.order(it).getOrNull()?.vin == c.vin } }.forEach { c ->
+            assertIs<AppError.Validation>(vehicles.control(c).errorOrNull(), c.name)
+            val other = graph.approver.approve(vehicles.order(ControlCommand.LOCK).getOrNull()!!, "").getOrNull()
+            assertIs<AppError.Validation>(vehicles.control(c, approval = other).errorOrNull(), "${c.name}：同意的是别的指令")
+        }
+        assertTrue(sent.isEmpty(), "$sent")
+        val order = vehicles.order(ControlCommand.UNLOCK).getOrNull()!!
+        assertNotNull(vehicles.control(order, graph.approver.approve(order, "").getOrNull()).getOrNull())
+        assertTrue(sent.single().endsWith("/vehicles/$current/commands"))
+    }
+
+    @Test
+    fun approvalIsOnlyForWhatTheUserSaw() = runTest {
+        signIn()
+        val order = vehicles.order(ControlCommand.UNLOCK).getOrNull()!!
+        val approval = graph.approver.approve(order, "").getOrNull()!!
+        assertIs<AppError.Validation>(vehicles.control(order.copy(temperature = 30.0), approval).errorOrNull(), "改了参数")
+
+        val old = switchCar()
+        assertIs<AppError.Validation>(vehicles.control(order, approval).errorOrNull(), "换了车")
+        assertIs<AppError.Validation>(vehicles.control(ControlCommand.UNLOCK, approval = approval).errorOrNull(), "换了车")
+        vehicles.select(old)
+        clock.advanceMillis(61_000)
+        assertIs<AppError.Validation>(vehicles.control(order, approval).errorOrNull(), "过期")
+
+        val again = graph.approver.approve(order, "").getOrNull()!!
+        graph.sessionManager.logout(); signIn()
+        assertIs<AppError.Validation>(vehicles.control(order, again).errorOrNull(), "同一账号重新登录过")
+        assertTrue(sent.isEmpty(), "$sent")
+    }
+
+    @Test
+    fun lowRiskCommandFollowsTheCarItWasPreparedFor() = runTest {
+        signIn()
+        val order = vehicles.order(ControlCommand.LOCK).getOrNull()!!
+        switchCar()
+        assertIs<AppError.Validation>(vehicles.control(order).errorOrNull())
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun failedOrCancelledVerificationGivesNoApproval() = runTest {
+        for (code in listOf("cancelled", "failed", "locked", "error")) {
+            biometric.outcome = BiometricOutcome(code)
+            assertTrue(graph.approver.approve("x", "") is AppResult.Failure, code)
+        }
+        biometric.availability = BiometricAvailability(false, BiometricType.NONE, "not_enrolled")
+        assertTrue(graph.approver.approve("x", "") is AppResult.Success, "没录入时，界面上的确认就是唯一一次确认")
+    }
+
+    private val AssistantSession.card get() = assertIs<AssistantMessage.Confirm>(messages.value.last())
+
+    @Test
+    fun assistantFollowsTheSameRule() = runTest {
+        signIn()
+        val s = graph.assistantSession()
+        s.send("解锁车辆")
+        biometric.outcome = BiometricOutcome("cancelled")
+        s.confirm(s.card.id)
+        assertEquals(ConfirmState.WAITING, s.card.state)
+        biometric.outcome = BiometricOutcome("failed")
+        s.confirm(s.card.id)
+        assertEquals(ConfirmState.FAILED, s.card.state)
+        assertTrue(sent.isEmpty())
+
+        biometric.outcome = BiometricOutcome("ok")
+        s.send("解锁车辆")
+        switchCar()
+        val asked = biometric.reasons.size
+        s.confirm(s.card.id)
+        assertEquals(ConfirmState.CANCELLED, s.card.state)
+        assertEquals(asked, biometric.reasons.size, "已经作废，不用再验证")
+        assertTrue(sent.isEmpty(), "$sent")
+
+        s.send("解锁车辆")
+        s.confirm(s.card.id)
+        assertEquals(ConfirmState.DONE, s.card.state)
+        assertTrue(sent.single().endsWith("/vehicles/$current/commands"))
+    }
+
+    @Test
+    fun assistantCardDiesWithTheLogin() = runTest {
+        signIn()
+        val s = graph.assistantSession()
+        s.send("打开后备箱")
+        graph.sessionManager.logout(); signIn("u2")
+        s.confirm(s.card.id)
+        assertEquals(ConfirmState.CANCELLED, s.card.state)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun riskySceneNeedsApprovalForTheSameCar() = runTest {
+        signIn()
+        val scenes = graph.car.scenes
+        val scene = scenes.save(Scene(name = "透气", actions = listOf(SceneAction(ControlCommand.WINDOW_OPEN)))).getOrNull()!!
+        assertIs<AppError.Validation>(scenes.run(scene).errorOrNull())
+        val order = scenes.order(scene).getOrNull()!!
+        val approval = graph.approver.approve(order, "").getOrNull()!!
+        val old = switchCar()
+        assertIs<AppError.Validation>(scenes.run(order, approval).errorOrNull())
+        assertTrue(sent.isEmpty(), "$sent")
+        vehicles.select(old)
+        assertTrue(scenes.order(scene).flatMap { scenes.run(it, approval) }.getOrNull()!!.failed.isEmpty())
+        assertTrue(old in sent.single())
+    }
+}

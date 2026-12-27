@@ -41,7 +41,7 @@ class VehicleWidgetTest {
         assertEquals("已上锁", last.status)
         assertTrue(last.hint.isEmpty() && last.title.isNotEmpty() && last.link.startsWith("carai://"))
 
-        graph.vehicles.control(ControlCommand.UNLOCK)
+        graph.control(ControlCommand.UNLOCK)
         settle()
         assertEquals("未上锁", last.status)
         graph.core.i18n.select(AppLanguage.EN)

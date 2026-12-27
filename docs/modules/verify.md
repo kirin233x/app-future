@@ -6,10 +6,23 @@
 | 要做什么 | 用哪个 |
 |---|---|
 | 服务端必须确认是本人（授权用车、解绑、支付、改手机号） | 这里 |
-| 只在手机上再确认一次（解锁车门、开后备箱），服务端不核对 | [biometric](biometric.md) |
+| 控车、执行用车场景：手机上确认本人，执行时由 domain 检查 | `graph.approver`，见下一节 |
+| 只想弹一次系统验证，不涉及执行什么 | [biometric](biometric.md) |
+
+## 控车确认 `graph.approver`
+高风险指令（`ControlCommand.warning` 不为空）和含这些指令的场景，没有凭据就执行不了，检查在 `VehicleManager.control` 和 `SceneService.run` 里，页面、助手都绕不过去。
+```kotlin
+val order = graph.vehicles.order(command).getOrElse { .. }        // 固定哪次登录、哪辆车、什么参数
+val approval = overlay.approve(graph, order, 标题, 后果, "验证身份以解锁") ?: return@launch   // ui/common/Approve.kt：弹窗 + 指纹
+graph.vehicles.control(order, approval)
+```
+- 凭据（`Approval`）只能由 `Approver` 发出，只对那一个 `order` 有效，1 分钟过期。期间换了车、重新登录、改了参数都会被拒绝，提示重新操作。
+- 助手的确认卡片走同一套：`AssistantFunction` 写 `target = { vehicles.order(command) }`，执行时带上 `call.approval`。
+- 控车按钮直接用 `rememberVehicleControl(graph)`，上面的步骤都在里面。
+- **它只证明手机这边是本人。** 控车接口的最终鉴权在服务端；后端支持后，可以在这里再接下面的一次性凭证。
 
 ## 用法
-页面里只用一个函数，验证码弹窗、改用短信、提示开通都由它处理：
+下面都是 `graph.verifier`。页面里只用一个函数，验证码弹窗、改用短信、提示开通都由它处理：
 ```kotlin
 val verify = rememberVerify(graph)              // ui/common/Verify.kt，前提是已登录
 scope.launch {

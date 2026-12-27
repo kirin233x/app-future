@@ -26,9 +26,9 @@ class FeatureSkill(private val vehicles: VehicleManager) : AssistantSkill {
             description = "远程${i18nZh(command.textId)}" + if (on && f.description.isNotEmpty()) "：${f.description}" else "",
             risk = if (command.warning != null) FunctionRisk.HIGH else FunctionRisk.LOW,
             examples = phrases, requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired),
-            immediate = true, chain = phrases, warning = command.warning,
-        ) {
-            when (val r = vehicles.control(command)) {
+            immediate = true, chain = phrases, warning = command.warning, target = { vehicles.order(command) },
+        ) { call ->
+            when (val r = vehicles.control(command, approval = call.approval)) {
                 is AppResult.Failure -> AssistantReply.Failed("${i18nZh(command.textId)}失败：${r.error.userMessage}")
                 is AppResult.Success -> AssistantReply.Text("${i18nZh(command.textId)}成功", if (on && f.off.warning == null) listOf(i18nZh(f.off.textId)) else emptyList())
             }

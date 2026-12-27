@@ -35,7 +35,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     val api: CarApi by lazy { VehicleCarApi(vehicles) }
 
     /** 车库 / 车况 / 控车指令的唯一数据源，页面里用 `graph.vehicles` */
-    val vehicles by lazy { VehicleManager(RemoteVehicleRepository(ctx.apiClient), ctx.session, core.cache, core.kv(KvIds.SETTINGS)) }
+    val vehicles by lazy { VehicleManager(RemoteVehicleRepository(ctx.apiClient), ctx.session, core.cache, core.kv(KvIds.SETTINGS), core.clock) }
 
     /** 桌面小组件「车况」 */
     val widget by lazy { VehicleWidget(vehicles, ctx.session, core.homeWidgets, core.i18n.language, core.clock) }
@@ -43,7 +43,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     val sceneRepository: SceneRepository by lazy { RemoteSceneRepository(ctx.apiClient) }
 
     /** 当前车的用车场景 */
-    val scenes by lazy { SceneService(sceneRepository, vehicles) }
+    val scenes by lazy { SceneService(sceneRepository, vehicles, ctx.session, core.clock) }
     val vehicleShareRepository: VehicleShareRepository by lazy { RemoteVehicleShareRepository(ctx.apiClient) }
 
     /** 车辆系统升级；App 自己的升级是 `graph.updates` */

@@ -3,6 +3,7 @@ package com.carai.app.domain.assistant
 import com.carai.app.core.log.Logger
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.getOrNull
 import com.carai.app.core.router.RouteRequirement
 import com.carai.app.core.time.AppClock
 import com.carai.app.domain.assistant.understand.LocalPlan
@@ -11,6 +12,8 @@ import com.carai.app.domain.assistant.understand.SpokenDelay
 import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.DslParser
 import com.carai.app.domain.genui.dsl.UiNode
+import com.carai.app.domain.verify.Approval
+import com.carai.app.domain.verify.Approver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,9 +31,9 @@ sealed interface AssistantMessage {
     data class Thinking(override val id: Int) : AssistantMessage
     data class Reply(override val id: Int, val text: String, val suggestions: List<String> = emptyList(), val source: AnswerSource? = null, val failed: Boolean = false) : AssistantMessage
     data class Card(override val id: Int, val text: String, val node: UiNode, val data: DataContext, val source: AnswerSource) : AssistantMessage
-    /** 高风险操作的确认卡片 */
+    /** 高风险操作的确认卡片。[target] 是用户看到卡片时要操作的对象 */
     data class Confirm(
-        override val id: Int, val title: String, val call: FunctionCall, val createdAt: Long,
+        override val id: Int, val title: String, val call: FunctionCall, val target: Any, val createdAt: Long,
         val state: ConfirmState = ConfirmState.WAITING, val result: String = "", val warning: String = "",
     ) : AssistantMessage
 }
@@ -41,8 +44,8 @@ interface AssistantHost {
     fun ensure(requires: Set<RouteRequirement>): Boolean
     /** 打开页面；页面不存在或被拦截时返回 false */
     fun open(page: String, params: Map<String, String>): Boolean
-    /** 验证指纹 / 面容。设备没有录入时返回成功（确认卡片本身就是一次确认） */
-    suspend fun authenticate(reason: String): AppResult<Unit>
+    /** 验证指纹 / 面容，得到对 [target] 的同意，见 [Approver] */
+    suspend fun approve(target: Any, reason: String): AppResult<Approval>
 }
 
 /**
@@ -171,12 +174,13 @@ class AssistantSession(
         try {
             // 等待期间可能退出了登录或换了车，执行前再查一次
             if (!host.ensure(f.requires)) return@exclusive update(m)
-            when (val auth = host.authenticate("验证身份以${f.title}")) {
+            if (f.targetOf(m.call).getOrNull() != m.target) return@exclusive update(m.copy(state = ConfirmState.CANCELLED, result = "车辆或账号变了，需要的话请再说一次"))
+            val approval = when (val r = host.approve(m.target, "验证身份以${f.title}")) {
                 is AppResult.Failure ->
-                    return@exclusive update(if (auth.error is AppError.Cancelled) m else m.copy(state = ConfirmState.FAILED, result = auth.error.userMessage))
-                is AppResult.Success -> Unit
+                    return@exclusive update(if (r.error is AppError.Cancelled) m else m.copy(state = ConfirmState.FAILED, result = r.error.userMessage))
+                is AppResult.Success -> r.value
             }
-            val reply = run(f, m.call)
+            val reply = run(f, m.call.copy(approval = approval))
             update(m.copy(state = if (reply is AssistantReply.Failed) ConfirmState.FAILED else ConfirmState.DONE, result = reply.text))
         } catch (e: CancellationException) {
             // 页面退出：指令可能已经发出，不能显示成「未执行」
@@ -210,8 +214,15 @@ class AssistantSession(
             return false
         }
         if (f.risk == FunctionRisk.HIGH) {
+            val target = when (val r = f.targetOf(call)) {
+                is AppResult.Failure -> {
+                    add { AssistantMessage.Reply(it, "${f.title}失败：${r.error.userMessage}", source = source, failed = true) }
+                    return false
+                }
+                is AppResult.Success -> r.value
+            }
             remember(null)
-            add { AssistantMessage.Confirm(it, f.title, call, clock.nowMillis(), warning = f.warning.orEmpty()) }
+            add { AssistantMessage.Confirm(it, f.title, call, target, clock.nowMillis(), warning = f.warning.orEmpty()) }
             return true
         }
         val reply = thinking { run(f, call) }

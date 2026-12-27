@@ -2,13 +2,16 @@ package com.carai.app.domain
 
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.errorOrNull
+import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.Destination
 import com.carai.app.domain.vehicle.VehicleFeature
+import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.isOn
 import com.carai.app.domain.vehicle.supports
 import kotlinx.coroutines.test.runTest
@@ -25,21 +28,26 @@ internal suspend fun ownerGraph(): AppGraph = AppGraph(CoreGraph.forTest(), AppC
     vehicles.refresh()
 }
 
+/** 按真实步骤下发：准备 → 需要确认的先验证身份 → 执行 */
+internal suspend fun AppGraph.control(command: ControlCommand): AppResult<VehicleStatus> = vehicles.order(command).flatMap { order ->
+    if (command.warning == null) vehicles.control(order) else approver.approve(order, "").flatMap { vehicles.control(order, it) }
+}
+
 /** 车型能力 */
 class VehicleTest {
     @Test
     fun featureTurnsOnAndOff() = runTest {
         val g = ownerGraph()
         VehicleFeature.entries.forEach { f ->
-            assertTrue(g.vehicles.control(f.on).getOrNull()!!.isOn(f), f.id)
-            assertFalse(g.vehicles.control(f.off).getOrNull()!!.isOn(f), f.id)
+            assertTrue(g.control(f.on).getOrNull()!!.isOn(f), f.id)
+            assertFalse(g.control(f.off).getOrNull()!!.isOn(f), f.id)
         }
         // 宠物和露营模式只能开一个，关掉空调就一起退出
-        g.vehicles.control(ControlCommand.PET_MODE_ON)
-        val camp = g.vehicles.control(ControlCommand.CAMP_MODE_ON).getOrNull()!!
+        g.control(ControlCommand.PET_MODE_ON)
+        val camp = g.control(ControlCommand.CAMP_MODE_ON).getOrNull()!!
         assertEquals(listOf(VehicleFeature.CAMP_MODE.id), camp.active)
         assertTrue(camp.acOn)
-        assertFalse(g.vehicles.control(ControlCommand.AC_OFF).getOrNull()!!.isOn(VehicleFeature.CAMP_MODE))
+        assertFalse(g.control(ControlCommand.AC_OFF).getOrNull()!!.isOn(VehicleFeature.CAMP_MODE))
     }
 
     @Test
@@ -49,7 +57,7 @@ class VehicleTest {
         val car = g.vehicles.garage.value.current!!
         assertFalse(car.supports(VehicleFeature.SEAT_HEAT))
         assertTrue(car.supports(ControlCommand.UNLOCK))
-        val error = assertIs<AppError.Validation>(g.vehicles.control(ControlCommand.SEAT_HEAT_ON).errorOrNull())
+        val error = assertIs<AppError.Validation>(g.control(ControlCommand.SEAT_HEAT_ON).errorOrNull())
         assertTrue("座椅加热" in error.userMessage)
         assertTrue(g.vehicles.commandRecords(null, 20).getOrNull()!!.items.isEmpty(), "不支持的指令不能发出去")
     }

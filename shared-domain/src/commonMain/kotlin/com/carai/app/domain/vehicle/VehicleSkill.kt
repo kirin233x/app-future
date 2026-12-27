@@ -14,6 +14,7 @@ import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
+import com.carai.app.domain.verify.Approval
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -75,11 +76,11 @@ class VehicleSkill(private val vehicles: VehicleManager) : AssistantSkill {
 
     /** 要确认的指令按 [ControlCommand.warning] 自动算高风险 */
     private fun control(name: String, command: ControlCommand, title: String, description: String, example: String, vararg short: String) =
-        AssistantFunction(name, title, description, if (command.warning != null) FunctionRisk.HIGH else FunctionRisk.LOW, listOf(example), requires = OWNER, immediate = true, chain = listOf(example) + short, warning = command.warning) { send(command) }
+        AssistantFunction(name, title, description, if (command.warning != null) FunctionRisk.HIGH else FunctionRisk.LOW, listOf(example), requires = OWNER, immediate = true, chain = listOf(example) + short, warning = command.warning, target = { vehicles.order(command) }) { send(command, approval = it.approval) }
 
-    private suspend fun send(command: ControlCommand, temperature: Double? = null): AssistantReply {
+    private suspend fun send(command: ControlCommand, temperature: Double? = null, approval: Approval? = null): AssistantReply {
         ready()?.let { return it }
-        return when (val r = vehicles.control(command, temperature)) {
+        return when (val r = vehicles.control(command, temperature, approval)) {
             is AppResult.Failure -> AssistantReply.Failed("${i18nZh(command.textId)}失败：${r.error.userMessage}")
             is AppResult.Success -> AssistantReply.Text(
                 if (command == ControlCommand.AC_ON) "空调已打开，目标 ${Formats.temperature(r.value.acTargetCelsius)}，车内现在 ${Formats.temperature(r.value.cabinCelsius)}"

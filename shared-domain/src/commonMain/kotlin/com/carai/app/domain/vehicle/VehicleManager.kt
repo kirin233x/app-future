@@ -9,10 +9,12 @@ import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.time.AppClock
 import com.carai.app.core.util.PollStep
 import com.carai.app.core.util.Validators
 import com.carai.app.core.util.poll
 import com.carai.app.domain.session.SessionManager
+import com.carai.app.domain.verify.Approval
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +23,9 @@ import kotlinx.coroutines.flow.update
 
 /** 正在执行的一条指令。每次执行是一个新对象，结束时只移除自己，不影响后来的同一条指令 */
 class RunningCommand internal constructor(val vin: String, val command: ControlCommand)
+
+/** 一条准备好的控车指令，见 [VehicleManager.order] */
+data class ControlOrder(val loginId: Long?, val vin: String, val command: ControlCommand, val temperature: Double?)
 
 /** 这辆车正在执行的指令 */
 fun List<RunningCommand>.of(vin: String): Set<ControlCommand> = filter { it.vin == vin }.map { it.command }.toSet()
@@ -36,6 +41,7 @@ class VehicleManager(
     private val session: SessionManager,
     cache: CacheStore,
     private val kv: KeyValueStore,
+    private val clock: AppClock,
 ) {
     /** 按账号隔离，退出登录时由 AppGraph 统一清掉 */
     private val cache = cache.namespace("vehicle", perUser = true)
@@ -95,16 +101,28 @@ class VehicleManager(
         return repo.status(vin).onSuccess { publish(it, loginId) }
     }
 
+    /** 准备一条指令：固定是哪次登录、哪辆车、什么参数，并检查能不能执行。给用户确认的和最后执行的都是它 */
+    suspend fun order(command: ControlCommand, temperature: Double? = null): AppResult<ControlOrder> =
+        currentFor(SharePermission.CONTROL).flatMap { vehicle ->
+            if (vehicle.supports(command)) AppResult.Success(ControlOrder(session.loginId, vehicle.vin, command, temperature))
+            else AppResult.Failure(AppError.Validation(i18n("vehicle_feature_unsupported", VehicleFeature.of(command)?.label.orEmpty())))
+        }
+
+    /** 马上下发一条指令。[ControlCommand.warning] 不为空的要先走 [order] 让用户确认 */
+    suspend fun control(command: ControlCommand, temperature: Double? = null, approval: Approval? = null): AppResult<VehicleStatus> =
+        order(command, temperature).flatMap { control(it, approval) }
+
     /**
-     * 下发指令并等待执行结果，成功后刷新车况。同一指令执行中重复调用会被拒绝。
-     * 生物识别等二次确认在调用前由 UI 完成。
+     * 下发指令并等待执行结果，成功后刷新车况。同一辆车的同一条指令执行中会被拒绝。
+     * 准备之后换了车、换了登录，或高风险指令没有有效的 [approval]，都不会下发。
      */
-    suspend fun control(command: ControlCommand, temperature: Double? = null): AppResult<VehicleStatus> {
-        val vehicle = _garage.value.current ?: return noVehicle()
-        val vin = vehicle.vin
-        vehicle.denied(SharePermission.CONTROL)?.let { return it }
-        if (!vehicle.supports(command)) return AppResult.Failure(AppError.Validation(i18n("vehicle_feature_unsupported", VehicleFeature.of(command)?.label.orEmpty())))
-        val loginId = session.loginId
+    suspend fun control(order: ControlOrder, approval: Approval? = null): AppResult<VehicleStatus> {
+        val now = when (val r = order(order.command, order.temperature)) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
+        if (now != order || (order.command.warning != null && approval?.covers(order, clock.nowMillis()) != true)) return outdated()
+        val (loginId, vin, command, temperature) = order
         val mine = occupy(vin, command) ?: return AppResult.Failure(AppError.Validation(i18n("vehicle_command_running")))
         try {
             return repo.sendCommand(vin, ControlRequest(command, temperature))
@@ -219,6 +237,8 @@ class VehicleManager(
 
     /** 发起操作的那次登录已经结束，剩下的步骤不能再用现在的身份去做 */
     private fun ended() = AppResult.Failure(AppError.Unauthorized())
+
+    private fun outdated() = AppResult.Failure(AppError.Validation(i18n("vehicle_confirm_outdated")))
 
     private fun noVehicle() = AppResult.Failure(AppError.Validation(i18n("common_no_vehicle")))
 

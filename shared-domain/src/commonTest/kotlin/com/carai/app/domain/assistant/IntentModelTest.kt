@@ -22,6 +22,7 @@ import com.carai.app.domain.assistant.understand.TinyIntentModel
 import com.carai.app.domain.message.MessageSender
 import com.carai.app.domain.message.QuietDays
 import com.carai.app.domain.message.QuietHours
+import com.carai.app.domain.verify.Approval
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -169,7 +170,7 @@ class IntentModelTest {
         val host = object : AssistantHost {
             override fun ensure(requires: Set<RouteRequirement>) = true
             override fun open(page: String, params: Map<String, String>) = opened.add(page to params["content"])
-            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+            override suspend fun approve(target: Any, reason: String) = AppResult.Success(Approval(target, Long.MAX_VALUE))
         }
         val s = AssistantSession(registry, local, { null }, host, FixedClock(DateTimes.fromMillis(1_000_000)))
         fun reply() = assertIs<AssistantMessage.Reply>(s.messages.value.last())
@@ -199,7 +200,7 @@ class IntentModelTest {
         val host = object : AssistantHost {
             override fun ensure(requires: Set<RouteRequirement>) = true
             override fun open(page: String, params: Map<String, String>) = opened.add(page)
-            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+            override suspend fun approve(target: Any, reason: String) = AppResult.Success(Approval(target, Long.MAX_VALUE))
         }
         val s = AssistantSession(registry, local, { null }, host, FixedClock(DateTimes.fromMillis(1_000_000)))
         fun said() = assertIs<AssistantMessage.Reply>(s.messages.value.last()).text
@@ -256,7 +257,7 @@ class IntentModelTest {
         val host = object : AssistantHost {
             override fun ensure(requires: Set<RouteRequirement>) = true
             override fun open(page: String, params: Map<String, String>) = true
-            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+            override suspend fun approve(target: Any, reason: String) = AppResult.Success(Approval(target, Long.MAX_VALUE))
         }
         val s = AssistantSession(g.assistant, LocalUnderstanding(g.assistant, model), { null }, host, g.core.clock)
         fun quiet() = g.message.notificationSettings.prefs.value.quietHours
@@ -298,7 +299,7 @@ class IntentModelTest {
         val host = object : AssistantHost {
             override fun ensure(requires: Set<RouteRequirement>) = true
             override fun open(page: String, params: Map<String, String>) = true
-            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+            override suspend fun approve(target: Any, reason: String) = AppResult.Success(Approval(target, Long.MAX_VALUE))
         }
         g.vehicles.refresh()
         fun acOn() = g.vehicles.status.value!!.acOn
@@ -382,7 +383,7 @@ class IntentModelTest {
         val host = object : AssistantHost {
             override fun ensure(requires: Set<RouteRequirement>) = true
             override fun open(page: String, params: Map<String, String>) = true
-            override suspend fun authenticate(reason: String) = AppResult.Success(Unit)
+            override suspend fun approve(target: Any, reason: String) = AppResult.Success(Approval(target, Long.MAX_VALUE))
         }
         val s = AssistantSession(g.assistant, LocalUnderstanding(g.assistant, model), { null }, host, g.core.clock)
         fun last() = s.messages.value.last() as AssistantMessage.Reply

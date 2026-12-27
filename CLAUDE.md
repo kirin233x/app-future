@@ -120,7 +120,8 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 图片 / 视频选择 | `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径；`pickVideos(..)` 选或拍视频，不压缩、有大小上限 | [media](docs/modules/media.md) |
 | 分享 | `overlay.share(ShareContent.Link(url, title, description, imageUrl))`：渠道面板 + 海报；存一块界面成图片用 `rememberSnapshotState`；接渠道 SDK 写 `ShareAdapter` | [share](docs/modules/share.md) |
 | 录音 / 播放音频 | `core.recorder.record()` 录到 `stop()` 才返回文件，音量看 `state`；`core.player.play(source)`；协程取消就是取消 | [audio](docs/modules/audio.md) |
-| 生物识别 | `core.biometric.authenticate("原因")`（控车敏感操作前） | [biometric](docs/modules/biometric.md) |
+| 控车确认 | 先 `graph.vehicles.order(command)`，高风险的再 `overlay.approve(graph, order, ..)` 拿到 `approval`，最后 `control(order, approval)`；没有凭据会被拒绝。按钮直接用 `rememberVehicleControl(graph)` | [verify](docs/modules/verify.md) |
+| 生物识别 | `core.biometric.authenticate("原因")`：只弹一次系统验证；控车不用它 | [biometric](docs/modules/biometric.md) |
 | 敏感操作验证 | `rememberVerify(graph)(SensitiveAction.X)` 拿到凭证，请求带 `ticket.headers`；指纹签名，用不了时自动改短信 | [verify](docs/modules/verify.md) |
 | 开屏 / 首页弹窗 | `graph.promotions`，后台下发、控制次数和时间；单独弹一张图用 `overlay.imagePopup(url)` | [promotion](docs/modules/promotion.md) |
 | 桌面小组件 | `core.homeWidgets.update(id, HomeWidgetContent(..))`，三端原生显示；车况小组件由 `VehicleWidget` 更新 | [widget](docs/modules/widget.md) |

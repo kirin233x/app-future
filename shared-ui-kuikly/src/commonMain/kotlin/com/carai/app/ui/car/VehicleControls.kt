@@ -6,8 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
-import com.carai.app.core.result.AppError
-import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.getOrElse
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Formats
@@ -24,6 +23,7 @@ import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.isOn
 import com.carai.app.domain.vehicle.of
 import com.carai.app.domain.vehicle.supports
+import com.carai.app.ui.common.approve
 import com.carai.app.uikit.components.ActionButton
 import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.LocalOverlay
@@ -143,17 +143,12 @@ internal fun rememberVehicleControl(graph: AppGraph): (command: ControlCommand, 
         { command, temperature ->
             if (Router.ensure(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)) {
                 scope.launch {
-                    val warning = command.warning
-                    if (warning != null) {
-                        if (!overlay.confirm(i18n("car_confirm_command", command.label), warning)) return@launch
-                        val auth = graph.core.biometric.authenticateIfEnrolled(i18n("car_verify_for_command", command.label))
-                        if (auth is AppResult.Failure) {
-                            if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
-                            return@launch
-                        }
+                    val order = graph.vehicles.order(command, temperature).getOrElse { overlay.toast(it.userMessage); return@launch }
+                    val approval = command.warning?.let { warning ->
+                        overlay.approve(graph, order, i18n("car_confirm_command", command.label), warning, i18n("car_verify_for_command", command.label)) ?: return@launch
                     }
                     graph.core.tracker.click("vehicle_control", mapOf("command" to command.name.lowercase()))
-                    graph.vehicles.control(command, temperature)
+                    graph.vehicles.control(order, approval)
                         .onSuccess { overlay.toast(i18n("car_command_done", command.label)) }
                         .onFailure { overlay.toast(it.userMessage) }
                 }

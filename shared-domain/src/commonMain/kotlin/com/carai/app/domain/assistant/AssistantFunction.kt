@@ -1,6 +1,8 @@
 package com.carai.app.domain.assistant
 
+import com.carai.app.core.result.AppResult
 import com.carai.app.core.router.RouteRequirement
+import com.carai.app.domain.verify.Approval
 import kotlinx.serialization.json.JsonObject
 
 /** 风险等级决定执行方式。拿不准时往高了定 */
@@ -31,7 +33,11 @@ data class FunctionParam(
 )
 
 /** 一次调用。[args] 来自模型识别，按不可信输入处理 */
-data class FunctionCall(val name: String, val args: Map<String, String> = emptyMap()) {
+data class FunctionCall(
+    val name: String, val args: Map<String, String> = emptyMap(),
+    /** 用户在确认卡片上同意并验证过身份；只由 [AssistantSession] 填，高风险功能执行时交给业务代码检查 */
+    val approval: Approval? = null,
+) {
     /** 去掉首尾空白，空串当作没传 */
     fun arg(name: String): String? = args[name]?.trim()?.takeIf { it.isNotEmpty() }
 }
@@ -50,6 +56,8 @@ data class FunctionCall(val name: String, val args: Map<String, String> = emptyM
  * @param immediate 只能马上执行。用户说的是以后（「十分钟后打开空调」）时先问要不要现在做，不会直接执行。控车类功能要写
  * @param chain 可以和别的功能连着说的短句，如「锁车关空调」里的「锁车」。只写意思唯一的命令，不写「车锁了」这种也可能是陈述的话
  * @param warning 高风险功能的确认卡片上给用户看的提醒，写清楚执行后会怎样
+ * @param target 高风险功能这次要操作的对象（如哪辆车、什么指令），出确认卡片时固定下来，确认期间变了就作废；取不到时说明原因，不出卡片。
+ *   控车用 `vehicles.order(command)`，执行时带上 [FunctionCall.approval]。不写就是这次调用本身
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
 class AssistantFunction(
@@ -66,6 +74,7 @@ class AssistantFunction(
     val immediate: Boolean = false,
     val chain: List<String> = emptyList(),
     val warning: String? = null,
+    private val target: (suspend () -> AppResult<Any>)? = null,
     private val action: suspend (FunctionCall) -> AssistantReply,
 ) {
     private val sentences = patterns.map(::SentencePattern)
@@ -86,6 +95,9 @@ class AssistantFunction(
 
     /** 参数取值不合理的原因，没有问题时为 null */
     fun problem(call: FunctionCall): String? = params.firstNotNullOfOrNull { p -> call.arg(p.name)?.let(p.problem) }
+
+    /** 这次要用户确认的对象 */
+    internal suspend fun targetOf(call: FunctionCall): AppResult<Any> = target?.invoke() ?: AppResult.Success(call)
 
     /** 参数不合理时不执行，返回原因 */
     suspend fun execute(call: FunctionCall): AssistantReply = problem(call)?.let { AssistantReply.Failed(it) } ?: action(call)

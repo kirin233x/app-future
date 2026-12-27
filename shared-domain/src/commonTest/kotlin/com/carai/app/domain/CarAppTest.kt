@@ -130,9 +130,9 @@ class CarAppTest {
         assertIs<AppError.Validation>(g.vehicles.control(ControlCommand.UNLOCK).errorOrNull())
         g.vehicles.refresh()
         assertTrue(g.vehicles.refreshStatus().getOrNull()!!.locked)
-        val first = async(start = CoroutineStart.UNDISPATCHED) { g.vehicles.control(ControlCommand.UNLOCK) }
+        val first = async(start = CoroutineStart.UNDISPATCHED) { g.control(ControlCommand.UNLOCK) }
         assertEquals(setOf(ControlCommand.UNLOCK), g.vehicles.running.value.of(g.vehicles.garage.value.current!!.vin))
-        assertIs<AppError.Validation>(g.vehicles.control(ControlCommand.UNLOCK).errorOrNull())
+        assertIs<AppError.Validation>(g.control(ControlCommand.UNLOCK).errorOrNull())
         assertFalse(first.await().getOrNull()!!.locked)
         assertFalse(g.vehicles.status.value!!.locked)
         assertTrue(g.vehicles.running.value.isEmpty())

@@ -7,8 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
-import com.carai.app.core.result.AppError
-import com.carai.app.core.result.AppResult
+import com.carai.app.core.result.getOrElse
 import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.scene.Scene
@@ -16,6 +15,7 @@ import com.carai.app.domain.scene.SceneRun
 import com.carai.app.domain.scene.SceneTemplates
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.HintText
+import com.carai.app.ui.common.approve
 import com.carai.app.ui.common.minuteText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -65,20 +65,14 @@ internal class ScenesPage : AppPage() {
 
         fun run(scene: Scene, ask: Boolean = false) = scope.launch {
             if (running != null) { overlay.toast(i18n("scene_scene_busy")); return@launch }
-            if (scene.warnings.isNotEmpty() || ask) {
-                val detail = scene.warnings.ifEmpty { listOf(scene.actions.joinToString(i18n("common_list_separator")) { it.label }) }.joinToString("\n")
-                if (!overlay.confirm(i18n("scene_confirm_run", scene.name), detail, confirmText = i18n("scene_run"))) return@launch
-            }
-            if (scene.warnings.isNotEmpty()) {
-                val auth = graph.core.biometric.authenticateIfEnrolled(i18n("scene_verify_to_run", scene.name))
-                if (auth is AppResult.Failure) {
-                    if (auth.error !is AppError.Cancelled) overlay.toast(auth.error.userMessage)
-                    return@launch
-                }
-            }
+            val order = graph.car.scenes.order(scene).getOrElse { overlay.toast(it.userMessage); return@launch }
+            val title = i18n("scene_confirm_run", scene.name)
+            val approval = if (scene.warnings.isEmpty()) null
+            else overlay.approve(graph, order, title, scene.warnings.joinToString("\n"), i18n("scene_verify_to_run", scene.name), i18n("scene_run")) ?: return@launch
+            if (approval == null && ask && !overlay.confirm(title, scene.actions.joinToString(i18n("common_list_separator")) { it.label }, confirmText = i18n("scene_run"))) return@launch
             running = scene.id to null
             graph.core.tracker.click("scene_run")
-            val result = graph.car.scenes.run(scene) { running = scene.id to it }
+            val result = graph.car.scenes.run(order, approval) { running = scene.id to it }
             running = null
             result.onSuccess { r ->
                 if (r.failed.isEmpty()) overlay.toastSuccess(i18n("scene_scene_done", scene.name))
