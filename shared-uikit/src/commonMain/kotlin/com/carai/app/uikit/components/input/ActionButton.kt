@@ -13,7 +13,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
-import com.carai.app.uikit.util.a11y
+import com.carai.app.uikit.util.a11yState
 import com.carai.app.uikit.util.pressable
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.tween
@@ -43,6 +43,7 @@ import kotlinx.coroutines.delay
 
 /**
  * 圆形操作按钮（控车：锁车 / 车窗 / 空调 / 寻车）：图标 + 文字，[active] 高亮，[loading] 显示转圈并禁止重复点击。
+ * [label] 里没有写明开没开时要传 [state]，否则读屏只听得到名称，听不出高亮。
  */
 @Composable
 fun ActionButton(
@@ -53,6 +54,7 @@ fun ActionButton(
     loading: Boolean = false,
     enabled: Boolean = true,
     size: Dp = 56.dp,
+    state: String? = null,
     onClick: () -> Unit,
 ) {
     val bg by animateColorAsState(if (active) AppColors.brand else AppColors.subtleBg, tween(AppMotion.NORMAL))
@@ -63,7 +65,7 @@ fun ActionButton(
         verticalArrangement = Arrangement.spacedBy(AppDimens.space2),
     ) {
         Box(
-            Modifier.a11y(label).pressable(enabled = enabled && !loading, scale = 0.92f, onClick = onClick).size(size).clip(CircleShape).background(bg),
+            Modifier.a11yState(state, enabled, loading, label).pressable(enabled = enabled && !loading, scale = 0.92f, onClick = onClick).size(size).clip(CircleShape).background(bg),
             contentAlignment = Alignment.Center,
         ) {
             if (loading) CircularProgressIndicator(Modifier.size(size * 0.4f), color = fg, strokeWidth = 2.dp)

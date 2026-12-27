@@ -117,6 +117,7 @@
   "ui_skip": "跳过",
   "ui_selected": "已选中",
   "ui_disabled": "不可用",
+  "ui_busy": "处理中",
   "ui_checked": "已勾选",
   "ui_unchecked": "未勾选",
   "ui_partly_checked": "部分勾选",

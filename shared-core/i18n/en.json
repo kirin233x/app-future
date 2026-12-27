@@ -117,6 +117,7 @@
   "ui_skip": "Skip",
   "ui_selected": "Selected",
   "ui_disabled": "Unavailable",
+  "ui_busy": "In progress",
   "ui_checked": "Checked",
   "ui_unchecked": "Not checked",
   "ui_partly_checked": "Partly checked",

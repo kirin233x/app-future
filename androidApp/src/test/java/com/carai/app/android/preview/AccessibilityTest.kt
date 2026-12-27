@@ -40,6 +40,25 @@ internal class AccessibilityTest : PageTest() {
         assertEquals("", problems.joinToString("\n"))
     }
 
+    /** 控车按钮只写着「座椅加热」时，开没开、是不是正在执行都要说出来，不能只靠高亮 */
+    @Test
+    fun controlButtonsTellTheirState() {
+        prepare()
+        val controller = open("vehicle_control")
+        val root = controller.get().window.decorView
+        advance(2_600)
+        fun seat() = screenReaderNodes(root).first { "座椅加热" in it.label && it.role == "Button" }
+        assertEquals("未开启, 座椅加热", seat().label)
+        val at = position(root, seat().label)
+        gesture(root, at.first, at.second, at.first, at.second, 60)
+        advance(300)
+        assertEquals("未开启、处理中, 座椅加热", seat().label)
+        advance(5_000)
+        assertEquals("已开启, 座椅加热", seat().label)
+        controller.pause().stop().destroy()
+        advance(100)
+    }
+
     /** 打开弹窗时焦点移到标题，关闭后回到刚才点的按钮 */
     @Test
     fun focusFollowsTheDialog() {

@@ -9,6 +9,7 @@ import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
+import com.carai.app.uikit.util.a11yState
 import com.carai.app.uikit.util.pressable
 import com.tencent.kuikly.compose.animation.animateColorAsState
 import com.tencent.kuikly.compose.animation.core.tween
@@ -31,8 +32,6 @@ import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.lerp
-import com.tencent.kuikly.compose.ui.semantics.contentDescription
-import com.tencent.kuikly.compose.ui.semantics.semantics
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 import com.tencent.kuikly.compose.ui.unit.Dp
@@ -106,7 +105,7 @@ fun AppButton(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     Row(
-        modifier.pressable(enabled = enabled && !loading, interactionSource = source, onClick = onClick)
+        modifier.a11yState(null, enabled, loading).pressable(enabled = enabled && !loading, interactionSource = source, onClick = onClick)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .height(m.height).clip(shape).background(pressedColor(c.bg, pressed))
             .let { if (c.border != null) it.border(1.dp, c.border, shape) else it }
@@ -147,8 +146,7 @@ fun AppIconButton(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     Box(
-        modifier.pressable(enabled = enabled && !loading, scale = 0.92f, interactionSource = source, onClick = onClick)
-            .semantics { contentDescription = label }
+        modifier.a11yState(null, enabled, loading, label).pressable(enabled = enabled && !loading, scale = 0.92f, interactionSource = source, onClick = onClick)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .size(box).clip(CircleShape).background(pressedColor(c.bg, pressed))
             .let { if (c.border != null) it.border(1.dp, c.border, CircleShape) else it },

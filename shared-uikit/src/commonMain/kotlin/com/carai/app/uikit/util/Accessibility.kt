@@ -42,6 +42,12 @@ fun Modifier.a11y(label: String? = null, selected: Boolean = false, state: Strin
 /** 开关、勾选、单选的角色。iOS 渲染层给勾选框固定带上「已选中」，没勾的也会读错，所以 iOS 用按钮，状态由 `a11y(state = ..)` 读出来 */
 internal val CheckRole: Role get() = if (PagerManager.getCurrentPager().pageData.isIOS) Role.Button else Role.Checkbox
 
+/** 控件的完整状态：[state]（开关）加上「处理中」「不可用」。只写其中一个，读屏的人会不知道为什么点不动 */
+internal fun Modifier.a11yState(state: String?, enabled: Boolean, loading: Boolean, label: String? = null): Modifier {
+    val reason = if (loading) i18n("ui_busy") else if (!enabled) i18n("ui_disabled") else null
+    return a11y(label, state = listOfNotNull(state, reason).joinToString(i18n("common_list_separator")).ifEmpty { null })
+}
+
 /** 只是为了让输入框好点中：读屏时不算一个单独的按钮 */
 internal fun Modifier.tapToFocus(enabled: Boolean = true, onTap: () -> Unit): Modifier =
     if (enabled) pointerInput(Unit) { detectTapGestures { onTap() } } else this

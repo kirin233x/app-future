@@ -140,9 +140,12 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
                     if (spec == null) Box(Modifier.weight(1f)) else {
                         val live = spec.part == null || status.freshness(spec.part, now) == Freshness.LIVE
                         val on = live && spec.isOn(status)
+                        val label = if (live) spec.label(status) else spec.name()
+                        // 「已上锁」「空调 24°」本身就说明了状态；只写着「车窗」「座椅加热」的要另外说
+                        val state = if (spec.part == null || label != spec.name()) null else if (!live) i18n("car_unknown") else if (on) i18n("common_on") else i18n("common_off")
                         ActionButton(
-                            spec.icon, if (live) spec.label(status) else spec.name(), Modifier.weight(1f), active = on,
-                            loading = spec.on in running || spec.off in running,
+                            spec.icon, label, Modifier.weight(1f), active = on,
+                            loading = spec.on in running || spec.off in running, state = state,
                         ) {
                             if (live) control(if (on) spec.off else spec.on, null) else scope.launch {
                                 // 不知道现在是开是关，不能替用户猜「反过来」是哪一个

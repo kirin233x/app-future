@@ -11,6 +11,7 @@ import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.theme.AppMotion
 import com.carai.app.uikit.util.CheckRole
 import com.carai.app.uikit.util.a11y
+import com.carai.app.uikit.util.a11yState
 import com.carai.app.uikit.util.plainClick
 import com.carai.app.uikit.util.pressable
 import com.tencent.kuikly.compose.animation.animateColorAsState
@@ -48,7 +49,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 fun AppSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false, label: String? = null) {
     val p by animateFloatAsState(if (checked) 1f else 0f, tween(AppMotion.NORMAL, easing = AppMotion.standard))
     Box(
-        modifier.a11y(label, state = onOffText(checked)).plainClick(enabled = enabled && !loading, CheckRole) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA)
+        modifier.a11yState(onOffText(checked), enabled, loading, label).plainClick(enabled = enabled && !loading, CheckRole) { onCheckedChange(!checked) }.alpha(if (enabled) 1f else DISABLED_ALPHA)
             .width(46.dp).height(28.dp).clip(CircleShape).background(lerp(AppColors.track, AppColors.brand, p)),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -72,7 +73,7 @@ fun SwitchItem(
     loading: Boolean = false,
 ) {
     Row(
-        Modifier.fillMaxWidth().a11y(state = onOffText(checked)).plainClick(enabled = enabled && !loading, CheckRole) { onCheckedChange(!checked) }.padding(vertical = AppDimens.space3),
+        Modifier.fillMaxWidth().a11yState(onOffText(checked), enabled, loading).plainClick(enabled = enabled && !loading, CheckRole) { onCheckedChange(!checked) }.padding(vertical = AppDimens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = AppDimens.space3), verticalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
