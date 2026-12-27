@@ -74,7 +74,7 @@ internal fun MeTab(graph: AppGraph, insets: MainInsets) {
     val user = session?.user
     val unread by graph.messageApi.unread.collectAsState(graph.messageApi.unreadNow)
     val assistantBadge by remember { graph.badges.of(AppBadges.ASSISTANT) }.collectAsState(BadgeValue())
-    LaunchedEffect(user?.id) { graph.messageApi.refreshUnread() }
+    LaunchedEffect(session?.loginId) { graph.messageApi.refreshUnread() }
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {

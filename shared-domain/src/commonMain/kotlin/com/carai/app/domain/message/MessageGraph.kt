@@ -32,10 +32,11 @@ class MessageGraph(private val ctx: ModuleContext) : ModuleGraph() {
     override val offlineHandlers get() = listOf(SyncPrefsHandler(messageRepository) { messages.refreshUnread() })
 
     override val startupTasks get() = listOf(
-        StartupTask("message_unread", StartupStage.AFTER_PAGE, needsPrivacy = true) { scope -> scope.launch { refreshOnUserChange() } },
+        StartupTask("message_unread", StartupStage.AFTER_PAGE, needsPrivacy = true) { scope -> scope.launch { refreshOnLogin() } },
     )
 
-    private suspend fun refreshOnUserChange() = ctx.session.state.map { it?.user?.id }.distinctUntilChanged().filterNotNull().collect {
+    /** 同一个账号重新登录也要拉：未读数跟着登录走，登录变了就清空 */
+    private suspend fun refreshOnLogin() = ctx.session.state.map { it?.loginId }.distinctUntilChanged().filterNotNull().collect {
         notificationSettings.refresh()
         messages.refreshUnread()
     }

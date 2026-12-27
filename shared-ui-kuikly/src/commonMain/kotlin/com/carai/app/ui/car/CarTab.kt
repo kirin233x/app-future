@@ -64,12 +64,13 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
     val garage by graph.vehicles.garage.collectAsState()
     val status by graph.vehicles.status.collectAsState()
     val overlay = LocalOverlay.current
-    val uid = session?.user?.id
-    var error by remember(uid) { mutableStateOf<AppError?>(null) }
+    // 不用账号 id：同一个账号重新登录时车库也清空了，要重新拉
+    val loginId = session?.loginId
+    var error by remember(loginId) { mutableStateOf<AppError?>(null) }
     var attempt by remember { mutableStateOf(0) }
 
-    LaunchedEffect(uid, attempt) {
-        if (uid == null) return@LaunchedEffect
+    LaunchedEffect(loginId, attempt) {
+        if (loginId == null) return@LaunchedEffect
         error = null
         graph.vehicles.refresh().onFailure { error = it }
     }

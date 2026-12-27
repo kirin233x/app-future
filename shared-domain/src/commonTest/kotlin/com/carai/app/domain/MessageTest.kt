@@ -144,6 +144,21 @@ class MessageTest {
         assertEquals(0, push.badgeCount)
     }
 
+    /** 未读数跟着「第几次登录」走，重新拉也要按它触发：只看账号的话，同一个账号重新登录后一直是 0 */
+    @Test
+    fun loggingInAgainWithTheSameAccountReloadsUnread() = runTest {
+        val g = graph()
+        g.message.startupTasks.single { it.name == "message_unread" }.run(backgroundScope)
+        testScheduler.advanceTimeBy(5_000)
+        val before = push.badgeCount
+        assertTrue(before > 0)
+
+        g.sessionManager.login(g.sessionManager.current!!)
+        assertEquals(0, push.badgeCount, "不能留着上一次登录的数")
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(before, push.badgeCount)
+    }
+
     @Test
     fun blockedSenderDisappearsFromList() = runTest {
         val g = graph()
