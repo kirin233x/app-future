@@ -16,17 +16,30 @@ import com.carai.app.domain.session.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
+
+/** 正在执行的一条指令。每次执行是一个新对象，结束时只移除自己，不影响后来的同一条指令 */
+class RunningCommand internal constructor(val vin: String, val command: ControlCommand)
+
+/** 这辆车正在执行的指令 */
+fun List<RunningCommand>.of(vin: String): Set<ControlCommand> = filter { it.vin == vin }.map { it.command }.toSet()
 
 /**
  * 车辆的全局状态（单一数据源）：车库、当前车、当前车车况、执行中的指令。
- * 爱车 Tab、控车页、服务预约、路由前置条件都读这里；切换账号时自动清空。
+ * 爱车 Tab、控车页、服务预约、路由前置条件都读这里；退出或重新登录时自动清空。
+ *
+ * 每个异步操作开始时记下是第几次登录，写结果一律经过 [ifSameLogin]：重新登录之后才返回的旧结果会被丢弃。
  */
 class VehicleManager(
     private val repo: VehicleRepository,
     private val session: SessionManager,
-    private val cache: CacheStore,
+    cache: CacheStore,
     private val kv: KeyValueStore,
 ) {
+    /** 按账号隔离，退出登录时由 AppGraph 统一清掉 */
+    private val cache = cache.namespace("vehicle", perUser = true)
+
     private val _garage = MutableStateFlow(GarageState())
     val garage: StateFlow<GarageState> = _garage.asStateFlow()
 
@@ -34,29 +47,38 @@ class VehicleManager(
     /** 当前车的车况；先是缓存，刷新成功后为最新（看 updatedAtMillis） */
     val status: StateFlow<VehicleStatus?> = _status.asStateFlow()
 
-    private val _running = MutableStateFlow<Set<ControlCommand>>(emptySet())
-    /** 执行中的指令，按钮据此显示 loading */
-    val running: StateFlow<Set<ControlCommand>> = _running.asStateFlow()
+    private val _running = MutableStateFlow<List<RunningCommand>>(emptyList())
+    /** 执行中的指令，含不是当前车的。按钮的 loading 用 `running.of(vin)` */
+    val running: StateFlow<List<RunningCommand>> = _running.asStateFlow()
 
-    private var uid: String? = session.current?.user?.id
+    private var login: Long? = session.loginId
 
     init {
         session.addListener { s ->
-            if (s?.user?.id != uid) {
-                uid = s?.user?.id
-                _garage.value = GarageState()
-                _status.value = null
-                _running.value = emptySet()
-                cache.removePrefix(CACHE_PREFIX)
+            if (s?.loginId != login) {
+                login = s?.loginId
+                reset()
             }
         }
     }
 
+    private fun reset() {
+        _garage.value = GarageState()
+        _status.value = null
+        _running.value = emptyList()
+    }
+
+    /** 还是 [loginId] 那次登录才执行 [write]。写到一半在另一条线程换了登录时，清掉刚写的 */
+    private fun ifSameLogin(loginId: Long?, write: () -> Unit) {
+        if (session.loginId != loginId) return
+        write()
+        if (session.loginId != loginId) reset()
+    }
+
     suspend fun refresh(): AppResult<GarageState> {
-        val owner = uid
+        val loginId = session.loginId
         return repo.vehicles().map { list ->
-            // 请求期间切换了账号：丢弃旧账号的数据
-            if (owner == uid) setVehicles(list)
+            ifSameLogin(loginId) { setVehicles(list) }
             _garage.value
         }
     }
@@ -69,8 +91,8 @@ class VehicleManager(
 
     suspend fun refreshStatus(): AppResult<VehicleStatus> {
         val vin = _garage.value.current?.vin ?: return noVehicle()
-        val owner = uid
-        return repo.status(vin).onSuccess { if (owner == uid) publish(it) }
+        val loginId = session.loginId
+        return repo.status(vin).onSuccess { publish(it, loginId) }
     }
 
     /**
@@ -82,16 +104,23 @@ class VehicleManager(
         val vin = vehicle.vin
         vehicle.denied(SharePermission.CONTROL)?.let { return it }
         if (!vehicle.supports(command)) return AppResult.Failure(AppError.Validation(i18n("vehicle_feature_unsupported", VehicleFeature.of(command)?.label.orEmpty())))
-        if (command in _running.value) return AppResult.Failure(AppError.Validation(i18n("vehicle_command_running")))
-        _running.value += command
+        val loginId = session.loginId
+        val mine = occupy(vin, command) ?: return AppResult.Failure(AppError.Validation(i18n("vehicle_command_running")))
         try {
             return repo.sendCommand(vin, ControlRequest(command, temperature))
-                .flatMap { awaitResult(vin, it) }
-                .flatMap { repo.status(vin) }
-                .onSuccess { publish(it) }
+                .flatMap { awaitResult(vin, it, loginId) }
+                .flatMap { if (session.loginId == loginId) repo.status(vin) else ended() }
+                .onSuccess { publish(it, loginId) }
         } finally {
-            _running.value -= command
+            _running.update { list -> list.filterNot { it === mine } }
         }
+    }
+
+    /** 同一辆车的同一条指令正在执行时返回 null */
+    private fun occupy(vin: String, command: ControlCommand): RunningCommand? {
+        val mine = RunningCommand(vin, command)
+        val before = _running.getAndUpdate { list -> if (command in list.of(vin)) list else list + mine }
+        return mine.takeUnless { command in before.of(vin) }
     }
 
     /** 把目的地发到当前车的导航 */
@@ -110,9 +139,12 @@ class VehicleManager(
     suspend fun bind(vin: String): AppResult<Vehicle> {
         val code = vin.trim().uppercase()
         if (!VIN_REGEX.matches(code)) return AppResult.Failure(AppError.Validation(i18n("vehicle_invalid_vin")))
+        val loginId = session.loginId
         return repo.bind(code).onSuccess { v ->
-            setVehicles(_garage.value.vehicles.filterNot { it.vin == v.vin } + v)
-            select(v.vin)
+            ifSameLogin(loginId) {
+                setVehicles(_garage.value.vehicles.filterNot { it.vin == v.vin } + v)
+                select(v.vin)
+            }
         }
     }
 
@@ -121,18 +153,20 @@ class VehicleManager(
         val request = UpdateVehicleRequest(name?.trim(), plate?.trim()?.uppercase())
         val error = request.name?.let(::nameError) ?: request.plate?.let(::plateError)
         if (error != null) return AppResult.Failure(AppError.Validation(error))
-        val owner = uid
+        val loginId = session.loginId
         return repo.update(vin, request).onSuccess { new ->
-            if (owner == uid) _garage.value = _garage.value.let { g -> g.copy(vehicles = g.vehicles.map { if (it.vin == vin) new else it }) }
+            ifSameLogin(loginId) { _garage.update { g -> g.copy(vehicles = g.vehicles.map { if (it.vin == vin) new else it }) } }
         }
     }
 
-    suspend fun unbind(vin: String): AppResult<Boolean> =
-        repo.unbind(vin).onSuccess { setVehicles(_garage.value.vehicles.filterNot { it.vin == vin }) }
+    suspend fun unbind(vin: String): AppResult<Boolean> {
+        val loginId = session.loginId
+        return repo.unbind(vin).onSuccess { ifSameLogin(loginId) { setVehicles(_garage.value.vehicles.filterNot { it.vin == vin }) } }
+    }
 
-    private suspend fun awaitResult(vin: String, ticket: CommandTicket): AppResult<CommandTicket> =
+    private suspend fun awaitResult(vin: String, ticket: CommandTicket, loginId: Long?): AppResult<CommandTicket> =
         poll(intervalMs = 1_000, timeoutMs = 30_000, timeoutMessage = i18n("common_vehicle_timeout")) {
-            when (val r = repo.commandResult(vin, ticket.id)) {
+            when (val r = if (session.loginId == loginId) repo.commandResult(vin, ticket.id) else ended()) {
                 is AppResult.Failure -> PollStep.Fail(r.error)
                 is AppResult.Success -> when (r.value.state) {
                     CommandState.PENDING -> PollStep.Continue
@@ -150,16 +184,16 @@ class VehicleManager(
     private fun showCachedStatus() {
         val vin = _garage.value.current?.vin
         if (_status.value?.vin == vin) return
-        _status.value = vin?.let { cache.getEntry(cacheKey(it), VehicleStatus.serializer())?.value }
+        _status.value = vin?.let { cache.getEntry(statusKey(it), VehicleStatus.serializer())?.value }
     }
 
-    private fun publish(s: VehicleStatus) {
-        cache.put(cacheKey(s.vin), s, VehicleStatus.serializer())
+    private fun publish(s: VehicleStatus, loginId: Long?) = ifSameLogin(loginId) {
+        cache.put(statusKey(s.vin), s, VehicleStatus.serializer())
         // 请求期间切换了车辆：只写缓存，不覆盖当前车的车况
         if (_garage.value.current?.vin == s.vin) _status.value = s
     }
 
-    private fun cacheKey(vin: String) = "${CACHE_PREFIX}status:$vin"
+    private fun statusKey(vin: String) = "status:$vin"
 
     /**
      * 当前车；没有绑车、或车主没有授权 [permission] 时失败。按车查数据的业务（场景、行程、升级…）都从这里取车架号。
@@ -183,6 +217,9 @@ class VehicleManager(
     private fun Vehicle.denied(permission: SharePermission): AppResult.Failure? =
         if (allows(permission)) null else AppResult.Failure(AppError.Validation(i18n("vehicle_not_permitted", permission.label)))
 
+    /** 发起操作的那次登录已经结束，剩下的步骤不能再用现在的身份去做 */
+    private fun ended() = AppResult.Failure(AppError.Unauthorized())
+
     private fun noVehicle() = AppResult.Failure(AppError.Validation(i18n("common_no_vehicle")))
 
     companion object {
@@ -198,7 +235,6 @@ class VehicleManager(
         /** 可以为空：新车还没上牌 */
         fun plateError(text: String): String? = if (text.isBlank() || Validators.isPlate(text)) null else i18n("vehicle_invalid_plate")
 
-        private const val CACHE_PREFIX = "vehicle:"
         private const val KEY_CURRENT = "current_vin"
         private val VIN_REGEX = Regex("[A-HJ-NPR-Z0-9]{17}")
     }

@@ -34,10 +34,10 @@
 |---|---|
 | `garage: StateFlow<GarageState>` | `loaded` / `vehicles` / `current`；`loaded = false` 不等于没有车 |
 | `status: StateFlow<VehicleStatus?>` | 当前车车况，先缓存后网络 |
-| `running: StateFlow<Set<ControlCommand>>` | 执行中的指令，用于按钮 loading |
-| `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 切换账号时状态与缓存自动清空，旧请求的结果会被丢弃 |
+| `running: StateFlow<List<RunningCommand>>` | 执行中的指令，含别的车；按钮 loading 用 `running.of(vin)`，页面里是 `runningCommands(graph, vin)` |
+| `refresh()` / `refreshStatus()` / `select(vin)` / `bind(vin)` / `unbind(vin)` | 退出或重新登录时状态自动清空，之前发起的请求晚到的结果会被丢弃 |
 | `sendDestination(Destination)` | 把目的地发到车机，由车上的人确认后才开始导航。页面用 `rememberMapLauncher(graph)`，已经带这一项 |
-| `control(command, temperature?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一指令不可重复下发 |
+| `control(command, temperature?)` | 下发 → 每秒查询结果（最长 30 秒）→ 刷新车况；同一辆车的同一指令不可重复下发，不同的车互不影响 |
 
 新增控车按钮：`ControlCommand` 加指令，`ui/car/VehicleControls.kt` 加一条 `ControlSpec`。会影响人身或财产的指令写上 `warning`（给用户看的提醒），按钮、助手、用车场景都会先确认再验证身份。
 

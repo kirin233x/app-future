@@ -55,7 +55,8 @@ python3 tools/check/rules.py
 | `ChannelTest` `FoundationTest` `PlatformExtTest` | 全部原生协议；分页、轮询、媒体；安全存储、推送、扫码、长连接重连与心跳、数据库升级、远程配置、版本比较 |
 | `CapabilityTest` `CrashTest` | 摘要、脱敏、环境、权限、坐标；崩溃脱敏合并、授权前不上传 |
 | `FormTest` `I18nThemeTest` `KvTimeUtilTest` `MediaUtilTest` `DisplayMathTest` `WindowInfoTest` `LifecycleTest` | 表单校验、语言与字号、时间、二维码、断点与折痕、前后台 |
-| `AuthTest` `SessionSecurityTest` | 登录、401、并发和迟到的 401 只换一次令牌、网络失败不登出、令牌只发给业务域名、旧数据迁移、密钥库损坏 |
+| `AuthTest` `SessionSecurityTest` | 登录、401、并发和迟到的 401 只换一次令牌、网络失败不登出、令牌只发给业务域名、旧数据迁移、密钥库写入 / 删除失败后令牌不落盘、不恢复旧登录 |
+| `SessionSwitchTest` `AccountSwitchTest` | 请求或指令进行中换了登录：不借用新令牌、不改新登录的数据；同车同指令只发一次、两辆车互不阻塞 |
 | `AppGraphTest` `CarAppTest` `InfraTest` `NativeApiTest` | 环境切换、协议、车辆、点赞同步、离线、原生页面接口 |
 | `WebBridgeTest` `WebTest` | 网页方法的权限、凭证、事件、限频；域名规则、登录票据 |
 | `MessageTest` | 消息、免打扰、屏蔽、偏好同步；反馈、发帖 |

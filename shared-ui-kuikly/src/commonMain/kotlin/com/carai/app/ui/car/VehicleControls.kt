@@ -22,6 +22,7 @@ import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.isOn
+import com.carai.app.domain.vehicle.of
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.uikit.components.ActionButton
 import com.carai.app.uikit.components.CellGroup
@@ -93,7 +94,7 @@ internal fun comfortControls(vehicle: Vehicle): List<ControlSpec> =
 internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus) {
     val modes = VehicleFeature.entries.filter { it.group == FeatureGroup.MODE && vehicle.supports(it) }
     if (modes.isEmpty()) return
-    val running by graph.vehicles.running.collectAsState()
+    val running = runningCommands(graph, vehicle.vin)
     val control = rememberVehicleControl(graph)
     CellGroup(i18n("car_vehicle_modes")) {
         modes.forEach { f ->
@@ -104,7 +105,7 @@ internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
 
 @Composable
 internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>) {
-    val running by graph.vehicles.running.collectAsState()
+    val running = runningCommands(graph, status.vin)
     val control = rememberVehicleControl(graph)
     // 正好 5 个时排一行，不让第二行只剩一个
     val columns = if (specs.size == 5) 5 else 4
@@ -124,6 +125,13 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
             }
         }
     }
+}
+
+/** 这辆车正在执行的指令，用来显示 loading */
+@Composable
+internal fun runningCommands(graph: AppGraph, vin: String): Set<ControlCommand> {
+    val running by graph.vehicles.running.collectAsState()
+    return running.of(vin)
 }
 
 /** 控车统一入口：前置条件 → 二次确认 + 身份验证 → 下发并等待结果 → 提示 */

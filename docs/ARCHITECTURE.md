@@ -157,6 +157,8 @@ class CommunityGraph(ctx: ModuleContext, messageApi: MessageApi, browsingApi: Br
 - Kuikly 页面里的 Module 调用都在 Kuikly 线程（Compose 的 `LaunchedEffect` / `rememberSafeScope` 默认就是），走 Kuikly 通道。
 - 原生页面调共享逻辑在**主线程**：共享层协程跑在 `HostDispatcher`（宿主 `runOnMain`），平台能力走宿主通道。`RoutingChannel` 按当前线程自动选择。
 - 共享可变状态（KV 缓存、监听列表、路由表、埋点公共参数…）都是写时复制，两条线程同时访问是安全的；全局状态是 `StateFlow`，Kuikly 收集方会自动切回 Kuikly 线程。
+- 改共享状态用原子操作：`_state.update { }`、`getAndUpdate`、`compareAndSet`。不写「先读、判断、再赋值」，两条线程会同时通过判断。
+- **异步结果写回全局状态前，确认还是发起时的那次登录**：开始时记 `session.loginId`，结束时不同就丢弃，后续步骤也不再请求。同一账号退出再登录也算换了登录。写法见 `VehicleManager.ifSameLogin`。
 - 同步调用（KV、文件、加解密）：原生立即返回字符串。
 - 异步调用（网络、权限、定位、埋点、系统）：原生回调 JSON 字符串；Android / iOS 回调统一切主线程，Kuikly 再派发回 Kuikly 线程。
 - 鸿蒙：`syncMode() = true` 的 Module 支持同步调用；`false` 的在 UI 线程执行（窗口、弹窗类 API 必须如此）。

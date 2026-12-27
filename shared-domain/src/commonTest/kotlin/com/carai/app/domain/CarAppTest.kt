@@ -32,6 +32,7 @@ import com.carai.app.domain.router.GuardPages
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.service.BookingType
 import com.carai.app.domain.vehicle.ControlCommand
+import com.carai.app.domain.vehicle.of
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -130,7 +131,7 @@ class CarAppTest {
         g.vehicles.refresh()
         assertTrue(g.vehicles.refreshStatus().getOrNull()!!.locked)
         val first = async(start = CoroutineStart.UNDISPATCHED) { g.vehicles.control(ControlCommand.UNLOCK) }
-        assertEquals(setOf(ControlCommand.UNLOCK), g.vehicles.running.value)
+        assertEquals(setOf(ControlCommand.UNLOCK), g.vehicles.running.value.of(g.vehicles.garage.value.current!!.vin))
         assertIs<AppError.Validation>(g.vehicles.control(ControlCommand.UNLOCK).errorOrNull())
         assertFalse(first.await().getOrNull()!!.locked)
         assertFalse(g.vehicles.status.value!!.locked)
@@ -140,7 +141,7 @@ class CarAppTest {
         g.logout()
         assertNull(g.vehicles.status.value)
         assertFalse(g.vehicles.garage.value.loaded)
-        assertTrue(g.core.kv(com.carai.app.core.storage.KvIds.CACHE).keys().none { it.startsWith("vehicle:") })
+        assertTrue(g.core.kv(com.carai.app.core.storage.KvIds.CACHE).keys().none { "vehicle:" in it })
     }
 
     @Test

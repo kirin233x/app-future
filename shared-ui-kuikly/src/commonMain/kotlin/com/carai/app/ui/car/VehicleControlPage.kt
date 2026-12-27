@@ -94,7 +94,7 @@ internal class VehicleControlPage : AppPage() {
     /** 空调：先调目标温度，再下发（避免每按一下就发一条指令） */
     @Composable
     private fun ClimateCard(s: VehicleStatus) {
-        val running by graph.vehicles.running.collectAsState()
+        val running = runningCommands(graph, s.vin)
         val control = rememberVehicleControl(graph)
         var target by remember(s.acTargetCelsius) { mutableStateOf(s.acTargetCelsius) }
         AppCard(i18n("car_climate"), subtitle = i18n("car_cabin_at", Formats.temperature(s.cabinCelsius))) {

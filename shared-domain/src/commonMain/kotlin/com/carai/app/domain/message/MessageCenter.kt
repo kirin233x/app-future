@@ -59,14 +59,22 @@ class MessageCenter(
 
     suspend fun markRead(message: AppMessage): AppResult<Boolean> {
         if (message.read) return AppResult.Success(true)
-        return repo.markRead(MarkReadRequest(ids = listOf(message.id))).onSuccess { reduce(message.kind) }
+        val owner = uid
+        return repo.markRead(MarkReadRequest(ids = listOf(message.id))).onSuccess { if (owner == uid) reduce(message.kind) }
     }
 
     /** [category] 为 null 时全部标为已读 */
-    suspend fun markAllRead(category: MessageCategory? = null): AppResult<Boolean> =
-        repo.markRead(MarkReadRequest(category = category?.id)).onSuccess { publish(if (category == null) emptyMap() else _unread.value.filterKeys { it.category != category }) }
+    suspend fun markAllRead(category: MessageCategory? = null): AppResult<Boolean> {
+        val owner = uid
+        return repo.markRead(MarkReadRequest(category = category?.id)).onSuccess {
+            if (owner == uid) publish(if (category == null) emptyMap() else _unread.value.filterKeys { it.category != category })
+        }
+    }
 
-    suspend fun delete(message: AppMessage): AppResult<Boolean> = repo.delete(message.id).onSuccess { if (!message.read) reduce(message.kind) }
+    suspend fun delete(message: AppMessage): AppResult<Boolean> {
+        val owner = uid
+        return repo.delete(message.id).onSuccess { if (owner == uid && !message.read) reduce(message.kind) }
+    }
 
     /** 按现在的设置，这条消息会怎么处理、为什么 */
     fun explain(message: AppMessage): DeliveryReason {
