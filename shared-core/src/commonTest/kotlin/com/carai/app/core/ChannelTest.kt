@@ -89,7 +89,7 @@ class ChannelTest {
 
     @Test
     fun fileAndNavigator() {
-        val ch = FakeNativeChannel().onSync("KRFileModule.exists") { "0" }.onSync("KRFileModule.list") { """["a","b"]""" }
+        val ch = FakeNativeChannel().onSync("KRFilesModule.exists") { "0" }.onSync("KRFilesModule.list") { """["a","b"]""" }
         val fs = NativeFileSystem(ch)
         assertNull(fs.readText("/x"))
         assertEquals(listOf("a", "b"), fs.list("/d"))

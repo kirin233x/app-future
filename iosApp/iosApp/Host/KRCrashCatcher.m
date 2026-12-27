@@ -5,7 +5,7 @@
 static const NSUInteger kMaxStack = 20000;
 static NSUncaughtExceptionHandler *gPrevious = NULL;
 
-/// 与 KRFileModule.filesDir 同一个目录，共享层从 filesDir/crash 读
+/// 与 KRFilesModule.filesDir 同一个目录，共享层从 filesDir/crash 读
 static NSString *FilesPath(NSString *name) {
     NSString *files = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject ?: @"";
     return [files stringByAppendingPathComponent:name];

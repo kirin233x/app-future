@@ -1,11 +1,11 @@
-// 由 tools/protocol/gen.py 根据 shared-core/protocol/KRFileModule.json 生成，不要手改
+// 由 tools/protocol/gen.py 根据 shared-core/protocol/KRFilesModule.json 生成，不要手改
 package com.carai.app.core.bridge.protocol
 
 import com.carai.app.core.bridge.NativeChannel
 import com.carai.app.core.bridge.nativeArgs
 
 internal object FileProtocol {
-    const val MODULE = "KRFileModule"
+    const val MODULE = "KRFilesModule"
     const val VERSION = 1
 
     fun cacheDir(native: NativeChannel): String =

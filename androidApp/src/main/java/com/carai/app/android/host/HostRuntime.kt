@@ -11,7 +11,7 @@ import android.os.Process
 import android.os.SystemClock
 import com.carai.app.android.BuildConfig
 import com.carai.app.android.module.KRCryptoModule
-import com.carai.app.android.module.KRFileModule
+import com.carai.app.android.module.KRFilesModule
 import com.carai.app.android.module.KRHttpModule
 import com.carai.app.android.module.KRKVModule
 import com.carai.app.android.module.KRLocationModule
@@ -122,7 +122,7 @@ object AndroidNativeHost : NativeHost {
     private val factories: Map<String, () -> KuiklyRenderBaseModule> = mapOf(
         KRKVModule.MODULE_NAME to ::KRKVModule,
         KRHttpModule.MODULE_NAME to ::KRHttpModule,
-        KRFileModule.MODULE_NAME to ::KRFileModule,
+        KRFilesModule.MODULE_NAME to ::KRFilesModule,
         KRTrackerModule.MODULE_NAME to ::KRTrackerModule,
         KRPermissionModule.MODULE_NAME to ::KRPermissionModule,
         KRLocationModule.MODULE_NAME to ::KRLocationModule,

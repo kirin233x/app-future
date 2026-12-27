@@ -12,8 +12,8 @@ interface FileArgs {
 }
 
 /** 沙盒文件 Module（同步，fileIo）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
-export class KRFileModule extends KuiklyRenderBaseModule {
-  static readonly MODULE_NAME = 'KRFileModule';
+export class KRFilesModule extends KuiklyRenderBaseModule {
+  static readonly MODULE_NAME = 'KRFilesModule';
 
   syncMode(): boolean {
     return true;

@@ -102,7 +102,7 @@ val text = files.readText(path)
 | | Android | iOS | 鸿蒙 |
 |---|---|---|---|
 | KV | `KRKVModule.kt`（MMKV） | `KRKVModule.m`（MMKV） | `KRKVModule.ets`（@tencent/mmkv） |
-| 文件 | `KRFileModule.kt`（java.io） | `KRFileModule.m`（NSFileManager） | `KRFileModule.ets`（fileIo） |
+| 文件 | `KRFilesModule.kt`（java.io） | `KRFilesModule.m`（NSFileManager） | `KRFilesModule.ets`（fileIo） |
 | 占用统计 | `KRStorageModule.kt` | `KRStorageModule.m` | `KRStorageModule.ets` |
 
 鸿蒙的图片组件没有提供缓存大小和清理的接口，按缓存目录里的文件统计，**规则没有在真机上核对过**。

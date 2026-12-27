@@ -56,7 +56,8 @@ jobs:
             -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO -IDEBuildingContinueBuildingAfterErrors=YES build | tee build.log | grep -E "error:|warning: .*iosApp/iosApp|^e: |BUILD|FAILED"
         working-directory: iosApp
       - if: failure()
-        run: tail -150 iosApp/build.log
+        # 链接错误的具体符号不带 error: 字样，单独找出来
+        run: grep -nE -A12 'duplicate symbol|Undefined symbols|ld: ' iosApp/build.log | head -80; tail -60 iosApp/build.log
       - run: python3 tools/release/summary.py platform=ios "iOS 模拟器 debug=iosApp/build/Build/Products/Debug-iphonesimulator/iosApp.app"
   ohos-kotlin:
     runs-on: ubuntu-latest

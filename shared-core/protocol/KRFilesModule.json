@@ -1,5 +1,5 @@
 {
-  "module": "KRFileModule",
+  "module": "KRFilesModule",
   "kotlin": "FileProtocol",
   "version": 1,
   "doc": "路径都是绝对路径。",

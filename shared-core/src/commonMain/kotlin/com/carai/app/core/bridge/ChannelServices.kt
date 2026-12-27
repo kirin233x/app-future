@@ -235,7 +235,7 @@ private fun NativeResult.toNetworkException(): NetworkException {
     return if (str("code") == "tls") NetworkException("证书校验失败：$message", retryable = false) else NetworkException(message)
 }
 
-// ---------------------------------------------------------------- 文件（KRFileModule，同步）
+// ---------------------------------------------------------------- 文件（KRFilesModule，同步）
 
 class NativeFileSystem(private val channel: NativeChannel) : FileSystem {
     override val cacheDir: String by lazy { FileProtocol.cacheDir(channel) }

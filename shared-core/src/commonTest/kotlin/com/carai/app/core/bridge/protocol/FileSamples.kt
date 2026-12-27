@@ -1,4 +1,4 @@
-// 由 tools/protocol/gen.py 根据 shared-core/protocol/KRFileModule.json 生成，不要手改
+// 由 tools/protocol/gen.py 根据 shared-core/protocol/KRFilesModule.json 生成，不要手改
 package com.carai.app.core.bridge.protocol
 
 import com.carai.app.core.bridge.FakeNativeChannel
@@ -27,14 +27,14 @@ internal object FileSamples {
     const val MKDIRS = """1"""
 
     fun channel() = FakeNativeChannel()
-        .onSync("KRFileModule.cacheDir") { CACHE_DIR }
-        .onSync("KRFileModule.filesDir") { FILES_DIR }
-        .onSync("KRFileModule.exists") { EXISTS }
-        .onSync("KRFileModule.readText") { READ_TEXT }
-        .onSync("KRFileModule.writeText") { WRITE_TEXT }
-        .onSync("KRFileModule.delete") { DELETE }
-        .onSync("KRFileModule.move") { MOVE }
-        .onSync("KRFileModule.size") { SIZE }
-        .onSync("KRFileModule.list") { LIST }
-        .onSync("KRFileModule.mkdirs") { MKDIRS }
+        .onSync("KRFilesModule.cacheDir") { CACHE_DIR }
+        .onSync("KRFilesModule.filesDir") { FILES_DIR }
+        .onSync("KRFilesModule.exists") { EXISTS }
+        .onSync("KRFilesModule.readText") { READ_TEXT }
+        .onSync("KRFilesModule.writeText") { WRITE_TEXT }
+        .onSync("KRFilesModule.delete") { DELETE }
+        .onSync("KRFilesModule.move") { MOVE }
+        .onSync("KRFilesModule.size") { SIZE }
+        .onSync("KRFilesModule.list") { LIST }
+        .onSync("KRFilesModule.mkdirs") { MKDIRS }
 }

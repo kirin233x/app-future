@@ -1,7 +1,7 @@
 import { IKuiklyViewDelegate, KRRenderModuleExportCreator, KRRenderViewExportCreator } from '@kuikly-open/render';
 import { KRKVModule } from './modules/KRKVModule';
 import { KRHttpModule } from './modules/KRHttpModule';
-import { KRFileModule } from './modules/KRFileModule';
+import { KRFilesModule } from './modules/KRFilesModule';
 import { KRTrackerModule } from './modules/KRTrackerModule';
 import { KRPermissionModule } from './modules/KRPermissionModule';
 import { KRLocationModule } from './modules/KRLocationModule';
@@ -38,7 +38,7 @@ export class KuiklyViewDelegate extends IKuiklyViewDelegate {
     const map: Map<string, KRRenderModuleExportCreator> = new Map();
     map.set(KRKVModule.MODULE_NAME, () => new KRKVModule());
     map.set(KRHttpModule.MODULE_NAME, () => new KRHttpModule());
-    map.set(KRFileModule.MODULE_NAME, () => new KRFileModule());
+    map.set(KRFilesModule.MODULE_NAME, () => new KRFilesModule());
     map.set(KRTrackerModule.MODULE_NAME, () => new KRTrackerModule());
     map.set(KRPermissionModule.MODULE_NAME, () => new KRPermissionModule());
     map.set(KRLocationModule.MODULE_NAME, () => new KRLocationModule());

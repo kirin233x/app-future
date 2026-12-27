@@ -3,9 +3,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// 类名必须等于共享层 FileModule.MODULE_NAME（"KRFileModule"），iOS 按类名自动发现 Module。
+/// 类名必须等于共享层 FileModule.MODULE_NAME（"KRFilesModule"），iOS 按类名自动发现 Module。
 /// 协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）
-@interface KRFileModule : KRBaseModule
+@interface KRFilesModule : KRBaseModule
 @end
 
 NS_ASSUME_NONNULL_END

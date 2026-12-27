@@ -139,6 +139,11 @@ def check_size():
                 fail(f, f'{n} 行，超过 600 行，按职责拆开')
 
 
+# Kuikly 2.32.0 渲染库自带的类。iOS 按类名找模块，重名时链接失败；升级 Kuikly 后对照 core-render-ios 的 Extension/Modules 更新
+KUIKLY_MODULES = {f'KR{n}Module' for n in ('BackPress Base Calendar Codec File Font Log MemoryCache Network Notify Performance '
+                                          'Reflection Router SharedPreferences Snapshot TurboDisplay Vsync').split()}
+
+
 def check_native_modules():
     src = read(CORE + 'commonMain/kotlin/com/carai/app/core/bridge/NativeChannel.kt')
     block = src[src.index('object NativeModuleNames'):]
@@ -157,6 +162,8 @@ def check_native_modules():
         for f, pattern in places:
             if not re.search(pattern.format(name), read(f)):
                 fail(f, f'没有登记 {name}，三端和协议文档要一起改')
+        if name in KUIKLY_MODULES:
+            fail('NativeModuleNames', f'{name} 和 Kuikly 自带的模块重名，换一个名字')
         ios = f'iosApp/iosApp/Modules/{name}.m'
         if ios not in FILES:
             fail(ios, '缺少 iOS 实现')

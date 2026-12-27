@@ -19,7 +19,7 @@
 - 已迁移 **13 / 20**。其余 7 个还是手写协议：网络、长连接（多次回调）、系统（页面栈指令按操作变化）、数据库、媒体（数组里是对象）、加解密（iOS 参数在 Swift 里读）、小组件（内容整块转给小组件进程），改的时候照本文表格，三端一起改；检查只能核对它们有没有登记。
 
 ## 通用约定
-- 模块名 = Kotlin `moduleName()` = Android `moduleExport` 注册名 = **iOS 类名** = 鸿蒙注册 Map 的 key。
+- 模块名 = Kotlin `moduleName()` = Android `moduleExport` 注册名 = **iOS 类名** = 鸿蒙注册 Map 的 key。不能和 Kuikly 自带的模块重名（例如 `KRFileModule`、`KRNotifyModule`），否则 iOS 链接失败，`rules.py` 会检查。
 - 参数：JSON 字符串。返回值 / 回调：字符串（JSON 文本或纯值）。
 - 调用方式（`NativeChannel`）：
 
@@ -72,9 +72,9 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 两者遇到非 2xx：不发 headers / chunk、不写文件，内容放在 complete 的 bodyBase64。鸿蒙要到结束才知道状态码，会照常发送和写入，由共享层丢弃。
 请求头里的 `Accept-Encoding: gzip` 由原生网络库自动解压，`bodyBase64` 是解压后的内容。
 
-<!-- 生成 KRFileModule -->
-## KRFileModule（同步）
-路径都是绝对路径。协议版本 1，来源 [KRFileModule.json](../../shared-core/protocol/KRFileModule.json)，由 `tools/protocol/gen.py` 生成。
+<!-- 生成 KRFilesModule -->
+## KRFilesModule（同步）
+路径都是绝对路径。协议版本 1，来源 [KRFilesModule.json](../../shared-core/protocol/KRFilesModule.json)，由 `tools/protocol/gen.py` 生成。
 
 | 方法 | 参数 | 返回 |
 |---|---|---|
@@ -88,7 +88,7 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 | size | `{path: string}` | 字节数，不存在 "-1" |
 | list | `{path: string}` | 文件名的 JSON 数组，已排序 |
 | mkdirs | `{path: string}` | "1" / "0" |
-<!-- 结束 KRFileModule -->
+<!-- 结束 KRFilesModule -->
 
 <!-- 生成 KRTrackerModule -->
 ## KRTrackerModule（只发不收）
@@ -331,7 +331,7 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 ## 崩溃文件
 原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：
 `{source: android|ios|ohos|kuikly, kind: FATAL|NON_FATAL|ANR, type, message, stack, time(毫秒)}`。
-进程没有退出的异常（Kuikly 页面），写完再调 `AppHost.call("crash.import")` 立即导入。`filesDir` 必须与 `KRFileModule.filesDir` 相同。脱敏、合并、上报都在共享层，原生只管写。
+进程没有退出的异常（Kuikly 页面），写完再调 `AppHost.call("crash.import")` 立即导入。`filesDir` 必须与 `KRFilesModule.filesDir` 相同。脱敏、合并、上报都在共享层，原生只管写。
 
 ## 宿主 → 共享层：配置
 - 宿主打开每个 Kuikly 页面时注入 pageData：`apiBaseUrl`、`useMockApi`、`debug`、`deviceModel`、`versionCode`、`brand`、`channel`、`isDarkMode`、`language`（系统语言，BCP-47）、`fontScale`（系统字号倍率）、`llmBaseUrl`、`llmApiKey`、`llmModel`。

@@ -1,8 +1,8 @@
-#import "KRFileModule.h"
+#import "KRFilesModule.h"
 #import "KRModuleSupport.h"
 
 /// 沙盒文件 Module（同步，NSFileManager）
-@implementation KRFileModule
+@implementation KRFilesModule
 
 static NSString *PathOf(NSDictionary *args) { return KRStr(KRArgs(args)[@"path"]); }
 

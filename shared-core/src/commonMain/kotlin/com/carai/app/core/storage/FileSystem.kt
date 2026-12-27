@@ -1,7 +1,7 @@
 package com.carai.app.core.storage
 
 /**
- * 应用沙盒内的文件读写（SPI）。生产实现：uikit 的 KuiklyFileSystem → 原生 KRFileModule。
+ * 应用沙盒内的文件读写（SPI）。生产实现：uikit 的 KuiklyFileSystem → 原生 KRFilesModule。
  *
  * - 路径一律用绝对路径；用 [cacheDir] / [filesDir] + [Paths.join] 拼接，不要硬编码平台路径
  * - cacheDir：可被系统清理（下载缓存、临时文件）；filesDir：持久保存（用户数据）

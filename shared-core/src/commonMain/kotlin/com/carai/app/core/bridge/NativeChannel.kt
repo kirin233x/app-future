@@ -45,7 +45,7 @@ interface NativeChannel {
 object NativeModuleNames {
     const val KV = "KRKVModule"
     const val HTTP = "KRHttpModule"
-    const val FILE = "KRFileModule"
+    const val FILE = "KRFilesModule"
     const val TRACKER = "KRTrackerModule"
     const val PERMISSION = "KRPermissionModule"
     const val LOCATION = "KRLocationModule"

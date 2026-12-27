@@ -5,7 +5,7 @@ import org.json.JSONArray
 import java.io.File
 
 /** 沙盒文件 Module（同步）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt） */
-class KRFileModule : KuiklyRenderBaseModule() {
+class KRFilesModule : KuiklyRenderBaseModule() {
     override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
         val args = ModuleSupport.args(params)
         val file = File(args.optString("path"))
@@ -36,5 +36,5 @@ class KRFileModule : KuiklyRenderBaseModule() {
         }
     }
 
-    companion object { const val MODULE_NAME = "KRFileModule" }
+    companion object { const val MODULE_NAME = "KRFilesModule" }
 }

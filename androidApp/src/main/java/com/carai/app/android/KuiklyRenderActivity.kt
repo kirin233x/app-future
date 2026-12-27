@@ -15,7 +15,7 @@ import com.carai.app.android.crash.PageErrorGuard
 import com.carai.app.android.host.HostRuntime
 import com.carai.app.android.host.RouteActivity
 import com.carai.app.android.module.KRCryptoModule
-import com.carai.app.android.module.KRFileModule
+import com.carai.app.android.module.KRFilesModule
 import com.carai.app.android.module.KRHttpModule
 import com.carai.app.android.module.KRKVModule
 import com.carai.app.android.module.KRLocationModule
@@ -78,7 +78,7 @@ open class KuiklyRenderActivity : RouteActivity() {
                 super.registerExternalModule(kuiklyRenderExport)
                 kuiklyRenderExport.moduleExport(KRKVModule.MODULE_NAME) { KRKVModule() }
                 kuiklyRenderExport.moduleExport(KRHttpModule.MODULE_NAME) { KRHttpModule() }
-                kuiklyRenderExport.moduleExport(KRFileModule.MODULE_NAME) { KRFileModule() }
+                kuiklyRenderExport.moduleExport(KRFilesModule.MODULE_NAME) { KRFilesModule() }
                 kuiklyRenderExport.moduleExport(KRTrackerModule.MODULE_NAME) { KRTrackerModule() }
                 kuiklyRenderExport.moduleExport(KRPermissionModule.MODULE_NAME) { KRPermissionModule() }
                 kuiklyRenderExport.moduleExport(KRLocationModule.MODULE_NAME) { KRLocationModule() }
