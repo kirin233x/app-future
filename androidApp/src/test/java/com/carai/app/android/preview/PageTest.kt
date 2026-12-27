@@ -181,13 +181,18 @@ internal abstract class PageTest {
         send(MotionEvent.ACTION_UP, 1, to)
     }
 
-    protected fun save(v: View, name: String) {
+    protected fun screenshot(v: View): Bitmap {
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(b)
         v.draw(canvas)
         val top = v.height - keyboard * v.resources.displayMetrics.density
         if (keyboard > 0) canvas.drawRect(0f, top, v.width.toFloat(), v.height.toFloat(), Paint().apply { color = 0xFFB0B4BC.toInt() })
-        val f = File(System.getProperty("preview.out") ?: "build/previews", "$name.png")
+        return b
+    }
+
+    protected fun save(v: View, name: String) = write(screenshot(v), File(System.getProperty("preview.out") ?: "build/previews", "$name.png"))
+
+    protected fun write(b: Bitmap, f: File) {
         f.parentFile?.mkdirs()
         f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         println("PREVIEW ${f.absolutePath}")

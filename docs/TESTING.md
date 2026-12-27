@@ -10,6 +10,7 @@
 | 业务单测 | 登录态、前置条件、Repository、离线、GenUI | `shared-domain/src/commonTest` | JVM，几秒 |
 | Android 宿主测试 | 页面栈、进程恢复、Deep Link、数据库真实 SQL | `androidApp/src/test` | Robolectric，约 1 分钟 |
 | 页面截图 | 真实 Kuikly 页面的样子与点击流程 | `scripts/preview.sh` | Robolectric，约 30 秒 |
+| 界面基线 | 代表页面有没有意外的变化 | `scripts/baseline.sh` | Robolectric，约 40 秒 |
 | 真机 | 原生 Module、渲染差异、手感 | 第 5 节清单 | 三端真机 |
 
 iOS、鸿蒙宿主目前没有自动化测试：两端的协议格式由共享层单测约束，实现靠真机清单。
@@ -37,6 +38,17 @@ python3 tools/check/rules.py
 ./gradlew :androidApp:testDebugUnitTest
 ```
 只跑一个测试类：加 `--tests '*AuthTest'`。报告在各模块的 `build/reports/tests/`。`PagePreviewTest` 不传页面时显示为跳过，是正常的。第一次跑 Robolectric 会从 Maven 下载 Android 运行时。
+
+### 界面基线
+12 张截图（社区、爱车、登录 × 浅色、深色、特大字号、890×626）存在 `androidApp/src/test/baselines/`，改了颜色、字号、底座组件后比一比：
+```bash
+scripts/baseline.sh
+```
+有差别就失败，对比图从左到右是旧、新、差别。**由人看过图**，是想要的变化才更新，一次写明更新哪几张：
+```bash
+scripts/baseline.sh accept car-dark car-light
+```
+AI 不能自己更新基线：把对比图给负责人看，得到同意再执行。推送后 GitHub 会再比一次，对比图在那次运行的 `baseline-diff` 里。只有 Android 的画面；iOS、鸿蒙要真机截图，还没有。
 
 ### 推送以后
 GitHub Actions 会再跑一遍，并多做两件事：Android release 打包、iOS 模拟器编译（不签名）。每次运行的 Summary 里有版本、大小、和基线的差别。**没有**检查的：鸿蒙 HAP 打包、三端真机，见第 5 节。

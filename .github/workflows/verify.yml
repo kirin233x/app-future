@@ -26,6 +26,11 @@ jobs:
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
       - run: python3 tools/check/rules.py && python3 tools/protocol/test_contract.py && python3 tools/release/test_release.py
       - run: ./gradlew :shared-core:jvmTest :shared-domain:jvmTest :androidApp:assembleDebug :androidApp:assembleRelease :androidApp:testDebugUnitTest --console=plain
+      # 单独跑一遍，不受其他测试留下的状态影响
+      - run: scripts/baseline.sh
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: baseline-diff, path: androidApp/build/baselines, if-no-files-found: ignore, retention-days: 7 }
       - run: |
           python3 tools/release/summary.py platform=android \
             "Android debug=androidApp/build/outputs/apk/debug/androidApp-debug.apk" \

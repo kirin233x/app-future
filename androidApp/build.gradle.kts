@@ -60,7 +60,7 @@ android {
             it.maxHeapSize = "3g"
             // Robolectric 用的 TLS 实现（与真机相同）在新版 JDK 上当服务器时要反射访问 java.net
             it.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
-            listOf("preview.pages", "preview.out", "preview.theme", "preview.guest", "preview.lang", "preview.skin", "preview.font", "preview.size").forEach { k ->
+            listOf("preview.pages", "preview.out", "preview.theme", "preview.guest", "preview.lang", "preview.skin", "preview.font", "preview.size", "preview.baseline").forEach { k ->
                 providers.gradleProperty(k).orNull?.let { v -> it.systemProperty(k, v) }
             }
             it.testLogging.showStandardStreams = true
