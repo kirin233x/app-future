@@ -16,7 +16,9 @@
 - 兼容：加可选字段不用升版本；删字段、改类型、加必填参数要升 `version`，三端一起改。App 和三端实现打在同一个包里，运行时不协商版本，版本号只用来提醒这是不兼容的改动。
 - 必填字段缺失或类型不对时返回错误码 `protocol`，不用默认值顶替。
 - 线程与回调见下面的通用约定；异步单次只认第一次回调，取消或超时后回调被释放。
-- 已迁移 **13 / 20**。其余 7 个还是手写协议：网络、长连接（多次回调）、系统（页面栈指令按操作变化）、数据库、媒体（数组里是对象）、加解密（iOS 参数在 Swift 里读）、小组件（内容整块转给小组件进程），改的时候照本文表格，三端一起改；检查只能核对它们有没有登记。
+- 20 个模块都有协议文件，新增模块没写会被 `rules.py` 报出来。检查只看源码里的写法：方法和事件名、参数按什么类型读、返回了哪些字段、有没有没登记的错误码；不能证明三端运行结果一样。
+- 登记在 `android` / `ios` / `ohos` 里的是模块以外的实现文件，相对模块所在目录。
+- 异步多次：收到不认识或字段不对的事件会变成 `Broken`。有终态的方法按失败结束，一直订阅的方法忽略这一条。
 
 ## 通用约定
 - 模块名 = Kotlin `moduleName()` = Android `moduleExport` 注册名 = **iOS 类名** = 鸿蒙注册 Map 的 key。不能和 Kuikly 自带的模块重名（例如 `KRFileModule`、`KRNotifyModule`），否则 iOS 链接失败，`rules.py` 会检查。
@@ -58,14 +60,18 @@
 字段：`id` 哪个库，空 = 默认库。
 <!-- 结束 KRKVModule -->
 
-## KRHttpModule
-| 方法 | 方式 | 参数 |
-|---|---|---|
-| request | 异步多次 | `{id, method, url, headers:{}, timeout(秒), bodyBase64?, multipart?:[{name, value} | {name, filePath, fileName, contentType}], downloadTo?, progress:bool, tls?:{certificates:[PEM], pins:["sha256/…"], skipVerify:bool}, appendFrom?, stream:bool}` |
-| cancel | 只发不收 | `{id}` |
+<!-- 生成 KRHttpModule -->
+## KRHttpModule（异步多次、只发不收）
+二进制内容都是 Base64。HTTP 4xx / 5xx 也是 complete，由共享层判断。协议版本 1，来源 [KRHttpModule.json](../../shared-core/protocol/KRHttpModule.json)，由 `tools/protocol/gen.py` 生成。
 
-事件：`{event:"progress", bytes, total}`（total 未知 -1）· `{event:"complete", status, headers:{}, bodyBase64, savedPath?}` · `{event:"error", code: timeout|cancelled|network|io|invalid|tls, message}`。
-multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、不回传）。HTTP 4xx/5xx 也是 complete（由共享层判断）。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| request | `{id: string, method: GET\|POST\|PUT\|DELETE\|PATCH\|HEAD, url: string, headers: object, timeout: long, bodyBase64?: string, multipart?: [{name: string, value?: string, filePath?: string, fileName?: string, contentType?: string}], downloadTo?: string, progress: bool, tls?: {certificates: array, pins: array, skipVerify: bool}, appendFrom?: long, stream: bool}` | `{event: progress, bytes: long, total?: long}`；`{event: headers, headers: object}`；`{event: chunk, bodyBase64: string}`；`{event: complete, status: int, headers: object, bodyBase64: string, savedPath?: string}`（终态）；`{event: error, code: timeout\|cancelled\|network\|io\|invalid\|tls, message?: string}`（终态）。code：`timeout` 超时、`cancelled` 已取消、`network` 连不上或中断、`io` 读写文件失败、`invalid` 地址或参数不合法（鸿蒙归入 network）、`tls` 证书不可信 |
+| cancel | `{id: string}` | 不回调 |
+
+字段：`id` 共享层生成，取消时用；`timeout` 秒；`multipart` 有它就是上传，每项带 `value` 或 `filePath`；`downloadTo` 有它就是下载，内容写进这个文件，不回传；`progress` 要不要进度事件；`tls` 这个域名的证书配置；`certificates` 在系统信任之外再信任的 PEM 证书；`pins` 公钥固定，`sha256/…`；`skipVerify` 不校验证书和域名，共享层只在调试包传；`appendFrom` 断点续传的起点，字节，和 `downloadTo` 一起用；`stream` 流式响应，分段回传；`total` 未知 -1。
+<!-- 结束 KRHttpModule -->
+
 `tls` 只对这次请求的域名生效：在系统信任之外再信任 `certificates`，并要求公钥在 `pins` 里；域名和有效期照常检查，不通过返回 `code: "tls"`。`skipVerify` 为 true 时不校验证书和域名，共享层只在调试包传，三端正式包也要忽略它或照常校验。
 `stream` 为 true（流式响应）：先发 `{event:"headers", headers}`，每收到一段发 `{event:"chunk", bodyBase64}`，结束时 complete 的 bodyBase64 为空。
 有 `appendFrom`（断点续传，和 downloadTo 一起用）：响应是 206 且 `Content-Range` 从这个位置开始就接着写，是 200 就清空重写，位置不一致返回 error；写之前发 headers 事件；失败、取消时**保留已写的内容**。
@@ -130,46 +136,53 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 字段：`timeoutMs` 毫秒，原生自己计时；共享层再多等 3 秒兜底；`maxCacheAgeMs` 毫秒，可以用多久以内的缓存位置，0 = 必须重新定位；`latitude` 度；`longitude` 度；`accuracy` 米，未知 -1；`altitude` 米；`speed` 米/秒；`time` 定位时刻，毫秒时间戳。
 <!-- 结束 KRLocationModule -->
 
-## KRCryptoModule（同步，返回 JSON 字符串）
+<!-- 生成 KRCryptoModule -->
+## KRCryptoModule（同步）
+二进制内容都是 Base64。GCM 的密文后面带 16 字节 tag，三端一致。失败返回 `{ok:false, message}`。协议版本 1，来源 [KRCryptoModule.json](../../shared-core/protocol/KRCryptoModule.json)，由 `tools/protocol/gen.py` 生成。
+
 | 方法 | 参数 | 返回 |
 |---|---|---|
-| aesEncrypt / aesDecrypt | `{mode: gcm|cbc, key, iv, data}`（Base64） | `{ok, data}`；GCM 数据 = 密文 ‖ 16 字节 tag |
-| rsaEncrypt | `{spki, pkcs1, data}` | `{ok, data}`；iOS 用 pkcs1，其余用 spki |
-| randomBytes | `{size}` | `{ok, data}` |
+| aesEncrypt | `{mode: gcm\|cbc, key: string, iv: string, data: string}` | `{ok:true, data}` |
+| aesDecrypt | `{mode: gcm\|cbc, key: string, iv: string, data: string}` | `{ok:true, data}` |
+| rsaEncrypt：RSA/ECB/PKCS1Padding | `{spki: string, pkcs1: string, data: string}` | `{ok:true, data}` |
+| randomBytes | `{size: int}` | `{ok:true, data}` |
 
-失败：`{ok:false, message}`。
+差异：`rsaEncrypt.spki` iOS 不使用（系统只认 pkcs1）；`rsaEncrypt.pkcs1` Android 不使用（用 spki）；`rsaEncrypt.pkcs1` 鸿蒙 不使用（用 spki）。
 
-## KRSystemModule（只发不收 + 少量异步）
-| 方法 | 参数 |
-|---|---|
-| setStatusBarStyle | `{darkContent: bool}` |
-| openAppSettings | `{}` |
-| copyToClipboard | `{text}` |
-| navigate | 页面栈指令，见[页面栈协议](#页面栈协议) |
-| log | `{level: verbose\|debug\|info\|warn\|error, tag, message}`：宿主通道下的日志落地（Logcat / NSLog / hilog），message 已脱敏 |
-| dial | `{phone}`：打开拨号盘（不直接拨出，无需权限） |
-| setKeepScreenOn | `{on: bool}` |
-| setSecureScreen | `{on: bool}`：禁止截屏；iOS 只能在切到后台时遮住画面 |
-| setBrightness | `{value: 0..1}`，`-1` 恢复系统亮度 |
-| setOrientation | `{orientation: auto\|landscape\|portrait}`；大屏上系统可能忽略 |
-| vibrate | `{type: light\|medium\|heavy\|success\|warning\|error\|selection}`：触感反馈 |
+字段：`spki` X.509 公钥；`pkcs1` 同一个公钥的 PKCS#1 格式；`size` 字节数。
+<!-- 结束 KRCryptoModule -->
 
-异步单次（`await`，5 秒超时）：
-| 方法 | 参数 | 回调 |
+<!-- 生成 KRSystemModule -->
+## KRSystemModule（只发不收、异步单次、异步多次）
+异步单次的方法共享层等 5 秒。协议版本 1，来源 [KRSystemModule.json](../../shared-core/protocol/KRSystemModule.json)，由 `tools/protocol/gen.py` 生成。
+
+| 方法 | 参数 | 返回 |
 |---|---|---|
-| openUrl | `{url}` | `{ok:true, opened: bool}`：http(s) 用浏览器，其他 scheme 交给系统（地图、电话） |
-| canOpenUrl | `{url}` | `{ok:true, can: bool}`：是否装了能处理该 scheme 的 App（Android `<queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `querySchemes` 要登记） |
-| setShortcuts | `{items: [{id, title, link}]}` | `{ok:true}` 或 `{ok:false, code: unsupported\|failed, message}`：长按桌面图标的菜单，整组替换；鸿蒙返回 `unsupported` |
-| initSdk | `{id}` | `{ok:true}`（初始化完成）或 `{ok:false, code: unsupported\|failed, message}`：由启动任务调用，id 见 `NativeSdks`（[startup](startup.md)） |
-| canPinShortcut | `{}` | `{ok:true, can: bool}`：iOS、鸿蒙恒为 false |
-| pinShortcut | `{id, title, link}` | `{ok:true}`（系统确认框已弹出）或 `{ok:false, code: unsupported, message}` |
-| networkType | `{}` | `{ok:true, type: wifi\|cellular\|ethernet\|none\|unknown}` |
+| setStatusBarStyle | `{darkContent: bool}` | 不回调 |
+| openAppSettings | `{}` | 不回调 |
+| copyToClipboard | `{text: string}` | 不回调 |
+| navigate：页面栈指令，每种 op 用哪些字段见[页面栈协议](#页面栈协议) | `{op: push\|replace\|back\|backTo\|main, seq: int, id?: string, page?: string, params?: object, transition?: slide\|bottom\|fade\|none, delta?: int, from?: string, target?: string}` | 不回调 |
+| log：宿主通道下的日志落地（Logcat / NSLog / hilog），内容已脱敏 | `{level: verbose\|debug\|info\|warn\|error, tag: string, message: string}` | 不回调 |
+| dial：打开拨号盘，不直接拨出，不要权限 | `{phone: string}` | 不回调 |
+| setKeepScreenOn | `{on: bool}` | 不回调 |
+| setSecureScreen：禁止截屏；iOS 只能在切到后台时遮住画面 | `{on: bool}` | 不回调 |
+| setBrightness | `{value: double}` | 不回调 |
+| setOrientation：大屏上系统可能忽略 | `{orientation: auto\|landscape\|portrait}` | 不回调 |
+| vibrate：触感反馈 | `{type: light\|medium\|heavy\|success\|warning\|error\|selection}` | 不回调 |
+| openUrl：http(s) 用浏览器，其他 scheme 交给系统（地图、电话） | `{url: string}` | `{ok: true, opened: bool}` |
+| canOpenUrl：有没有装能处理这个 scheme 的 App；要登记在 Android `<queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `querySchemes` | `{url: string}` | `{ok: true, can: bool}` |
+| networkType | `{}` | `{ok: true, type: wifi\|cellular\|ethernet\|none\|unknown}` |
+| initSdk：初始化完成后回调，由启动任务调用，见 [startup](startup.md) | `{id: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`unsupported` 没有接入、`failed` 系统返回失败 |
+| setShortcuts：长按桌面图标的菜单，整组替换 | `{items: [{id: string, title: string, link: string}]}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`unsupported` 这一端或当前桌面不支持、`failed` 系统返回失败 |
+| canPinShortcut：iOS、鸿蒙恒为 false | `{}` | `{ok: true, can: bool}` |
+| pinShortcut：系统确认框弹出就算成功 | `{id: string, title: string, link: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`unsupported` 这一端或当前桌面不支持、`failed` 系统返回失败 |
+| observe：第一次带全部状态，之后只带变化的 | `{}` | `{event: progress, network?: wifi\|cellular\|ethernet\|none\|unknown, dark?: 1\|0, language?: string, fontScale?: string, reduceMotion?: 1\|0, foreground?: 1\|0, memory?: low\|critical}` |
+| cancelObserve | `{}` | 不回调 |
 
-异步多次：
-| 方法 | 参数 | 回调 |
-|---|---|---|
-| observe | `{}` | `{event:"progress", network?, dark?: "1"\|"0", language?: BCP-47, fontScale?, reduceMotion?: "1"\|"0", foreground?: "1"\|"0", memory?: low\|critical}`（后两项系统不提供时可不带，鸿蒙没有 reduceMotion）：第一次带全部字段，之后只带变化的；`memory` 是事件，每次收到系统提醒都推一条，不去重 |
-| cancelObserve | `{}` | 无 |
+差异：`setShortcuts.items` 鸿蒙 不使用（快捷方式只能写在工程里，返回 unsupported）；`setShortcuts.title` 鸿蒙 不使用（同 items）；`setShortcuts.link` 鸿蒙 不使用（同 items）；`pinShortcut.title` iOS 不使用（返回 unsupported）；`pinShortcut.title` 鸿蒙 不使用（返回 unsupported）；`pinShortcut.link` iOS 不使用（返回 unsupported）；`pinShortcut.link` 鸿蒙 不使用（返回 unsupported）；`observe.reduceMotion` 鸿蒙 不使用（系统不提供）。
+
+字段：`seq` 递增序号；`value` 0–1，-1 恢复系统亮度；`id` 见 `NativeSdks`；`language` BCP-47；`memory` 是事件不是状态，每次收到系统提醒都推一条，不去重。
+<!-- 结束 KRSystemModule -->
 
 `observe` 进程内只有共享层一个订阅者，再次调用会替换前一个；主线程回调。事件名必须是 `progress`：鸿蒙宿主通道收到其它事件会当成终态并释放回调。
 
@@ -187,14 +200,18 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 - 宿主在三个时机调 `AppHost.call("router.sync", {ack, entries:[{id, page}]})`（栈底在前）：主页创建后、每条指令执行后（栈没变也要）、用户手势 / 返回键 / 原生代码关闭页面后。`ack` 是最后处理的 `seq`。
 - 共享层的当前栈 = 最近一次回报 + 还没 ack 的指令。
 
+<!-- 生成 KRMediaModule -->
 ## KRMediaModule（异步单次）
-| 方法 | 参数 | 回调 |
-|---|---|---|
-| pickImages | `{source: album\|camera, maxCount, maxSide, quality}` | `{ok:true, images:[{path, width, height, size, mimeType}]}`；取消 `{ok:false, code:"cancelled"}`；失败 `{ok:false, code, message}` |
-| pickVideos | `{source: album\|camera, maxCount, maxBytes, maxSeconds}` | `{ok:true, videos:[{path, cover, width, height, durationMs, size, mimeType}]}`；取消 `cancelled`；有一个超过 `maxBytes` 就返回 `too_large`，不留文件 |
-| saveToAlbum | `{path}` | `{ok:true}`；`{ok:false, code: cancelled\|denied\|io, message}` |
+图片压缩成 JPEG 并按 EXIF 转正，视频不压缩，都写到 App 缓存目录。详见 [media](media.md)。协议版本 1，来源 [KRMediaModule.json](../../shared-core/protocol/KRMediaModule.json)，由 `tools/protocol/gen.py` 生成。
 
-图片已压缩为 JPEG 写到 App 缓存目录（`picked/`），已按 EXIF 方向转正。详见 [media](media.md)。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| pickImages | `{source: album\|camera, maxCount: int, maxSide: int, quality: int}` | `{ok: true, images: [{path: string, width?: int, height?: int, size?: long, mimeType?: string}]}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`unavailable` 没有相机、相册应用或页面未就绪、`io` 读写失败 |
+| pickVideos | `{source: album\|camera, maxCount: int, maxBytes: long, maxSeconds: int}` | `{ok: true, videos: [{path: string, cover?: string, width?: int, height?: int, durationMs?: long, size?: long, mimeType?: string}]}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`unavailable` 没有相机、相册应用或页面未就绪、`io` 读写失败、`too_large` 视频太大 |
+| saveToAlbum：保存一张图片 | `{path: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`denied` 没有相册权限、`unavailable` 页面未就绪、`io` 读写失败 |
+
+字段：`maxSide` 长边像素上限；`quality` JPEG 质量 1–100；`path` App 缓存目录 `picked/` 里的文件；`width` 像素，已按方向转正；`maxBytes` 有一个超过就返回 too_large，不留文件；`maxSeconds` 只限制拍摄时长；`cover` 第一帧，取不到时为空。
+<!-- 结束 KRMediaModule -->
 
 <!-- 生成 KRBiometricModule -->
 ## KRBiometricModule（异步单次）
@@ -246,21 +263,30 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 | scan | `{}` | `{ok: true, text: string}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`unavailable` 相机不可用或页面未就绪、`error` 其他错误 |
 <!-- 结束 KRScanModule -->
 
-## KRSocketModule（异步多次）
-| 方法 | 参数 | 回调 |
+<!-- 生成 KRSocketModule -->
+## KRSocketModule（异步多次、只发不收）
+WebSocket。连接按 id 存在进程级的表里：`send` / `close` 可能来自另一条通道的 Module 实例。详见 [socket](socket.md)。协议版本 1，来源 [KRSocketModule.json](../../shared-core/protocol/KRSocketModule.json)，由 `tools/protocol/gen.py` 生成。
+
+| 方法 | 参数 | 返回 |
 |---|---|---|
-| open | `{id, url, headers}` | 多次 `{event:"progress", type:"open"}`、`{event:"progress", type:"text", text}`；终态 `{event:"complete", code, reason}` 或 `{event:"error", message}` |
-| send / close | `{id, text}` / `{id}` | 无 |
+| open | `{id: string, url: string, headers: object}` | `{event: progress, type: open}`；`{event: progress, type: text, text: string}`；`{event: complete, code: int, reason?: string}`（终态）；`{event: error, message?: string}`（终态） |
+| send | `{id: string, text: string}` | 不回调 |
+| close | `{id: string}` | 不回调 |
 
-连接按 id 存在进程级的表里：`send` / `close` 可能来自另一条通道的 Module 实例。详见 [socket](socket.md)。
+字段：`id` 共享层生成的连接 id；`code` WebSocket 关闭码。
+<!-- 结束 KRSocketModule -->
 
+<!-- 生成 KRDatabaseModule -->
 ## KRDatabaseModule（异步单次）
-| 方法 | 参数 | 回调 |
-|---|---|---|
-| query | `{db, sql, args:[]}` | `{ok:true, rows:[{列名: 值}]}` |
-| batch | `{db, statements:[{sql, args}]}` | `{ok:true}`，失败整体回滚 |
+同一个库按到达顺序串行执行。详见 [database](database.md)。协议版本 1，来源 [KRDatabaseModule.json](../../shared-core/protocol/KRDatabaseModule.json)，由 `tools/protocol/gen.py` 生成。
 
-失败 `{ok:false, code:"sql", message}`；`db` 只能用字母、数字、下划线、横线；同一个库按到达顺序串行执行。详见 [database](database.md)。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| query | `{db: string, sql: string, args: array}` | `{ok: true, rows: array}` 或 `{ok: false, code, message}`，code：`sql` 语句或参数有错 |
+| batch：一个事务，失败整体回滚 | `{db: string, statements: [{sql: string, args: array}]}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`sql` 语句或参数有错 |
+
+字段：`db` 只能用字母、数字、下划线、横线；`args` 字符串、数字或 null，按类型绑定；`rows` 每行是 `{列名: 值}`。
+<!-- 结束 KRDatabaseModule -->
 
 <!-- 生成 KRStorageModule -->
 ## KRStorageModule（异步单次）
@@ -321,12 +347,16 @@ multipart 非空 = 上传；downloadTo 非空 = 下载（响应体写文件、�
 字段：`publicKey` X.509 SubjectPublicKeyInfo 的 Base64；`data` 要签名的内容；`reason` 显示在系统验证框上；`signature` SHA256withECDSA，DER 的 Base64。
 <!-- 结束 KRDeviceKeyModule -->
 
+<!-- 生成 KRWidgetModule -->
 ## KRWidgetModule（只发不收）
-| 方法 | 参数 |
-|---|---|
-| update | `{id, title, value, unit, progress, progressText, status, footer, hint, link}`：保存内容并刷新桌面上的小组件；没添加时只保存 |
+保存内容并刷新桌面上的小组件，没添加时只保存。文字已按当前语言拼好，原生不做判断。详见 [widget](widget.md)。协议版本 1，来源 [KRWidgetModule.json](../../shared-core/protocol/KRWidgetModule.json)，由 `tools/protocol/gen.py` 生成。
 
-`id` 是小组件名（现在只有 `vehicle`）；`progress` 是 0–100，-1 不显示；`title` 为空时只居中显示 `hint`；`link` 是点击打开的链接。文字已按当前语言拼好，原生不做判断。见 [widget](widget.md)。
+| 方法 | 参数 | 返回 |
+|---|---|---|
+| update | `{id: string, title: string, value: string, unit: string, progress: int, progressText: string, status: string, footer: string, hint: string, link: string}` | 不回调 |
+
+字段：`id` 小组件名，现在只有 `vehicle`；`title` 为空时只居中显示 `hint`；`progress` 0–100，-1 不显示；`link` 点击打开的链接。
+<!-- 结束 KRWidgetModule -->
 
 ## 崩溃文件
 原生侧把崩溃写成 `filesDir/crash/<毫秒>-<随机>.json`，共享层启动时导入并删除：

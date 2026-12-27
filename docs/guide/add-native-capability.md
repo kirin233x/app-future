@@ -25,7 +25,7 @@ class Scanner(private val service: ScanService, private val permissions: Permiss
 - `commonTest` 写单测
 
 ## 3. core：协议实现（基于 NativeChannel）
-先写协议文件 `shared-core/protocol/KRScanModule.json`（方法、参数、返回、错误码，照现有的写），在 `docs/modules/bridge.md` 里加两行标记 `<!-- 生成 KRScanModule -->` `<!-- 结束 KRScanModule -->`，再运行 `python3 tools/protocol/gen.py`，得到 `ScanProtocol`、`ScanSamples` 和文档表格。只支持同步、异步单次、只发不收；多次回调（下载进度、长连接）照 `NativeHttpEngine` 手写。
+先写协议文件 `shared-core/protocol/KRScanModule.json`（方法、参数、返回、错误码，照现有的写），在 `docs/modules/bridge.md` 里加两行标记 `<!-- 生成 KRScanModule -->` `<!-- 结束 KRScanModule -->`，再运行 `python3 tools/protocol/gen.py`，得到 `ScanProtocol`、`ScanSamples` 和文档表格。调用方式有同步 `sync`、异步单次 `once`、只发不收 `post`、异步多次 `stream`（照 `KRSocketModule.json` 写 `events`）；数组里是对象时写 `item` 和 `fields`（照 `KRMediaModule.json`）。
 
 `shared-core/.../bridge/` 里加实现（Kuikly 页面和原生页面两条通道共用这一份；`ChannelServices.kt` 已经很长，新的单独建文件）：
 ```kotlin

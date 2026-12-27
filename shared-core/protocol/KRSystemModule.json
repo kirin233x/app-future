@@ -1,0 +1,101 @@
+{
+  "module": "KRSystemModule",
+  "kotlin": "SystemProtocol",
+  "version": 1,
+  "android": ["../host/PageStack", "../host/SystemObserver"],
+  "ios": ["../Host/KRPageStack", "../Host/KRSystemObserver"],
+  "ohos": ["../PageStack", "../SystemObserver"],
+  "doc": "异步单次的方法共享层等 5 秒。",
+  "methods": [
+    {"name": "setStatusBarStyle", "call": "post",
+      "params": [
+        {"name": "darkContent", "type": "bool", "sample": true}]},
+    {"name": "openAppSettings", "call": "post",
+      "params": []},
+    {"name": "copyToClipboard", "call": "post",
+      "params": [
+        {"name": "text", "type": "string", "sample": "hi"}]},
+    {"name": "navigate", "call": "post", "doc": "页面栈指令，每种 op 用哪些字段见[页面栈协议](#页面栈协议)",
+      "params": [
+        {"name": "op", "type": "string", "enum": ["push", "replace", "back", "backTo", "main"], "sample": "push"},
+        {"name": "seq", "type": "int", "doc": "递增序号", "sample": 3},
+        {"name": "id", "type": "string", "optional": true, "sample": "e1"},
+        {"name": "page", "type": "string", "optional": true, "sample": "native/profile"},
+        {"name": "params", "type": "object", "optional": true, "sample": {"id": 1}},
+        {"name": "transition", "type": "string", "enum": ["slide", "bottom", "fade", "none"], "optional": true, "sample": "slide"},
+        {"name": "delta", "type": "int", "optional": true, "sample": 1},
+        {"name": "from", "type": "string", "optional": true, "sample": "e0"},
+        {"name": "target", "type": "string", "optional": true, "sample": "e0"}]},
+    {"name": "log", "call": "post", "doc": "宿主通道下的日志落地（Logcat / NSLog / hilog），内容已脱敏",
+      "params": [
+        {"name": "level", "type": "string", "enum": ["verbose", "debug", "info", "warn", "error"], "sample": "info"},
+        {"name": "tag", "type": "string", "sample": "App"},
+        {"name": "message", "type": "string", "sample": "hi"}]},
+    {"name": "dial", "call": "post", "doc": "打开拨号盘，不直接拨出，不要权限",
+      "params": [
+        {"name": "phone", "type": "string", "sample": "10086"}]},
+    {"name": "setKeepScreenOn", "call": "post",
+      "params": [
+        {"name": "on", "type": "bool", "sample": true}]},
+    {"name": "setSecureScreen", "call": "post", "doc": "禁止截屏；iOS 只能在切到后台时遮住画面",
+      "params": [
+        {"name": "on", "type": "bool", "sample": true}]},
+    {"name": "setBrightness", "call": "post",
+      "params": [
+        {"name": "value", "type": "double", "doc": "0–1，-1 恢复系统亮度", "sample": 0.5}]},
+    {"name": "setOrientation", "call": "post", "doc": "大屏上系统可能忽略",
+      "params": [
+        {"name": "orientation", "type": "string", "enum": ["auto", "landscape", "portrait"], "sample": "auto"}]},
+    {"name": "vibrate", "call": "post", "doc": "触感反馈",
+      "params": [
+        {"name": "type", "type": "string", "enum": ["light", "medium", "heavy", "success", "warning", "error", "selection"], "sample": "success"}]},
+    {"name": "openUrl", "call": "once", "doc": "http(s) 用浏览器，其他 scheme 交给系统（地图、电话）",
+      "params": [
+        {"name": "url", "type": "string", "sample": "https://example.com"}],
+      "result": [
+        {"name": "opened", "type": "bool", "sample": true}]},
+    {"name": "canOpenUrl", "call": "once", "doc": "有没有装能处理这个 scheme 的 App；要登记在 Android `<queries>`、iOS `LSApplicationQueriesSchemes`、鸿蒙 `querySchemes`",
+      "params": [
+        {"name": "url", "type": "string", "sample": "https://example.com"}],
+      "result": [
+        {"name": "can", "type": "bool", "sample": true}]},
+    {"name": "networkType", "call": "once",
+      "params": [],
+      "result": [
+        {"name": "type", "type": "string", "enum": ["wifi", "cellular", "ethernet", "none", "unknown"], "sample": "wifi"}]},
+    {"name": "initSdk", "call": "once", "doc": "初始化完成后回调，由启动任务调用，见 [startup](startup.md)",
+      "params": [
+        {"name": "id", "type": "string", "doc": "见 `NativeSdks`", "sample": "web_engine"}],
+      "errors": {"unsupported": "没有接入", "failed": "系统返回失败"}},
+    {"name": "setShortcuts", "call": "once", "doc": "长按桌面图标的菜单，整组替换",
+      "params": [
+        {"name": "items", "type": "array", "item": "Item", "unused": {"鸿蒙": "快捷方式只能写在工程里，返回 unsupported"}, "sample": [{"id": "s1", "title": "回家", "link": "carai://home"}], "fields": [
+          {"name": "id", "type": "string"},
+          {"name": "title", "type": "string", "unused": {"鸿蒙": "同 items"}},
+          {"name": "link", "type": "string", "unused": {"鸿蒙": "同 items"}}]}],
+      "errors": {"unsupported": "这一端或当前桌面不支持", "failed": "系统返回失败"}},
+    {"name": "canPinShortcut", "call": "once", "doc": "iOS、鸿蒙恒为 false",
+      "params": [],
+      "result": [
+        {"name": "can", "type": "bool", "sample": true}]},
+    {"name": "pinShortcut", "call": "once", "doc": "系统确认框弹出就算成功",
+      "params": [
+        {"name": "id", "type": "string", "sample": "s1"},
+        {"name": "title", "type": "string", "unused": {"iOS": "返回 unsupported", "鸿蒙": "返回 unsupported"}, "sample": "回家"},
+        {"name": "link", "type": "string", "unused": {"iOS": "返回 unsupported", "鸿蒙": "返回 unsupported"}, "sample": "carai://home"}],
+      "errors": {"unsupported": "这一端或当前桌面不支持", "failed": "系统返回失败"}},
+    {"name": "observe", "call": "stream", "doc": "第一次带全部状态，之后只带变化的",
+      "params": [],
+      "events": [
+        {"name": "changed", "match": {"event": "progress"}, "fields": [
+          {"name": "network", "type": "string", "enum": ["wifi", "cellular", "ethernet", "none", "unknown"], "optional": true, "sample": "wifi"},
+          {"name": "dark", "type": "string", "enum": ["1", "0"], "optional": true, "sample": "1"},
+          {"name": "language", "type": "string", "optional": true, "doc": "BCP-47", "sample": "zh-Hans-CN"},
+          {"name": "fontScale", "type": "string", "optional": true, "sample": "1.15"},
+          {"name": "reduceMotion", "type": "string", "enum": ["1", "0"], "optional": true, "unused": {"鸿蒙": "系统不提供"}, "sample": "0"},
+          {"name": "foreground", "type": "string", "enum": ["1", "0"], "optional": true, "sample": "1"},
+          {"name": "memory", "type": "string", "enum": ["low", "critical"], "optional": true, "doc": "是事件不是状态，每次收到系统提醒都推一条，不去重", "sample": "low"}]}]},
+    {"name": "cancelObserve", "call": "post",
+      "params": []}
+  ]
+}

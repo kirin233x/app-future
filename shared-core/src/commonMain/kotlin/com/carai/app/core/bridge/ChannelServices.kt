@@ -11,15 +11,21 @@ import com.carai.app.core.biometric.DeviceKeyService
 import com.carai.app.core.share.ShareService
 import com.carai.app.core.audio.AudioEngine
 import com.carai.app.core.storage.StorageService
-import com.carai.app.core.bridge.NativeModuleNames as M
 import com.carai.app.core.biometric.BiometricAvailability
 import com.carai.app.core.biometric.BiometricOutcome
 import com.carai.app.core.biometric.BiometricService
 import com.carai.app.core.biometric.BiometricType
+import com.carai.app.core.bridge.protocol.CryptoProtocol
+import com.carai.app.core.bridge.protocol.DatabaseProtocol
 import com.carai.app.core.bridge.protocol.FileProtocol
+import com.carai.app.core.bridge.protocol.HttpProtocol
+import com.carai.app.core.bridge.protocol.MediaProtocol
 import com.carai.app.core.bridge.protocol.PushProtocol
 import com.carai.app.core.bridge.protocol.SecureProtocol
+import com.carai.app.core.bridge.protocol.SocketProtocol
+import com.carai.app.core.bridge.protocol.SystemProtocol
 import com.carai.app.core.bridge.protocol.TrackerProtocol
+import com.carai.app.core.bridge.protocol.stringField
 import com.carai.app.core.db.DatabaseException
 import com.carai.app.core.db.Sql
 import com.carai.app.core.db.SqlEngine
@@ -81,7 +87,6 @@ import com.carai.app.core.tracker.TrackerProvider
 import com.carai.app.core.util.Codec
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -170,69 +175,52 @@ class NativeHttpEngine(private val channel: NativeChannel) : HttpEngine {
     }
 
     private suspend fun send(request: HttpRequest): HttpResponse = suspendCancellableCoroutine { cont ->
-        val params = nativeArgs(
-            "id" to request.id,
-            "method" to request.method.name,
-            "url" to request.url,
-            "headers" to request.headers,
-            "timeout" to request.timeoutSeconds,
-            "bodyBase64" to request.body?.let { Codec.base64Encode(it) },
-            "multipart" to request.multipart?.map { p ->
-                listOf("name" to p.name, "value" to p.value, "filePath" to p.filePath, "fileName" to p.fileName, "contentType" to p.contentType)
-                    .filter { it.second != null }.toMap()
-            },
-            "downloadTo" to request.downloadTo,
-            "progress" to (request.onProgress != null),
-            "tls" to request.tls?.let { mapOf("certificates" to it.certificates, "pins" to it.pins, "skipVerify" to it.skipVerify) },
-            "appendFrom" to request.sink?.appendFrom,
-            "stream" to (request.sink?.onChunk != null),
-        )
         // 流式：鸿蒙要到结束才知道状态码，留下开头一段，非 2xx 时当作响应体
         var head = ByteArray(0)
-        val release = channel.call(M.HTTP, "request", params) { raw ->
-            val e = NativeResult(parseNativeObject(raw))
-            when (e.str("event")) {
-                "progress" -> {
-                    request.onProgress?.invoke(TransferProgress(e.long("bytes"), e.long("total", -1)))
-                    false
-                }
-                "headers" -> {
-                    if (cont.isActive) request.sink?.onHeaders?.invoke((e["headers"] as? JsonObject)?.stringMap().orEmpty())
-                    false
-                }
-                "chunk" -> {
-                    val bytes = Codec.base64Decode(e.str("bodyBase64"))
+        val release = HttpProtocol.request(
+            channel,
+            id = request.id,
+            method = request.method.name,
+            url = request.url,
+            headers = request.headers,
+            timeout = request.timeoutSeconds.toLong(),
+            bodyBase64 = request.body?.let { Codec.base64Encode(it) },
+            multipart = request.multipart?.map { HttpProtocol.RequestPart(it.name, it.value, it.filePath, it.fileName, it.contentType) },
+            downloadTo = request.downloadTo,
+            progress = request.onProgress != null,
+            tls = request.tls?.let { HttpProtocol.RequestTls(it.certificates, it.pins, it.skipVerify) },
+            appendFrom = request.sink?.appendFrom,
+            stream = request.sink?.onChunk != null,
+        ) { e ->
+            if (!cont.isActive) return@request
+            when (e) {
+                is HttpProtocol.RequestEvent.Progress -> request.onProgress?.invoke(TransferProgress(e.bytes, e.total))
+                is HttpProtocol.RequestEvent.Headers -> request.sink?.onHeaders?.invoke(e.headers.stringMap())
+                is HttpProtocol.RequestEvent.Chunk -> {
+                    val bytes = Codec.base64Decode(e.bodyBase64)
                     if (head.size < STREAM_HEAD_BYTES) head += bytes
-                    if (cont.isActive) request.sink?.onChunk?.invoke(bytes)
-                    false
+                    request.sink?.onChunk?.invoke(bytes)
                 }
-                "complete" -> {
-                    if (cont.isActive) {
-                        val status = e.long("status").toInt()
-                        val headers = (e["headers"] as? JsonObject)?.stringMap() ?: emptyMap()
-                        val body = e.str("bodyBase64").let { if (it.isNotEmpty()) Codec.base64Decode(it) else if (status in 200..299) ByteArray(0) else head }
-                        cont.resume(HttpResponse(status, headers, body, e.str("savedPath").ifBlank { null }))
-                    }
-                    true
+                is HttpProtocol.RequestEvent.Complete -> {
+                    val body = if (e.bodyBase64.isNotEmpty()) Codec.base64Decode(e.bodyBase64) else if (e.status in 200..299) ByteArray(0) else head
+                    cont.resume(HttpResponse(e.status, e.headers.stringMap(), body, e.savedPath?.ifBlank { null }))
                 }
-                else -> {
-                    if (cont.isActive) cont.resumeWithException(e.toNetworkException())
-                    true
-                }
+                is HttpProtocol.RequestEvent.Error -> cont.resumeWithException(networkException(e))
+                is HttpProtocol.RequestEvent.Broken -> cont.resumeWithException(NetworkException("网络模块返回的内容不对：${e.reason}"))
             }
         }
         cont.invokeOnCancellation {
             release()
-            runCatching { channel.post(M.HTTP, "cancel", nativeArgs("id" to request.id)) }
+            runCatching { HttpProtocol.cancel(channel, request.id) }
         }
     }
 
     private companion object { const val STREAM_HEAD_BYTES = 4_096 }
 }
 
-private fun NativeResult.toNetworkException(): NetworkException {
-    val message = str("message").ifBlank { "网络请求失败" }
-    return if (str("code") == "tls") NetworkException("证书校验失败：$message", retryable = false) else NetworkException(message)
+private fun networkException(e: HttpProtocol.RequestEvent.Error): NetworkException {
+    val message = e.message.ifBlank { "网络请求失败" }
+    return if (e.code == HttpProtocol.RequestErrors.TLS) NetworkException("证书校验失败：$message", retryable = false) else NetworkException(message)
 }
 
 // ---------------------------------------------------------------- 文件（KRFilesModule，同步）
@@ -301,64 +289,49 @@ class NativeLocationProvider(private val channel: NativeChannel) : LocationProvi
 // ---------------------------------------------------------------- 加解密（KRCryptoModule，同步）
 
 class NativeCipherService(private val channel: NativeChannel) : CipherService {
-    private fun call(method: String, vararg p: Pair<String, Any?>): ByteArray {
-        val r = NativeResult(parseNativeObject(channel.callSync(M.CRYPTO, method, nativeArgs(*p))))
+    private fun bytes(raw: String): ByteArray {
+        val r = NativeResult(parseNativeObject(raw))
         if (!r.ok) throw CryptoException(r.str("message").ifBlank { "加解密失败" })
-        return Codec.base64Decode(r.str("data"))
+        // 缺了 data 不能当成空内容，否则会拿空密文、空随机数接着用
+        return Codec.base64Decode(try { r.stringField("data") } catch (e: NativeException) { throw CryptoException(e.message.orEmpty()) })
     }
 
     private fun b64(b: ByteArray) = Codec.base64Encode(b)
 
     override fun aesEncrypt(mode: AesMode, key: ByteArray, iv: ByteArray, plain: ByteArray) =
-        call("aesEncrypt", "mode" to mode.id, "key" to b64(key), "iv" to b64(iv), "data" to b64(plain))
+        bytes(CryptoProtocol.aesEncrypt(channel, mode.id, b64(key), b64(iv), b64(plain)))
     override fun aesDecrypt(mode: AesMode, key: ByteArray, iv: ByteArray, cipher: ByteArray) =
-        call("aesDecrypt", "mode" to mode.id, "key" to b64(key), "iv" to b64(iv), "data" to b64(cipher))
+        bytes(CryptoProtocol.aesDecrypt(channel, mode.id, b64(key), b64(iv), b64(cipher)))
     override fun rsaEncrypt(publicKey: ByteArray, plain: ByteArray) =
-        call("rsaEncrypt", "spki" to b64(publicKey), "pkcs1" to b64(Pem.spkiToPkcs1(publicKey)), "data" to b64(plain))
-    override fun randomBytes(size: Int) = call("randomBytes", "size" to size)
+        bytes(CryptoProtocol.rsaEncrypt(channel, b64(publicKey), b64(Pem.spkiToPkcs1(publicKey)), b64(plain)))
+    override fun randomBytes(size: Int) = bytes(CryptoProtocol.randomBytes(channel, size))
 }
 
 // ---------------------------------------------------------------- 媒体（KRMediaModule，异步单次）
 
-/**
- * pickImages {source: album|camera, maxCount, maxSide, quality}
- * → {ok:true, images:[{path, width, height, size, mimeType}]} / {ok:false, code: cancelled|unavailable|io, message}
- */
 class NativeMediaPicker(private val channel: NativeChannel) : MediaPicker {
-    override suspend fun pickImages(options: PickOptions): List<PickedImage> {
-        val r = channel.await(
-            M.MEDIA, "pickImages",
-            nativeArgs("source" to options.source.id, "maxCount" to options.maxCount, "maxSide" to options.maxSide, "quality" to options.quality),
-        )
-        return r.items("images").map { o ->
-            PickedImage(o.str("path"), o.long("width").toInt(), o.long("height").toInt(), o.long("size"), o.str("mimeType").ifBlank { "image/jpeg" })
-        }
+    override suspend fun pickImages(options: PickOptions): List<PickedImage> = unlessCancelled(emptyList()) {
+        MediaProtocol.pickImages(channel, options.source.id, options.maxCount, options.maxSide, options.quality).images
+            .filter { it.path.isNotBlank() }
+            .map { PickedImage(it.path, it.width, it.height, it.size, it.mimeType) }
     }
 
-    /** pickVideos {source, maxCount, maxBytes, maxSeconds} → {ok:true, videos:[{path, cover, width, height, durationMs, size, mimeType}]}；超过大小时 code 是 too_large */
-    override suspend fun pickVideos(options: VideoPickOptions): List<PickedVideo> {
-        val r = channel.await(
-            M.MEDIA, "pickVideos",
-            nativeArgs("source" to options.source.id, "maxCount" to options.maxCount, "maxBytes" to options.maxBytes, "maxSeconds" to options.maxSeconds),
-        )
-        return r.items("videos").map { o ->
-            PickedVideo(
-                o.str("path"), o.str("cover"), o.long("width").toInt(), o.long("height").toInt(),
-                o.long("durationMs"), o.long("size"), o.str("mimeType").ifBlank { "video/mp4" },
-            )
-        }
+    override suspend fun pickVideos(options: VideoPickOptions): List<PickedVideo> = unlessCancelled(emptyList()) {
+        MediaProtocol.pickVideos(channel, options.source.id, options.maxCount, options.maxBytes, options.maxSeconds).videos
+            .filter { it.path.isNotBlank() }
+            .map { PickedVideo(it.path, it.cover, it.width, it.height, it.durationMs, it.size, it.mimeType) }
     }
 
-    private fun NativeResult.items(key: String): List<NativeResult> {
-        if (!ok && code != "cancelled") throw MediaException(code, message)
-        return (get(key) as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::NativeResult) }.filter { it.str("path").isNotBlank() }
+    override suspend fun saveToAlbum(path: String): Boolean = unlessCancelled(false) {
+        MediaProtocol.saveToAlbum(channel, path)
+        true
     }
 
-    /** saveToAlbum {path} → {ok:true} / {ok:false, code: cancelled|denied|io, message} */
-    override suspend fun saveToAlbum(path: String): Boolean {
-        val r = channel.await(M.MEDIA, "saveToAlbum", nativeArgs("path" to path))
-        if (!r.ok && r.code != "cancelled") throw MediaException(r.code, r.message)
-        return r.ok
+    /** 用户取消不算出错 */
+    private suspend fun <T> unlessCancelled(cancelled: T, action: suspend () -> T): T = try {
+        action()
+    } catch (e: NativeException) {
+        if (e.code == MediaProtocol.PickImagesErrors.CANCELLED) cancelled else throw MediaException(e.code, e.message.orEmpty())
     }
 }
 
@@ -385,19 +358,16 @@ class NativeBiometricService(private val channel: NativeChannel) : BiometricServ
  * 宿主执行后经 NativeApi `router.sync` 回报栈。
  */
 class ChannelNavigator(private val channel: NativeChannel) : Navigator {
-    override fun navigate(command: NavCommand) = channel.post(M.SYSTEM, "navigate", args(command))
-
-    private fun args(c: NavCommand): String = when (c) {
-        is NavCommand.Push -> open("push", c.seq, c.entry, c.transition)
-        is NavCommand.Replace -> open("replace", c.seq, c.entry, c.transition)
-        is NavCommand.Back -> nativeArgs("op" to "back", "seq" to c.seq, "delta" to c.delta, "from" to c.from)
-        is NavCommand.BackTo -> nativeArgs("op" to "backTo", "seq" to c.seq, "target" to c.target)
-        is NavCommand.Main -> nativeArgs("op" to "main", "seq" to c.seq, "id" to c.entry.id, "page" to c.entry.page)
+    override fun navigate(command: NavCommand) = when (command) {
+        is NavCommand.Push -> open("push", command.seq, command.entry, command.transition)
+        is NavCommand.Replace -> open("replace", command.seq, command.entry, command.transition)
+        is NavCommand.Back -> SystemProtocol.navigate(channel, "back", command.seq, delta = command.delta, from = command.from)
+        is NavCommand.BackTo -> SystemProtocol.navigate(channel, "backTo", command.seq, target = command.target)
+        is NavCommand.Main -> SystemProtocol.navigate(channel, "main", command.seq, id = command.entry.id, page = command.entry.page)
     }
 
-    private fun open(op: String, seq: Int, e: RouteEntry, transition: RouteTransition) = nativeArgs(
-        "op" to op, "seq" to seq, "id" to e.id, "page" to e.page,
-        "params" to e.params.filterValues { it != null }, "transition" to transition.id,
+    private fun open(op: String, seq: Int, e: RouteEntry, transition: RouteTransition) = SystemProtocol.navigate(
+        channel, op, seq, e.id, e.page, params = e.params.filterValues { it != null }, transition = transition.id,
     )
 }
 
@@ -405,7 +375,7 @@ class ChannelNavigator(private val channel: NativeChannel) : Navigator {
 class ChannelLogSink(private val channel: NativeChannel) : LogSink {
     override fun log(level: LogLevel, tag: String, message: String, throwable: Throwable?) {
         val msg = if (throwable != null) "$message\n${throwable.stackTraceToString()}" else message
-        runCatching { channel.post(M.SYSTEM, "log", nativeArgs("level" to level.name.lowercase(), "tag" to tag, "message" to msg)) }
+        runCatching { SystemProtocol.log(channel, level.name.lowercase(), tag, msg) }
     }
 }
 
@@ -457,27 +427,25 @@ class NativeCodeScanner(private val channel: NativeChannel) : CodeScanner {
 
 // ---------------------------------------------------------------- 长连接（KRSocketModule，异步多次）
 
-/**
- * open {id, url, headers} → 多次 {event:"progress", type:"open"} / {event:"progress", type:"text", text}，
- * 终态 {event:"complete", code, reason} / {event:"error", message}；send {id, text}、close {id} 只发不收。
- * 连接按 id 存在原生的进程级表里：send / close 可能来自另一条通道的 Module 实例。
- */
 class NativeSocketEngine(private val channel: NativeChannel) : SocketEngine {
     override fun open(request: SocketRequest, onEvent: (SocketEvent) -> Unit): SocketConnection {
         val id = Ids.short()
-        val release = channel.call(M.SOCKET, "open", nativeArgs("id" to id, "url" to request.url, "headers" to request.headers)) { raw ->
-            val e = NativeResult(parseNativeObject(raw))
-            when (e.str("event")) {
-                "progress" -> { onEvent(if (e.str("type") == "open") SocketEvent.Open else SocketEvent.Text(e.str("text"))); false }
-                "complete" -> { onEvent(SocketEvent.Closed(e.long("code", 1000).toInt(), e.str("reason"))); true }
-                else -> { onEvent(SocketEvent.Failed(e.str("message").ifBlank { "socket error" })); true }
-            }
+        val release = SocketProtocol.open(channel, id, request.url, request.headers) { e ->
+            onEvent(
+                when (e) {
+                    is SocketProtocol.OpenEvent.Opened -> SocketEvent.Open
+                    is SocketProtocol.OpenEvent.Text -> SocketEvent.Text(e.text)
+                    is SocketProtocol.OpenEvent.Closed -> SocketEvent.Closed(e.code, e.reason)
+                    is SocketProtocol.OpenEvent.Failed -> SocketEvent.Failed(e.message.ifBlank { "socket error" })
+                    is SocketProtocol.OpenEvent.Broken -> SocketEvent.Failed(e.reason)
+                },
+            )
         }
         return object : SocketConnection {
-            override fun send(text: String) = channel.post(M.SOCKET, "send", nativeArgs("id" to id, "text" to text))
+            override fun send(text: String) = SocketProtocol.send(channel, id, text)
             override fun close() {
                 release()
-                runCatching { channel.post(M.SOCKET, "close", nativeArgs("id" to id)) }
+                runCatching { SocketProtocol.close(channel, id) }
             }
         }
     }
@@ -485,21 +453,16 @@ class NativeSocketEngine(private val channel: NativeChannel) : SocketEngine {
 
 // ---------------------------------------------------------------- 数据库（KRDatabaseModule，异步单次）
 
-/**
- * query {db, sql, args:[]} → {ok:true, rows:[{列名: 值}]}；batch {db, statements:[{sql, args}]} → {ok:true}，失败整体回滚
- * 失败 {ok:false, code:"sql", message}。同一个库的调用在原生侧按到达顺序串行执行。
- */
 class NativeSqlEngine(private val channel: NativeChannel) : SqlEngine {
-    override suspend fun query(db: String, statement: Sql): List<JsonObject> {
-        val r = channel.await(M.DATABASE, "query", nativeArgs("db" to db, "sql" to statement.sql, "args" to statement.args.map(::arg)))
-        if (!r.ok) throw DatabaseException(r.message)
-        return (r["rows"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+    override suspend fun query(db: String, statement: Sql): List<JsonObject> = sql {
+        DatabaseProtocol.query(channel, db, statement.sql, statement.args.map(::arg)).rows.mapNotNull { it as? JsonObject }
     }
 
-    override suspend fun batch(db: String, statements: List<Sql>) {
-        val r = channel.await(M.DATABASE, "batch", nativeArgs("db" to db, "statements" to statements.map { mapOf("sql" to it.sql, "args" to it.args.map(::arg)) }))
-        if (!r.ok) throw DatabaseException(r.message)
+    override suspend fun batch(db: String, statements: List<Sql>) = sql {
+        DatabaseProtocol.batch(channel, db, statements.map { DatabaseProtocol.BatchStatement(it.sql, it.args.map(::arg)) })
     }
+
+    private suspend fun <T> sql(action: suspend () -> T): T = try { action() } catch (e: NativeException) { throw DatabaseException(e.message.orEmpty()) }
 
     private fun arg(v: Any?): Any? = if (v is Boolean) (if (v) 1 else 0) else v
 }

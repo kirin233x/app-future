@@ -1,0 +1,23 @@
+{
+  "module": "KRDatabaseModule",
+  "kotlin": "DatabaseProtocol",
+  "version": 1,
+  "doc": "同一个库按到达顺序串行执行。详见 [database](database.md)。",
+  "methods": [
+    {"name": "query", "call": "once",
+      "params": [
+        {"name": "db", "type": "string", "doc": "只能用字母、数字、下划线、横线", "sample": "app"},
+        {"name": "sql", "type": "string", "sample": "SELECT id FROM t WHERE n > ?"},
+        {"name": "args", "type": "array", "doc": "字符串、数字或 null，按类型绑定", "sample": [1]}],
+      "result": [
+        {"name": "rows", "type": "array", "doc": "每行是 `{列名: 值}`", "sample": [{"id": "a", "n": 2}]}],
+      "errors": {"sql": "语句或参数有错"}},
+    {"name": "batch", "call": "once", "doc": "一个事务，失败整体回滚",
+      "params": [
+        {"name": "db", "type": "string", "doc": "只能用字母、数字、下划线、横线", "sample": "app"},
+        {"name": "statements", "type": "array", "item": "Statement", "sample": [{"sql": "DELETE FROM t WHERE id = ?", "args": ["a"]}], "fields": [
+          {"name": "sql", "type": "string"},
+          {"name": "args", "type": "array"}]}],
+      "errors": {"sql": "语句或参数有错"}}
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "module": "KRMediaModule",
+  "kotlin": "MediaProtocol",
+  "version": 1,
+  "android": ["VideoPicker"],
+  "ios": ["KRVideoPicker"],
+  "ohos": ["VideoPicker"],
+  "doc": "图片压缩成 JPEG 并按 EXIF 转正，视频不压缩，都写到 App 缓存目录。详见 [media](media.md)。",
+  "methods": [
+    {"name": "pickImages", "call": "once",
+      "params": [
+        {"name": "source", "type": "string", "enum": ["album", "camera"], "sample": "album"},
+        {"name": "maxCount", "type": "int", "sample": 3},
+        {"name": "maxSide", "type": "int", "doc": "长边像素上限", "sample": 1920},
+        {"name": "quality", "type": "int", "doc": "JPEG 质量 1–100", "sample": 80}],
+      "result": [
+        {"name": "images", "type": "array", "item": "Item", "sample": [{"path": "/c/1.jpg", "width": 1080, "height": 720, "size": 2048, "mimeType": "image/jpeg"}], "fields": [
+          {"name": "path", "type": "string", "doc": "App 缓存目录 `picked/` 里的文件"},
+          {"name": "width", "type": "int", "optional": true, "default": 0, "doc": "像素，已按方向转正"},
+          {"name": "height", "type": "int", "optional": true, "default": 0},
+          {"name": "size", "type": "long", "optional": true, "default": 0},
+          {"name": "mimeType", "type": "string", "optional": true, "default": "image/jpeg"}]}],
+      "errors": {"cancelled": "用户取消", "unavailable": "没有相机、相册应用或页面未就绪", "io": "读写失败"}},
+    {"name": "pickVideos", "call": "once",
+      "params": [
+        {"name": "source", "type": "string", "enum": ["album", "camera"], "sample": "album"},
+        {"name": "maxCount", "type": "int", "sample": 1},
+        {"name": "maxBytes", "type": "long", "doc": "有一个超过就返回 too_large，不留文件", "sample": 104857600},
+        {"name": "maxSeconds", "type": "int", "doc": "只限制拍摄时长", "sample": 60}],
+      "result": [
+        {"name": "videos", "type": "array", "item": "Item", "sample": [{"path": "/p/a.mp4", "cover": "/p/a.jpg", "width": 1080, "height": 1920, "durationMs": 9000, "size": 5000, "mimeType": "video/mp4"}], "fields": [
+          {"name": "path", "type": "string", "doc": "App 缓存目录 `picked/` 里的文件"},
+          {"name": "cover", "type": "string", "optional": true, "default": "", "doc": "第一帧，取不到时为空"},
+          {"name": "width", "type": "int", "optional": true, "default": 0, "doc": "像素，已按方向转正"},
+          {"name": "height", "type": "int", "optional": true, "default": 0},
+          {"name": "durationMs", "type": "long", "optional": true, "default": 0},
+          {"name": "size", "type": "long", "optional": true, "default": 0},
+          {"name": "mimeType", "type": "string", "optional": true, "default": "video/mp4"}]}],
+      "errors": {"cancelled": "用户取消", "unavailable": "没有相机、相册应用或页面未就绪", "io": "读写失败", "too_large": "视频太大"}},
+    {"name": "saveToAlbum", "call": "once", "doc": "保存一张图片",
+      "params": [
+        {"name": "path", "type": "string", "sample": "/a.jpg"}],
+      "errors": {"cancelled": "用户取消", "denied": "没有相册权限", "unavailable": "页面未就绪", "io": "读写失败"}}
+  ]
+}

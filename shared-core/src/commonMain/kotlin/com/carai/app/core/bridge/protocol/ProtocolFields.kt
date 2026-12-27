@@ -23,6 +23,13 @@ internal fun NativeResult.stringField(name: String, default: String? = null): St
 internal fun NativeResult.arrayField(name: String): JsonArray = field(name, null) { it as? JsonArray }
 internal fun NativeResult.objectField(name: String): JsonObject = field(name, null) { it as? JsonObject }
 
+/** 对象数组，每一项都要符合协议 */
+internal fun <T> NativeResult.listField(name: String, item: (NativeResult) -> T): List<T> =
+    arrayField(name).map { item(NativeResult(it as? JsonObject ?: throw NativeException(PROTOCOL_ERROR, "字段 $name 里有不是对象的内容"))) }
+
+/** 没有这个字段时是 null，有但类型不对仍然算错 */
+internal fun <T> NativeResult.optional(name: String, read: NativeResult.(String) -> T): T? = if (get(name) == null || get(name) == JsonNull) null else read(name)
+
 private fun <T : Any> NativeResult.field(name: String, default: T?, parse: (JsonElement) -> T?): T {
     val value = get(name)?.takeIf { it != JsonNull } ?: return default ?: throw NativeException(PROTOCOL_ERROR, "缺少字段 $name")
     return parse(value) ?: throw NativeException(PROTOCOL_ERROR, "字段 $name 的类型不对")

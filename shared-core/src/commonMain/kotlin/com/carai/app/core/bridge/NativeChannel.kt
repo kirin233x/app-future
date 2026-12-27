@@ -68,8 +68,10 @@ object NativeModuleNames {
 }
 
 /** 构造参数 JSON：值为 null 的键会被省略 */
-fun nativeArgs(vararg pairs: Pair<String, Any?>): String =
-    pairs.filter { it.second != null }.toMap().toJsonElement().toString()
+fun nativeArgs(vararg pairs: Pair<String, Any?>): String = nativeMap(*pairs).toJsonElement().toString()
+
+/** 参数里的对象，同样省略值为 null 的键 */
+internal fun nativeMap(vararg pairs: Pair<String, Any?>): Map<String, Any?> = pairs.filter { it.second != null }.toMap()
 
 /** 解析原生返回的 JSON 对象；非法内容返回空对象 */
 fun parseNativeObject(raw: String?): JsonObject =
@@ -83,8 +85,6 @@ class NativeResult(val data: JsonObject) {
     val message: String get() = str("message").ifBlank { code }
 
     fun str(key: String): String = (data[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
-    fun double(key: String, default: Double = 0.0): Double = str(key).toDoubleOrNull() ?: default
-    fun long(key: String, default: Long = 0): Long = str(key).toDoubleOrNull()?.toLong() ?: default
     operator fun get(key: String): JsonElement? = data[key]
 }
 

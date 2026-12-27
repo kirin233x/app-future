@@ -1,0 +1,23 @@
+{
+  "module": "KRWidgetModule",
+  "kotlin": "WidgetProtocol",
+  "version": 1,
+  "android": ["../widget/HomeWidgets"],
+  "ios": ["../../CarWidget/CarWidget.swift"],
+  "ohos": ["../../widget/WidgetStore"],
+  "doc": "保存内容并刷新桌面上的小组件，没添加时只保存。文字已按当前语言拼好，原生不做判断。详见 [widget](widget.md)。",
+  "methods": [
+    {"name": "update", "call": "post",
+      "params": [
+        {"name": "id", "type": "string", "doc": "小组件名，现在只有 `vehicle`", "sample": "vehicle"},
+        {"name": "title", "type": "string", "doc": "为空时只居中显示 `hint`", "sample": "我的座驾"},
+        {"name": "value", "type": "string", "sample": "486"},
+        {"name": "unit", "type": "string", "sample": "km"},
+        {"name": "progress", "type": "int", "doc": "0–100，-1 不显示", "sample": 72},
+        {"name": "progressText", "type": "string", "sample": "72%"},
+        {"name": "status", "type": "string", "sample": "已上锁"},
+        {"name": "footer", "type": "string", "sample": "更新于 10:32"},
+        {"name": "hint", "type": "string", "sample": ""},
+        {"name": "link", "type": "string", "doc": "点击打开的链接", "sample": "carai://home"}]}
+  ]
+}

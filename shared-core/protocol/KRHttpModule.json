@@ -1,0 +1,51 @@
+{
+  "module": "KRHttpModule",
+  "kotlin": "HttpProtocol",
+  "version": 1,
+  "ios": ["Swift/KRAlamofireClient.swift", "Swift/KRStreamSink.swift", "Swift/KRServerTrust.swift"],
+  "doc": "二进制内容都是 Base64。HTTP 4xx / 5xx 也是 complete，由共享层判断。",
+  "methods": [
+    {"name": "request", "call": "stream",
+      "params": [
+        {"name": "id", "type": "string", "doc": "共享层生成，取消时用", "sample": "r1"},
+        {"name": "method", "type": "string", "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD"], "sample": "POST"},
+        {"name": "url", "type": "string", "sample": "https://example.com/a"},
+        {"name": "headers", "type": "object", "sample": {"A": "1"}},
+        {"name": "timeout", "type": "long", "doc": "秒", "sample": 30},
+        {"name": "bodyBase64", "type": "string", "optional": true, "sample": "b2s="},
+        {"name": "multipart", "type": "array", "item": "Part", "optional": true, "doc": "有它就是上传，每项带 `value` 或 `filePath`", "sample": [{"name": "file", "filePath": "/a.jpg", "fileName": "a.jpg", "contentType": "image/jpeg"}], "fields": [
+          {"name": "name", "type": "string"},
+          {"name": "value", "type": "string", "optional": true},
+          {"name": "filePath", "type": "string", "optional": true},
+          {"name": "fileName", "type": "string", "optional": true},
+          {"name": "contentType", "type": "string", "optional": true}]},
+        {"name": "downloadTo", "type": "string", "optional": true, "doc": "有它就是下载，内容写进这个文件，不回传", "sample": "/d/a.zip"},
+        {"name": "progress", "type": "bool", "doc": "要不要进度事件", "sample": true},
+        {"name": "tls", "type": "object", "item": "Tls", "optional": true, "doc": "这个域名的证书配置", "sample": {"certificates": ["PEM"], "pins": ["sha256/x"], "skipVerify": false}, "fields": [
+          {"name": "certificates", "type": "array", "doc": "在系统信任之外再信任的 PEM 证书"},
+          {"name": "pins", "type": "array", "doc": "公钥固定，`sha256/…`"},
+          {"name": "skipVerify", "type": "bool", "doc": "不校验证书和域名，共享层只在调试包传"}]},
+        {"name": "appendFrom", "type": "long", "optional": true, "doc": "断点续传的起点，字节，和 `downloadTo` 一起用", "sample": 0},
+        {"name": "stream", "type": "bool", "doc": "流式响应，分段回传", "sample": false}],
+      "events": [
+        {"name": "progress", "match": {"event": "progress"}, "fields": [
+          {"name": "bytes", "type": "long", "sample": 5},
+          {"name": "total", "type": "long", "optional": true, "default": -1, "doc": "未知 -1", "sample": 10}]},
+        {"name": "headers", "match": {"event": "headers"}, "fields": [
+          {"name": "headers", "type": "object", "sample": {"Content-Type": "text/plain"}}]},
+        {"name": "chunk", "match": {"event": "chunk"}, "fields": [
+          {"name": "bodyBase64", "type": "string", "sample": "b2s="}]},
+        {"name": "complete", "match": {"event": "complete"}, "final": true, "fields": [
+          {"name": "status", "type": "int", "sample": 200},
+          {"name": "headers", "type": "object", "sample": {"Content-Type": "text/plain"}},
+          {"name": "bodyBase64", "type": "string", "sample": "b2s="},
+          {"name": "savedPath", "type": "string", "optional": true, "sample": "/d/a.zip"}]},
+        {"name": "error", "match": {"event": "error"}, "final": true, "fields": [
+          {"name": "code", "type": "string", "enum": ["timeout", "cancelled", "network", "io", "invalid", "tls"], "sample": "tls"},
+          {"name": "message", "type": "string", "optional": true, "default": "", "sample": "untrusted"}]}],
+      "errors": {"timeout": "超时", "cancelled": "已取消", "network": "连不上或中断", "io": "读写文件失败", "invalid": "地址或参数不合法（鸿蒙归入 network）", "tls": "证书不可信"}},
+    {"name": "cancel", "call": "post",
+      "params": [
+        {"name": "id", "type": "string", "sample": "r1"}]}
+  ]
+}

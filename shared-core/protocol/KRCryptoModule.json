@@ -1,0 +1,33 @@
+{
+  "module": "KRCryptoModule",
+  "kotlin": "CryptoProtocol",
+  "version": 1,
+  "ios": ["Swift/KRCryptoHelper.swift"],
+  "doc": "二进制内容都是 Base64。GCM 的密文后面带 16 字节 tag，三端一致。失败返回 `{ok:false, message}`。",
+  "methods": [
+    {"name": "aesEncrypt", "call": "sync",
+      "params": [
+        {"name": "mode", "type": "string", "enum": ["gcm", "cbc"], "sample": "gcm"},
+        {"name": "key", "type": "string", "sample": "a2V5"},
+        {"name": "iv", "type": "string", "sample": "aXY="},
+        {"name": "data", "type": "string", "sample": "b2s="}],
+      "returns": {"doc": "`{ok:true, data}`", "sample": "{\"ok\": true, \"data\": \"b2s=\"}"}},
+    {"name": "aesDecrypt", "call": "sync",
+      "params": [
+        {"name": "mode", "type": "string", "enum": ["gcm", "cbc"], "sample": "gcm"},
+        {"name": "key", "type": "string", "sample": "a2V5"},
+        {"name": "iv", "type": "string", "sample": "aXY="},
+        {"name": "data", "type": "string", "sample": "b2s="}],
+      "returns": {"doc": "`{ok:true, data}`", "sample": "{\"ok\": true, \"data\": \"b2s=\"}"}},
+    {"name": "rsaEncrypt", "call": "sync", "doc": "RSA/ECB/PKCS1Padding",
+      "params": [
+        {"name": "spki", "type": "string", "doc": "X.509 公钥", "unused": {"iOS": "系统只认 pkcs1"}, "sample": "c3BraQ=="},
+        {"name": "pkcs1", "type": "string", "doc": "同一个公钥的 PKCS#1 格式", "unused": {"Android": "用 spki", "鸿蒙": "用 spki"}, "sample": "cGtjczE="},
+        {"name": "data", "type": "string", "sample": "b2s="}],
+      "returns": {"doc": "`{ok:true, data}`", "sample": "{\"ok\": true, \"data\": \"b2s=\"}"}},
+    {"name": "randomBytes", "call": "sync",
+      "params": [
+        {"name": "size", "type": "int", "doc": "字节数", "sample": 2}],
+      "returns": {"doc": "`{ok:true, data}`", "sample": "{\"ok\": true, \"data\": \"b2s=\"}"}}
+  ]
+}

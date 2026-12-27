@@ -62,6 +62,19 @@ class ContractTest(unittest.TestCase):
         self.assertTrue(self.host('iOS', ('@"latitude":', '@"lat":')))
         self.assertTrue(self.host('鸿蒙', ("fail('disabled'", "fail('off'")))
 
+    def test_events_nested_fields_and_swift(self):
+        def broken(host, module, *edits):
+            self.assertTrue(self.host(host, *edits, module=module), f'{module} {host} {edits}')
+        broken('Android', 'KRHttpModule', ('"chunk"', '"part"'))
+        broken('iOS', 'KRHttpModule', ('params["timeout"] as? NSNumber', 'params["timeout"] as? String'))
+        broken('iOS', 'KRHttpModule', ('code = "tls"', 'code = "cert"'))
+        broken('鸿蒙', 'KRHttpModule', ('appendFrom?: number', 'appendFrom?: string'))
+        broken('iOS', 'KRCryptoModule', ('b64(p, "iv")', 'b64(p, "nonce")'))
+        broken('Android', 'KRMediaModule', ('put("durationMs"', 'put("duration"'))
+        broken('Android', 'KRSystemModule', ('optString("target")', 'optInt("target")'))
+        broken('鸿蒙', 'KRSystemModule', ("event = 'progress'", "event = 'changed'"), ("event: 'progress'", "event: 'changed'"))
+        broken('iOS', 'KRWidgetModule', ('var progressText = ""', 'var progressText = 0'))
+
     def test_breaking_change_needs_a_new_version(self):
         new = copy.deepcopy(self.location)
         params, result = new['methods'][0]['params'], new['methods'][0]['result']
@@ -72,6 +85,10 @@ class ContractTest(unittest.TestCase):
         result[0]['type'] = 'string'
         del params[1]
         self.assertEqual(['current.timeoutMs', 'current.latitude'], contract.breaking(self.location, new))
+        media = self.contracts['KRMediaModule']
+        new_media = copy.deepcopy(media)
+        del new_media['methods'][0]['result'][0]['fields'][0]
+        self.assertEqual(['pickImages.images.path'], contract.breaking(media, new_media))
         new['version'] = 2
         self.assertEqual([], contract.breaking(self.location, new))
 

@@ -162,6 +162,8 @@ def check_native_modules():
         for f, pattern in places:
             if not re.search(pattern.format(name), read(f)):
                 fail(f, f'没有登记 {name}，三端和协议文档要一起改')
+        if not os.path.isfile(f'{contract.DIR}/{name}.json'):
+            fail(f'{contract.DIR}/{name}.json', '没有协议文件，写法见 docs/guide/add-native-capability.md 第 3 节')
         if name in KUIKLY_MODULES:
             fail('NativeModuleNames', f'{name} 和 Kuikly 自带的模块重名，换一个名字')
         ios = f'iosApp/iosApp/Modules/{name}.m'

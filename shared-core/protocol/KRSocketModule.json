@@ -1,0 +1,29 @@
+{
+  "module": "KRSocketModule",
+  "kotlin": "SocketProtocol",
+  "version": 1,
+  "doc": "WebSocket。连接按 id 存在进程级的表里：`send` / `close` 可能来自另一条通道的 Module 实例。详见 [socket](socket.md)。",
+  "methods": [
+    {"name": "open", "call": "stream",
+      "params": [
+        {"name": "id", "type": "string", "doc": "共享层生成的连接 id", "sample": "s1"},
+        {"name": "url", "type": "string", "sample": "wss://example.com"},
+        {"name": "headers", "type": "object", "sample": {"A": "1"}}],
+      "events": [
+        {"name": "opened", "match": {"event": "progress", "type": "open"}, "fields": []},
+        {"name": "text", "match": {"event": "progress", "type": "text"}, "fields": [
+          {"name": "text", "type": "string", "sample": "hi"}]},
+        {"name": "closed", "match": {"event": "complete"}, "final": true, "fields": [
+          {"name": "code", "type": "int", "doc": "WebSocket 关闭码", "sample": 4001},
+          {"name": "reason", "type": "string", "optional": true, "default": "", "sample": "auth"}]},
+        {"name": "failed", "match": {"event": "error"}, "final": true, "fields": [
+          {"name": "message", "type": "string", "optional": true, "default": "", "sample": "HTTP 401"}]}]},
+    {"name": "send", "call": "post",
+      "params": [
+        {"name": "id", "type": "string", "sample": "s1"},
+        {"name": "text", "type": "string", "sample": "hi"}]},
+    {"name": "close", "call": "post",
+      "params": [
+        {"name": "id", "type": "string", "sample": "s1"}]}
+  ]
+}

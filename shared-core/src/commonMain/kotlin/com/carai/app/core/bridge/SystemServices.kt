@@ -1,7 +1,6 @@
 package com.carai.app.core.bridge
 
-import com.carai.app.core.bridge.NativeModuleNames as M
-import com.carai.app.core.bridge.protocol.NativeException
+import com.carai.app.core.bridge.protocol.SystemProtocol
 import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.platform.ScreenOrientation
 import com.carai.app.core.result.AppResult
@@ -11,75 +10,54 @@ import com.carai.app.core.platform.HapticType
 import com.carai.app.core.platform.NetworkType
 import com.carai.app.core.platform.SystemState
 import com.carai.app.core.platform.SystemService
-import kotlinx.coroutines.withTimeoutOrNull
+import com.carai.app.core.result.getOrNull
 
 /** 系统能力（KRSystemModule）。协议见 docs/modules/bridge.md */
 class NativeSystemService(private val channel: NativeChannel) : SystemService {
-    private fun post(method: String, vararg p: Pair<String, Any?>) {
-        runCatching { channel.post(M.SYSTEM, method, nativeArgs(*p)) }
+    private fun post(send: () -> Unit) {
+        runCatching(send)
     }
-    override fun setStatusBarDarkContent(darkContent: Boolean) = post("setStatusBarStyle", "darkContent" to darkContent)
-    override fun openAppSettings() = post("openAppSettings")
-    override fun copyToClipboard(text: String) = post("copyToClipboard", "text" to text)
-    override fun dial(phone: String) = post("dial", "phone" to phone)
-    override fun vibrate(type: HapticType) = post("vibrate", "type" to type.id)
-    override fun setKeepScreenOn(on: Boolean) = post("setKeepScreenOn", "on" to on)
-    override fun setSecureScreen(on: Boolean) = post("setSecureScreen", "on" to on)
-    /** {value: 0..1}；-1 = 恢复系统亮度 */
-    override fun setBrightness(value: Float?) = post("setBrightness", "value" to (value?.coerceIn(0f, 1f) ?: -1f))
-    override fun setOrientation(orientation: ScreenOrientation) = post("setOrientation", "orientation" to orientation.id)
+    override fun setStatusBarDarkContent(darkContent: Boolean) = post { SystemProtocol.setStatusBarStyle(channel, darkContent) }
+    override fun openAppSettings() = post { SystemProtocol.openAppSettings(channel) }
+    override fun copyToClipboard(text: String) = post { SystemProtocol.copyToClipboard(channel, text) }
+    override fun dial(phone: String) = post { SystemProtocol.dial(channel, phone) }
+    override fun vibrate(type: HapticType) = post { SystemProtocol.vibrate(channel, type.id) }
+    override fun setKeepScreenOn(on: Boolean) = post { SystemProtocol.setKeepScreenOn(channel, on) }
+    override fun setSecureScreen(on: Boolean) = post { SystemProtocol.setSecureScreen(channel, on) }
+    override fun setBrightness(value: Float?) = post { SystemProtocol.setBrightness(channel, value?.coerceIn(0f, 1f)?.toDouble() ?: -1.0) }
+    override fun setOrientation(orientation: ScreenOrientation) = post { SystemProtocol.setOrientation(channel, orientation.id) }
 
-    /** 异步单次：{url} → {ok:true, opened:bool} */
-    override suspend fun openUrl(url: String): Boolean = ask("openUrl", "url" to url)?.flag("opened") ?: false
-    /** 异步单次：{url} → {ok:true, can:bool} */
-    override suspend fun canOpenUrl(url: String): Boolean = ask("canOpenUrl", "url" to url)?.flag("can") ?: false
-    /** 异步单次：{} → {ok:true, type: wifi|cellular|ethernet|none|unknown} */
-    override suspend fun networkType(): NetworkType = NetworkType.of(ask("networkType")?.str("type"))
+    override suspend fun openUrl(url: String): Boolean = nativeResult(TIMEOUT_MS) { SystemProtocol.openUrl(channel, url).opened }.getOrNull() ?: false
+    override suspend fun canOpenUrl(url: String): Boolean = nativeResult(TIMEOUT_MS) { SystemProtocol.canOpenUrl(channel, url).can }.getOrNull() ?: false
+    override suspend fun networkType(): NetworkType = NetworkType.of(nativeResult(TIMEOUT_MS) { SystemProtocol.networkType(channel).type }.getOrNull())
 
-    /** 异步多次：{} → {event:"progress", network, dark, language, fontScale, reduceMotion, foreground, memory: low|critical}，只带变化的字段（memory 每次都带）；首次带全部。cancelObserve 取消 */
     override fun observe(onChange: (SystemState) -> Unit): () -> Unit {
         val release = runCatching {
-            channel.call(M.SYSTEM, "observe", "{}") { raw ->
-                val r = NativeResult(parseNativeObject(raw))
-                onChange(
+            SystemProtocol.observe(channel) { e ->
+                if (e is SystemProtocol.ObserveEvent.Changed) onChange(
                     SystemState(
-                        network = r.str("network").ifBlank { null }?.let(NetworkType::of),
-                        dark = r.str("dark").ifBlank { null }?.let { it == "true" || it == "1" },
-                        language = r.str("language").ifBlank { null },
-                        fontScale = r.str("fontScale").toFloatOrNull(),
-                        reduceMotion = r.str("reduceMotion").ifBlank { null }?.let { it == "true" || it == "1" },
-                        foreground = r.str("foreground").ifBlank { null }?.let { it == "true" || it == "1" },
-                        memory = MemoryLevel.of(r.str("memory")),
+                        network = e.network?.let(NetworkType::of),
+                        dark = e.dark?.let { it == "1" },
+                        language = e.language?.ifBlank { null },
+                        fontScale = e.fontScale?.toFloatOrNull(),
+                        reduceMotion = e.reduceMotion?.let { it == "1" },
+                        foreground = e.foreground?.let { it == "1" },
+                        memory = MemoryLevel.of(e.memory.orEmpty()),
                     ),
                 )
-                false
             }
         }.getOrNull()
         return {
             release?.invoke()
-            post("cancelObserve")
+            post { SystemProtocol.cancelObserve(channel) }
         }
     }
 
-    /** 异步单次：{id} → {ok:true}（初始化完成）/ {ok:false, code: unsupported|failed, message} */
-    override suspend fun initSdk(id: String): AppResult<Unit> = request("initSdk", "id" to id)
-    /** 异步单次：{items:[{id,title,link}]} → {ok:true} / {ok:false, code: unsupported|failed, message} */
-    override suspend fun setShortcuts(items: List<AppShortcut>): AppResult<Unit> = request("setShortcuts", "items" to items.map(::shortcutArgs))
-    /** 异步单次：{} → {ok:true, can:bool} */
-    override suspend fun canPinShortcut(): Boolean = ask("canPinShortcut")?.flag("can") ?: false
-    /** 异步单次：{id, title, link} → {ok:true}（已弹出系统确认框）/ {ok:false, code: unsupported|failed, message} */
-    override suspend fun pinShortcut(item: AppShortcut): AppResult<Unit> = request("pinShortcut", *shortcutArgs(item).toList().toTypedArray())
+    override suspend fun initSdk(id: String): AppResult<Unit> = nativeResult(TIMEOUT_MS) { SystemProtocol.initSdk(channel, id) }
+    override suspend fun setShortcuts(items: List<AppShortcut>): AppResult<Unit> =
+        nativeResult(TIMEOUT_MS) { SystemProtocol.setShortcuts(channel, items.map { SystemProtocol.SetShortcutsItem(it.id, it.title, it.link) }) }
+    override suspend fun canPinShortcut(): Boolean = nativeResult(TIMEOUT_MS) { SystemProtocol.canPinShortcut(channel).can }.getOrNull() ?: false
+    override suspend fun pinShortcut(item: AppShortcut): AppResult<Unit> = nativeResult(TIMEOUT_MS) { SystemProtocol.pinShortcut(channel, item.id, item.title, item.link) }
 
-    private fun shortcutArgs(item: AppShortcut) = mapOf("id" to item.id, "title" to item.title, "link" to item.link)
-
-    /** 和 [ask] 一样，但把失败原因交给调用方 */
-    private suspend fun request(method: String, vararg p: Pair<String, Any?>): AppResult<Unit> = nativeResult(5_000) {
-        val r = channel.await(M.SYSTEM, method, nativeArgs(*p))
-        if (!r.ok) throw NativeException(r.code, r.message)
-    }
-
-    private suspend fun ask(method: String, vararg p: Pair<String, Any?>): NativeResult? =
-        runCatching { withTimeoutOrNull(5_000) { channel.await(M.SYSTEM, method, nativeArgs(*p)) } }.getOrNull()?.takeIf { it.ok }
-
-    private fun NativeResult.flag(key: String) = str(key).let { it == "true" || it == "1" }
+    private companion object { const val TIMEOUT_MS = 5_000L }
 }
