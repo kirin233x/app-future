@@ -61,6 +61,9 @@ internal class FrameMeter(private val label: String) : IBridgeCallObserver {
         BridgeManager.removeCallObserver()
         val busy = calls.count { it > 0 }
         println("PREVIEW PERF [$label] 帧 ${calls.size}（有指令 $busy） 指令 共 ${calls.sum()} 峰值 ${calls.maxOrNull()} | Kuikly线程 us ${stat(cpu)} | 主线程 us ${stat(main)}")
+        val rt = Runtime.getRuntime()
+        System.gc()
+        println("PREVIEW PERF [$label] 内存 ${(rt.totalMemory() - rt.freeMemory()) shr 20} MB")
         println("PREVIEW PERF [$label] 逐帧 ${calls.joinToString(" ")}")
         counts.entries.sortedByDescending { it.value.get() }.take(14).forEach { println("PREVIEW PERF [$label]   ${it.value.get().toString().padStart(6)}  ${it.key}") }
     }
