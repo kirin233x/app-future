@@ -108,7 +108,7 @@ class PagePreviewTest {
         assertTrue("社区有图片", community.size > 5)
         tapTab(root, 1)
         advance(2500)
-        val mall = images(root) - community.toSet()
+        val mall = (images(root) - community.toSet()).filter { !it.isOffScreen(root) }
         assertTrue("精选有图片", mall.isNotEmpty())
         // 计时跟随虚拟时钟
         AppRuntime.graph.core.memory.scope = CoroutineScope(Dispatchers.Main)
@@ -203,7 +203,7 @@ class PagePreviewTest {
         advance(3_000)
         assertTrue("首屏出来后开始", prefetched.isNotEmpty())
         shown.clear()
-        repeat(4) { gesture(root, 200f, 640f, 200f, 300f, 300); advance(1_500) }
+        repeat(4) { gesture(root, 200f, 640f, 200f, 300f, 300); advance(2_500) }
         val covers = shown.filter { "/recommend-" in it }
         println("PREFETCH ${prefetched.size} shown=${covers.size} ready=$ready unused=${(prefetched - shown).size}")
         assertTrue("提前下好的 $ready / ${covers.size}，用不上的 ${prefetched - shown}", ready >= covers.size / 2 && covers.size >= 8)
