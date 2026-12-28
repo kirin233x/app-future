@@ -6,6 +6,7 @@ import com.carai.app.core.storage.getObject
 import com.carai.app.core.storage.putObject
 import com.carai.app.core.time.AppClock
 import com.carai.app.domain.session.Session
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
@@ -66,6 +67,8 @@ internal class CommandLedger(private val kv: KeyValueStore, private val clock: A
         kv.getObject<List<CommandOperation>>(KEY).orEmpty()
             .filter { it.userId == session?.user?.id && age(it) in 0 until UNSETTLED_KEEP_MS }.map { it.copy(loginId = session?.loginId) },
     )
+
+    val changes: Flow<*> = all
 
     fun find(id: String): CommandOperation? =
         all.value.firstOrNull { it.id == id || id in it.joined }?.takeUnless { it.outcome != null && age(it) !in 0 until KEEP_MS }

@@ -6,6 +6,7 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.util.PollStep
 import com.carai.app.core.util.poll
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,6 +82,7 @@ internal class CommandSender(private val channels: List<CommandChannel>, private
     /** 查这一次操作的结果，不会重新下发。没有它的记录时也是「不知道」 */
     suspend fun check(operationId: String): AppResult<Unit> = ledger.find(operationId)?.let { settle(it) }.toResult()
 
+    val traceChanges: Flow<*> = ledger.changes
     fun traces(loginId: Long?, vin: String): List<CommandTrace> = ledger.of(loginId, vin).map { o -> o.trace(running = _running.value.any { it.operationId == o.id }) }
 
     /** 上一次操作对这一次的影响；null 表示可以下发 */

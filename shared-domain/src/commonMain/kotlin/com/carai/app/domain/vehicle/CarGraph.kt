@@ -27,10 +27,11 @@ import com.carai.app.domain.trip.RemoteTripRepository
 import com.carai.app.domain.trip.TripRepository
 import com.carai.app.domain.trip.TripSummaries
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /** 爱车：车库、车况、控车、场景、哨兵、行程、充电记录、用车报告、车辆升级 */
-class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageApi) : ModuleGraph() {
+class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageApi, unlockNoticeAvailable: Flow<Boolean>) : ModuleGraph() {
     private val core = ctx.core
 
     /** 对外接口 */
@@ -44,6 +45,9 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
 
     /** 查控车为什么没成功 */
     private val diagnoser by lazy { CommandDiagnoser(vehicles, ctx.session, core.clock) }
+
+    /** 解锁连续失败的提醒，显示在车辆控制页 */
+    val unlockNotice by lazy { UnlockNoticeCenter(vehicles, ctx.session, core.accounts, core.clock, unlockNoticeAvailable) }
 
     /** 桌面小组件「车况」 */
     val widget by lazy { VehicleWidget(vehicles, ctx.session, core.homeWidgets, core.i18n.language, core.clock) }
@@ -81,6 +85,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
 
     override val startupTasks get() = listOf(
         StartupTask("car_charging_notice", StartupStage.AFTER_PAGE) { scope -> scope.launch { ChargingNotice(vehicles, messageApi, core.notifications, core.clock).run() } },
+        StartupTask("car_unlock_notice", StartupStage.AFTER_PAGE) { scope -> scope.launch { unlockNotice.run() } },
         StartupTask("car_widget", StartupStage.AFTER_PAGE) { scope -> scope.launch { widget.run() } },
     )
 }

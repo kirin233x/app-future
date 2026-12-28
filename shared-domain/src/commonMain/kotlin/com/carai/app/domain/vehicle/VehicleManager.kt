@@ -17,6 +17,7 @@ import com.carai.app.core.util.Validators
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.verify.Approval
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -150,6 +151,9 @@ class VehicleManager(
 
     /** 这次登录从这部手机对当前车发出的控车，查原因用。有结果的只留 10 分钟，不是完整历史 */
     fun traces(): List<CommandTrace> = garage.value.current?.let { sender.traces(session.loginId, it.vin) }.orEmpty()
+
+    /** [traces] 可能变了，内容不重要 */
+    internal val traceChanges: Flow<*> get() = sender.traceChanges
 
     /** 再查一次 [trace] 的结果，不会重新下发 */
     suspend fun checkResult(trace: CommandTrace): AppResult<VehicleStatus> {

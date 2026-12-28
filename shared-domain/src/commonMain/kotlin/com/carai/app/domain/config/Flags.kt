@@ -15,6 +15,8 @@ object Flags {
     val CLOUD_ASSISTANT = ConfigKey.bool("assistant_cloud_enabled", true)
     /** 精选顶部的运营图和公告 */
     val MALL_PROMOS = ConfigKey.bool("mall_promos_enabled", true)
+    /** 解锁连续失败时的提醒；关掉后已经显示的也马上撤掉。打开了也要用户自己同意才提醒 */
+    val UNLOCK_NOTICE = ConfigKey.bool("unlock_notice_enabled", true)
     /** 全链路追踪上报百分之几的操作；0 = 不上报、也不带给服务端 */
     val TRACE_PERCENT = ConfigKey.int("trace_percent", 5)
     /** 版本升级 */
@@ -23,5 +25,5 @@ object Flags {
     val WEB_SITES = ConfigKey.json("web_sites", emptyList(), ListSerializer(WebSite.serializer()))
 
     /** 调试面板可切换的开关 */
-    val switches = listOf(SCAN, REALTIME, CLOUD_ASSISTANT, MALL_PROMOS)
+    val switches = listOf(SCAN, REALTIME, CLOUD_ASSISTANT, MALL_PROMOS, UNLOCK_NOTICE)
 }

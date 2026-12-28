@@ -223,10 +223,7 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         CommandResult.RUNNING -> "执行中"
     }
 
-    private fun cause(c: CommandCause) = when (c) {
-        CommandCause.NO_CONNECTION -> "手机当时连不上网络，指令没有发出去"
-        CommandCause.NO_PERMISSION -> "车主没有授权你控车，或授权已经收回、到期"
-    }
+    private fun cause(c: CommandCause) = i18nZh(c.textId)
 
     private companion object {
         const val KEY = "diagnosis"

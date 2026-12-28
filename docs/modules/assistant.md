@@ -147,6 +147,18 @@ output = QueryOutput(
 
 别的模块要解释自己的失败，照这个写一个只读的 `XxxSkill`，用 `explains` 说明哪些问句归它。
 
+## 解锁连续失败的提醒
+
+`graph.car.unlockNotice`（`UnlockNoticeCenter`），在车辆控制页显示一张卡片。用户在同一页打开开关才会提醒，每个账号分开记。
+
+- **触发**：10 分钟内在这部手机上解锁明确失败两次、之后没有成功。阈值在 `UnlockNoticeRule`。没有结果的、合并的点击、别人的操作、别的车都不算；同一次失败只用一次。
+- **撤掉**：解锁成功、过了 10 分钟、关开关、换车、退出登录、授权没了，都马上撤。点关闭或「提醒有误」后，这辆车一天内不再提醒；用户自己问助手不受影响。
+- **不做的**：不轮询、不联网、不控车。「查原因」只是打开助手并填好问题，由用户发出。
+- **计数**只在手机上（调试面板能看），不上报。「后来解锁成功」和用户点的「已解决」分开记，不能当成提醒的功劳。
+- 出问题时用远程开关 `unlock_notice_enabled` 整个关掉，已经显示的也会撤掉。
+
+以后加充电、订单的提醒，也用这套规则：先有能核实的结果，再谈提醒。
+
 ## 动态卡片
 
 沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。能用哪些组件看 `graph.cardComponents`：公共的加上业务模块在 `XxxGraph.cards` 登记的（如爱车的 `TireBoard`），新增步骤见[手册](../guide/ai-cookbook.md)，提示词会自动带上。
@@ -187,4 +199,4 @@ output = QueryOutput(
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`CommandDiagnosisTest`（解锁诊断的每种证据、撤权、换号、恶意文字）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`CommandDiagnosisTest`（解锁诊断的每种证据、撤权、换号、恶意文字）、`UnlockNoticeTest`（连续失败提醒的边界、撤回、重启、跨车和跨账号）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。

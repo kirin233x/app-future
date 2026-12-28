@@ -74,6 +74,11 @@ internal class DebugPage : AppPage() {
                     }, onClick = { graph.remoteConfig.override(key.name, null) })
                 }
             }
+            section("解锁失败提醒（只在本机计数，重新进入刷新）") {
+                val s = remember { graph.car.unlockNotice.stats }
+                ListItem("符合条件 ${s.eligible}", subtitle = "展示 ${s.shown}，一天内关过而没有展示 ${s.suppressed}", showArrow = false)
+                ListItem("展示 ${s.shown}", subtitle = "关闭 ${s.closed}，已解决 ${s.solved}，仍未解决 ${s.unsolved}，有误 ${s.wrong}，后来解锁成功 ${s.laterSuccess}（不等于提醒的功劳）", showArrow = false)
+            }
             section("实验（点击切换方案，本地覆盖）") {
                 val values by graph.remoteConfig.values.collectAsState()
                 AppExperiments.all.forEach { e ->

@@ -1,6 +1,7 @@
 package com.carai.app.ui.car
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,7 @@ import com.carai.app.core.util.Formats
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.Freshness
 import com.carai.app.domain.vehicle.StatusPart
+import com.carai.app.domain.vehicle.UnlockNotice
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleAbility
 import com.carai.app.domain.vehicle.VehicleStatus
@@ -76,8 +78,11 @@ internal class VehicleControlPage : AppPage() {
         val s = status
         val vehicle = garage.current
         val now = rememberNow(graph)
+        val notice by graph.car.unlockNotice.notice.collectAsState()
         val bottom = (bottomInset + 16).dp
         val list = rememberLazyListState()
+        // 提醒插在最上面，列表会停在原来那张卡片上，不滚回去就看不到
+        LaunchedEffect(notice) { if (notice != null) list.animateScrollToItem(0) }
         if (s != null && vehicle != null && !car.broken) {
             CarStagePage(
                 list, topInset, bottom, headroom = CALLOUT_ROOM.dp * AppFonts.scale,
@@ -87,7 +92,7 @@ internal class VehicleControlPage : AppPage() {
                     if (car.model == null) LoadingView(Modifier.align(Alignment.Center))
                     else FadeOnScroll(area, Modifier.fillMaxSize()) { CarCallouts(car.view, vehicleCallouts(graph, vehicle, s, now), top = area.header) }
                 },
-                cards = controlCards(vehicle, s, now, showArt = false),
+                cards = controlCards(vehicle, s, now, notice, showArt = false),
             )
             return
         }
@@ -95,7 +100,7 @@ internal class VehicleControlPage : AppPage() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             TopBar(AppColors.cardBg)
             StateView(if (s != null) LoadState.Content else load.loadState, onRetry = load::reload, loading = { DashboardSkeleton() }) {
-                if (s != null) CardColumn(list, readablePadding(), bottom, top = 12.dp, cards = controlCards(vehicle, s, now, showArt = true))
+                if (s != null) CardColumn(list, readablePadding(), bottom, top = 12.dp, cards = controlCards(vehicle, s, now, notice, showArt = true))
             }
         }
     }
@@ -104,7 +109,8 @@ internal class VehicleControlPage : AppPage() {
     private fun TopBar(background: Color) =
         AppTopBar(i18n("car_vehicle_controls"), topInset, containerColor = background) { AppIconButton(AppIcons.HISTORY, i18n("car_control_history")) { Router.push(Pages.CONTROL_RECORDS) } }
 
-    private fun controlCards(vehicle: Vehicle?, s: VehicleStatus, now: Long, showArt: Boolean): CardScope.() -> Unit = {
+    private fun controlCards(vehicle: Vehicle?, s: VehicleStatus, now: Long, notice: UnlockNotice?, showArt: Boolean): CardScope.() -> Unit = {
+        if (notice != null) card("unlock_notice") { UnlockNoticeCard(graph, notice) }
         card("controls") {
             AppCard {
                 if (showArt) VehicleArt(vehicle, s, now, Modifier.padding(horizontal = AppDimens.space5, vertical = AppDimens.space2))
@@ -119,6 +125,7 @@ internal class VehicleControlPage : AppPage() {
             card("modes") { VehicleModes(graph, vehicle, s, now) }
         }
         card("tires") { TireInfo(s, now) }
+        card("unlock_notice_setting") { UnlockNoticeSetting(graph) }
     }
 
     /** 空调：先调目标温度，再下发（避免每按一下就发一条指令） */
