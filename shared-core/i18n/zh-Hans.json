@@ -513,6 +513,7 @@
   "car_pick_command": "现在不确定{0}的状态，请选择要做什么",
   "car_charging_status": "充电中 · 约 {0} 分钟充满 · {1}",
   "car_tire_pressure": "胎压",
+  "car_alert_tires": "胎压异常",
   "car_tires_normal": "四轮正常",
   "car_bad_tires": "{0} 个轮胎异常，请尽快检查",
   "car_no_expiry": "长期有效",

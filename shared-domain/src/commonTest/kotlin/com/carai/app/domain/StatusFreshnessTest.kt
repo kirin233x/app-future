@@ -10,7 +10,9 @@ import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.User
 import com.carai.app.domain.vehicle.Freshness
+import com.carai.app.domain.vehicle.StatusAlert
 import com.carai.app.domain.vehicle.StatusPart
+import com.carai.app.domain.vehicle.alerts
 import com.carai.app.domain.vehicle.freshness
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,6 +73,19 @@ class StatusFreshnessTest {
         fields = ""
         reported = """"energy":$NOW,"doors":$NOW,"tires":$NOW"""
         assertTrue("车况正常" in ask().text)
+    }
+
+    /** 没有上报过的块里是默认值，不能当成异常 */
+    @Test
+    fun alertsOnlyComeFromReportedParts() = runTest {
+        fields = """"locked":false,"trunkOpen":true,"tires":[{"position":"左前","kpa":180,"normal":false}],"""
+        reported = """"energy":$NOW,"doors":${NOW - 5 * hour}"""
+        graph.vehicles.refresh()
+        graph.vehicles.refreshStatus()
+        assertEquals(listOf(StatusAlert.DOORS, StatusAlert.TRUNK), graph.vehicles.status.value!!.alerts())
+        reported += ""","tires":$NOW"""
+        graph.vehicles.refreshStatus()
+        assertEquals(listOf(StatusAlert.TIRES, StatusAlert.DOORS, StatusAlert.TRUNK), graph.vehicles.status.value!!.alerts())
     }
 
     /** 不知道空调开没开，就不在旧的温度上加减 */

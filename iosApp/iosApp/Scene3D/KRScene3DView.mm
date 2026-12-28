@@ -208,6 +208,8 @@ static NSData *KRSceneFile(NSString *path) {
 - (void)applyBackground {
     if (!_core) return;
     float4 color{0, 0, 0, 1};
+    // 有背景时告诉系统不用和下面的内容混合，滚动时省一次合成
+    self.layer.opaque = ![_background isEqualToString:@"transparent"];
     auto kind = [_background isEqualToString:@"transparent"] ? Scene3DCore::Background::Transparent : Scene3DCore::Background::Skybox;
     if ([_background hasPrefix:@"#"]) {
         kind = Scene3DCore::Background::Color;

@@ -38,7 +38,7 @@ import org.json.JSONObject
  * Filament 渲染，只在主线程用。iOS 的对应实现是 iosApp/iosApp/Scene3D/Scene3DCore.cpp，两边的画面参数要一致。
  * 创建失败（没有 OpenGL ES 3、so 不匹配）会抛异常，由 [KRScene3DView] 转成 onError。
  */
-internal class Scene3DRenderer(surface: TextureView, private val onSurface: () -> Unit) : SceneRenderer {
+internal class Scene3DRenderer(private val surface: TextureView, private val onSurface: () -> Unit) : SceneRenderer {
     private class Turn(val rest: FloatArray, var axis: FloatArray) {
         var from = 0f
         var to = 0f
@@ -156,6 +156,8 @@ internal class Scene3DRenderer(surface: TextureView, private val onSurface: () -
 
     private fun applyBackground() {
         val transparent = background == "transparent"
+        // 有背景时告诉系统不用和下面的内容混合，滚动时省一次合成
+        surface.isOpaque = !transparent
         view.blendMode = if (transparent) View.BlendMode.TRANSLUCENT else View.BlendMode.OPAQUE
         renderer.clearOptions = Renderer.ClearOptions().apply {
             clear = true

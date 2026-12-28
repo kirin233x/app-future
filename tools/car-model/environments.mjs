@@ -34,7 +34,10 @@ const SCENES = {
   road: { file: road, info: { intensity: 78000, sun: { direction: [-0.4, -0.8, -0.5], color: [1, 0.96, 0.9], intensity: 50000 } } },
 }
 
-// 明亮影棚：灯光和影棚一样，只把看得见的背景换成接近浅色页面的底色，车漆不会跟着发白
+// 看得见的背景和照亮车的灯光分开（sky）：背景上要放文字，不能有灯箱和明显的地平线，车漆上的反光照旧
+const dusk = (p) => mix([0.03, 0.034, 0.07], [0.006, 0.007, 0.012], Math.abs(p - 12) / 45)
+SCENES.night.sky = { base: dusk, lights: [] }
+// 明亮影棚：灯光和影棚一样，背景接近浅色页面的底色
 SCENES.bright = { ...SCENES.studio, sky: { base: (p) => (p < 0 ? mix([4.2, 4.35, 4.7], [2.2, 2.3, 2.5], -p / 50) : [4.2, 4.35, 4.7]), lights: [] } }
 
 /** Radiance .hdr，不压缩 */

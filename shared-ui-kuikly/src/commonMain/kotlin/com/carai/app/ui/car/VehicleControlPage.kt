@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.util.Formats
-import com.carai.app.core.window.WindowInfo
 import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.Freshness
 import com.carai.app.domain.vehicle.StatusPart
@@ -32,7 +31,6 @@ import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.GaugeProgress
 import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.LoadingView
-import com.carai.app.uikit.components.SplitLayout
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.rememberResource
@@ -41,22 +39,17 @@ import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
-import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
-import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
-import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
-import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
-import com.tencent.kuikly.compose.ui.draw.clipToBounds
 import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.TextStyle
@@ -80,66 +73,52 @@ internal class VehicleControlPage : AppPage() {
         val status by graph.vehicles.status.collectAsState()
         val garage by graph.vehicles.garage.collectAsState()
         val car = rememberCarScene()
+        val s = status
+        val vehicle = garage.current
+        val now = rememberNow(graph)
+        val bottom = (bottomInset + 16).dp
+        val list = rememberLazyListState()
+        if (s != null && vehicle != null && !car.broken) {
+            CarStagePage(
+                list, topInset, bottom, headroom = CALLOUT_ROOM.dp * AppFonts.scale,
+                header = { TopBar(Color.Transparent) },
+                scene = { area -> CarStage(car, s.openParts(now), yaw = 118f, distance = 6.6f, modifier = Modifier.fillMaxSize().centerCarBelow(area.top)) },
+                overlay = { area ->
+                    if (car.model == null) LoadingView(Modifier.align(Alignment.Center))
+                    else FadeOnScroll(area, Modifier.fillMaxSize()) { CarCallouts(car.view, vehicleCallouts(graph, vehicle, s, now), top = area.header) }
+                },
+                cards = controlCards(vehicle, s, now, showArt = false),
+            )
+            return
+        }
+        // 还没有车况，或显示不了 3D：车图放在卡片里
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(i18n("car_vehicle_controls"), topInset) { AppIconButton(AppIcons.HISTORY, i18n("car_control_history")) { Router.push(Pages.CONTROL_RECORDS) } }
-            val s = status
-            val now = rememberNow(graph)
+            TopBar(AppColors.cardBg)
             StateView(if (s != null) LoadState.Content else load.loadState, onRetry = load::reload, loading = { DashboardSkeleton() }) {
-                if (s == null) return@StateView
-                val vehicle = garage.current
-                val bottom = (bottomInset + 16).dp
-                // 显示不了 3D 时和原来一样：车图放在卡片里
-                if (car.broken || vehicle == null) {
-                    ControlList(vehicle, s, now, readablePadding(top = 12.dp, bottom = bottom), showArt = true)
-                    return@StateView
-                }
-                // 宽屏：车在左边，按钮在右边滚动；窄屏上下排
-                val split = LocalWindowInfo.current.canSplit
-                SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
-                    if (split) ControlStage(car, vehicle, s, now, Modifier.fillMaxSize().padding(bottom = bottomInset.dp))
-                }, detail = {
-                    val padding = if (split) PaddingValues(start = 12.dp, end = 24.dp, top = 12.dp, bottom = bottom) else readablePadding(top = 12.dp, bottom = bottom)
-                    Column(Modifier.fillMaxSize()) {
-                        if (!split) ControlStage(car, vehicle, s, now, Modifier.fillMaxWidth().height(STAGE_HEIGHT.dp))
-                        Box(Modifier.weight(1f)) { ControlList(vehicle, s, now, padding, showArt = false) }
-                    }
-                })
+                if (s != null) CardColumn(list, readablePadding(), bottom, top = 12.dp, cards = controlCards(vehicle, s, now, showArt = true))
             }
         }
     }
 
     @Composable
-    private fun ControlList(vehicle: Vehicle?, s: VehicleStatus, now: Long, padding: PaddingValues, showArt: Boolean) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
-        ) {
-            item(key = "controls") {
-                AppCard {
-                    if (showArt) VehicleArt(vehicle, s, now, Modifier.padding(horizontal = AppDimens.space5, vertical = AppDimens.space2))
-                    vehicle?.let { VehicleControls(graph, s, allControls(it), now) }
-                    if (s.driving && s.freshness(StatusPart.MOTION, now) == Freshness.LIVE) HintText(i18n("car_driving_hint"))
-                }
-            }
-            if (vehicle != null) {
-                if (vehicle.supports(VehicleAbility.CLIMATE)) item(key = "climate") { ClimateCard(s, now) }
-                val comfort = comfortControls(vehicle)
-                if (comfort.isNotEmpty()) item(key = "comfort") { AppCard(i18n("car_heating_and_defrost")) { VehicleControls(graph, s, comfort, now) } }
-                item(key = "modes") { VehicleModes(graph, vehicle, s, now) }
-            }
-            item(key = "tires") { TireInfo(s, now) }
-        }
-    }
+    private fun TopBar(background: Color) =
+        AppTopBar(i18n("car_vehicle_controls"), topInset, containerColor = background) { AppIconButton(AppIcons.HISTORY, i18n("car_control_history")) { Router.push(Pages.CONTROL_RECORDS) } }
 
-    /** 能转动的 3D 车，控车文字用竖线连到各个部件 */
-    @Composable
-    private fun ControlStage(car: CarScene, vehicle: Vehicle, status: VehicleStatus, now: Long, modifier: Modifier) {
-        Box(modifier.clipToBounds()) {
-            CarStage(car, status.openParts(now), yaw = 118f, distance = 6.6f, modifier = Modifier.fillMaxSize(), lift = 0.35f)
-            if (car.model == null) LoadingView(Modifier.align(Alignment.Center))
-            else CarCallouts(car.view, vehicleCallouts(graph, vehicle, status, now))
+    private fun controlCards(vehicle: Vehicle?, s: VehicleStatus, now: Long, showArt: Boolean): CardScope.() -> Unit = {
+        card("controls") {
+            AppCard {
+                if (showArt) VehicleArt(vehicle, s, now, Modifier.padding(horizontal = AppDimens.space5, vertical = AppDimens.space2))
+                vehicle?.let { VehicleControls(graph, s, allControls(it), now) }
+                if (s.driving && s.freshness(StatusPart.MOTION, now) == Freshness.LIVE) HintText(i18n("car_driving_hint"))
+            }
         }
+        if (vehicle != null) {
+            if (vehicle.supports(VehicleAbility.CLIMATE)) card("climate") { ClimateCard(s, now) }
+            val comfort = comfortControls(vehicle)
+            if (comfort.isNotEmpty()) card("comfort") { AppCard(i18n("car_heating_and_defrost")) { VehicleControls(graph, s, comfort, now) } }
+            card("modes") { VehicleModes(graph, vehicle, s, now) }
+        }
+        card("tires") { TireInfo(s, now) }
     }
 
     /** 空调：先调目标温度，再下发（避免每按一下就发一条指令） */
@@ -176,7 +155,8 @@ internal class VehicleControlPage : AppPage() {
     }
 
     private companion object {
-        const val STAGE_HEIGHT = 300
+        /** 画面上控车文字和竖线的高度 */
+        const val CALLOUT_ROOM = 84
         const val MIN_TEMP = 16.0
         const val MAX_TEMP = 32.0
         const val TEMP_STEP = 0.5

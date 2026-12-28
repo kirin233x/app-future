@@ -39,6 +39,7 @@ import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 import com.tencent.kuikly.compose.ui.unit.Constraints
+import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
@@ -63,22 +64,17 @@ internal fun rememberCarScene(): CarScene {
 }
 
 /**
- * 页面上的 3D 车。
+ * 页面上的 3D 车，天空盒背景跟随深浅色。
  * @param open 开着的部件
- * @param lift 把车往下放多少米，给上面的文字留位置
- * @param sky 有天空盒背景，跟随深浅色；默认没有背景，直接显示在页面上
  * @param onTap 点了画面（拖动不算）
  */
 @Composable
-internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: Float, modifier: Modifier = Modifier, lift: Float = 0f, sky: Boolean = false, onTap: () -> Unit = {}) {
+internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: Float, modifier: Modifier = Modifier, onTap: () -> Unit = {}) {
     val model = scene.model
     val shown by animateFloatAsState(if (model == null) 0f else 1f, tween(AppMotion.SLOW))
     Scene3D(
-        CAR_MODEL, if (sky) SceneStyle(if (AppColors.isDark) "scene3d/env/night" else "scene3d/env/bright") else SceneStyle("scene3d/env/studio", SceneStyle.TRANSPARENT), modifier.alpha(shown), scene.view,
-        camera = remember(model, yaw, distance, lift) {
-            val (x, y, z) = model?.target ?: listOf(0f, 0.5f, 0.2f)
-            SceneCamera(listOf(x, y + lift, z), yaw = yaw, distance = distance)
-        },
+        CAR_MODEL, SceneStyle(if (AppColors.isDark) "scene3d/env/night" else "scene3d/env/bright"), modifier.alpha(shown), scene.view,
+        camera = remember(model, yaw, distance) { SceneCamera(model?.target ?: listOf(0f, 0.5f, 0.2f), yaw = yaw, distance = distance) },
         rotations = remember(model, open) { model?.rotations(open).orEmpty() },
         texture = remember(model) { model?.let { SceneTexture(it.paint.material, it.paint.textureSize, CAR_COLOR) } },
         anchors = model?.anchors.orEmpty(),
@@ -95,9 +91,10 @@ internal class CarCallout(val spots: List<String>, val title: String, val action
  * 竖线从部件拉到车的上方，文字在顶上排成一行，不压在车身上。挨得太近时文字往两边让，线拐个弯跟过去。
  * 转动时淡出，停下后在新位置出现。
  * @param onPhoto 背景是图片时，文字加底色
+ * @param top 文字不能高过这里（顶栏的高度）
  */
 @Composable
-internal fun CarCallouts(scene: Scene3DState, items: List<CarCallout>, modifier: Modifier = Modifier, onPhoto: Boolean = false) {
+internal fun CarCallouts(scene: Scene3DState, items: List<CarCallout>, modifier: Modifier = Modifier, onPhoto: Boolean = false, top: Dp = 0.dp) {
     val alpha by animateFloatAsState(if (scene.moving) 0f else 1f, tween(AppMotion.FAST))
     val shown = items.mapNotNull { item -> item.spots.firstNotNullOfOrNull { id -> scene.anchors[id]?.takeIf { it.visible } }?.let { item to it } }
         .sortedBy { (_, at) -> at.x }
@@ -120,7 +117,7 @@ internal fun CarCallouts(scene: Scene3DState, items: List<CarCallout>, modifier:
         val texts = measurables.take(shown.size).map { it.measure(Constraints(maxWidth = widest)) }
         val xs = shown.map { (_, at) -> at.x.dp.roundToPx() }
         val lefts = spreadLabels(xs, texts.map { it.width }, gap, total)
-        val bottom = labelBottom(shown.map { it.second }).dp.roundToPx().coerceAtLeast(texts.maxOf { it.height })
+        val bottom = labelBottom(shown.map { it.second }).dp.roundToPx().coerceAtLeast(top.roundToPx() + texts.maxOf { it.height })
         val stroke = 1.dp.roundToPx()
         val dot = DOT.dp.roundToPx()
         // 竖线尽量直着上去，够不到文字的才拐

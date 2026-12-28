@@ -1,0 +1,150 @@
+package com.carai.app.ui.car
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.carai.app.core.window.WindowInfo
+import com.carai.app.uikit.components.SplitLayout
+import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.window.LocalWindowInfo
+import com.carai.app.uikit.window.readablePadding
+import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
+import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.layout.BoxScope
+import com.tencent.kuikly.compose.foundation.layout.PaddingValues
+import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
+import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
+import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.height
+import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.layout.width
+import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
+import com.tencent.kuikly.compose.foundation.lazy.LazyListScope
+import com.tencent.kuikly.compose.foundation.lazy.LazyListState
+import com.tencent.kuikly.compose.ui.Alignment
+import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.draw.clipToBounds
+import com.tencent.kuikly.compose.ui.graphics.Brush
+import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
+import com.tencent.kuikly.compose.ui.layout.layout
+import com.tencent.kuikly.compose.ui.layout.onSizeChanged
+import com.tencent.kuikly.compose.ui.platform.LocalDensity
+import com.tencent.kuikly.compose.ui.unit.Constraints
+import com.tencent.kuikly.compose.ui.unit.Dp
+import com.tencent.kuikly.compose.ui.unit.dp
+
+/**
+ * 有 3D 车的页面，爱车页和车辆控制页共用：画面从屏幕最上面铺下来，顶栏盖在上面，下面是卡片。
+ * - 手指放在画面上是转车，放在卡片上是滚动，画面跟着页面一起走。
+ * - 顶栏一开始全透明，往上滑时慢慢出现底色，卡片滑到它下面时正好不透明。
+ * - 宽屏：画面固定占左半边，卡片在右边滚动。
+ * @param header 顶栏，自己留出状态栏的高度，不要画背景
+ * @param headroom 顶栏下面盖在画面上的文字有多高，车排在它下面，转到哪个角度都不会被挡住
+ * @param scene 3D 画面；[overlay] 盖在画面上的内容
+ */
+@Composable
+internal fun CarStagePage(
+    list: LazyListState, topInset: Float, bottom: Dp, headroom: Dp, header: @Composable () -> Unit,
+    scene: @Composable (StageArea) -> Unit, overlay: @Composable BoxScope.(StageArea) -> Unit, cards: CardScope.() -> Unit,
+) {
+    val window = LocalWindowInfo.current
+    val density = LocalDensity.current
+    val split = window.canSplit
+    // 先按标准字号估一个，量到以后再改
+    var headerHeight by remember { mutableStateOf((topInset + 56).dp) }
+    val top = headerHeight + headroom
+    // 车竖着的时候，画面里的长度和屏幕差不多宽，要留出这么高
+    val height = (top + (window.widthDp * CAR_ROOM).dp + FOOT).coerceIn((window.heightDp * MIN_STAGE).dp, (window.heightDp * MAX_STAGE).dp)
+    val opaqueAfter = with(density) { (height - headerHeight).toPx() }
+    val scrolled: () -> Float = { if (list.firstVisibleItemIndex > 0) Float.MAX_VALUE else list.firstVisibleItemScrollOffset.toFloat() }
+    val area = StageArea(headerHeight, top, split, scrolled)
+    Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
+        SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
+            if (split) StageFrame(Modifier.fillMaxSize(), area, scene, overlay)
+        }, detail = {
+            if (split) CardColumn(list, PaddingValues(start = 12.dp, end = 24.dp), bottom, Modifier.padding(top = headerHeight), AppDimens.space2, cards = cards)
+            else CardColumn(list, readablePadding(), bottom, hero = { StageFrame(Modifier.fillMaxWidth().height(height), area, scene, overlay) }, cards = cards)
+        })
+        Box(Modifier.fillMaxWidth().onSizeChanged { headerHeight = with(density) { it.height.toDp() } }) {
+            if (!split) Box(Modifier.matchParentSize().graphicsLayer { alpha = (scrolled() / opaqueAfter).coerceIn(0f, 1f) }.background(AppColors.pageBg))
+            header()
+        }
+    }
+}
+
+/**
+ * 画面上怎么排。
+ * @param header 顶栏的高度
+ * @param top 车从这里开始排，往上是文字
+ * @param split 宽屏，画面不跟着卡片滚动
+ * @param scrolled 页面滚动了多少像素，只在绘制时读
+ */
+internal class StageArea(val header: Dp, val top: Dp, val split: Boolean, val scrolled: () -> Float)
+
+/** 盖在画面上的文字，往上滑时淡出，不和顶栏叠在一起；看不见以后也点不到。[pinned] 淡出时留在原地 */
+@Composable
+internal fun FadeOnScroll(area: StageArea, modifier: Modifier = Modifier, pinned: Boolean = false, content: @Composable () -> Unit) {
+    val distance = with(LocalDensity.current) { FADE.toPx() }
+    val shown by remember(area.split, distance) { derivedStateOf { area.split || area.scrolled() < distance } }
+    if (!shown) return
+    val fade = if (area.split) Modifier else Modifier.graphicsLayer {
+        val y = area.scrolled().coerceAtMost(distance)
+        if (pinned) translationY = y
+        alpha = 1f - y / distance
+    }
+    Box(modifier.then(fade)) { content() }
+}
+
+/** 画面底边（宽屏再加右边）淡入页面底色，没有明显的边 */
+@Composable
+private fun StageFrame(modifier: Modifier, area: StageArea, scene: @Composable (StageArea) -> Unit, overlay: @Composable BoxScope.(StageArea) -> Unit) {
+    val bg = AppColors.pageBg
+    val clear = bg.copy(alpha = 0f)
+    Box(modifier.clipToBounds()) {
+        scene(area)
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(FOOT).background(Brush.verticalGradient(listOf(clear, bg))))
+        if (area.split) Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(48.dp).background(Brush.horizontalGradient(listOf(clear, bg))))
+        overlay(area)
+    }
+}
+
+/** 3D 画面往下多铺一截（超出的部分看不见），车就在 [StageArea.top] 和画面底边的正中间，从哪个角度看都是 */
+internal fun Modifier.centerCarBelow(top: Dp): Modifier = layout { measurable, constraints ->
+    val height = constraints.maxHeight + (top - FOOT).roundToPx().coerceAtLeast(0)
+    val scene = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+    layout(constraints.maxWidth, constraints.maxHeight) { scene.place(0, 0) }
+}
+
+/** 一列卡片，[hero] 是最前面铺满宽度的内容。只有几张，全部留着：3D 画面滑出屏幕时不回收，滑回来不用重新加载 */
+@Composable
+internal fun CardColumn(
+    list: LazyListState, sides: PaddingValues, bottom: Dp, modifier: Modifier = Modifier, top: Dp = 0.dp,
+    hero: (@Composable () -> Unit)? = null, cards: CardScope.() -> Unit,
+) {
+    LazyColumn(
+        modifier.fillMaxSize(), state = list,
+        contentPadding = PaddingValues(top = top, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
+        beyondBoundsItemCount = 10,
+    ) {
+        if (hero != null) item(key = "hero") { hero() }
+        CardScope(this, sides).cards()
+    }
+}
+
+internal class CardScope(private val list: LazyListScope, private val sides: PaddingValues) {
+    fun card(key: String, content: @Composable () -> Unit) = list.item(key = key) { Box(Modifier.padding(sides)) { content() } }
+}
+
+/** 画面底部淡出的高度，也是放更新时间的地方 */
+private val FOOT = 48.dp
+private val FADE = 64.dp
+private const val CAR_ROOM = 0.92f
+private const val MIN_STAGE = 0.6f
+/** 画面最多占屏幕多高，剩下的地方留给手指滚动页面 */
+private const val MAX_STAGE = 0.72f

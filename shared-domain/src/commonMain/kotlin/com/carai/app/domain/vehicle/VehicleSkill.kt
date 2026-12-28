@@ -130,12 +130,12 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
     private fun summary(s: VehicleStatus, about: List<StatusTopic>): String {
         val now = clock.nowMillis()
         if (about.isEmpty()) {
-            s.alerts().firstOrNull()?.let { return "有一项需要留意：${it.second}" }
+            s.alertTexts().firstOrNull()?.let { return "有一项需要留意：${it.second}" }
             // 有一块不是刚报的，就不能说「车况正常」
             val old = CHECKED.firstOrNull { s.freshness(it.part, now) != Freshness.LIVE }
             return if (old == null) "车况正常，电量 ${s.batteryPercent}%" else "没有发现异常，但不是所有车况都是最新的：${old.answer(s, now)}"
         }
-        val other = s.alerts().firstOrNull { it.first !in about }?.let { "。另外要留意：${it.second}" }.orEmpty()
+        val other = s.alertTexts().firstOrNull { it.first !in about }?.let { "。另外要留意：${it.second}" }.orEmpty()
         return about.joinToString("；") { it.answer(s, now) } + other
     }
 
@@ -172,27 +172,23 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
                 tires.forEach { t -> addJsonObject { put("position", t.position); put("kpa", t.kpa); put("level", if (t.normal) "normal" else "warning") } }
             }
         }
-        putJsonArray("alerts") { alerts().forEach { add(it.second) } }
+        putJsonArray("alerts") { alertTexts().forEach { add(it.second) } }
     }
 
-    /** 过期的也提醒，写明时间；没报过的不提醒 */
-    private fun VehicleStatus.alerts(): List<Pair<StatusTopic, String>> = buildList {
-        tires.filterNot { it.normal }.forEach { add(StatusTopic.TIRES to "${it.position}轮胎压异常，${it.kpa} kPa") }
-        if (batteryPercent < LOW_BATTERY) add(StatusTopic.BATTERY to "电量偏低，建议尽快充电")
-        if (!locked) add(StatusTopic.DOORS to "车门没有上锁")
-        if (windowsOpen) add(StatusTopic.WINDOWS to "车窗没有关")
-        if (trunkOpen) add(StatusTopic.TRUNK to "后备箱没有关")
-    }.mapNotNull { (topic, text) ->
-        when (freshness(topic.part, clock.nowMillis())) {
-            Freshness.LIVE -> topic to text
-            Freshness.STALE -> topic to "$text（${StatusTopic.reportTime(this, topic.part)} 上报）"
-            Freshness.UNKNOWN -> null
+    /** 过期的也提醒，写明时间 */
+    private fun VehicleStatus.alertTexts(): List<Pair<StatusTopic, String>> = alerts().flatMap { alert ->
+        when (alert) {
+            StatusAlert.TIRES -> tires.filterNot { it.normal }.map { StatusTopic.TIRES to "${it.position}轮胎压异常，${it.kpa} kPa" }
+            StatusAlert.BATTERY -> listOf(StatusTopic.BATTERY to "电量偏低，建议尽快充电")
+            StatusAlert.DOORS -> listOf(StatusTopic.DOORS to "车门没有上锁")
+            StatusAlert.WINDOWS -> listOf(StatusTopic.WINDOWS to "车窗没有关")
+            StatusAlert.TRUNK -> listOf(StatusTopic.TRUNK to "后备箱没有关")
         }
-    }
+    }.map { (topic, text) -> if (freshness(topic.part, clock.nowMillis()) == Freshness.LIVE) topic to text else topic to "$text（${StatusTopic.reportTime(this, topic.part)} 上报）" }
 
     /** 有异常时把异常放最前面，并给出对应的处理按钮 */
     private fun cardOf(s: VehicleStatus): String {
-        val topics = s.alerts().map { it.first }
+        val topics = s.alertTexts().map { it.first }
         val alerts = topics.indices.take(MAX_ALERTS).joinToString("") { """{"type":"StatusBadge","props":{"level":"warning","text":"${ref("alerts[$it]")}"}},""" }
         val action = when {
             StatusTopic.DOORS in topics -> button("锁车", "vehicle_lock")
@@ -238,7 +234,6 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
         val IN_CAR = listOf("车里", "车内", "车里面", "车上")
         /** 「（把）（空调 / 温度）（再）（调）低两度」 */
         val ADJUST = listOf("", "空调", "温度", "空调温度", "把空调", "把温度", "把空调温度").flatMap { what -> listOf("", "再", "调", "再调").map { what + it } }
-        const val LOW_BATTERY = 20
         const val UNKNOWN = "未知"
         /** 说「车况正常」之前要看的 */
         val CHECKED = listOf(StatusTopic.BATTERY, StatusTopic.DOORS, StatusTopic.TIRES)

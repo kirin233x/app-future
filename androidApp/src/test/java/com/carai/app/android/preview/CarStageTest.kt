@@ -8,6 +8,7 @@ import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
 import com.carai.app.android.view.scene3d.FakeSceneRenderer
 import com.carai.app.android.view.scene3d.KRScene3DView
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,12 +41,14 @@ internal class CarStageTest : PageTest() {
         advance(300)
     }
 
-    private fun home(check: () -> Unit) = open("home", """{"tab":"car"}""", ready = { ::scene.isInitialized && "door_l" in scene.turned }, check = check)
+    private fun home(size: Pair<Int, Int>? = null, check: () -> Unit) = open("home", """{"tab":"car"}""", size, ready = { ::scene.isInitialized && "door_l" in scene.turned }, check = check)
 
     private fun control(size: Pair<Int, Int>? = null, check: () -> Unit) = open("vehicle_control", size = size, ready = { find("后备箱, 打开") != null }, check = check)
 
     private fun find(label: String, v: View = root): View? =
         if (v.contentDescription?.toString() == label) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(label, g.getChildAt(it)) } }
+
+    private fun labels(v: View): List<String> = listOfNotNull(v.contentDescription?.toString()) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { labels(g.getChildAt(it)) } }.orEmpty())
 
     private fun tap(label: String) {
         val (x, y) = position(root, label)
@@ -55,6 +58,12 @@ internal class CarStageTest : PageTest() {
 
     private fun box(v: View) = IntArray(2).also(v::getLocationInWindow).let { (x, y) -> android.graphics.Rect(x, y, x + v.width, y + v.height) }
 
+    /** 车在画面正中间 */
+    private fun middle() = box(surface).exactCenterY() / root.resources.displayMetrics.density
+
+    /** 画面露出来的部分，下半截被卡片裁掉了；滑出屏幕时为 null */
+    private fun shown() = android.graphics.Rect().takeIf(surface::getGlobalVisibleRect)
+
     /** 车辆名那一行盖在画面上，画面铺到屏幕最上面 */
     @Test
     fun homeCarFillsTheTopAndTapOpensTheControls() = home {
@@ -62,9 +71,8 @@ internal class CarStageTest : PageTest() {
         assertEquals(0, box(surface).top)
         assertEquals(root.width, surface.width)
         assertEquals("首页的车上没有控车文字", null, find("后备箱, 打开"))
-        val at = box(surface)
-        val d = root.resources.displayMetrics.density
-        gesture(root, 196f, at.bottom / d - 120, 196f, at.bottom / d - 120, 60)
+        val y = middle()
+        gesture(root, 196f, y, 196f, y, 60)
         advance(500)
         assertEquals("vehicle_control", shadowOf(activity).nextStartedActivity?.getStringExtra(PageStack.EXTRA_PAGE))
     }
@@ -83,6 +91,47 @@ internal class CarStageTest : PageTest() {
         assertEquals("页面跟着滚了", 0, box(surface).top)
     }
 
+    private fun startedPages() = generateSequence { shadowOf(activity).nextStartedActivity }.map { it.getStringExtra(PageStack.EXTRA_PAGE) }.toList()
+
+    /** Kuikly 把触摸同时发给界面和下面的原生视图，点头像不能再算点了车 */
+    @Test
+    fun tappingTheAvatarOpensOnlyOnePage() = home {
+        tap(checkNotNull(labels(root).find { it.startsWith("我的,") }))
+        advance(500)
+        assertEquals(listOf("me"), startedPages())
+    }
+
+    /** 异常提醒点了直接看，也不会打开控制页 */
+    @Test
+    fun tappingTheTireAlertShowsThePressures() = home {
+        tap("胎压异常")
+        advance(800)
+        assertTrue(screenReaderNodes(root).any { "1 个轮胎异常" in it.label })
+        assertEquals(emptyList<String>(), startedPages())
+    }
+
+    /** 车横着、竖着、从上往下看，都不会被上面的文字和下面的卡片挡住 */
+    @Test
+    fun theWholeCarIsVisibleFromEveryAngle() {
+        home { checkVisible(position(root, "72%").second + 10) }
+        control { checkVisible(position(root, "控车记录").second + 70) } // 顶栏下面还有一行控车文字
+    }
+
+    private fun checkVisible(top: Float) {
+        val d = root.resources.displayMetrics.density
+        val area = box(surface)
+        val bottom = checkNotNull(shown()).bottom
+        for (yaw in listOf(0, 50, 90, 118, 180)) for (pitch in listOf(12, 40, 75)) {
+            scene.orbit.set(JSONObject("""{"target":[0,0.5168,0.2385],"yaw":$yaw,"pitch":$pitch,"distance":6.6}"""), false)
+            // 车头、车尾、车顶
+            listOf(floatArrayOf(0f, 0.4f, 2.4f), floatArrayOf(0f, 0.5f, -1.9f), floatArrayOf(0f, 1.15f, 0f)).forEach {
+                val (x, y) = checkNotNull(scene.project(it))
+                assertTrue("yaw $yaw pitch $pitch 出了左右边：$x", x >= 0 && x <= area.width())
+                assertTrue("yaw $yaw pitch $pitch 被挡住：$y 不在 ${top * d}..$bottom", area.top + y > top * d && area.top + y < bottom)
+            }
+        }
+    }
+
     /** 盖在画面上的续航文字不挡手指 */
     @Test
     fun textOverTheCarDoesNotBlockTheFinger() = home {
@@ -95,15 +144,18 @@ internal class CarStageTest : PageTest() {
 
     /** 手指放在卡片上是滚动，车跟着页面走；滑到底再回来还是同一个画面，没有重新加载 */
     @Test
-    fun swipingOnTheCardsScrollsTheCarAway() = home {
+    fun swipingOnTheCardsScrollsTheCarAway() = home(393 to 700) {
         val first = scene
         val yaw = scene.orbit.yaw
-        gesture(root, 200f, 640f, 200f, 540f, 300)
+        val frames = scene.frames
+        val y = root.height / root.resources.displayMetrics.density - 110
+        gesture(root, 200f, y, 200f, y - 150, 300)
         advance(1200)
         val moved = box(surface).top
         assertTrue("车没有跟着页面走：$moved", moved < -100)
-        repeat(4) { gesture(root, 200f, 700f, 200f, 200f, 200); advance(600) }
-        assertTrue("没有滑出屏幕", box(surface).bottom < 0)
+        repeat(6) { gesture(root, 200f, y, 200f, 200f, 200); advance(600) }
+        assertEquals("没有滑出屏幕", null, shown())
+        assertEquals("滚动时不用重新画 3D", frames, scene.frames)
         repeat(6) { gesture(root, 200f, 250f, 200f, 700f, 200); advance(600) }
         assertEquals(0, box(surface).top)
         assertTrue("重新加载了", first === scene && !scene.destroyed)
@@ -151,9 +203,7 @@ internal class CarStageTest : PageTest() {
     @Test
     fun theControlCarTurnsWithTheFinger() = control {
         val yaw = scene.orbit.yaw
-        val at = box(surface)
-        val d = root.resources.displayMetrics.density
-        val y = at.bottom / d - 60
+        val y = middle()
         gesture(root, 260f, y, 160f, y, 200)
         advance(1500)
         assertFalse(scene.orbit.yaw == yaw)
