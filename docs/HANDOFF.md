@@ -14,7 +14,8 @@
 | 页面状态放哪、什么时候用 ViewModel | [viewmodel](guide/viewmodel.md) |
 | 一个业务要用另一个业务的数据或界面 | [模块交互规范](guide/module-interaction.md) |
 | UI 规范 | [组件规范](guide/component-guidelines.md)、[动效](guide/motion.md)、[大屏适配](guide/adaptive-layout.md) |
-| 产品规划与还缺什么 | [car-app-plan](product/car-app-plan.md)、[foundation-gap](product/foundation-gap.md) |
+| **做完了什么、还差什么** | [功能清单](../specs/feature-list.md) |
+| 产品规划与缺口的背景 | [car-app-plan](product/car-app-plan.md)、[foundation-gap](product/foundation-gap.md) |
 | 怎么带着 AI 开发：任务怎么切、需求模板、怎么验收、改坏了怎么办 | [working-with-ai](guide/working-with-ai.md) |
 | AI 按任务查步骤、错误写法对照 | [ai-cookbook](guide/ai-cookbook.md) |
 | 开发约定（人和 AI 助手都遵守） | [CLAUDE.md](../CLAUDE.md)。Claude Code 自动读取它和 `.claude/`；其它工具读 [AGENTS.md](../AGENTS.md) |
@@ -48,7 +49,7 @@ Windows 在 Git Bash 里运行；检查脚本需要命令行里有 `python3`。
 
 UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[说明](guide/page-preview.md)）。提交前跑 `scripts/verify.sh`。
 
-推送到 `master` 后 GitHub Actions 会跑同样的检查（`.github/workflows/verify.yml`），在仓库的 Actions 页看结果；iOS 和鸿蒙打包不在里面。
+推送到 `master` 后 GitHub Actions 会跑同样的检查（`.github/workflows/verify.yml`），在仓库的 Actions 页看结果，包括 iOS 编译；鸿蒙打包不在里面。
 
 ## 4. 常见问题
 | 现象 | 处理 |
@@ -67,9 +68,9 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 鸿蒙编译提示 `ksp-2.0.21-1.0.27 is too old` | 正常提示，忽略 |
 
 ## 5. 工程现状
-**已在 Linux 上验证**：共享层单测、Android 打包与宿主测试、鸿蒙 Kotlin 编译、Android 渲染的页面截图。
+**已验证**：共享层单测、Android 打包与宿主测试、鸿蒙 Kotlin 编译、Android 渲染的页面截图、iOS 编译（GitHub Actions）。
 
-**没有验证过的**：最近几批改动（折叠屏、动效、图标、后来新增的原生 Module、桌面快捷方式、充电进度通知、网络的证书配置 / 断点续传 / 流式响应、录音、选视频、分享、存储清理、设备密钥、桌面小组件、鸿蒙的文字对齐修正）的 iOS 编译、鸿蒙 ArkTS 编译与打包、三端真机。第一次在本地编译这两端时可能要修少量编译错误，按 [TESTING](TESTING.md) 的真机清单过一遍。
+**没有验证过的**：最近几批改动（折叠屏、动效、图标、后来新增的原生 Module、桌面快捷方式、充电进度通知、网络的证书配置 / 断点续传 / 流式响应、录音、选视频、分享、存储清理、设备密钥、桌面小组件、鸿蒙的文字对齐修正）的鸿蒙 ArkTS 编译与打包、三端真机。第一次在本地编译鸿蒙时可能要修少量编译错误，按 [TESTING](TESTING.md) 的真机清单过一遍。
 
 **占位、接入前要换掉的**
 | 内容 | 位置 |
