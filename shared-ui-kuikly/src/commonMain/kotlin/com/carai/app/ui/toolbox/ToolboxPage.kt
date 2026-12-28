@@ -48,6 +48,7 @@ private val capabilities = listOf(
     page("系统与媒体", "选图 / 选视频 / 录音 / 生物识别 / 拨号分享 / 地图 / 缓存 / 事件 / 轮询", AppIcons.CAMERA, Pages.DEMO_CAPABILITY),
     page("平台能力", "安全存储 / 扫码 / 通知 / 屏幕控制 / 数据库 / 长连接 / 升级 / 草稿", AppIcons.KEY, Pages.DEMO_PLATFORM),
     page("分页列表", "下拉刷新 / 加载更多 / 瀑布流", AppIcons.LAYERS, Pages.DEMO_PAGING),
+    page("3D 车模", "开关车门 / 图片涂装 / 换场景", AppIcons.CAR, Pages.DEMO_CAR_MODEL),
     page("崩溃 / 语言 / 离线 / 主题", "崩溃监控、国际化、离线缓存、序列化", AppIcons.BUG, Pages.DEMO_INFRA),
 )
 

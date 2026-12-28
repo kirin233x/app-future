@@ -76,6 +76,8 @@ internal val mediaDemos = DemoGroup("媒体与图形", listOf(
         code = "FrameAnimation(frameCount = 4, fps = 4) { frame -> BatteryFrame(frame) }\nFrameAnimation(frames = urls, Modifier.size(120.dp), fps = 8)") { FrameAnimationDemo() },
     ComponentDemo("video", "视频", "AppVideo", AppIcons.VIDEO, "封面、进度拖动、静音、全屏、失败重试；滑出屏幕自动暂停。",
         code = "AppVideo(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f),\n    cover = coverUrl,\n    onFullscreen = { Router.push(Pages.VIDEO, mapOf(\"url\" to url)) })") { VideoDemo() },
+    ComponentDemo("scene3d", "3D 模型", "Scene3D", AppIcons.CAR, "单指转动、双指缩放；可换贴图、开合部件、换天空盒、在模型上放标签。必须处理 error，设备不支持时换成平面图。",
+        code = "val scene = rememberScene3DState()\nScene3D(\"scene3d/demo_car\", SceneStyle(\"scene3d/env/studio\"), Modifier.fillMaxSize(), scene,\n    rotations = rotations, texture = texture, anchors = anchors) { node -> select(node) }\nif (scene.error != null) CarSideArt()") { Scene3DDemo() },
     ComponentDemo("web_view", "内嵌网页", "AppWebView", AppIcons.GLOBE, "默认只打开 https；App 与网页双向通信；carai:// 链接走路由。",
         code = "val web = rememberWebViewState()\nAppWebView(url, Modifier.fillMaxSize(), web,\n    onMessage = { json -> handle(json) })\nweb.evaluate(\"document.title\") { title = it }\n// 网页里：window.CarAI.postMessage(JSON.stringify({type: 'close'}))") { WebViewDemo() },
     ComponentDemo("web_container", "网页容器", "WebContainer", AppIcons.CODE, "按域名和入口开放 JS 方法，权限统一登记，打开网页时不用传回调。",
@@ -209,6 +211,11 @@ private fun ChargeFrame(frame: Int) {
 }
 
 private const val SAMPLE_VIDEO = "https://www.w3schools.com/html/mov_bbb.mp4"
+
+@Composable
+private fun Scene3DDemo() {
+    AppButton("打开 3D 车模", Modifier.fillMaxWidth()) { Router.push(Pages.DEMO_CAR_MODEL) }
+}
 
 @Composable
 private fun VideoDemo() {

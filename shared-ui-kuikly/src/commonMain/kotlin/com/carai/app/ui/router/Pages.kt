@@ -83,6 +83,7 @@ object Pages {
     const val DEMO_PAGING = "demo_paging"
     const val DEMO_INFRA = "demo_infra"            // 崩溃 / 语言 / 离线 / 序列化 / 主题
     const val DEMO_PLATFORM = "demo_platform"      // 安全存储 / 扫码 / 通知 / 数据库 / 长连接
+    const val DEMO_CAR_MODEL = "demo_car_model"    // 3D 车模：开关车门、涂装、换场景
     const val PROFILE = "profile"
     const val DEMO_ROUTER = "demo_router"
     const val NOT_FOUND = "not_found"  // 降级页：页面名写错、未知链接
@@ -190,6 +191,7 @@ object AppRoutes {
             RouteMeta(Pages.DEMO_CAPABILITY, "车控 App 能力"),
             RouteMeta(Pages.DEMO_PAGING, "分页列表"),
             RouteMeta(Pages.DEMO_INFRA, "横切能力"),
+            RouteMeta(Pages.DEMO_CAR_MODEL, "3D 车模"),
             RouteMeta(Pages.DEMO_PLATFORM, "平台能力"),
             RouteMeta(Pages.DEMO_ROUTER, "路由与 Deep Link"),
             RouteMeta(Pages.PROFILE, "个人资料", requires = setOf(LoginRequired)),

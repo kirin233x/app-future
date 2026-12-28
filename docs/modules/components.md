@@ -428,6 +428,7 @@ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag
 | **选照片** `MediaTile` | 选照片页的一格：序号、视频时长、选满后变暗；多格用 PagingGrid 按顺序排。业务页面用 pickMedia 打开整个选择页，数量在 MediaLimits 里限制。 | `media_tile` |
 | **帧动画** `FrameAnimation` | 按固定帧率切换内容或图片，适合充电、扫描这类少量帧的动效。 | `frame_animation` |
 | **视频** `AppVideo` | 封面、进度拖动、静音、全屏、失败重试；滑出屏幕自动暂停。 | `video` |
+| **3D 模型** `Scene3D` | 单指转动、双指缩放；可换贴图、开合部件、换天空盒、在模型上放标签。必须处理 error，设备不支持时换成平面图。 | `scene3d` |
 | **内嵌网页** `AppWebView` | 默认只打开 https；App 与网页双向通信；carai:// 链接走路由。 | `web_view` |
 | **网页容器** `WebContainer` | 按域名和入口开放 JS 方法，权限统一登记，打开网页时不用传回调。 | `web_container` |
 | **折线图** `LineChart` | 随时间变化的数据。点按或横向拖动查看每个点的数值。 | `line_chart` |
@@ -471,6 +472,12 @@ FrameAnimation(frames = urls, Modifier.size(120.dp), fps = 8)
 AppVideo(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f),
     cover = coverUrl,
     onFullscreen = { Router.push(Pages.VIDEO, mapOf("url" to url)) })
+
+// 3D 模型
+val scene = rememberScene3DState()
+Scene3D("scene3d/demo_car", SceneStyle("scene3d/env/studio"), Modifier.fillMaxSize(), scene,
+    rotations = rotations, texture = texture, anchors = anchors) { node -> select(node) }
+if (scene.error != null) CarSideArt()
 
 // 内嵌网页
 val web = rememberWebViewState()
