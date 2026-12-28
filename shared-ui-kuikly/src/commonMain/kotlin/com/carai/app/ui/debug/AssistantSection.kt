@@ -33,7 +33,8 @@ private fun report(graph: AppGraph, text: String, e: LocalExplanation): String {
     val lines = mutableListOf("由谁认出：${sourceName(e.source)}")
     e.guess?.let { lines += "模型猜测：${it.intent ?: "不是任何功能"}  把握 ${percent(it.confidence)}  ${it.slots.ifEmpty { "" }}" }
     val calls = when (val p = e.plan) {
-        is LocalPlan.Run -> p.calls.also { lines += "结论：把握足够，直接处理" }
+        is LocalPlan.Run -> p.calls.also { lines += if (p.readOnly) "结论：在问原因或结果，只查询" else "结论：把握足够，直接处理" }
+        LocalPlan.Inquire -> emptyList<FunctionCall>().also { lines += "结论：在问原因或结果，本地没有对应的查询；交给云端（只读）" }
         is LocalPlan.Unsure -> listOf(p.call).also { lines += "结论：不确定，交给云端或反问" + p.problem?.let { "（$it）" }.orEmpty() }
         is LocalPlan.Declined -> emptyList<FunctionCall>().also { lines += "结论：用户说了不要做 ${p.function}" }
         LocalPlan.NotFound -> emptyList<FunctionCall>().also { lines += "结论：没听懂，交给云端" }
@@ -51,6 +52,7 @@ private fun report(graph: AppGraph, text: String, e: LocalExplanation): String {
 }
 
 private fun sourceName(s: LocalSource) = when (s) {
+    LocalSource.INQUIRY -> "问原因或结果"
     LocalSource.EXAMPLE -> "原话（examples / openers）"
     LocalSource.DECLINED -> "否定说法"
     LocalSource.SPLIT -> "拆成多步"

@@ -2,11 +2,14 @@ package com.carai.app.domain.assistant.understand
 
 import com.carai.app.domain.assistant.AssistantRegistry
 import com.carai.app.domain.assistant.FunctionCall
+import com.carai.app.domain.assistant.FunctionRisk
 
 /** 本地识别的结论 */
 sealed interface LocalPlan {
-    /** 把握足够，直接按顺序执行 */
-    data class Run(val calls: List<FunctionCall>, val confidence: Float) : LocalPlan
+    /** 把握足够，直接按顺序执行。[readOnly]：用户在问原因或结果，[calls] 只有查询，整轮都不能执行别的 */
+    data class Run(val calls: List<FunctionCall>, val confidence: Float, val readOnly: Boolean = false) : LocalPlan
+    /** 在问原因或结果（[Inquiry]），本地没有对得上的查询。同样整轮只读 */
+    data object Inquire : LocalPlan
     /** 有点像但不确定：交给云端，或反问用户 */
     data class Unsure(val call: FunctionCall, val confidence: Float, val problem: String? = null) : LocalPlan
     /** 「别打开空调」：明确说了不要做 */
@@ -15,7 +18,7 @@ sealed interface LocalPlan {
 }
 
 /** 是哪一步得出的结论，排在前面的优先 */
-enum class LocalSource { EXAMPLE, DECLINED, SPLIT, PATTERN, MODEL }
+enum class LocalSource { INQUIRY, EXAMPLE, DECLINED, SPLIT, PATTERN, MODEL }
 
 /** 结论和它的来历，联调用。[guess] 是小模型的原始输出，走到最后一步才有 */
 data class LocalExplanation(val plan: LocalPlan, val source: LocalSource, val guess: Understanding? = null)
@@ -29,6 +32,7 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
     fun understand(text: String): LocalPlan = explain(text).plan
 
     fun explain(text: String): LocalExplanation {
+        inquiry(text)?.let { return LocalExplanation(it, LocalSource.INQUIRY) }
         registry.matchExample(text)?.let { return LocalExplanation(LocalPlan.Run(listOf(FunctionCall(it.name)), 1f), LocalSource.EXAMPLE) }
         declined(text)?.let { return LocalExplanation(it, LocalSource.DECLINED) }
         split(text)?.let { return LocalExplanation(it, LocalSource.SPLIT) }
@@ -45,6 +49,16 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
             return LocalExplanation(LocalPlan.Unsure(plan.calls.single(), plan.confidence, "一次说了几件事，我没听全"), LocalSource.MODEL, guess)
         }
         return LocalExplanation(plan, LocalSource.MODEL, guess)
+    }
+
+    /** 问原因或结果时只找查询。整句是查询的原话就用它，否则听模型的 */
+    private fun inquiry(text: String): LocalPlan? {
+        if (!Inquiry.mentioned(text)) return null
+        val said = registry.matchExample(text)?.let { FunctionCall(it.name) } ?: registry.matchPattern(text)
+        // 「搜索为什么冬天续航短」：问的话是要搜的内容，不是问助手
+        if (said != null && said.args.values.any(Inquiry::mentioned)) return null
+        val call = said ?: model.understand(text).takeIf { it.confidence >= ACCEPT }?.toCall(text)
+        return call?.takeIf { registry[it.name]?.risk == FunctionRisk.QUERY && registry[it.name]?.problem(it) == null }?.let { LocalPlan.Run(listOf(it), 1f, readOnly = true) } ?: LocalPlan.Inquire
     }
 
     private fun judge(u: Understanding, said: String): LocalPlan {

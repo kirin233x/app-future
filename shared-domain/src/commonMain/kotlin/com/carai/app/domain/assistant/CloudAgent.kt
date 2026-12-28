@@ -38,11 +38,14 @@ class CloudAgent(
 
     fun clear() { history = emptyList() }
 
-    /** @param onText 边生成边回调到目前为止的回答；空字符串表示还在想（查询数据、生成卡片） */
-    suspend fun ask(question: String, onText: (String) -> Unit): CloudResult {
-        val tools = registry.toToolRegistry()
+    /**
+     * @param readOnly 用户在问原因或结果：只给模型查询工具，它硬要执行别的也不会交给会话
+     * @param onText 边生成边回调到目前为止的回答；空字符串表示还在想（查询数据、生成卡片）
+     */
+    suspend fun ask(question: String, readOnly: Boolean = false, onText: (String) -> Unit): CloudResult {
+        val tools = registry.toToolRegistry(readOnly)
         val messages = mutableListOf<JsonElement>()
-        messages += LlmClient.message("system", prompt(components))
+        messages += LlmClient.message("system", prompt(components) + if (readOnly) READ_ONLY else "")
         messages += history
         messages += LlmClient.message("user", question)
         var data = DataContext()
@@ -57,7 +60,7 @@ class CloudAgent(
             }
             val calls = turn.toolCalls.map { c -> c to FunctionCall(c.name, c.args.mapValues { it.value.asString().orEmpty() }) }
             val actions = calls.map { it.second }.filter { registry[it.name]?.risk != FunctionRisk.QUERY && registry[it.name] != null }
-            if (actions.isNotEmpty()) {
+            if (actions.isNotEmpty() && !readOnly) {
                 remember(question, "已交给客户端执行：" + actions.joinToString { it.name })
                 return CloudResult.Act(actions)
             }
@@ -76,6 +79,7 @@ class CloudAgent(
     private suspend fun query(call: FunctionCall): Pair<String?, JsonObject> {
         fun error(message: String) = null to buildJsonObject { put("error", message) }
         val f = registry[call.name] ?: return error("没有这个功能：${call.name}")
+        if (f.risk != FunctionRisk.QUERY) return error("用户在问原因，这次只能查询，不能执行「${f.title}」")
         val safe = registry.sanitize(call) ?: return error("缺少必填参数")
         if (!allowed(f)) return error("用户还没有满足使用条件（登录 / 同意协议 / 绑定车辆），请提示用户")
         return when (val reply = f.execute(safe)) {
@@ -105,6 +109,7 @@ class CloudAgent(
         const val MAX_ROUNDS = 4
         const val HISTORY = 10
         const val MAX_TEXT = 2000
+        const val READ_ONLY = "\n## 这一次\n用户在问原因或结果。只查询和解释，说清楚哪些是查到的、哪些还不确定；不要执行操作，也不要说已经执行。用户还想再试的，请他单独说一次。"
         val PROMPT = """
             你是车主 App 里的助手。能用工具完成的事就调用工具，不要口头说「已经帮你做了」。
             - 用户明确要求执行操作时才调用有副作用的工具；用户说「不要、别」或只是在问怎么用时，不要调用。

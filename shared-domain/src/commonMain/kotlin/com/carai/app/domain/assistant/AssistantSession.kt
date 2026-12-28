@@ -6,6 +6,7 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.router.RouteRequirement
 import com.carai.app.core.time.AppClock
+import com.carai.app.domain.assistant.understand.Inquiry
 import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.SpokenDelay
@@ -83,6 +84,9 @@ class AssistantSession(
     private var missed: String? = null
     private var turn = 0
 
+    /** 这一轮用户在问原因或结果：只能查询，见 [Inquiry] */
+    private var readOnly = false
+
     init { greet() }
 
     fun clear() {
@@ -119,7 +123,8 @@ class AssistantSession(
                 return@exclusive
             }
             val plan = local.understand(input)
-            if (question != null && answer(question, input, isCommand = plan is LocalPlan.Run || plan is LocalPlan.Declined)) return@exclusive
+            readOnly = plan is LocalPlan.Inquire || (plan as? LocalPlan.Run)?.readOnly == true
+            if (question != null && !readOnly && answer(question, input, isCommand = plan is LocalPlan.Run || plan is LocalPlan.Declined)) return@exclusive
             when (plan) {
                 is LocalPlan.Run -> {
                     log.i("local: ${plan.calls.joinToString { it.name }} confidence=${plan.confidence}")
@@ -127,6 +132,7 @@ class AssistantSession(
                 }
                 is LocalPlan.Unsure -> askCloud(input) { suggest(plan.call, plan.problem, input) }
                 is LocalPlan.Declined -> say("好的，先不${registry[plan.function]?.title}")
+                LocalPlan.Inquire -> askCloud(input) { say("我只帮你查原因，没有执行任何操作。这个原因我现在查不到，可以先看看车况，或把情况反馈给我们。", listOfNotNull(registry["vehicle_status"]?.suggestion) + reportable(input)) }
                 LocalPlan.NotFound -> askCloud(input) { unknown(input) }
             }
         }
@@ -196,6 +202,7 @@ class AssistantSession(
     /** [said] 是条件不满足时给用户的「再来一次」。返回 false 表示没有执行，后面的动作也不要继续 */
     private suspend fun invoke(raw: FunctionCall, said: String, source: AnswerSource): Boolean {
         val f = registry[raw.name] ?: return unknown(said).let { false }
+        if (readOnly && f.risk != FunctionRisk.QUERY) return say("你在问原因，我没有执行「${f.title}」。需要的话请单独说一次。").let { false }
         val call = registry.sanitize(raw)
         if (call == null) {
             val missing = f.params.first { p -> p.required && raw.arg(p.name).let { it == null || (p.options.isNotEmpty() && it !in p.options) } }
@@ -265,7 +272,7 @@ class AssistantSession(
                 if (!host.open(reply.page, reply.params)) add { AssistantMessage.Reply(it, "这个页面打不开", failed = true) }
             }
             is AssistantReply.Card -> {
-                val node = DslParser(tools = registry.toToolRegistry()).parse(reply.dsl).root
+                val node = DslParser(tools = registry.toToolRegistry(readOnly)).parse(reply.dsl).root
                 if (node == null) add { AssistantMessage.Reply(it, reply.text, source = source) }
                 else add { AssistantMessage.Card(it, reply.text, node, DataContext().with(reply.dataKey, reply.data), source) }
             }
@@ -279,7 +286,7 @@ class AssistantSession(
         fun answer(text: String) = AssistantMessage.Reply(id, text, source = AnswerSource.CLOUD)
         var kept = false
         val result = try {
-            agent.ask(input) { text -> update(if (text.isEmpty()) AssistantMessage.Thinking(id) else answer(text)) }.also { r ->
+            agent.ask(input, readOnly) { text -> update(if (text.isEmpty()) AssistantMessage.Thinking(id) else answer(text)) }.also { r ->
                 if (r is CloudResult.Answer && r.card == null) {
                     update(answer(r.text.ifEmpty { "我没想好怎么回答，换个说法试试" }))
                     kept = true
@@ -334,6 +341,7 @@ class AssistantSession(
     private suspend fun exclusive(block: suspend () -> Unit) {
         if (_busy.value) return
         _busy.value = true
+        readOnly = false
         turn++
         try { block() } finally { _busy.value = false }
     }

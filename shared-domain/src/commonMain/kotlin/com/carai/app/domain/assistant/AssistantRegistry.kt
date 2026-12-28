@@ -61,9 +61,9 @@ class AssistantRegistry {
         return if (f.params.any { it.required && it.name !in args }) null else FunctionCall(f.name, args)
     }
 
-    /** 供 GenUI 使用：大模型的 tools 描述、卡片按钮的合法性检查 */
-    fun toToolRegistry(): ToolRegistry = ToolRegistry(
-        functions.map { f -> ToolDef(f.name, f.description + if (f.immediate) "。只能马上执行，不能定时" else "", f.params.map { ToolParam(it.name, it.description, it.options, it.required) }, dataKey = f.name) },
+    /** 供 GenUI 使用：大模型的 tools 描述、卡片按钮的合法性检查。[readOnly] 只给查询 */
+    fun toToolRegistry(readOnly: Boolean = false): ToolRegistry = ToolRegistry(
+        functions.filter { !readOnly || it.risk == FunctionRisk.QUERY }.map { f -> ToolDef(f.name, f.description + if (f.immediate) "。只能马上执行，不能定时" else "", f.params.map { ToolParam(it.name, it.description, it.options, it.required) }, dataKey = f.name) },
     ) { name ->
         when (this[name]?.risk) {
             FunctionRisk.QUERY -> Risk.QUERY

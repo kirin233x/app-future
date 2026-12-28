@@ -18,6 +18,8 @@
 
 模型只决定「调用什么」，能不能执行由代码决定。确认卡片 2 分钟后过期；期间换了车或重新登录过也作废。设备没有录入指纹或面容时，确认卡片就是唯一的一次确认。
 
+**问原因或结果**（「为什么解锁不了」「刚才失败了吗」「解锁失败，帮我再试试」）整轮只读：本地、云端、卡片按钮、补参数都只能用 `QUERY` 功能，也不会留下等确认的操作。要再试一次，用户得另外说「帮我解锁」，照常走确认。判断在 `understand/Inquiry`，拦截在 `AssistantSession.invoke` 和 `CloudAgent`；要搜索、要发布的内容里带「为什么」不算。
+
 ## 加一个功能
 
 以「查最近的订单」为例（`domain/order/OrderSkill.kt`）：
@@ -97,4 +99,4 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）。云端大模型没有用真实服务验证过。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端大模型没有用真实服务验证过。
