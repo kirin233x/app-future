@@ -48,9 +48,9 @@ Android / iOS 与鸿蒙是**两次独立的构建**，源码相同、Kotlin 编�
 
 | 端 | 库 |
 |---|---|
-| Android（`libs.versions.toml`） | OkHttp 4.12（HTTP、长连接）、MMKV 2.4.3、Glide 4.16（图片）、zxing-android-embedded 4.3（扫码）、androidx biometric / window / exifinterface / core / appcompat；recyclerview 与 dynamicanimation 是 Kuikly 渲染器运行时需要但没有声明的，不能删 |
-| iOS（`Podfile`） | OpenKuiklyIOSRender 2.32.0、MMKV 2.4.3、Alamofire ~> 5.9、SDWebImage ~> 5.19 |
-| 鸿蒙（`entry/oh-package.json5`） | @kuikly-open/render 2.32.0、@tencent/mmkv 2.4.3，其余用系统 Kit |
+| Android（`libs.versions.toml`） | OkHttp 4.12（HTTP、长连接）、MMKV 2.4.3、Glide 4.16（图片）、zxing-android-embedded 4.3（扫码）、Filament 1.72.0（3D 车模）、androidx biometric / window / exifinterface / core / appcompat；recyclerview 与 dynamicanimation 是 Kuikly 渲染器运行时需要但没有声明的，不能删 |
+| iOS（`Podfile`） | OpenKuiklyIOSRender 2.32.0、MMKV 2.4.3、Alamofire ~> 5.9、SDWebImage ~> 5.19、Filament 1.72.0（3D 车模） |
+| 鸿蒙（`entry/oh-package.json5`） | @kuikly-open/render 2.32.0、@tencent/mmkv 2.4.3，其余用系统 Kit（3D 车模用 ArkGraphics 3D） |
 | 测试 | kotlin-test、coroutines-test、JUnit 4.13、Robolectric 4.14 |
 
 下载源：Maven Central、Google、`mirrors.tencent.com`（Kuikly 和鸿蒙 Kotlin 只在这里）、CocoaPods CDN、ohpm。
@@ -69,6 +69,7 @@ Android / iOS 与鸿蒙是**两次独立的构建**，源码相同、Kotlin 编�
 | Kuikly | 两个 toml、`Podfile`、`oh-package.json5`、本地的 Kuikly 参考源码 | 三端必须同一版本；先确认 CocoaPods 和 ohpm 都已发布该版本 |
 | Kotlin（Android / iOS） | `kotlin`、`ksp`、`kuikly` 后缀 | Kuikly 要有对应 Kotlin 后缀的版本 |
 | Kotlin（鸿蒙） | 以上三项 + 三个 kotlinx 库 | 只能用腾讯发布的 KBA 版本 |
+| Filament（3D 车模） | toml、`Podfile`，再用新版本的 `cmgen` 重新生成场景（`tools/car-model/environments.mjs`） | Android、iOS 必须同一版本；先确认 CocoaPods 已发布，它常比 Maven 晚很多。升级后用 `render.mjs` 出图对比 |
 | MMKV | toml、`Podfile`、`oh-package.json5` | 三端可分别升，建议一致 |
 
 升级后跑 [TESTING](TESTING.md) 的全部自动化测试，再按真机清单过一遍。

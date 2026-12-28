@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | `AppVideo` | Kuikly 内置 `VideoView`（`KRVideoView`），由宿主提供播放器 | `view/SystemVideoView.kt`（MediaPlayer + TextureView），`MainApplication` 注册 | `Views/KRVideoHandler.m`（AVPlayer），`+load` 自动注册 | `views/AppKRVideoAdapter.ets`（ArkUI Video），`EntryAbility` 注册 |
 | `AppWebView` | `components/media/WebNativeView.kt`（`KRAppWebView`） | `view/KRAppWebView.kt`（WebView），`KuiklyRenderActivity.registerExternalRenderView` 注册 | `Views/KRAppWebView.m`（WKWebView），类名即视图名，自动发现 | `views/KRAppWebView.ets`（ArkWeb），`KuiklyViewDelegate` 注册 |
+| `Scene3D` | 见 [scene3d.md](scene3d.md) | `view/scene3d/`（Filament） | `Scene3D/`（Filament） | `views/scene3d/`（ArkGraphics 3D） |
 
 > 验证情况：Android、iOS 已编译；鸿蒙代码对照 Kuikly 2.32.0 渲染层编写，**尚未编译**。三端都没有上真机。
 
@@ -95,7 +96,7 @@ Android 11 及以下没有 GPU 模糊，自动改用接近不透明的底色；A
 1. **共享侧**（`uikit/components/media/`）：`class XxxView : DeclarativeBaseView<XxxAttr, XxxEvent>()`，`viewName()` 返回 `KRXxxView`。属性写 `"key" with value`，事件写 `register("onX") { it as? JSONObject }`，方法写 `performTaskWhenRenderViewDidLoad { renderView?.callMethod(...) }`。
 2. **包成组件**：`MakeKuiklyComposeNode({ XxxView() }, modifier, viewInit = { 事件 }, viewUpdate = { 属性 })`。必须有明确宽高，事件放 `viewInit`（只执行一次）。
 3. **Android**：继承 `FrameLayout` 并实现 `IKuiklyRenderViewExport`（`setProp` / `call` / `onDestroy`），未识别的键交给 `super`；在 `KuiklyRenderActivity.registerExternalRenderView` 加一行。
-4. **iOS**：类名 = 视图名，实现 `KuiklyRenderViewExportProtocol`；属性写 `setCss_<key>:`，方法写 `css_<method>:`。新增 `.m` 后运行 `scripts/gen_xcodeproj.rb`。
+4. **iOS**：类名 = 视图名，实现 `KuiklyRenderViewExportProtocol`；属性写 `setCss_<key>:`，方法写 `css_<method>:`。新增 `.m` / `.mm` / `.cpp` 后运行 `scripts/gen_xcodeproj.rb`；`.mm` 里用不了 `KUIKLY_CALL_CSS_METHOD`，自己写 `hrv_callWithMethod`。
 5. **鸿蒙**：继承 `KuiklyRenderBaseView`，内容宽高写 100%；在 `KuiklyViewDelegate.getCustomRenderViewCreatorRegisterMap` 加一行。
 6. 在本文档登记协议，在 `toolbox/catalog/MediaDemos.kt` 加演示。
 

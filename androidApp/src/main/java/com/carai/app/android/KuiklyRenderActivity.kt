@@ -33,6 +33,7 @@ import com.carai.app.android.module.PermissionDispatcher
 import com.carai.app.android.view.GlassBlurView
 import com.carai.app.android.view.KRAppWebView
 import com.carai.app.android.view.ViewProps
+import com.carai.app.android.view.scene3d.KRScene3DView
 import com.tencent.kuikly.core.render.android.IKuiklyRenderExport
 import com.tencent.kuikly.core.render.android.adapter.KuiklyRenderLog
 import com.tencent.kuikly.core.render.android.context.KuiklyRenderCoreExecuteModeBase
@@ -104,6 +105,7 @@ open class KuiklyRenderActivity : RouteActivity() {
                 super.registerExternalRenderView(kuiklyRenderExport)
                 kuiklyRenderExport.renderViewExport(KRAppWebView.VIEW_NAME, { context -> KRAppWebView(context) })
                 kuiklyRenderExport.renderViewExport(GlassBlurView.VIEW_NAME, { context -> GlassBlurView(context) })
+                kuiklyRenderExport.renderViewExport(KRScene3DView.VIEW_NAME, { context -> KRScene3DView(context) })
             }
 
             /** 注册自定义视图属性（docs/modules/native-view.md） */

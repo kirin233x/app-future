@@ -35,6 +35,9 @@ android {
         buildConfigField("String", "LLM_MODEL", "\"${llmProp("llm.model")}\"")
     }
 
+    // 三端共用的车模和场景，在安装包里的路径是 scene3d/...
+    sourceSets["main"].assets.srcDir(rootProject.file("assets"))
+
     buildFeatures {
         buildConfig = true
     }
@@ -88,6 +91,11 @@ dependencies {
     implementation(libs.zxing.embedded)
     // 图片加载（adapter/KRImageAdapter）
     implementation(libs.glide)
+    // 3D 车模（view/scene3d）
+    implementation(libs.filament.android)
+    implementation(libs.filament.gltfio)
+    // 只用它读环境光文件；它声明的协程版本更高，不跟着升级
+    implementation(libs.filament.utils) { isTransitive = false }
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
 }

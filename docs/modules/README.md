@@ -45,6 +45,7 @@
 | 全链路追踪 | `core.tracer` | [trace.md](trace.md) |
 | 原生桥接协议（全部 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
 | 原生视图（视频 / 内嵌网页） | `uikit.components.media` + 三端宿主 | [native-view.md](native-view.md) |
+| 3D 模型（车模展示、涂装、标签） | `core.scene3d` + `uikit.components.media` + 三端宿主 | [scene3d.md](scene3d.md) |
 | 原生页面接口（原生页面调共享逻辑） | `core.bridge.NativeApi` + `domain.host` + `AppHost` | [native-api.md](native-api.md) |
 
 包名前缀：`core` = `com.carai.app.core`，`uikit` = `com.carai.app.uikit`，`domain` = `com.carai.app.domain`。

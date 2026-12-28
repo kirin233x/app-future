@@ -1,7 +1,7 @@
 # 重新生成 iosApp.xcodeproj（新增 / 删除 .m / .swift 文件后运行，避免手改 pbxproj）
 #   gem install xcodeproj && ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 # 两个 target：iosApp（App）和 CarWidget（桌面小组件，只有 iosApp/CarWidget 下的 Swift，不依赖任何 pod）。
-# 规则：iosApp/iosApp 下所有 .m / .swift 进编译，.h / .plist 作为引用，Assets.xcassets 进资源；子目录（如 Modules/）自动建组。
+# 规则：iosApp/iosApp 下所有 .m / .mm / .cpp / .swift 进编译，.h / .plist 作为引用，Assets.xcassets 和仓库根目录的 assets/scene3d 进资源；子目录（如 Modules/）自动建组。
 require 'xcodeproj'
 
 root = File.expand_path('..', __dir__)
@@ -22,15 +22,20 @@ Dir.chdir(src_dir) do
       next
     end
     next if File.directory?(f) || f.start_with?('Assets.xcassets/')
-    next unless %w[.m .h .plist .swift].include?(File.extname(f))
+    next unless %w[.m .mm .cpp .h .plist .swift].include?(File.extname(f))
     next if File.basename(f) == 'AppConfig.plist' # 本地配置，不入工程（由 Run Script 拷贝）
     dir = File.dirname(f)
     group = groups[dir] ||= dir.split('/').inject(main_group) { |g, d| g[d] || g.new_group(d, d) }
     ref = group.new_reference(File.basename(f))
-    sources << ref if %w[.m .swift].include?(File.extname(f))
+    ref.last_known_file_type = 'sourcecode.cpp.objcpp' if f.end_with?('.mm') # xcodeproj 不认识这个后缀，不写就不会编译
+    sources << ref if %w[.m .mm .cpp .swift].include?(File.extname(f))
   end
 end
 target.add_file_references(sources)
+# 三端共用的车模和场景，整个目录原样放进 App 包，路径是 scene3d/...
+scene3d = proj.main_group.new_reference('../assets/scene3d')
+scene3d.last_known_file_type = 'folder'
+target.add_resources([scene3d])
 
 target.build_configurations.each do |c|
   s = c.build_settings
@@ -47,6 +52,7 @@ target.build_configurations.each do |c|
   # ObjC + Swift 混编：Swift 写在 iosApp/Modules/Swift，ObjC 通过生成的 iosApp-Swift.h 调用
   s['SWIFT_VERSION'] = '5.0'
   s['CLANG_ENABLE_MODULES'] = 'YES'
+  s['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++20' # Filament 的头文件要求
   s['SWIFT_OBJC_INTERFACE_HEADER_NAME'] = 'iosApp-Swift.h'
   s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks']
   s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
