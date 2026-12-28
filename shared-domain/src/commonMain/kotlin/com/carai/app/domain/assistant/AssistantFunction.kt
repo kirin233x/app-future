@@ -58,6 +58,7 @@ data class FunctionCall(
  * @param warning 高风险功能的确认卡片上给用户看的提醒，写清楚执行后会怎样
  * @param target 高风险功能这次要操作的对象（如哪辆车、什么指令），出确认卡片时固定下来，确认期间变了就作废；取不到时说明原因，不出卡片。
  *   控车用 `vehicles.order(command)`，执行时带上 [FunctionCall.approval]。不写就是这次调用本身
+ * @param output 查询给出哪些数据，大模型据此引用和组合。只有 [FunctionRisk.QUERY] 能写；不写的，大模型只拿到一句话的回答
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
 class AssistantFunction(
@@ -74,12 +75,14 @@ class AssistantFunction(
     val immediate: Boolean = false,
     val chain: List<String> = emptyList(),
     val warning: String? = null,
+    val output: QueryOutput? = null,
     private val target: (suspend () -> AppResult<Any>)? = null,
     private val action: suspend (FunctionCall) -> AssistantReply,
 ) {
     private val sentences = patterns.map(::SentencePattern)
 
     init {
+        require(output == null || risk == FunctionRisk.QUERY) { "功能 $name 不是查询，不能写 output" }
         require(openers.isEmpty() || params.any { it.required }) { "功能 $name 没有必填参数，openers 直接写在 examples 里" }
         sentences.forEach { s -> require(s.params.all { n -> params.any { it.name == n } }) { "功能 $name 的句式里有没登记的参数" } }
     }
@@ -118,20 +121,23 @@ interface AssistantSkill {
 sealed interface AssistantReply {
     val text: String
 
+    /** 结构化的结果，字段登记在 [AssistantFunction.output]。大模型用它重新组织回答 */
+    val data: JsonObject? get() = null
+
     /**
      * 一句话。[suggestions] 显示成可以点的快捷回复。
      * [undo] 改了用户的设置时写上怎么改回去，助手会附一个「撤销」；设置后来又被改过的，返回 [changedSince] 不要硬改
      */
-    data class Text(override val text: String, val suggestions: List<String> = emptyList(), val undo: (suspend () -> AssistantReply)? = null) : AssistantReply
+    data class Text(override val text: String, val suggestions: List<String> = emptyList(), override val data: JsonObject? = null, val undo: (suspend () -> AssistantReply)? = null) : AssistantReply
 
     /** 打开页面：[page] 是路由表里的页面名，登录、绑车等条件照常校验 */
     data class Open(val page: String, override val text: String, val params: Map<String, String> = emptyMap()) : AssistantReply
 
     /**
-     * 动态卡片：[dsl] 是 GenUI 的界面描述，用 `$ref:<dataKey>.字段` 引用 [data]。
-     * 接了大模型时，模型会拿到 [data] 并可以重新排一张更贴合问题的卡片。
+     * 查询的默认展示：[dsl] 是 GenUI 的界面描述，用 `$ref:<dataKey>.字段` 引用 [data]。没有大模型时直接显示它；
+     * 有大模型时，模型拿到的是 [data] 里登记过的字段，自己决定怎么显示。
      */
-    data class Card(override val text: String, val dataKey: String, val data: JsonObject, val dsl: String) : AssistantReply
+    data class Card(override val text: String, val dataKey: String, override val data: JsonObject, val dsl: String) : AssistantReply
 
     data class Failed(override val text: String) : AssistantReply
 

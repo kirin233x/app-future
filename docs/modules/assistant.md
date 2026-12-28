@@ -49,6 +49,20 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 缺必填参数时助手会反问，文案写在 `FunctionParam.ask`（如「想搜什么？」），用户的下一句当作答案，常用的答案写进 `replies` 让用户直接点；说「算了」或说了另一句明确的指令就作废。答案有固定范围的，写上 `isAnswer` 判断像不像答案，用户换了话题就不会被误当成答案。本地模型没学过的参数写 `find`，自己从整句话里找（「这个月开了多少公里」→「这个月」），查不了的说法也要认出来并说明，例子见 `DrivingReportSkill` 和 `StatusTopic`（问「车锁了吗」就先答锁没锁）、`StationWish`（找充电站的条件）、`message_unread`（「谁评论了我」只答评论）。拿不准时问的「你是想 xx 吗？」可以回答「是的」「不是」。「搜索」「屏蔽消息」这种只说了一半的话写进 `openers`，完全一致时直接反问。「能做什么」列表优先展示第一条 `openers`；会改设置又带必填参数的功能必须写，否则点一下就会照示例里的取值改掉用户的设置。
 
+**查询要登记能给出什么数据**（`output = QueryOutput(..)`），大模型才能自己组合和换样式显示：
+
+```kotlin
+output = QueryOutput(
+    covers = "一个自然月", source = "充电记录", validMinutes = null, access = "授权用车需要「查看记录」权限",
+    fields = arrayOf(number("cost_yuan", "花费", "元"), number("days[].kwh", "当天充电量", "度"), text("days[].label", "星期")),
+)
+```
+
+- 数据放在 `AssistantReply.data`（`Card` 本来就有，`Text` 传 `data = ..`）。数字就给数字，单位写在登记里，不要拼成「12 公里」这样的文字，否则不能比较。
+- **只有登记过、类型对得上的字段才会交给大模型**。车架号、位置、手机号、运单号不要登记。没有的数据就不给，不能填 0。
+- 没有登记的查询，大模型只拿到那一句话的回答。`QueryOutputTest` 会用真实业务代码检查登记的和返回的是否一致。
+- 同一个功能查两次得到 `trip_summary_1`、`trip_summary_2` 两份，互不覆盖；相减、百分比、合计由 `Calculator`（工具名 `calculate`）算，缺数据或单位不同就说明算不了。
+
 | 风险 | 什么时候用 | 执行方式 |
 |---|---|---|
 | `QUERY` | 只读 | 直接执行；大模型可以拿结果继续回答 |
@@ -83,7 +97,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 ```json
 {"version": 1, "blocks": [
-  {"id": "a", "type": "markdown", "text": "这周开了 {{driving_report.distance}} 公里"},
+  {"id": "a", "type": "markdown", "text": "这周开了 {{trip_summary_1.distance_km}} 公里"},
   {"id": "b", "type": "card", "node": {"type": "Chart", "props": {}}}]}
 ```
 
@@ -102,7 +116,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。新增卡片组件：`ComponentRegistry` 登记 + `GenUiRenderer` 渲染，大模型的提示词会自动带上。
 
-图表用 `Chart`，和 `List` 一样绑定数组：`{"type":"Chart","props":{"title":"每天里程","source":"$ref:driving_report.days","label":"$ref:item.label","value":"$ref:item.distance","unit":" km","variant":"bar"}}`，`variant` 可选 `bar` / `line`。例子见 `DrivingReportSkill`。
+图表用 `Chart`，和 `List` 一样绑定数组：`{"type":"Chart","props":{"title":"每天里程","source":"$ref:driving_report.days","label":"$ref:item.label","value":"$ref:item.distance_km","unit":" km","variant":"bar"}}`，`variant` 可选 `bar` / `line`。例子见 `DrivingReportSkill`。
 
 服务页的运营楼层用同一套引擎，但权限表是单独的，见 [ops-card](../guide/ops-card.md)。
 
@@ -128,4 +142,4 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端大模型没有用真实服务验证过。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端大模型没有用真实服务验证过。

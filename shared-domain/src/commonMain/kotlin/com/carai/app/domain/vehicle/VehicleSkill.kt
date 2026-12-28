@@ -11,7 +11,10 @@ import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.QueryOutput
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.number
+import com.carai.app.domain.assistant.text
 import com.carai.app.domain.assistant.understand.SpokenNumber
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
@@ -36,6 +39,14 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
             examples = listOf("我的车现在怎么样", "看看车况"),
             params = listOf(FunctionParam("about", "用户具体问的内容，多个用逗号隔开：${StatusTopic.entries.joinToString(" / ") { it.id }}；问整体情况就不填", find = StatusTopic::find)),
             requires = OWNER,
+            output = QueryOutput(
+                "车最近一次上报的情况；没有历史，不能解释以前的失败", "车辆", validMinutes = 5,
+                fields = arrayOf(
+                    number("battery_pct", "电量", "%"), number("range_km", "续航", "km"), number("odometer_km", "总里程", "km"), number("cabin_celsius", "车内温度", "℃"),
+                    text("doors", "车门"), text("windows", "车窗"), text("trunk", "后备箱"), text("ac", "空调"), text("charging", "充电"),
+                    text("tires[].position", "轮位"), number("tires[].kpa", "胎压", "kPa"), text("tires[].level", "状态色"), text("alerts[]", "需要留意的情况"),
+                ),
+            ),
         ) { status(StatusTopic.parse(it.arg("about"))) },
         control("vehicle_unlock", ControlCommand.UNLOCK, "解锁车辆", "远程解锁车门", "解锁车辆", "解锁", "开锁", "开车门"),
         control("vehicle_lock", ControlCommand.LOCK, "锁车", "远程锁上车门", "锁车", "锁车门", "锁上车", "把车锁了", "把车锁上"),

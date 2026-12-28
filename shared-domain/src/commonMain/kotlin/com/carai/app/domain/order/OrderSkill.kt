@@ -8,7 +8,10 @@ import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.QueryOutput
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.flag
+import com.carai.app.domain.assistant.text
 import com.carai.app.domain.router.LoginRequired
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -35,6 +38,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
             description = "查询正在配送的商城订单的最新物流动态，例如快递到哪了",
             examples = listOf("快递到哪了", "查物流", "查快递", "查一下快递", "物流信息"),
             requires = setOf(LoginRequired),
+            output = QueryOutput("最近一笔正在配送的订单，新的动态在前", "物流", validMinutes = 30, text("order", "商品"), flag("more_shipping_orders", "还有没有别的在配送"), text("events[].text", "动态"), text("events[].time", "时间")),
         ) { shipping() },
     )
 

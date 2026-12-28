@@ -760,6 +760,7 @@
   "history_times": "{0} 次",
   "history_hard_braking": "急刹车",
   "history_sharp_turns": "急转弯",
+  "history_trips_incomplete": "行程太多，没有查全",
   "history_delete_trip": "删除行程",
 
   "host_env_locked": "当前包不允许切换环境",

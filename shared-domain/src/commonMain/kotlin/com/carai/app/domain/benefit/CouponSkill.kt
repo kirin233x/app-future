@@ -8,7 +8,10 @@ import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.QueryOutput
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.number
+import com.carai.app.domain.assistant.text
 import com.carai.app.domain.router.LoginRequired
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -24,6 +27,7 @@ class CouponSkill(private val benefits: BenefitRepository, private val clock: Ap
             name = DATA_KEY, title = "查优惠券", risk = FunctionRisk.QUERY,
             description = "查询可以使用的优惠券，以及快到期的",
             examples = listOf("我有哪些优惠券", "有没有能用的券"), requires = setOf(LoginRequired),
+            output = QueryOutput("可以使用的券，快到期的在前，最多 $SHOWN 张", "优惠券", validMinutes = 60, text("items[].title", "名称"), text("items[].amount", "面额"), text("items[].rule", "使用条件"), text("items[].expires", "到期时间"), text("items[].level", "状态色")),
         ) { usable() },
     )
 

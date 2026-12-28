@@ -25,6 +25,7 @@ import com.carai.app.domain.sentry.RemoteSentryRepository
 import com.carai.app.domain.sentry.SentryRepository
 import com.carai.app.domain.trip.RemoteTripRepository
 import com.carai.app.domain.trip.TripRepository
+import com.carai.app.domain.trip.TripSummaries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -68,7 +69,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
 
     override val skills get() = listOf(
         VehicleSkill(vehicles, core.clock), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles),
-        DrivingReportSkill(drivingReportRepository, vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),
+        DrivingReportSkill(drivingReportRepository, TripSummaries(tripRepository, vehicles, core.clock), vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),
     )
 
     override val webModules get() = listOf(VehicleWebModule(vehicles))

@@ -404,7 +404,7 @@ class AssistantSessionTest {
 
     @Test
     fun cloudQueriesThenAnswersWithCard() = runTest {
-        val s = session(cloud(call("info"), answer("""{"id":"a","type":"card","node":{"type":"Text","props":{"text":"值 {{info.x}}"}}}""")))
+        val s = session(cloud(call("info"), answer("""{"id":"a","type":"card","node":{"type":"Text","props":{"text":"值 {{info_1.text}}"}}}""")))
         s.send("随便问问")
         assertIs<MessageBlock.Card>(assertIs<AssistantMessage.Answer>(s.last).blocks.single())
         assertEquals("info", ran.single().name)

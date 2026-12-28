@@ -17,10 +17,17 @@ class ScriptedLlm(private val backend: HttpEngine) : HttpEngine {
     override suspend fun execute(request: HttpRequest): HttpResponse {
         if ("/chat/completions" !in request.url) return backend.execute(request)
         asked += request.body?.decodeToString().orEmpty()
-        return HttpResponse(200, mapOf("Content-Type" to "text/event-stream"), (script.removeFirstOrNull() ?: say("")).encodeToByteArray())
+        val reply = (script.removeFirstOrNull() ?: say("")).encodeToByteArray()
+        val headers = mapOf("Content-Type" to "text/event-stream")
+        val onChunk = request.sink?.onChunk ?: return HttpResponse(200, headers, reply)
+        // 和真实网络一样分段到达，会切断汉字和 JSON
+        request.sink?.onHeaders?.invoke(headers)
+        reply.toList().chunked(CHUNK).forEach { onChunk(it.toByteArray()) }
+        return HttpResponse(200, headers, ByteArray(0))
     }
 
     companion object {
+        private const val CHUNK = 64
         const val DONE = "data: [DONE]\n\n"
 
         /** 文字回答，每 [size] 个字一段 */

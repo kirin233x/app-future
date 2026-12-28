@@ -760,6 +760,7 @@
   "history_times": "{0}",
   "history_hard_braking": "Hard braking",
   "history_sharp_turns": "Sharp turns",
+  "history_trips_incomplete": "Too many trips to add up",
   "history_delete_trip": "Delete trip",
 
   "host_env_locked": "This build can't switch environments",

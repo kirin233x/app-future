@@ -110,7 +110,7 @@
 
 ### 充电统计与行程 `chargingHistoryRepository`、`tripRepository`
 - `month(vin, YearMonth)` 返回一个月的全部充电记录、里程和用户填的价格；总电量、花费、`savedCents`（和油车比省了多少，估算）由 `ChargingMonth` 算，页面写明了算法。家里充电的花费由服务端按 `savePrices` 存的电价算。
-- `trips(vin, cursor, size)` / `trip(vin, id)` / `delete(vin, id)`。行程含去过的地方，只存服务端，不缓存。行程轨迹图要接地图 SDK 后再加。
+- `trips(vin, cursor, size)` / `trip(vin, id)` / `delete(vin, id)`。行程含去过的地方，只存服务端，不缓存。按天合计用 `TripSummaries.of(TripRange.LAST_WEEK)`（助手用它回答「上周开了多少公里」）。行程轨迹图要接地图 SDK 后再加。
 - 两者都需要 `SharePermission.RECORDS`。
 
 ### 车辆系统升级 `software: SoftwareService`

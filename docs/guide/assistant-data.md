@@ -24,8 +24,8 @@ M10 开工时（基线 `e572e94`）核对的事实。给助手接新数据前先
 | 控车记录 | `VehicleManager.commandRecords` | `createdAtMillis` = 服务端建立记录的时间，不是车执行的时间 | `SharePermission.RECORDS` | 没有标准错误码；`message` 是自由文本；`operator` 是显示用的文字，不是用户标识；`id` 是否等于本机的操作编号**待联调** |
 | 本机这次操作 | `CommandLedger`（经 `VehicleManager` 只读取用） | `startedAt` = 手机下发的时间 | 本次登录 | 有结果的只留 10 分钟，没结果的留 24 小时；不是完整历史 |
 | 这次操作的结果 | `VehicleManager.checkResult(order)` | 查询的时刻 | 本次登录 | 只能查本机发起的 |
-| 行车报告 | `DrivingReportRepository.report` | 近 7 天、近 30 天，截止到今天 | `SharePermission.RECORDS` | 没有「上周」「上个月」，对比两段时间要后端增加查询范围，**待联调** |
-| 行程 | `TripRepository.trips` | 每次行程的开始时间 | 登录、绑车 | 分页，一次最多拿一页 |
+| 行车报告 | `DrivingReportRepository.report` | 近 7 天、近 30 天，截止到今天 | `SharePermission.RECORDS` | 没有「上周」「上个月」；按天、按周的里程用下面的行程合计 |
+| 行程 | `TripRepository.trips` | 每次行程的开始时间 | 登录、绑车 | 分页；`TripSummaries` 按天合计今天、昨天、这周、上周、近 7 天、再往前 7 天，最多翻 6 页，查不全就报失败。用户删掉的行程不算，可能比行车报告少 |
 | 充电花费 | `ChargingHistoryRepository.month` | 自然月 | `SharePermission.RECORDS` | — |
 | 订单、物流、优惠券、积分、预约、未读消息 | 各模块的 `XxxSkill` | 见各接口 | 登录 | 订单只有最近一笔的完整状态 |
 | 充电站 | `charging_search` | 查询的时刻 | 无 | 空闲桩数会很快变化，不能缓存后当作现在 |

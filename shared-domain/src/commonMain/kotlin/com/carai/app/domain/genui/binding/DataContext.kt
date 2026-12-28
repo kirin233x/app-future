@@ -20,6 +20,9 @@ class DataContext(private val roots: Map<String, JsonElement> = emptyMap()) {
 
     fun with(key: String, value: JsonElement): DataContext = DataContext(roots + (key to value))
 
+    /** 只留最近加入的 [count] 份 */
+    fun latest(count: Int): DataContext = if (roots.size <= count) this else DataContext(roots.entries.toList().takeLast(count).associate { it.key to it.value })
+
     fun withItem(item: JsonElement): DataContext = with("item", item)
 
     val keys: Set<String> get() = roots.keys
@@ -87,11 +90,12 @@ object Binder {
     fun number(value: PropValue?, ctx: DataContext): Double? {
         val ref = value as? PropValue.Ref ?: return null
         val el = ctx.resolve(ref.path)
-        val n = (el as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
-            ?: (el as? JsonPrimitive)?.content?.toDoubleOrNull()
+        val n = asNumber(el)
         if (n == null) GenUiLog.w(TAG, "数值引用无效：${ref.path} -> $el")
         return n
     }
+
+    fun asNumber(el: JsonElement?): Double? = (el as? JsonPrimitive)?.let { if (it.isString) it.content.toDoubleOrNull() else it.doubleOrNull }?.takeIf { it.isFinite() }
 
     fun array(value: PropValue?, ctx: DataContext): JsonArray? {
         val ref = value as? PropValue.Ref ?: return null

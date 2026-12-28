@@ -5,8 +5,12 @@ import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.QueryOutput
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.number
 import com.carai.app.domain.router.LoginRequired
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** 助手的积分功能 */
 class PointsSkill(private val users: UserRepository) : AssistantSkill {
@@ -16,10 +20,11 @@ class PointsSkill(private val users: UserRepository) : AssistantSkill {
         AssistantFunction(
             name = "points_query", title = "查积分", risk = FunctionRisk.QUERY, description = "查询账户里还有多少积分",
             examples = listOf("我有多少积分", "查积分"), requires = setOf(LoginRequired),
+            output = QueryOutput("查询的时刻", "积分账户", validMinutes = 5, number("points", "积分", "分")),
         ) {
             when (val r = users.assets()) {
                 is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
-                is AppResult.Success -> AssistantReply.Text("你现在有 ${r.value.points} 积分", listOf("签到", "打开我的积分"))
+                is AppResult.Success -> AssistantReply.Text("你现在有 ${r.value.points} 积分", listOf("签到", "打开我的积分"), data = buildJsonObject { put("points", r.value.points) })
             }
         },
         AssistantFunction(

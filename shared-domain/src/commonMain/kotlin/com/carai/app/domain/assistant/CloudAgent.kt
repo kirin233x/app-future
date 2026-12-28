@@ -3,7 +3,11 @@ package com.carai.app.domain.assistant
 import com.carai.app.core.json.asString
 import com.carai.app.core.markdown.Markdown
 import com.carai.app.core.result.AppResult
+import com.carai.app.core.time.AppClock
+import com.carai.app.core.time.DateTimes
+import com.carai.app.core.time.SystemClock
 import com.carai.app.domain.assistant.answer.AnswerProtocol
+import com.carai.app.domain.assistant.answer.Calculator
 import com.carai.app.domain.assistant.answer.MessageBlock
 import com.carai.app.domain.genui.agent.LlmClient
 import com.carai.app.domain.genui.agent.LlmPartial
@@ -37,13 +41,22 @@ sealed interface CloudResult {
 class CloudAgent(
     private val llm: LlmClient,
     private val registry: AssistantRegistry,
+    private val clock: AppClock = SystemClock,
     private val allowed: (AssistantFunction) -> Boolean,
 ) {
     // 控车由确认卡片负责，不给模型用演示里的控车面板
     private val components = ComponentRegistry.default().without("VehicleControlPanel")
+    private val calculator = Calculator(registry)
     private var history: List<JsonElement> = emptyList()
 
-    fun clear() { history = emptyList() }
+    /** 这次会话查到的数据。同一个功能查几次就有几份，如 `trip_summary_1`、`trip_summary_2`，互不覆盖 */
+    private var data = DataContext()
+    private var calls = 0
+
+    fun clear() {
+        history = emptyList()
+        data = DataContext()
+    }
 
     /**
      * @param readOnly 用户在问原因或结果：只给模型查询工具，它硬要执行别的也不会交给会话
@@ -51,36 +64,34 @@ class CloudAgent(
      */
     suspend fun ask(question: String, readOnly: Boolean = false, onBlocks: (List<MessageBlock>) -> Unit): CloudResult {
         val tools = registry.toToolRegistry(readOnly)
-        val offered = JsonArray(tools.toOpenAiTools() + AnswerProtocol.tool)
+        val offered = JsonArray(tools.toOpenAiTools() + ToolRegistry(listOf(Calculator.tool)).toOpenAiTools() + AnswerProtocol.tool)
         val messages = mutableListOf<JsonElement>()
         messages += LlmClient.message("system", prompt() + if (readOnly) READ_ONLY else "")
         messages += history
         messages += LlmClient.message("user", question)
-        var data = DataContext()
         repeat(MAX_ROUNDS) {
-            val answer = LiveAnswer(tools, data)
+            val answer = LiveAnswer(tools)
             val turn = when (val r = llm.chat(messages, offered) { onBlocks(answer.update(it)) }) {
                 is AppResult.Failure -> return CloudResult.Failed(r.error.message)
                 is AppResult.Success -> r.value
             }
             // 还要查数据时，同时交来的回答一定没有用上这些数据，不要
-            val calls = turn.toolCalls.filter { it.name != AnswerProtocol.TOOL }.map { c -> c to FunctionCall(c.name, c.args.mapValues { it.value.asString().orEmpty() }) }
-            if (calls.isEmpty()) {
+            val asked = turn.toolCalls.filter { it.name != AnswerProtocol.TOOL }.map { c -> c to FunctionCall(c.name, c.args.mapValues { it.value.asString().orEmpty() }) }
+            if (asked.isEmpty()) {
                 val blocks = answer.finish(turn)
                 remember(question, blocks.joinToString("\n\n") { it.spoken() })
                 return CloudResult.Answer(blocks)
             }
-            val actions = calls.map { it.second }.filter { registry[it.name]?.risk != FunctionRisk.QUERY && registry[it.name] != null }
+            val actions = asked.map { it.second }.filter { registry[it.name]?.risk != FunctionRisk.QUERY && registry[it.name] != null }
             if (actions.isNotEmpty() && !readOnly) {
                 remember(question, "已交给客户端执行：" + actions.joinToString { it.name })
                 return CloudResult.Act(actions)
             }
             onBlocks(emptyList())
             messages += turn.message
-            for ((raw, call) in calls) {
-                val (key, result) = query(call)
-                if (key != null) data = data.with(key, result)
-                messages += LlmClient.toolResult(raw.id, result)
+            // 先查再算，计算才有数可用
+            for ((raw, call) in asked.sortedBy { it.first.name == Calculator.NAME }) {
+                messages += LlmClient.toolResult(raw.id, if (call.name == Calculator.NAME) keep(call.name, calculator.run(call.args, data)) else query(call))
             }
             turn.toolCalls.filter { it.name == AnswerProtocol.TOOL }.forEach { messages += LlmClient.toolResult(it.id, buildJsonObject { put("error", "先等查询结果，再回答") }) }
         }
@@ -88,7 +99,7 @@ class CloudAgent(
     }
 
     /** 一轮回复：`content` 是正文，[AnswerProtocol.TOOL] 的参数是一组块，正文在前 */
-    private inner class LiveAnswer(tools: ToolRegistry, private val data: DataContext) {
+    private inner class LiveAnswer(tools: ToolRegistry) {
         private val parser = DslParser(components, tools)
         private val protocol = AnswerProtocol(parser, data)
 
@@ -103,18 +114,24 @@ class CloudAgent(
         private fun text(content: String) = listOfNotNull(content.trim().take(MAX_TEXT).takeIf { it.isNotEmpty() }?.let { MessageBlock.Text("content", Binder.markdown(it, data)) })
     }
 
-    /** 返回（数据命名空间，结果）；没有结构化数据时命名空间为 null */
-    private suspend fun query(call: FunctionCall): Pair<String?, JsonObject> {
-        fun error(message: String) = null to buildJsonObject { put("error", message) }
+    /** 查一次，返回给模型看的结果；出错时只有 `error`，没有数据可以引用 */
+    private suspend fun query(call: FunctionCall): JsonObject {
+        fun error(message: String) = buildJsonObject { put("error", message) }
         val f = registry[call.name] ?: return error("没有这个功能：${call.name}")
         if (f.risk != FunctionRisk.QUERY) return error("用户在问原因，这次只能查询，不能执行「${f.title}」")
         val safe = registry.sanitize(call) ?: return error("缺少必填参数")
         if (!allowed(f)) return error("用户还没有满足使用条件（登录 / 同意协议 / 绑定车辆），请提示用户")
-        return when (val reply = f.execute(safe)) {
-            is AssistantReply.Card -> reply.dataKey to reply.data
-            is AssistantReply.Failed -> error(reply.text)
-            else -> null to buildJsonObject { put("result", reply.text) }
-        }
+        val reply = f.execute(safe)
+        if (reply is AssistantReply.Failed) return error(reply.text)
+        return keep(f.name, QueryOutput.give(f.output, reply, DateTimes.formatMillis(clock.nowMillis(), "M月d日 HH:mm")))
+    }
+
+    /** 存下来供回答引用，并告诉模型引用时用什么名字 */
+    private fun keep(name: String, result: JsonObject): JsonObject {
+        if ("error" in result) return result
+        val ref = "${name}_${++calls}"
+        data = data.with(ref, result).latest(MAX_RESULTS)
+        return buildJsonObject { put("ref", ref); put("data", result) }
     }
 
     /** 记进上下文的样子：正文去掉标记，卡片只记类型 */
@@ -128,11 +145,11 @@ class CloudAgent(
         history = (history + LlmClient.message("user", question) + LlmClient.message("assistant", answer)).takeLast(HISTORY)
     }
 
-    private fun prompt() = PROMPT + "\n" + components.promptSpec() + "\n" + "## 数据命名空间\n" +
-        registry.functions.filter { it.risk == FunctionRisk.QUERY }.joinToString("\n") { "- ${it.name}：工具返回的 JSON 顶层字段，用 \$ref:${it.name}.<字段> 引用" }
+    private fun prompt() = PROMPT + "\n" + components.promptSpec()
 
     private companion object {
-        const val MAX_ROUNDS = 4
+        const val MAX_ROUNDS = 6
+        const val MAX_RESULTS = 12
         const val HISTORY = 10
         const val MAX_TEXT = 20_000
         const val READ_ONLY = "\n## 这一次\n用户在问原因或结果。只查询和解释，说清楚哪些是查到的、哪些还不确定；不要执行操作，也不要说已经执行。用户还想再试的，请他单独说一次。"
@@ -144,6 +161,8 @@ class CloudAgent(
             - 普通问答直接用文字回复，可以用 Markdown。
             - 要展示查到的数据时调用 `answer` 工具，把正文和卡片按顺序放进 blocks。卡片的 node 写成 {"type":"组件名","props":{},"children":[],"action":{"tool":"工具名","args":{}}}。
             - 查到的数字、状态、时间、金额不要自己写：正文里用 {{路径}}，卡片里用 ${'$'}ref:路径 或 {{路径}} 引用工具返回的数据。没有的数据直接说没有，不要估计。
+            - 工具返回 {"ref":"trip_summary_1","data":{…}}：路径就是 ref 加字段名，如 trip_summary_1.distance_km、trip_summary_1.days[0].label；整个列表写 ${'$'}ref:trip_summary_1.days。每次调用的 ref 都不同。
+            - 要比较、合计时用 `calculate`，不要自己算。
         """.trimIndent()
     }
 }

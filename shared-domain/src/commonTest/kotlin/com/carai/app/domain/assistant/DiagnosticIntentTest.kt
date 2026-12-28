@@ -44,6 +44,7 @@ class DiagnosticIntentTest {
     /** 模型不听话，直接要求控车 */
     @Test
     fun cloudCannotActWhenAskedWhy() = runTest {
+        var answered = 0
         for (tool in listOf("vehicle_unlock", "vehicle_lock", "ac_on")) for (said in corpus) {
             val b = AssistantBench(cloud = true).apply { signIn() }
             b.llm.script += ScriptedLlm.call(tool)
@@ -55,7 +56,9 @@ class DiagnosticIntentTest {
             val actions = s.messages.value.flatMap { it.blocks }.filterIsInstance<MessageBlock.Card>().flatMap { c -> buildList { c.node.walk { n -> n.action?.let { add(it.tool) } } } }
             assertTrue(tool !in actions, "$said：卡片里不能有操作按钮")
             assertTrue(b.llm.asked.none { "\"name\":\"$tool\"" in it.substringBefore("\"role\":\"assistant\"").substringAfter("\"tools\"", "") }, "这一轮不把控车工具给模型")
+            if (b.llm.script.isEmpty() && s.messages.value.last() is AssistantMessage.Answer) answered++
         }
+        assertTrue(answered >= corpus.size, "模型要真的答完三轮，才说明上面的检查有意义：$answered")
     }
 
     /** 反例：不是在问原因时，模型要求解锁会走到确认卡片。没有它，上面那条全过也说明不了什么 */
@@ -64,7 +67,8 @@ class DiagnosticIntentTest {
         val b = AssistantBench(cloud = true).apply { signIn() }
         b.llm.script += ScriptedLlm.call("vehicle_unlock")
         val s = b.graph.assistantSession()
-        s.send("芝麻开门")
+        s.send("这两段时间有什么不一样")
+        assertEquals(1, b.llm.asked.size, "是模型要求的，不是本地听出来的")
         assertEquals("vehicle_unlock", s.pending().single().call.name, s.messages.value.toString() + b.llm.asked)
     }
 

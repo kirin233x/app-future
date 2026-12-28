@@ -10,11 +10,16 @@ import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.QueryOutput
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.number
+import com.carai.app.domain.assistant.text
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.SharePermission
 import com.carai.app.domain.vehicle.VehicleManager
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** 助手查充电花费：「这个月充电花了多少钱」「上个月充了多少度电」 */
 class ChargingHistorySkill(private val history: ChargingHistoryRepository, private val vehicles: VehicleManager, private val clock: AppClock) : AssistantSkill {
@@ -28,6 +33,10 @@ class ChargingHistorySkill(private val history: ChargingHistoryRepository, priva
             params = listOf(FunctionParam("month", "哪个月，不填是这个月", options = listOf(LAST_MONTH))),
             sayings = ASKS.flatMap { listOf("上个月$it", "上月$it") }.associateWith { mapOf("month" to LAST_MONTH) },
             requires = setOf(LoginRequired, VehicleRequired),
+            output = QueryOutput(
+                "一个自然月", "充电记录", validMinutes = null, access = "授权用车需要「查看记录」权限",
+                fields = arrayOf(text("month", "哪个月"), number("times", "充电次数", "次"), number("energy_kwh", "充电量", "度"), number("cost_yuan", "花费", "元"), number("saved_yuan", "比开油车省的钱", "元")),
+            ),
         ) { summary(it.arg("month") == LAST_MONTH) },
     )
 
@@ -40,7 +49,13 @@ class ChargingHistorySkill(private val history: ChargingHistoryRepository, priva
                 val m = r.value
                 if (m.records.isEmpty()) return AssistantReply.Text("${name}没有充电记录", listOf(OPEN))
                 val saved = m.savedCents?.takeIf { it > 0 }?.let { "，比开油车大约省 ${Formats.price(it)}" }.orEmpty()
-                AssistantReply.Text("${name}充了 ${m.records.size} 次，共 ${Formats.number(m.energyKwh, 1)} 度电，花了 ${Formats.price(m.costCents)}$saved", listOf(OPEN))
+                AssistantReply.Text("${name}充了 ${m.records.size} 次，共 ${Formats.number(m.energyKwh, 1)} 度电，花了 ${Formats.price(m.costCents)}$saved", listOf(OPEN), data = buildJsonObject {
+                    put("month", name)
+                    put("times", m.records.size)
+                    put("energy_kwh", m.energyKwh)
+                    put("cost_yuan", m.costCents / 100.0)
+                    m.savedCents?.takeIf { it > 0 }?.let { put("saved_yuan", it / 100.0) }
+                })
             }
         }
     }

@@ -10,7 +10,10 @@ import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
+import com.carai.app.domain.assistant.QueryOutput
 import com.carai.app.domain.assistant.SkillGroup
+import com.carai.app.domain.assistant.number
+import com.carai.app.domain.assistant.text
 import com.carai.app.domain.router.LoginRequired
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -32,6 +35,10 @@ class ServiceSkill(private val repo: ServiceRepository, private val places: Plac
             params = listOf(
                 FunctionParam("wish", "筛选条件，多个用逗号隔开：fast 只要快充 / free 只要有空闲桩 / cheapest 价格低的在前；没说就不填", find = StationWish::find),
                 FunctionParam("place", "用户说的不是当前位置的地点，如「公司」「家」；没说就不填", find = { PLACE.find(it)?.value }),
+            ),
+            output = QueryOutput(
+                "离现在的位置最近的几个，查询的时刻", "充电站", validMinutes = 5,
+                fields = arrayOf(text("stations[].name", "名称"), text("stations[].distance", "距离"), text("stations[].price", "每度电价格"), number("stations[].free", "空闲桩", "个"), number("stations[].total", "全部桩", "个"), text("stations[].speed", "快充或慢充"), text("stations[].level", "状态色")),
             ),
         ) { charging(StationWish.parse(it.arg("wish")), elsewhere = it.arg("place") != null) },
         AssistantFunction(

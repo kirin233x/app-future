@@ -138,7 +138,7 @@ class BenefitTest {
         }
         listOf("这周开了多少公里", "最近电耗怎么样", "我的驾驶评分", "近七天跑了多远").forEach { assertTrue(ask(it).text.startsWith("近 7 天"), it) }
         listOf("这个月开了多少公里", "我本月跑了多少公里", "近一个月用了多少电").forEach { assertTrue(ask(it).text.startsWith("近 30 天"), it) }
-        listOf("上个月开了多少公里", "昨天开了多少公里", "今年跑了多少公里").forEach { assertTrue(ask(it).text.startsWith("只能查"), it) }
+        listOf("上个月开了多少公里", "今年跑了多少公里").forEach { assertTrue(ask(it).text.startsWith("只能查"), it) }
     }
 
     @Test

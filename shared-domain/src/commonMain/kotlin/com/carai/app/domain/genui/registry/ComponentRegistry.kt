@@ -150,7 +150,7 @@ class ComponentRegistry(defs: List<ComponentDef>) {
                     description = "列表。可以直接写多个 ListItem；也可以用 source 绑定一个数组，此时只写一个 ListItem 作为模板，模板中用 item.xxx 引用当前元素。",
                     props = listOf(
                         PropSpec("title", PropType.STRING, "列表标题"),
-                        PropSpec("source", PropType.STRING, "数组数据路径，如 \"\$ref:charging.stations\"", binding = Binding.REF_ONLY),
+                        PropSpec("source", PropType.STRING, "数组数据路径，如 \"\$ref:charging_search_1.stations\"", binding = Binding.REF_ONLY),
                     ),
                     children = ChildPolicy.Only(setOf("ListItem")),
                 ),
@@ -170,9 +170,9 @@ class ComponentRegistry(defs: List<ComponentDef>) {
                     description = "图表，展示一组数据的变化或对比，如每天的里程。数据少于两项时用 List。",
                     props = listOf(
                         PropSpec("title", PropType.STRING, "图表标题"),
-                        PropSpec("source", PropType.STRING, "数组数据路径，如 \"\$ref:driving_report.days\"", required = true, binding = Binding.REF_ONLY),
+                        PropSpec("source", PropType.STRING, "数组数据路径，如 \"\$ref:driving_report_1.days\"", required = true, binding = Binding.REF_ONLY),
                         PropSpec("label", PropType.STRING, "每一项的横轴文字，如 \"\$ref:item.label\"", required = true, binding = Binding.REF_ONLY),
-                        PropSpec("value", PropType.NUMBER, "每一项的数值，如 \"\$ref:item.distance\"", required = true),
+                        PropSpec("value", PropType.NUMBER, "每一项的数值，如 \"\$ref:item.distance_km\"", required = true),
                         PropSpec("unit", PropType.STRING, "数值的单位"),
                         PropSpec("variant", PropType.ENUM, "bar=柱状，比大小；line=折线，看趋势", enumValues = listOf("bar", "line"), default = "bar"),
                     ),
