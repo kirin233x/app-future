@@ -1,5 +1,6 @@
 package com.carai.app.domain.genui.binding
 
+import com.carai.app.core.markdown.Markdown
 import com.carai.app.domain.genui.GenUiLog
 import com.carai.app.domain.genui.dsl.PropValue
 import com.carai.app.domain.genui.dsl.TemplatePart
@@ -62,6 +63,7 @@ object Binder {
     const val MISSING = "--"
     private const val TAG = "Binder"
     private const val MAX_POINTS = 31
+    private val REF = Regex("\\{\\{\\s*([^{}]+?)\\s*\\}\\}")
 
     fun text(value: PropValue?, ctx: DataContext): String? = when (value) {
         null -> null
@@ -74,6 +76,12 @@ object Binder {
                 is TemplatePart.Ref -> ctx.resolve(part.path)?.let(::format) ?: missing(part.path)
             }
         }
+    }
+
+    /** 填好 Markdown 里的 `{{路径}}`。数据按原样显示：里面的链接和标记不生效，它可能来自用户或商家 */
+    fun markdown(text: String, ctx: DataContext): String = REF.replace(text) { m ->
+        val path = m.groupValues[1].trim().removePrefix("\$ref:")
+        ctx.resolve(path)?.let { if (it is JsonPrimitive) Markdown.escape(format(it).replace('\n', ' ')) else null } ?: missing(path)
     }
 
     fun number(value: PropValue?, ctx: DataContext): Double? {

@@ -6,6 +6,8 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.router.RouteRequirement
 import com.carai.app.core.time.AppClock
+import com.carai.app.domain.assistant.answer.MessageBlock
+import com.carai.app.domain.assistant.answer.blocks
 import com.carai.app.domain.assistant.understand.Inquiry
 import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
@@ -31,6 +33,8 @@ sealed interface AssistantMessage {
     data class User(override val id: Int, val text: String) : AssistantMessage
     data class Thinking(override val id: Int) : AssistantMessage
     data class Reply(override val id: Int, val text: String, val suggestions: List<String> = emptyList(), val source: AnswerSource? = null, val failed: Boolean = false) : AssistantMessage
+    /** 大模型的回答：按顺序排列的几块。[done] 之前还会变；[AssistantMessage.blocks] 让旧的 [Reply]、[Card] 也能按块显示 */
+    data class Answer(override val id: Int, val blocks: List<MessageBlock>, val done: Boolean = false) : AssistantMessage
     data class Card(override val id: Int, val text: String, val node: UiNode, val data: DataContext, val source: AnswerSource) : AssistantMessage
     /** 高风险操作的确认卡片。[target] 是用户看到卡片时要操作的对象 */
     data class Confirm(
@@ -281,24 +285,23 @@ class AssistantSession(
 
     private suspend fun askCloud(input: String, otherwise: () -> Unit) {
         val agent = cloud() ?: return otherwise()
-        // 「思考中」原地变成回答，边生成边显示；没有得到文字回答就收起来
+        // 「思考中」原地变成回答，边生成边显示；没有得到回答就收起来
         val id = add { AssistantMessage.Thinking(it) }
-        fun answer(text: String) = AssistantMessage.Reply(id, text, source = AnswerSource.CLOUD)
         var kept = false
         val result = try {
-            agent.ask(input, readOnly) { text -> update(if (text.isEmpty()) AssistantMessage.Thinking(id) else answer(text)) }.also { r ->
-                if (r is CloudResult.Answer && r.card == null) {
-                    update(answer(r.text.ifEmpty { "我没想好怎么回答，换个说法试试" }))
+            agent.ask(input, readOnly) { blocks -> update(if (blocks.isEmpty()) AssistantMessage.Thinking(id) else AssistantMessage.Answer(id, blocks)) }.also { r ->
+                if (r is CloudResult.Answer) {
+                    update(AssistantMessage.Answer(id, r.blocks.ifEmpty { listOf(MessageBlock.Text("empty", "我没想好怎么回答，换个说法试试")) }, done = true))
                     kept = true
                 }
             }
         } finally {
             if (!kept) remove(id)
         }
-        when (val r = result) {
-            is CloudResult.Answer -> if (r.card != null) add { AssistantMessage.Card(it, r.text, r.card, r.data, AnswerSource.CLOUD) }
-            is CloudResult.Act -> for (c in r.calls) if (!invoke(c, input, AnswerSource.CLOUD)) break
-            is CloudResult.Failed -> { log.w("cloud: ${r.message.take(200)}"); otherwise() }
+        when (result) {
+            is CloudResult.Answer -> Unit
+            is CloudResult.Act -> for (c in result.calls) if (!invoke(c, input, AnswerSource.CLOUD)) break
+            is CloudResult.Failed -> { log.w("cloud: ${result.message.take(200)}"); otherwise() }
         }
     }
 

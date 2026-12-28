@@ -11,6 +11,8 @@ MarkdownText("本周开了 **128 公里**，[查看报告](carai://driving_repor
 MarkdownText(answer, streaming = true)                       // 还在生成
 MarkdownText(notice, imageHosts = listOf("cdn.example.com")) // 允许显示这些域名的图片
 Markdown.plainText(answer)                                   // 去掉标记，给分享、读屏、摘要用
+
+把用户、商家、服务端写的内容拼进 Markdown 之前先过 `Markdown.escape(text)`，里面的链接和标记就不会生效。
 ```
 
 工具箱 → 组件目录 → Markdown 有全部语法和流式的演示。

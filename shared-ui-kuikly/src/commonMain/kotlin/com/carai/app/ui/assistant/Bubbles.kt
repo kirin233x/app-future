@@ -2,6 +2,7 @@ package com.carai.app.ui.assistant
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.carai.app.core.i18n.i18n
@@ -10,6 +11,8 @@ import com.carai.app.domain.assistant.AnswerSource
 import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.ConfirmState
 import com.carai.app.domain.assistant.FunctionCall
+import com.carai.app.domain.assistant.answer.MessageBlock
+import com.carai.app.domain.assistant.answer.blocks
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.genui.render.RenderEnv
 import com.carai.app.ui.genui.render.RenderNode
@@ -18,6 +21,7 @@ import com.carai.app.uikit.components.ButtonSize
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.Chip
 import com.carai.app.uikit.components.LoadingDots
+import com.carai.app.uikit.components.MarkdownText
 import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -40,7 +44,6 @@ import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
-import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -54,7 +57,7 @@ internal fun UserBubble(text: String) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         // Kuikly 的 Text 同时设背景和内边距时文字会贴边，背景放在外层
         Box(Modifier.widthIn(max = BUBBLE_MAX).clip(RoundedCornerShape(AppDimens.radiusCard, AppDimens.radiusCard, TAIL, AppDimens.radiusCard)).background(AppColors.brand).padding(horizontal = 14.dp, vertical = 10.dp)) {
-            ReplyText(text, AppColors.textOnBrand)
+            Text(text, style = TextStyle(fontSize = AppFonts.body, color = AppColors.textOnBrand, lineHeight = 22.sp * AppFonts.scale))
         }
     }
 }
@@ -62,13 +65,29 @@ internal fun UserBubble(text: String) {
 @Composable
 internal fun ThinkingBubble() = AssistantBubble { LoadingDots(color = AppColors.textSecondary) }
 
+/** 助手的一条回答：几块按顺序排，正文是 Markdown，卡片单独一块底色。旧的一句话、默认卡片也按块显示 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ReplyBubble(m: AssistantMessage.Reply, suggestions: List<String>, onSay: (String) -> Unit) {
+internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: List<String>, onSay: (String) -> Unit, onAct: (FunctionCall, String) -> Unit) {
+    val act by rememberUpdatedState(onAct)
+    // 车控面板是旧 GenUI 演示专用的，助手的控车走确认卡片，见 ComponentRegistry.without
+    val env = remember {
+        RenderEnv({ action, label -> act(FunctionCall(action.tool, action.args.mapNotNull { (k, v) -> v.asString()?.let { k to it } }.toMap()), label) })
+    }
+    val blocks = m.blocks
     Reveal {
         Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-            AssistantBubble { ReplyText(m.text, if (m.failed) AppColors.danger else AppColors.textPrimary) }
-            m.source?.let { SourceLabel(it) }
+            blocks.forEachIndexed { i, b ->
+                key(b.id) {
+                    when (b) {
+                        is MessageBlock.Text -> AssistantBubble { MarkdownText(b.markdown, streaming = streaming && i == blocks.lastIndex, color = if ((m as? AssistantMessage.Reply)?.failed == true) AppColors.danger else AppColors.textPrimary) }
+                        is MessageBlock.Card -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.cardBg).padding(AppDimens.space4)) { RenderNode(b.node, b.data, env, "card-${m.id}-${b.id}") }
+                        is MessageBlock.Pending -> AssistantBubble { LoadingDots(color = AppColors.textSecondary) }
+                        is MessageBlock.Broken -> HintText(b.reason)
+                    }
+                }
+            }
+            source(m)?.let { SourceLabel(it) }
             if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                 suggestions.forEach { s -> Chip(s, selected = true) { onSay(s) } }
             }
@@ -76,21 +95,11 @@ internal fun ReplyBubble(m: AssistantMessage.Reply, suggestions: List<String>, o
     }
 }
 
-/** 文字 + 动态卡片。卡片里的按钮和直接说出来一样，走同一套校验与确认 */
-@Composable
-internal fun CardBubble(m: AssistantMessage.Card, onAct: (FunctionCall, String) -> Unit) {
-    val act by rememberUpdatedState(onAct)
-    // 车控面板是旧 GenUI 演示专用的，助手的控车走确认卡片，见 ComponentRegistry.without
-    val env = remember {
-        RenderEnv({ action, label -> act(FunctionCall(action.tool, action.args.mapNotNull { (k, v) -> v.asString()?.let { k to it } }.toMap()), label) })
-    }
-    Reveal {
-        Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-            if (m.text.isNotEmpty()) AssistantBubble { ReplyText(m.text) }
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.cardBg).padding(AppDimens.space4)) { RenderNode(m.node, m.data, env, "card-${m.id}") }
-            SourceLabel(m.source)
-        }
-    }
+private fun source(m: AssistantMessage): AnswerSource? = when (m) {
+    is AssistantMessage.Reply -> m.source
+    is AssistantMessage.Card -> m.source
+    is AssistantMessage.Answer -> AnswerSource.CLOUD.takeIf { m.done }
+    else -> null
 }
 
 /** 高风险操作：说清楚要做什么，用户点确认后才执行 */
@@ -133,10 +142,6 @@ private fun AssistantBubble(content: @Composable ColumnScope.() -> Unit) {
         content = content,
     )
 }
-
-@Composable
-private fun ReplyText(text: String, color: Color = AppColors.textPrimary) =
-    Text(text, style = TextStyle(fontSize = AppFonts.body, color = color, lineHeight = 22.sp * AppFonts.scale))
 
 @Composable
 private fun SourceLabel(source: AnswerSource) = Text(

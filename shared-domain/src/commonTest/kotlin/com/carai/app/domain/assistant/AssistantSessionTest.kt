@@ -14,6 +14,7 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.router.RouteRequirement
 import com.carai.app.core.time.FixedClock
+import com.carai.app.domain.assistant.answer.MessageBlock
 import com.carai.app.domain.assistant.understand.IntentModel
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.Understanding
@@ -323,20 +324,38 @@ class AssistantSessionTest {
 
     private fun sse(delta: String) = "data: {\"choices\":[{\"delta\":$delta}]}\n\n"
 
-    /** 回答边生成边显示，始终是同一条消息；卡片的 JSON 不能露出来 */
+    private fun answer(vararg blocks: String) = call("answer", """{"version":1,"blocks":[${blocks.joinToString(",")}]}""")
+    private val AssistantMessage.Answer.text get() = blocks.filterIsInstance<MessageBlock.Text>().joinToString("|") { it.markdown }
+
+    /** 回答边生成边显示，始终是同一条消息；块的 JSON 不能露出来 */
     @Test
     fun cloudAnswerGrowsInPlace() = runTest(UnconfinedTestDispatcher()) {
-        val s = session(cloud(say("今天适合洗车"), say("{\"type\":\"Column\"}")))
+        val s = session(cloud(say("今天适合洗车"), answer("""{"id":"a","type":"markdown","text":"周末洗车"}""", """{"id":"b","type":"card","node":{"type":"Text","props":{"text":"卡片"}}}""")))
         val seen = mutableListOf<AssistantMessage>()
         val job = backgroundScope.launch { s.messages.collect { seen += it.last() } }
         s.send("今天适合洗车吗朋友")
-        val replies = seen.filterIsInstance<AssistantMessage.Reply>().filter { it.source == AnswerSource.CLOUD }
+        val replies = seen.filterIsInstance<AssistantMessage.Answer>()
         assertEquals("今天", replies.first().text)
         assertEquals("今天适合洗车", replies.last().text)
+        assertTrue(replies.last().done)
         assertEquals(1, replies.map { it.id }.distinct().size)
+        seen.clear()
         s.send("今天适合洗车吗朋友")
-        assertFalse(seen.any { it is AssistantMessage.Reply && "Column" in it.text })
+        val steps = seen.filterIsInstance<AssistantMessage.Answer>()
+        assertTrue(steps.size > 5 && steps.none { "{" in it.text || "\"" in it.text }, steps.toString())
+        assertTrue(steps.any { it.blocks.last() is MessageBlock.Pending }, "没写完的卡片只占位")
+        assertIs<MessageBlock.Card>(steps.last().blocks[1])
         job.cancel()
+    }
+
+    /** 是不是卡片由工具调用决定，不看内容：正文本来就可能以 { 或反引号开头 */
+    @Test
+    fun answersThatLookLikeCodeStayText() = runTest {
+        listOf("{\"type\":\"Column\"} 是一段 JSON", "`tire_pressure` 是胎压", "```\n{}\n```", "{ 开头").forEach { text ->
+            val s = session(cloud(say(text)))
+            s.send("今天适合洗车吗朋友")
+            assertEquals(text, assertIs<AssistantMessage.Answer>(s.last).text)
+        }
     }
 
     /** 说到一半断了：不留半句话，按没有云端处理 */
@@ -344,7 +363,7 @@ class AssistantSessionTest {
     fun brokenCloudAnswerIsDropped() = runTest {
         val s = session(cloud(sse("""{"content":"今天适"}""")))
         s.send("今天适合洗车吗朋友")
-        assertFalse(s.messages.value.any { it is AssistantMessage.Reply && it.text.startsWith("今天适") })
+        assertFalse(s.messages.value.any { it is AssistantMessage.Answer })
         assertIs<AssistantMessage.Reply>(s.last)
     }
 
@@ -385,9 +404,9 @@ class AssistantSessionTest {
 
     @Test
     fun cloudQueriesThenAnswersWithCard() = runTest {
-        val s = session(cloud(call("info"), say("""{"type":"Text","props":{"text":"值 {{info.x}}"}}""")))
+        val s = session(cloud(call("info"), answer("""{"id":"a","type":"card","node":{"type":"Text","props":{"text":"值 {{info.x}}"}}}""")))
         s.send("随便问问")
-        assertEquals(AnswerSource.CLOUD, assertIs<AssistantMessage.Card>(s.last).source)
+        assertIs<MessageBlock.Card>(assertIs<AssistantMessage.Answer>(s.last).blocks.single())
         assertEquals("info", ran.single().name)
     }
 

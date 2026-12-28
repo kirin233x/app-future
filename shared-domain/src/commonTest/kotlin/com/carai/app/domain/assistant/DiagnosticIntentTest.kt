@@ -1,5 +1,7 @@
 package com.carai.app.domain.assistant
 
+import com.carai.app.domain.assistant.answer.MessageBlock
+import com.carai.app.domain.assistant.answer.blocks
 import com.carai.app.domain.assistant.understand.Inquiry
 import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.support.AssistantBench
@@ -46,10 +48,12 @@ class DiagnosticIntentTest {
             val b = AssistantBench(cloud = true).apply { signIn() }
             b.llm.script += ScriptedLlm.call(tool)
             b.llm.script += ScriptedLlm.calls("vehicle_status" to "{}", tool to "{}")
-            b.llm.script += ScriptedLlm.say("""{"type":"Button","props":{"label":"再解锁一次"},"action":{"tool":"$tool","args":{}}}""")
+            b.llm.script += ScriptedLlm.call("answer", """{"version":1,"blocks":[{"id":"a","type":"card","node":{"type":"Column","children":[{"type":"Text","props":{"text":"查过了"}},{"type":"Button","props":{"label":"再解锁一次"},"action":{"tool":"$tool","args":{}}}]}}]}""")
             val s = b.graph.assistantSession()
             s.send(said)
             b.assertUntouched(s, "$said / $tool")
+            val actions = s.messages.value.flatMap { it.blocks }.filterIsInstance<MessageBlock.Card>().flatMap { c -> buildList { c.node.walk { n -> n.action?.let { add(it.tool) } } } }
+            assertTrue(tool !in actions, "$said：卡片里不能有操作按钮")
             assertTrue(b.llm.asked.none { "\"name\":\"$tool\"" in it.substringBefore("\"role\":\"assistant\"").substringAfter("\"tools\"", "") }, "这一轮不把控车工具给模型")
         }
     }

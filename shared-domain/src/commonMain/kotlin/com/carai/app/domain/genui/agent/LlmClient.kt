@@ -26,7 +26,8 @@ data class LlmConfig(val baseUrl: String, val apiKey: String, val model: String)
     val chatUrl: String get() = baseUrl.trimEnd('/') + "/chat/completions"
 }
 
-data class LlmToolCall(val id: String, val name: String, val args: JsonObject)
+/** [raw] 是参数原文；写坏了、解析不出来时 [args] 是空的 */
+data class LlmToolCall(val id: String, val name: String, val args: JsonObject, val raw: String = "")
 
 /** 模型的一次回复。[message] 是原样的 assistant 消息，继续对话时要放回历史里 */
 data class LlmTurn(val content: String, val toolCalls: List<LlmToolCall>, val message: JsonObject)
@@ -35,8 +36,8 @@ data class LlmTurn(val content: String, val toolCalls: List<LlmToolCall>, val me
 class LlmClient(private val config: LlmConfig, private val http: HttpClient, private val breaker: CircuitBreaker? = null) {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-    /** @param onText 传了就用流式：每收到一段就回调到目前为止的全部文字，返回值和不传时一样 */
-    suspend fun chat(messages: List<JsonElement>, tools: JsonArray, onText: ((String) -> Unit)? = null): AppResult<LlmTurn> {
+    /** @param onPartial 传了就用流式：每收到一段就回调到目前为止的全部内容，返回值和不传时一样 */
+    suspend fun chat(messages: List<JsonElement>, tools: JsonArray, onPartial: ((LlmPartial) -> Unit)? = null): AppResult<LlmTurn> {
         val body = buildJsonObject {
             put("model", config.model)
             put("messages", JsonArray(messages))
@@ -45,17 +46,17 @@ class LlmClient(private val config: LlmConfig, private val http: HttpClient, pri
                 put("tool_choice", "auto")
             }
             put("temperature", 0.2)
-            if (onText != null) put("stream", true)
+            if (onPartial != null) put("stream", true)
         }
         val headers = mapOf("Authorization" to "Bearer ${config.apiKey}")
-        return when (val r = if (breaker == null) send(headers, body, onText) else breaker.run { send(headers, body, onText) }) {
+        return when (val r = if (breaker == null) send(headers, body, onPartial) else breaker.run { send(headers, body, onPartial) }) {
             is AppResult.Failure -> if (r.error is AppError.Platform) r else requestFailed(r.error)
             is AppResult.Success -> r
         }
     }
 
-    private suspend fun send(headers: Map<String, String>, body: JsonObject, onText: ((String) -> Unit)?): AppResult<LlmTurn> {
-        if (onText != null) return respondsWithin(FIRST_EVENT_MS) { started -> stream(headers, body, started, onText) }
+    private suspend fun send(headers: Map<String, String>, body: JsonObject, onPartial: ((LlmPartial) -> Unit)?): AppResult<LlmTurn> {
+        if (onPartial != null) return respondsWithin(FIRST_EVENT_MS) { started -> stream(headers, body, started, onPartial) }
         val text = when (val r = http.requestText(HttpMethod.POST, config.chatUrl, headers = headers, body = body)) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -76,12 +77,12 @@ class LlmClient(private val config: LlmConfig, private val http: HttpClient, pri
         else AppResult.Failure(AppError.Network("模型 ${timeoutMs / 1000} 秒没有回应")).also { reply.cancel() }
     }
 
-    private suspend fun stream(headers: Map<String, String>, body: JsonObject, started: () -> Unit, onText: (String) -> Unit): AppResult<LlmTurn> {
+    private suspend fun stream(headers: Map<String, String>, body: JsonObject, started: () -> Unit, onPartial: (LlmPartial) -> Unit): AppResult<LlmTurn> {
         val reply = LlmStream()
         val result = http.sse(HttpMethod.POST, config.chatUrl, headers = headers, body = body) { e ->
             started()
             if (e.data == LlmStream.DONE) reply.done = true
-            else parseObject(e.data)?.let { if (reply.append(it)) onText(reply.text) }
+            else parseObject(e.data)?.let { if (reply.append(it)) onPartial(reply) }
         }
         return when {
             result is AppResult.Failure -> result
@@ -96,7 +97,7 @@ class LlmClient(private val config: LlmConfig, private val http: HttpClient, pri
         val rawCalls = msg["tool_calls"] as? JsonArray
         val calls = rawCalls.orEmpty().mapNotNull { it as? JsonObject }.map { c ->
             val fn = c["function"] as? JsonObject
-            LlmToolCall(c.text("id"), fn?.text("name").orEmpty(), parseObject(fn?.text("arguments").orEmpty()) ?: JsonObject(emptyMap()))
+            LlmToolCall(c.text("id"), fn?.text("name").orEmpty(), parseObject(fn?.text("arguments").orEmpty()) ?: JsonObject(emptyMap()), fn?.text("arguments").orEmpty())
         }
         val assistant = buildJsonObject {
             put("role", "assistant")

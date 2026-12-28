@@ -53,6 +53,25 @@ object Markdown {
 
     fun plainText(text: String): String = plainText(parse(text))
 
+    /** 让 [text] 原样显示：用户、商家、服务端写的内容放进 Markdown 之前先处理，里面的链接和标记不会生效 */
+    fun escape(text: String): String = buildString {
+        text.lines().forEachIndexed { i, line ->
+            if (i > 0) append('\n')
+            // 「1. 」是列表，「1.5」不是
+            val number = NUMBERED.find(line)?.range?.last
+            line.forEachIndexed { c, ch ->
+                val start = line.substring(0, c).isBlank()
+                val web = ch == ':' && line.startsWith("://", c)
+                if (ch in SPECIAL || (start && ch in LINE_START) || c == number || web) append('\\')
+                append(ch)
+            }
+        }
+    }
+
+    private const val SPECIAL = "\\`*_[]<>|~&!"
+    private const val LINE_START = "#-+"
+    private val NUMBERED = Regex("^\\s*\\d+[.)](?=\\s|$)")
+
     private fun List<MdSpan>.plain() = joinToString("") { it.text }
 }
 

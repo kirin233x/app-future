@@ -10,7 +10,7 @@
 用户原话
  ├─ 1. 和某个功能的 examples 完全一致，或符合 patterns 里的固定句式 → 直接命中
  ├─ 2. 手机上的小模型：把握 ≥ 0.8 执行；「开空调然后锁车」会拆成两步
- ├─ 3. 云端大模型（配置了 llm.*、设置里和远程开关都没关、没有熔断）：可以查询后回答、排卡片，或要求调用功能；文字边生成边显示
+ ├─ 3. 云端大模型（配置了 llm.*、设置里和远程开关都没关、没有熔断）：可以查询后用正文和卡片混排回答，或要求调用功能；文字边生成边显示
  └─ 4. 都不行：把握 0.45～0.8 时问「你是想…吗」，否则给几个例子
         ↓ 不管来自哪里（包括卡片按钮），都走 AssistantSession.invoke
  清洗参数 → 取值是否合理 → 前置条件（登录 / 协议 / 绑车）→ 高风险先出确认卡片，再验证指纹或面容 → 执行
@@ -72,6 +72,32 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 
 **本地模型还没学过的功能**：加热、除霜和车辆模式（`FeatureSkill` 生成的 `seat_heat_on` 等）、`scene_run`（执行用车场景）、`charging_cost`（充电花费）、`charge_limit`（充电上限）、`order_shipping`（查物流）、`check_in`（签到）、`search`（搜索）、`charge_schedule`（预约充电）、`quiet_hours`（每天定时免打扰）、`ac_adjust`（空调再低两度、车里太热了）、`notify_status`（为什么收不到通知）、`push_on` / `push_off`（推送总开关）、`sender_block` / `sender_unblock` / `sender_blocked`（按昵称屏蔽某个人、屏蔽名单）、`dnd_on` 的时长和「到几点」（「打开免打扰」本身学过）。没有云端时只认 `examples` 里的原话和 `patterns` 里的句式；换种说法可能答非所问，例如「电池别充太满」。攒到真实语料后加进 `intent-model/` 重训。
 
+## 回答由块组成
+
+一条消息是按顺序排的几块（`assistant/answer/MessageBlock`）：`Text`（Markdown）、`Card`（动态卡片）、`Pending`（还没写完的卡片，只占位）、`Broken`（显示不了，说明原因）。界面只认识块：旧的 `Reply`、`Card` 由 `AssistantMessage.blocks` 换成块，功能照原来的写法返回就行。高风险确认卡片由会话自己生成，不是块，模型造不出来。
+
+大模型的回答有两种写法，由**有没有调用 `answer` 工具**区分，不看内容像不像 JSON：
+
+- 直接回复文字：整段是 Markdown，以 `{` 或反引号开头也照常显示；
+- 调用 `answer`：参数是下面的协议，格式说明和校验在 `AnswerProtocol`。
+
+```json
+{"version": 1, "blocks": [
+  {"id": "a", "type": "markdown", "text": "这周开了 {{driving_report.distance}} 公里"},
+  {"id": "b", "type": "card", "node": {"type": "Chart", "props": {}}}]}
+```
+
+| 情形 | 结果 |
+|---|---|
+| 某一块类型不认识、卡片写错、没有内容 | 这一块显示「这一部分没能显示」，其余照常 |
+| id 重复或没写 | 重新起名，内容照常显示 |
+| 版本不认识 | 提示更新 App，不显示原文 |
+| 超过 30 块或正文超过 2 万字 | 显示前面的，说明后面的没显示 |
+| 没生成完就断了 | 已经完整的块保留 |
+| 引用的数据没有 | 显示「--」，不会变成 0 |
+
+数据里的文字（昵称、商家名、控车记录的说明…）填进 Markdown 前会转义，里面的链接和标记不生效。
+
 ## 动态卡片
 
 沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。新增卡片组件：`ComponentRegistry` 登记 + `GenUiRenderer` 渲染，大模型的提示词会自动带上。
@@ -95,8 +121,11 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
 「我的 → 调试面板 → 助手联调」（仅调试包）：输入一句话，看由哪一步认出来（原话 / 否定 / 拆句 / 句式 / 小模型）、模型的把握、参数、风险和前置条件。只分析，不执行，也不联网。
 
 「卡片联调」：每个卡片组件的示例，改 DSL 或数据立刻看到效果，写错的地方会列出来。示例在 `domain/genui/CardSamples.kt`，新增组件必须加一张。
+
+「回答联调」：不接大模型，改一段回答协议看混排效果，「逐字播放」看生成过程。
+
 代码里用 `graph.assistantUnderstanding.explain(text)`。
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端大模型没有用真实服务验证过。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端大模型没有用真实服务验证过。

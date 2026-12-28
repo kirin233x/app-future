@@ -11,6 +11,7 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.AppBadges
 import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.AssistantSession
+import com.carai.app.domain.assistant.answer.MessageBlock
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppBottomSheet
@@ -57,7 +58,7 @@ internal class AssistantPage : AppPage() {
         // 看最后一条是谁，不看条数：「思考中」换成回复时条数不变
         LaunchedEffect(messages.lastOrNull()?.id) { if (messages.size > 1) list.animateScrollToItem(messages.size - 1) }
         // 回答边生成边变长，每长一行左右跟着滚一次
-        val lines = (messages.lastOrNull() as? AssistantMessage.Reply)?.text?.length?.div(CHARS_PER_LINE) ?: 0
+        val lines = (messages.lastOrNull() as? AssistantMessage.Answer)?.blocks?.sumOf { b -> if (b is MessageBlock.Text) b.markdown.length / CHARS_PER_LINE + 1 else 1 } ?: 0
         LaunchedEffect(lines) { if (busy && lines > 0) list.scrollToItem(messages.size - 1) }
 
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -89,8 +90,8 @@ internal class AssistantPage : AppPage() {
         when (m) {
             is AssistantMessage.User -> UserBubble(m.text)
             is AssistantMessage.Thinking -> ThinkingBubble()
-            is AssistantMessage.Reply -> ReplyBubble(m, if (latest) m.suggestions else emptyList(), onSay)
-            is AssistantMessage.Card -> CardBubble(m) { call, label -> scope.launch { session.act(call, label) } }
+            is AssistantMessage.Reply, is AssistantMessage.Card, is AssistantMessage.Answer ->
+                AnswerBubble(m, streaming = (m as? AssistantMessage.Answer)?.done == false, (m as? AssistantMessage.Reply)?.suggestions?.takeIf { latest }.orEmpty(), onSay) { call, label -> scope.launch { session.act(call, label) } }
             is AssistantMessage.Confirm -> ConfirmBubble(m, onConfirm = { scope.launch { session.confirm(m.id) } }, onCancel = { session.cancel(m.id) })
         }
     }

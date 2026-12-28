@@ -90,6 +90,7 @@ internal class DebugPage : AppPage() {
             section("通知联调") { MessageSection(graph) }
             section("助手联调") { AssistantSection(graph) }
             section("卡片联调") { CardSection(graph) }
+            section("回答联调") { AnswerSection(graph) }
             section("网页联调") { WebSection(graph) }
             section("启动任务") {
                 AppButton("查看", Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) {

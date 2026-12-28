@@ -17,6 +17,13 @@ object CardSamples {
 "days":[{"label":"周一","km":32.5},{"label":"周二","km":18},{"label":"周三","km":46.2},{"label":"周四","km":0},{"label":"周五","km":61.8}],
 "stations":[{"name":"科技园超充站","distance":"1.2 km","free":"空闲 6 个","level":"normal"},{"name":"海岸城充电站","distance":"3.4 km","free":"已满","level":"danger"}]}"""
 
+    /** 一条混排的回答，格式见 `AnswerProtocol`，给「调试面板 → 回答联调」用 */
+    const val ANSWER = """{"version":1,"blocks":[
+{"id":"a","type":"markdown","text":"**这周的用车情况**\n\n电量还有 {{sample.soc}}%，大约能开 {{sample.range}} 公里。"},
+{"id":"b","type":"card","node":{"type":"Chart","props":{"title":"每天里程","source":"${'$'}ref:sample.days","label":"${'$'}ref:item.label","value":"${'$'}ref:item.km","unit":" km"}}},
+{"id":"c","type":"markdown","text":"- 周五开得最多\n- {{sample.note}}，出发前先看一下"},
+{"id":"d","type":"card","node":{"type":"Button","props":{"label":"附近的充电站"},"action":{"tool":"charging_search","args":{}}}}]}"""
+
     /** 按 [json] 准备渲染数据；不是合法的 JSON 对象时返回 null */
     fun data(json: String = DATA): DataContext? =
         runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull()?.let { root: JsonObject -> DataContext().with("sample", root) }

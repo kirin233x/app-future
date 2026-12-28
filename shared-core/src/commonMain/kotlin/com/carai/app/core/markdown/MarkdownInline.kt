@@ -164,7 +164,7 @@ internal class MarkdownInline(private val partial: Boolean) {
         const val MAX_DEPTH = 6
         const val MAX_LABEL = 500
         const val MAX_URL = 2048
-        const val ESCAPABLE = "\\`*_{}[]()#+-.!|~<>&\"'"
+        const val ESCAPABLE = "\\`*_{}[]()#+-.!|~<>&:\"'"
         val SCHEMES = setOf("http", "https", "carai", "tel", "mailto")
         val ENTITIES = mapOf("&amp;" to "&", "&lt;" to "<", "&gt;" to ">", "&quot;" to "\"", "&#39;" to "'", "&nbsp;" to " ")
 
