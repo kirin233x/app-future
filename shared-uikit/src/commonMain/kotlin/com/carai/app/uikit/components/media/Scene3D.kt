@@ -18,7 +18,11 @@ import com.carai.app.core.scene3d.SceneStyle
 import com.carai.app.core.scene3d.SceneTexture
 import com.carai.app.uikit.theme.AppMotion
 import com.tencent.kuikly.compose.extension.MakeKuiklyComposeNode
+import com.tencent.kuikly.compose.foundation.gestures.awaitEachGesture
+import com.tencent.kuikly.compose.foundation.gestures.awaitFirstDown
 import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.input.pointer.PointerInputScope
+import com.tencent.kuikly.compose.ui.input.pointer.pointerInput
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.encodeToString
@@ -82,6 +86,7 @@ fun Scene3D(
     onTap: (node: String) -> Unit = {},
 ) {
     val tap by rememberUpdatedState(onTap)
+    val touch = remember { SceneTouch() }
     val animate = !AppMotion.reduced
     val styleJson = remember(style) { AppJson.encodeToString(style) }
     val cameraJson = remember(camera) { AppJson.encodeToString(camera) }
@@ -92,7 +97,7 @@ fun Scene3D(
     key(model) {
         MakeKuiklyComposeNode<Scene3DNativeView>(
             { Scene3DNativeView() },
-            modifier,
+            modifier.pointerInput(touch) { touch.watch(this) },
             viewInit = {
                 state.view = this
                 state.manifest = null
@@ -100,7 +105,7 @@ fun Scene3D(
                 getViewEvent().run {
                     on("onReady") { state.manifest = it.optString("manifest") }
                     on("onError") { state.error = it.optString("message") }
-                    on("onTap") { tap(it.optString("node")) }
+                    on("onTap") { if (touch.take()) tap(it.optString("node")) }
                     on("onAnchors") { event ->
                         state.moving = event.optBoolean("moving")
                         val items = event.optJSONArray("items") ?: return@on
@@ -122,5 +127,26 @@ fun Scene3D(
                 }
             },
         )
+    }
+}
+
+/**
+ * 点的是不是画面本身。Kuikly 会把每次触摸同时发给界面和下面的原生视图：点盖在画面上的按钮，原生的 3D 视图也会报一次点击。
+ * 界面只把触摸派给最上面的那一个，所以这里没收到按下，就说明点的是别的东西。
+ */
+private class SceneTouch {
+    private var tapped = false
+
+    /** 原生报了一次点击：用掉这次按下 */
+    fun take(): Boolean = tapped.also { tapped = false }
+
+    suspend fun watch(scope: PointerInputScope) = scope.awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        tapped = true
+        do {
+            val event = awaitPointerEvent()
+            // 拖动、双指缩放不会有点击，不留给下一次
+            if (event.changes.size > 1 || event.changes.any { (it.position - down.position).getDistance() > viewConfiguration.touchSlop }) tapped = false
+        } while (event.changes.any { it.pressed })
     }
 }
