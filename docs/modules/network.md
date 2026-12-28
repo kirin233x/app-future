@@ -115,7 +115,6 @@ openssl s_client -connect pay.x.com:443 -servername pay.x.com </dev/null | opens
 - 全部域名：调试面板「网络 → 跳过证书校验」，重启后保持，用完关掉。
 - 单个域名：`HostRule(listOf("dev.x.com"), tls = TlsTrust.SKIP)`。
 - **只在调试包生效，正式包按系统默认校验**：跳过之后，同一个 Wi-Fi 里的人就能看到并修改全部内容，包括登录令牌。安卓正式包里不含这段代码，应用市场扫描不会报「信任所有证书」。正式环境的自签名接口请登记证书。
-- 鸿蒙需要系统 API 18（5.1）以上，低版本返回失败；请改为登记证书。
 - 跳过时日志里每个请求都有一行警告。
 
 证书不通过时返回 `AppError.Network("证书校验失败…")`，不会重试。

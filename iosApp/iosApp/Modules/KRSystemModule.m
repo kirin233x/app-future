@@ -125,15 +125,9 @@ static UIViewController *TopController(void) {
         UIViewController *top = TopController();
         UIWindow *window = top.view.window;
         UIInterfaceOrientationMask mask = [[UIApplication sharedApplication].delegate application:[UIApplication sharedApplication] supportedInterfaceOrientationsForWindow:window];
-        if (@available(iOS 16.0, *)) {
-            [top.navigationController ?: top setNeedsUpdateOfSupportedInterfaceOrientations];
-            UIWindowSceneGeometryPreferencesIOS *preferences = [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:mask];
-            [window.windowScene requestGeometryUpdateWithPreferences:preferences errorHandler:^(NSError *error) {}];
-        } else {
-            UIInterfaceOrientation target = mask == UIInterfaceOrientationMaskLandscape ? UIInterfaceOrientationLandscapeRight : UIInterfaceOrientationPortrait;
-            if (mask != UIInterfaceOrientationMaskAll) [UIDevice.currentDevice setValue:@(target) forKey:@"orientation"];
-            [UIViewController attemptRotationToDeviceOrientation];
-        }
+        [top.navigationController ?: top setNeedsUpdateOfSupportedInterfaceOrientations];
+        UIWindowSceneGeometryPreferencesIOS *preferences = [[UIWindowSceneGeometryPreferencesIOS alloc] initWithInterfaceOrientations:mask];
+        [window.windowScene requestGeometryUpdateWithPreferences:preferences errorHandler:^(NSError *error) {}];
     });
     return nil;
 }

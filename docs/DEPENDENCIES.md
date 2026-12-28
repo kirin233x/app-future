@@ -33,7 +33,7 @@ Android / iOS 与鸿蒙是**两次独立的构建**，源码相同、Kotlin 编�
 | Kotlin / KSP | 2.1.21 / 2.1.21-2.0.1 | 2.0.21-KBA-010 / 2.0.21-1.0.27 |
 | Kuikly | 2.32.0-2.1.21 | 2.32.0-2.0.21-ohos |
 | Gradle / AGP | 8.11.1 / 8.7.3 | 8.11.1 / — |
-| 系统版本 | Android minSdk 24、compileSdk 34；iOS 15.0 | HarmonyOS 5.0.0(12) |
+| 系统版本 | Android 8.0（minSdk 26）、compileSdk 34；iOS 16.0 | HarmonyOS 6.0.2（API 22） |
 
 ## 3. 三方库
 **共享层**（必须有鸿蒙版本）

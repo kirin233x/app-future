@@ -10,7 +10,7 @@ path = File.join(root, 'iosApp.xcodeproj')
 FileUtils.rm_rf(path)
 
 proj = Xcodeproj::Project.new(path)
-target = proj.new_target(:application, 'iosApp', :ios, '15.0', nil, :objc)
+target = proj.new_target(:application, 'iosApp', :ios, '16.0', nil, :objc)
 main_group = proj.main_group.new_group('iosApp', 'iosApp')
 
 groups = { '.' => main_group }
@@ -37,7 +37,7 @@ target.build_configurations.each do |c|
   s['INFOPLIST_FILE'] = 'iosApp/Info.plist'
   s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.carai.app'
   s['PRODUCT_NAME'] = '$(TARGET_NAME)'
-  s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
   s['TARGETED_DEVICE_FAMILY'] = '1,2' # iPhone + iPad
   s['CODE_SIGN_STYLE'] = 'Automatic'
   s['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
@@ -54,7 +54,7 @@ target.build_configurations.each do |c|
 end
 
 # 桌面小组件
-widget = proj.new_target(:app_extension, 'CarWidget', :ios, '15.0', nil, :swift)
+widget = proj.new_target(:app_extension, 'CarWidget', :ios, '16.0', nil, :swift)
 widget_group = proj.main_group.new_group('CarWidget', 'CarWidget')
 Dir.glob(File.join(root, 'CarWidget', '*')).sort.each do |f|
   ref = widget_group.new_reference(File.basename(f))
@@ -65,7 +65,7 @@ widget.build_configurations.each do |c|
   s['INFOPLIST_FILE'] = 'CarWidget/Info.plist'
   s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.carai.app.widget' # 必须以 App 的 id 开头
   s['PRODUCT_NAME'] = '$(TARGET_NAME)'
-  s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
   s['TARGETED_DEVICE_FAMILY'] = '1,2'
   s['CODE_SIGN_STYLE'] = 'Automatic'
   s['CODE_SIGN_ENTITLEMENTS'] = 'CarWidget/CarWidget.entitlements'

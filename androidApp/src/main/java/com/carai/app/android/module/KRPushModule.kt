@@ -6,7 +6,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -101,7 +100,6 @@ class KRPushModule : KuiklyRenderBaseModule() {
         }
 
         private fun ensureChannels(context: Context) {
-            if (Build.VERSION.SDK_INT < 26) return
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannels(
                 listOf(

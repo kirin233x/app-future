@@ -65,7 +65,7 @@ TabletopLayout(top = { AppVideo(url) }, bottom = { Controls() })
 |---|---|---|---|
 | Android | Kuikly（manifest 声明了 `configChanges`，不重建） | `host/FoldObserver.kt`（Jetpack WindowManager） | 同左 |
 | iOS | Kuikly | Kuikly（iOS 27.1+ 的铰链接口） | Kuikly（保留区域） |
-| 鸿蒙 | Kuikly | Kuikly（API 12+） | `kuikly/FoldObserver.ets` |
+| 鸿蒙 | Kuikly | Kuikly | `kuikly/FoldObserver.ets` |
 
 宿主通过页面事件 `caraiFoldChanged` 上报 `{state: none|closed|half|open, x, y, width, height}`，由 uikit 的 `HostFold` 解析。
 

@@ -28,7 +28,7 @@
 | 单测 | JDK 17 或 21 |
 | Android | 再加 Android SDK Platform 34，路径写进 `local.properties` 的 `sdk.dir` |
 | iOS | macOS、Xcode、CocoaPods；重新生成工程需要 `gem install xcodeproj` |
-| 鸿蒙 | DevEco Studio 5.0+（API 12+）、`OHOS_SDK_HOME`；能访问 `mirrors.tencent.com` |
+| 鸿蒙 | DevEco Studio 6.0.2+（SDK API 22+）、`OHOS_SDK_HOME`；能访问 `mirrors.tencent.com` |
 | 重新生成图标（可选） | Node.js |
 
 **初始化**（每台电脑一次）：打开提交前的自动检查，下载与工程同版本的 Kuikly 源码给 AI 查 API，检查 JDK 和 SDK。

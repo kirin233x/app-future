@@ -25,7 +25,7 @@ kotlin {
         summary = "App shared module (Kuikly umbrella)"
         homepage = "https://github.com/kirin233x/app-future"
         version = "1.0"
-        ios.deploymentTarget = "15.0"
+        ios.deploymentTarget = "16.0"
         framework {
             // Kuikly iOS 渲染器按这个名字找业务 framework（iosApp KuiklyRenderViewController 的 fetchContextCode）
             baseName = "shared"
@@ -65,7 +65,7 @@ dependencies {
 android {
     namespace = "com.carai.app.umbrella"
     compileSdk = 34
-    defaultConfig { minSdk = 24 }
+    defaultConfig { minSdk = 26 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

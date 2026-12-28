@@ -147,7 +147,7 @@ class KRSystemModule : KuiklyRenderBaseModule() {
             "selection" -> longArrayOf(0, 10)
             else -> longArrayOf(0, 20)
         }
-        if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1)) else vibrator.vibrate(pattern, -1)
+        vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
     }
 
     @Suppress("DEPRECATION")
