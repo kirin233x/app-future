@@ -58,7 +58,7 @@ class RemoteAuthRepository(
     private val plainHttp: HttpClient = http,
 ) : AuthRepository {
     override suspend fun sendSmsCode(phone: String): AppResult<Unit> =
-        http.post<ApiEnvelope<Unit>>(Api.SMS_CODE, jsonBody(SmsCodeRequest(phone))).unwrap().map { }
+        http.post<ApiEnvelope<Boolean>>(Api.SMS_CODE, jsonBody(SmsCodeRequest(phone))).unwrap().map { }
 
     override suspend fun login(phone: String, code: String): AppResult<Session> =
         http.post<ApiEnvelope<LoginResponse>>(Api.LOGIN, jsonBody(LoginRequest(phone, code))).unwrap().map {

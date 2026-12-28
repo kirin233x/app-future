@@ -102,11 +102,10 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 **已知、还没修的**
 | 现象 | 原因与改法 |
 |---|---|
-| 登录页点「获取验证码」在 Mock 下提示失败（不影响用 Mock 验证码登录） | `AuthRepository.sendSmsCode` 把返回解析成 `ApiEnvelope<Unit>`，要改成 `ApiEnvelope<Boolean>` |
 | 停在页面上时登录失效，提示「请重新登录」却只有「重新加载」 | uikit 不认识登录页，要在 `ui/base/AppPage.kt` 里接一个「去登录」，登录后重新加载 |
 | 帖子已删除、商品已下架时也显示「重新加载」 | 先和后端约定「内容不存在」的错误码，再在 `ErrorView` 里换成不带重试的画面 |
 
-前两处涉及登录和页面基类，按 [CLAUDE.md](../CLAUDE.md) 第 3 条，改之前先确认。
+第一处涉及页面基类，按 [CLAUDE.md](../CLAUDE.md) 第 3 条，改之前先确认。
 
 **对照理想 / 蔚来 / 特斯拉 / 小鹏的功能**：做了哪些、哪些没做和原因，见 [competitor-gap](product/competitor-gap.md)。车辆相关接口目前都是 Mock，字段要和后端对齐。
 

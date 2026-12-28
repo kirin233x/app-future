@@ -47,6 +47,11 @@ class AuthTest {
     }
 
     @Test
+    fun loginCodeCanBeSent() = runTest {
+        assertNull(graph().sendSmsCode("13812345678").errorOrNull())
+    }
+
+    @Test
     fun unauthorizedLogsOut() = runTest {
         val g = graph()
         g.login("13812345678", MockApi.MOCK_SMS_CODE)

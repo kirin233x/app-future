@@ -21,7 +21,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** 登录 / 用户 */
 internal fun MockHttpEngine.installAuth() {
-    route(HttpMethod.POST, Api.SMS_CODE) { MockHttpEngine.json(200, """{"code":0,"message":"ok","data":null}""") }
+    route(HttpMethod.POST, Api.SMS_CODE) { ok(true) }
     route(HttpMethod.POST, Api.LOGIN) { req ->
         val body = req.body<LoginRequest>()
         val tail = body.phone.takeLast(4)
