@@ -5,7 +5,6 @@ import android.view.View
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
 import com.carai.app.core.config.Experiments
-import com.carai.app.core.storage.KvIds
 import com.carai.app.domain.community.FeedChannel
 import com.carai.app.domain.config.AppExperiments
 import com.carai.app.ui.runtime.AppRuntime
@@ -47,7 +46,7 @@ internal class FeedPositionTest : PageTest() {
     /** 界面上最靠上的那条，页面自己记下来的位置；停在最上面时是 null */
     private fun top(channel: FeedChannel = FeedChannel.RECOMMEND): Int? {
         graph.core.restore.save()
-        val values = JSONObject(graph.core.kv(KvIds.RECENT).getString("page_restore")!!).getJSONObject("values")
+        val values = JSONObject(graph.core.accounts.current.getString("page_restore")!!).getJSONObject("values")
         return values.optString("community.${channel.id}").ifEmpty { null }?.let { JSONObject(it).getString("id").substringAfterLast('-').toInt() }
     }
 

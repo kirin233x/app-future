@@ -48,7 +48,7 @@ class CommandChannelTest {
     private var online = true
     private val graph = AppGraph(CoreGraph.forTest(httpEngine = backend), AppConfig(useMockApi = false))
     private val vehicles = RemoteVehicleRepository(graph.apiClient).let { repo ->
-        VehicleManager(repo, graph.sessionManager, graph.core.cache, graph.core.kv(KvIds.SETTINGS), graph.clock, listOf(near, CloudChannel(repo) { online }))
+        VehicleManager(repo, graph.sessionManager, graph.core.cache, graph.core.accounts, graph.core.kv(KvIds.SETTINGS), graph.clock, listOf(near, CloudChannel(repo) { online }))
     }
 
     private fun cloudSent() = backend.requests.count { it.startsWith("POST") && it.endsWith("/commands") }

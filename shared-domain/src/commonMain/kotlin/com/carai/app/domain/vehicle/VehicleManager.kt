@@ -9,10 +9,12 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
+import com.carai.app.core.storage.AccountStores
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.util.Ids
 import com.carai.app.core.util.Validators
+import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.verify.Approval
 import kotlinx.coroutines.flow.StateFlow
@@ -36,22 +38,25 @@ class VehicleManager(
     private val repo: VehicleRepository,
     private val session: SessionManager,
     cache: CacheStore,
-    private val kv: KeyValueStore,
+    private val accounts: AccountStores,
+    /** 存没有结果的控车记录，退出登录就清空 */
+    kv: KeyValueStore,
     private val clock: AppClock,
     channels: List<CommandChannel>,
 ) {
     /** 按账号隔离，退出登录时由 AppGraph 统一清掉 */
     private val cache = cache.namespace("vehicle", perUser = true)
 
-    /** [latest] 是这次运行中每辆车最新的车况，本地缓存按它写 */
+    /** [store] 是这个账号的存储，记着选了哪辆车；[latest] 是这次运行中每辆车最新的车况，本地缓存按它写 */
     private data class State(
         val login: Long?,
+        val store: KeyValueStore,
         val garage: GarageState = GarageState(),
         val status: VehicleStatus? = null,
         val latest: Map<String, VehicleStatus> = emptyMap(),
     )
 
-    private val data = OrderedState(State(session.loginId))
+    private val data = OrderedState(empty(session.current))
 
     val garage: StateFlow<GarageState> = data.view { it.garage }
 
@@ -65,11 +70,13 @@ class VehicleManager(
     init {
         session.addListener { s ->
             if (s?.loginId != data.value.login) {
-                data.update { State(s?.loginId) }
+                data.update { empty(s) }
                 sender.reset()
             }
         }
     }
+
+    private fun empty(session: Session?) = State(session?.loginId, accounts.of(session?.user?.id))
 
     /** 还是 [loginId] 那次登录才改 */
     private fun State.ifLogin(loginId: Long?, change: State.() -> State): State? = if (login == loginId) change() else null
@@ -95,7 +102,7 @@ class VehicleManager(
         saveCurrent()
     }
 
-    private fun saveCurrent() = data.settled({ it.garage.currentVin }) { kv.putString(KEY_CURRENT, it) }
+    private fun saveCurrent() = data.settled({ s -> s.garage.currentVin?.let { s.store to it } }) { (kv, vin) -> kv.putString(KEY_CURRENT, vin) }
 
     /** [fresh]：已经知道车况变了（推送、场景执行完），不能用变化之前发出的请求 */
     suspend fun refreshStatus(fresh: Boolean = false): AppResult<VehicleStatus> {
@@ -212,7 +219,7 @@ class VehicleManager(
         }
     }
 
-    private fun State.withVehicles(list: List<Vehicle>) = copy(garage = GarageState(loaded = true, vehicles = list, currentVin = garage.currentVin ?: kv.getString(KEY_CURRENT))).withKnownStatus()
+    private fun State.withVehicles(list: List<Vehicle>) = copy(garage = GarageState(loaded = true, vehicles = list, currentVin = garage.currentVin ?: store.getString(KEY_CURRENT))).withKnownStatus()
 
     private fun State.withCurrent(vin: String) = copy(garage = garage.copy(currentVin = vin)).withKnownStatus()
 

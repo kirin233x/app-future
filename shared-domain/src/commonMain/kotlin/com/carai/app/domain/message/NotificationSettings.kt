@@ -7,7 +7,7 @@ import com.carai.app.core.offline.OfflineQueue
 import com.carai.app.core.offline.OfflineTask
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onSuccess
-import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.AccountStores
 import com.carai.app.core.storage.getObject
 import com.carai.app.core.storage.putObject
 import com.carai.app.core.time.AppClock
@@ -23,7 +23,7 @@ import kotlinx.datetime.toLocalDateTime
 class NotificationSettings(
     private val repo: MessageRepository,
     private val session: SessionManager,
-    private val kv: KeyValueStore,
+    private val accounts: AccountStores,
     private val offline: OfflineQueue,
     private val clock: AppClock,
     /** 新屏蔽了一个人（参数是 TA 的 id），不管是从帖子、消息中心还是助手屏蔽的 */
@@ -95,13 +95,12 @@ class NotificationSettings(
         return (if (today) i18n("message_today_prefix") else i18n("message_tomorrow_prefix")) + DateTimes.formatMillis(until, "HH:mm")
     }
 
-    private fun save(uid: String?) = data.settled({ s -> s.prefs.takeIf { s.uid == uid } }) { kv.putObject(key(uid), it) }
+    private fun save(uid: String?) = data.settled({ s -> s.prefs.takeIf { s.uid == uid } }) { accounts.of(uid).putObject(KEY, it) }
 
-    private fun load(uid: String?) = State(uid, kv.getObject<NotificationPrefs>(key(uid)) ?: NotificationPrefs())
-
-    private fun key(uid: String?) = "notify.prefs.${uid ?: "guest"}"
+    private fun load(uid: String?) = State(uid, accounts.of(uid).getObject<NotificationPrefs>(KEY) ?: NotificationPrefs())
 
     private companion object {
+        const val KEY = "notify.prefs"
         const val PREFS = "prefs"
         const val DAY_MINUTES = 24 * 60
     }

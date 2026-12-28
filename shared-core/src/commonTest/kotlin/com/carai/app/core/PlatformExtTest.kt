@@ -1,5 +1,6 @@
 package com.carai.app.core
 
+import com.carai.app.core.storage.AccountStores
 import com.carai.app.core.notify.NotifyChannel
 import com.carai.app.core.platform.AppShortcut
 import com.carai.app.core.bridge.FakeNativeChannel
@@ -366,7 +367,7 @@ class PlatformExtTest {
         assertTrue(RecentList(kv, "s").items.value.isEmpty())
 
         var uid: String? = "u1"
-        val d = DraftBox(kv, clock, maxAgeMs = 1_000) { uid }
+        val d = DraftBox(AccountStores(InMemoryKeyValueStoreFactory()::open) { uid }, clock, maxAgeMs = 1_000)
         val ser = ListSerializer(String.serializer())
         d.save("post", listOf("x"), ser)
         assertEquals(listOf("x"), d.load("post", ser))

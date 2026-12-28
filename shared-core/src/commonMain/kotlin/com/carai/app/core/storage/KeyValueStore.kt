@@ -37,6 +37,7 @@ fun interface KeyValueStoreFactory {
     fun open(id: String): KeyValueStore
 }
 
+/** 按设备存的，换账号也还在。属于某个账号的用 [AccountStores] */
 object KvIds {
     /** 默认存储 */
     const val DEFAULT = "app_default"
@@ -50,7 +51,7 @@ object KvIds {
     const val OFFLINE = "app_offline"
     /** 安全存储的安装标记（InstallAwareSecureStore） */
     const val SECURE_MARK = "app_secure_mark"
-    /** 搜索历史、草稿（RecentList / DraftBox） */
+    /** 搜索历史（RecentList） */
     const val RECENT = "app_recent"
     /** 崩溃记录与面包屑（CrashReporter） */
     const val CRASH = "app_crash"

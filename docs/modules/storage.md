@@ -7,7 +7,8 @@
 ## 入口
 | 能力 | 写法 |
 |---|---|
-| KV | `graph.core.kv(KvIds.DEFAULT)`（同一 id 全局单例） |
+| 属于账号的数据 | `graph.core.accounts.current` |
+| 属于手机的数据 | `graph.core.kv(KvIds.DEFAULT)`（同一 id 全局单例） |
 | 文件 | `graph.core.files` |
 
 ## 对外接口
@@ -21,12 +22,27 @@
 | `getObject<T>(key): T?` / `putObject(key, value)` | `@Serializable` 对象，JSON 存储（`KvExtensions.kt`） |
 | `by kv.boolean("key", default)` / `int` / `long` / `string` / `nullableString` | 属性委托 |
 
-### KvIds（实例划分）
+### 属于账号还是属于手机
+存之前先问一句：**换一个账号登录，这条数据还应该在吗？**
+
+| | 不应该在：属于账号 | 应该在：属于手机 |
+|---|---|---|
+| 存在哪里 | `core.accounts.current`，每个账号一个单独的 KV 实例，没登录时是访客的 | `core.kv(KvIds.X)` |
+| 键怎么写 | 直接写 `"browsing"`，**不带用户 id** | 同左 |
+| 现有的 | 草稿、浏览记录、通知偏好、助手常用功能、看过的引导和红点、位置恢复、按账号记录的协议、选中的车 | 主题、语言、环境、远程配置、隐私协议、搜索历史、上次登录的手机号 |
+| 退出登录 | 留着，再登录还在 | 不变 |
+| 注销账号 | **整个实例清空，不用另外登记** | 搜索历史和手机号：没有别的账号在用这台手机才清；其余不变 |
+
+- 账号随时会换：每次读写时取 `core.accounts.current`，不要存成变量。内存里还有一份状态的，状态和它的存储要一起换，参考 `BrowsingHistory`。
+- 下面几样不在 `core.accounts` 里，各自认得自己是谁的，注销时单独清（`DeleteAccountUseCase`）：离线队列和图片上传（每条带 `userId`）、指纹验证的密钥（`core.secure`）、`core.cache` 的 `perUser` 数据（换账号就清）、没有结果的控车记录（退出就清）。**新功能不要再加这种例外。**
+
+### KvIds（按设备存的实例）
 | id | 用途 |
 |---|---|
 | `KvIds.DEFAULT` | 普通数据 |
 | `KvIds.SESSION` | 登录态是否作废的标记，不含令牌（令牌只在 [`core.secure`](secure.md)） |
 | `KvIds.SETTINGS` | 用户设置、环境选择、主题模式 |
+| `KvIds.RECENT` | 搜索历史 |
 
 新增实例：在 `KvIds` 加常量即可，原生侧按 id 自动创建 MMKV 实例。
 

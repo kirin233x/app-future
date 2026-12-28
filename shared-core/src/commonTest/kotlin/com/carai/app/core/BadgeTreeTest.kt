@@ -3,7 +3,8 @@ package com.carai.app.core
 import com.carai.app.core.badge.BadgeTree
 import com.carai.app.core.badge.BadgeValue
 import com.carai.app.core.recent.SeenRecords
-import com.carai.app.core.storage.InMemoryKeyValueStore
+import com.carai.app.core.storage.AccountStores
+import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,9 +16,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class BadgeTreeTest {
-    private val kv = InMemoryKeyValueStore()
     private var user: String? = "u1"
-    private fun seen() = SeenRecords(kv) { user }
+    private val accounts = AccountStores(InMemoryKeyValueStoreFactory()::open) { user }
+    private fun seen() = SeenRecords(accounts)
 
     @Test
     fun parentsFollowTheirChildren() = runTest {

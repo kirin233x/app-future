@@ -70,8 +70,8 @@ private fun assistantAction(graph: AppGraph, anchor: OverlayAnchor): TabAction {
 internal class MainPage : AppPage() {
     @Composable
     override fun Content() {
-        val accepted by graph.agreements.accepted.collectAsState()
-        val privacyAccepted = remember(accepted) { graph.agreements.isAccepted(Agreements.PRIVACY) }
+        val agreed by graph.agreements.changes.collectAsState()
+        val privacyAccepted = remember(agreed) { graph.agreements.isAccepted(Agreements.PRIVACY) }
         if (!privacyAccepted) {
             PrivacyGate(graph, topInset, bottomInset)
             return

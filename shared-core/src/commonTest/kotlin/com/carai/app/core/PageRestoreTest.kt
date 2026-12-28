@@ -7,8 +7,8 @@ import com.carai.app.core.paging.comeBack
 import com.carai.app.core.paging.locate
 import com.carai.app.core.recent.PageRestore
 import com.carai.app.core.result.AppResult
-import com.carai.app.core.storage.InMemoryKeyValueStore
-import com.carai.app.core.storage.KvIds
+import com.carai.app.core.storage.AccountStores
+import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
 import com.carai.app.core.time.FixedClock
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,9 +26,9 @@ import kotlinx.datetime.Instant
 
 class PageRestoreTest {
     private val clock = FixedClock(Instant.parse("2026-12-27T00:00:00Z"))
-    private val kv = InMemoryKeyValueStore()
     private var user: String? = "u1"
-    private fun process() = PageRestore(kv, clock) { user }
+    private val accounts = AccountStores(InMemoryKeyValueStoreFactory()::open) { user }
+    private fun process() = PageRestore(accounts, clock)
 
     private fun leave() = process().run { put("tab", "mall"); save() }
 
@@ -47,7 +47,7 @@ class PageRestoreTest {
         val core = CoreGraph.forTest()
         core.restore.put("tab", "mall")
         core.lifecycle.update(foreground = false)
-        assertEquals("mall", PageRestore(core.kv(KvIds.RECENT), core.clock) { core.currentUserId() }.take("tab"))
+        assertEquals("mall", PageRestore(core.accounts, core.clock).take("tab"))
     }
 
     @Test

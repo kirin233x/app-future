@@ -1,5 +1,7 @@
 package com.carai.app.domain
 
+import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
+import com.carai.app.core.storage.AccountStores
 import com.carai.app.domain.service.StationFilter
 import com.carai.app.domain.service.StationWish
 import com.carai.app.domain.service.ChargingStation
@@ -110,14 +112,15 @@ class CarAppTest {
     fun agreementsArePerUserAndVersioned() {
         val kv = InMemoryKeyValueStore()
         var uid: String? = null
-        val m = AgreementManager(kv) { uid }
+        val accounts = AccountStores(InMemoryKeyValueStoreFactory()::open) { uid }
+        val m = AgreementManager(kv, accounts)
         assertFalse(m.accept(Agreements.CAR_CONTROL))
         uid = "a"
         assertTrue(m.accept(Agreements.CAR_CONTROL))
         uid = "b"
         assertFalse(m.isAccepted(Agreements.CAR_CONTROL))
         uid = "a"
-        assertTrue(AgreementManager(kv) { uid }.isAccepted(Agreements.CAR_CONTROL))
+        assertTrue(AgreementManager(kv, accounts).isAccepted(Agreements.CAR_CONTROL))
         assertFalse(m.isAccepted(Agreements.CAR_CONTROL.copy(version = 2)))
         m.revoke(Agreements.CAR_CONTROL)
         assertFalse(m.isAccepted(Agreements.CAR_CONTROL))

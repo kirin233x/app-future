@@ -11,7 +11,6 @@ import com.carai.app.android.host.PageStack
 import com.carai.app.core.config.Experiments
 import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.lifecycle.MemoryPressure
-import com.carai.app.core.storage.KvIds
 import com.carai.app.core.tracker.MemoryTrackerProvider
 import com.carai.app.core.tracker.TrackType
 import com.carai.app.domain.config.AppExperiments
@@ -227,7 +226,7 @@ internal class PagePreviewTest : PageTest() {
         // 存盘的内容就是界面上的位置
         fun saved(): JSONObject {
             AppRuntime.graph.core.restore.save()
-            return JSONObject(AppRuntime.graph.core.kv(KvIds.RECENT).getString("page_restore")).getJSONObject("values")
+            return JSONObject(AppRuntime.graph.core.accounts.current.getString("page_restore")).getJSONObject("values")
         }
         fun top() = JSONObject(saved().getString("community.recommend")).let { it.getString("id") to it.getInt("offset") }
         var controller = open()
@@ -267,13 +266,13 @@ internal class PagePreviewTest : PageTest() {
     @Test
     fun guideShowsOnce() {
         prepare()
-        val seen = AppRuntime.graph.core.kv(KvIds.RECENT)
+        val seen = AppRuntime.graph.core.accounts.of("u1")
         fun open(tab: String) = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home").putExtra(PageStack.EXTRA_PARAMS, "{\"tab\":\"$tab\"}")).setup()
         fun View.shows(text: String): Boolean = contentDescription?.contains(text) == true || this is ViewGroup && (0 until childCount).any { getChildAt(it).shows(text) }
-        seen.putString("seen.u1", "{}")
+        seen.putString("seen", "{}")
         var controller = open("community")
         advance(3_000)
-        assertEquals("看不到爱车页时不出现", "{}", seen.getString("seen.u1"))
+        assertEquals("看不到爱车页时不出现", "{}", seen.getString("seen"))
         controller.pause().stop().destroy()
         advance(100)
 
@@ -291,7 +290,7 @@ internal class PagePreviewTest : PageTest() {
         gesture(root, 300f, 500f, 300f, 500f, 60)
         advance(800)
         assertTrue("看完关掉", !root.shows("直接说要做什么"))
-        assertTrue(seen.getString("seen.u1").orEmpty().contains("car.header"))
+        assertTrue(seen.getString("seen").orEmpty().contains("car.header"))
         controller.pause().stop().destroy()
         advance(100)
     }

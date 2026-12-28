@@ -2,7 +2,6 @@ package com.carai.app.domain.message
 
 import com.carai.app.core.startup.StartupStage
 import com.carai.app.core.startup.StartupTask
-import com.carai.app.core.storage.KvIds
 import com.carai.app.domain.common.ModuleContext
 import com.carai.app.domain.common.ModuleGraph
 import com.carai.app.domain.contract.AuthorBlocked
@@ -22,7 +21,7 @@ class MessageGraph(private val ctx: ModuleContext) : ModuleGraph() {
     val messageRepository: MessageRepository by lazy { RemoteMessageRepository(ctx.apiClient) }
 
     /** 通知偏好：每类消息怎么收、免打扰、屏蔽的发送者 */
-    val notificationSettings by lazy { NotificationSettings(messageRepository, ctx.session, core.kv(KvIds.SETTINGS), core.offline, core.clock) { core.events.post(AuthorBlocked(it)) } }
+    val notificationSettings by lazy { NotificationSettings(messageRepository, ctx.session, core.accounts, core.offline, core.clock) { core.events.post(AuthorBlocked(it)) } }
 
     /** 未读数与实时消息 */
     val messages by lazy { MessageCenter(messageRepository, notificationSettings, ctx.session, core.notifications, core.events, core.clock) }

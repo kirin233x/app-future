@@ -130,7 +130,7 @@ class SessionManager(
         persist()
         _lastLogoutReason.value = null
         log.i("login: uid=${next.user.id}")
-        listeners.forEach { it(next) }
+        notifyListeners()
     }
 
     /** 换新令牌。[from] 是换之前的会话；期间已登出或重新登录过就丢弃结果，返回 null */
@@ -152,26 +152,34 @@ class SessionManager(
     /** 改用户资料，登录不变。[loginId] 是发起修改时的登录，已经不是它就不改，返回 null */
     fun updateUser(loginId: Long, transform: (User) -> User): User? {
         val next = change(loginId) { it.copy(user = transform(it.user)) } ?: return null
-        listeners.forEach { it(next) }
+        notifyListeners()
         return next.user
     }
 
-    fun logout(reason: LogoutReason = LogoutReason.USER) {
-        if (_state.getAndUpdate { null } != null) onLoggedOut(reason)
-    }
+    fun logout(reason: LogoutReason = LogoutReason.USER) { logoutWhen(reason) { true } }
+
+    /**
+     * 只退出 [userId] 这个账号。返回 false 表示现在登录的是别的账号，没有动它；
+     * true 表示这台手机上没有别人在用：刚退出，或本来就没登录
+     */
+    internal fun logoutAccount(userId: String): Boolean = logoutWhen(LogoutReason.USER) { it.user.id == userId }.let { it == null || it.user.id == userId }
 
     /** 令牌失效时登出。[expired] 之后又登录过、或令牌已经换新的，不受影响 */
-    internal fun logoutIfStill(expired: Session, reason: LogoutReason) {
-        val before = _state.getAndUpdate { s -> s?.takeUnless { it.loginId == expired.loginId && it.token == expired.token } }
-        if (before != null && _state.value == null) onLoggedOut(reason)
+    internal fun logoutIfStill(expired: Session, reason: LogoutReason) { logoutWhen(reason) { it.loginId == expired.loginId && it.token == expired.token } }
+
+    /** 判断和退出是一步，中间不会插进别的登录。返回判断时的登录态 */
+    private fun logoutWhen(reason: LogoutReason, match: (Session) -> Boolean): Session? {
+        val before = _state.getAndUpdate { it?.takeUnless(match) }
+        if (before == null || !match(before)) return before
+        persist()
+        if (_state.value == null) _lastLogoutReason.value = reason
+        log.i("logout: $reason")
+        notifyListeners()
+        return before
     }
 
-    private fun onLoggedOut(reason: LogoutReason) {
-        persist()
-        _lastLogoutReason.value = reason
-        log.i("logout: $reason")
-        listeners.forEach { it(null) }
-    }
+    /** 给的是现在的登录态：另一条线程可能刚退出又登录了，不能让监听者停在旧的上面 */
+    private fun notifyListeners() = listeners.forEach { it(_state.value) }
 
     /** 只改 [loginId] 这次登录的会话；[transform] 返回 null 表示不改 */
     private fun change(loginId: Long, transform: (Session) -> Session?): Session? {

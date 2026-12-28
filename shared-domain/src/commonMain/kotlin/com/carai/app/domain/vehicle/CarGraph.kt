@@ -38,7 +38,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     /** 车库 / 车况 / 控车指令的唯一数据源，页面里用 `graph.vehicles` */
     val vehicles by lazy {
         val repo = RemoteVehicleRepository(ctx.apiClient)
-        VehicleManager(repo, ctx.session, core.cache, core.kv(KvIds.SETTINGS), core.clock, listOf(CloudChannel(repo) { core.network.isOnline }))
+        VehicleManager(repo, ctx.session, core.cache, core.accounts, core.kv(KvIds.SETTINGS), core.clock, listOf(CloudChannel(repo) { core.network.isOnline }))
     }
 
     /** 桌面小组件「车况」 */

@@ -90,6 +90,7 @@ python3 tools/release/check.py android
 | `AuthTest` `SessionSecurityTest` | 登录、401、并发和迟到的 401 只换一次令牌、网络失败不登出、令牌只发给业务域名、旧数据迁移、密钥库写入 / 删除失败后令牌不落盘、不恢复旧登录 |
 | `SessionSwitchTest` `AccountSwitchTest` | 请求或指令进行中换了登录：不借用新令牌、不改新登录的数据；同车同指令只发一次、两辆车互不阻塞 |
 | `AccountIsolationTest` | 请求进行中换了账号：点赞、收藏、评论、发帖的结果不通知新账号，断网的点赞不排进新账号的队列；购物车连点和结算在 `CartTest` |
+| `DeleteAccountTest` | 注销只清自己的：等结果时换了账号、退出、重新登录；账号 id 和键重名、带符号；协议和选中的车；退出旧账号和登录新账号同时发生 |
 | `TelemetryTest` | 同意、撤回、再次同意隐私协议后的埋点、崩溃上报、设备标识；重复初始化不重复登记 |
 | `AppGraphTest` `CarAppTest` `InfraTest` `NativeApiTest` | 环境切换、协议、车辆、点赞同步、离线、原生页面接口 |
 | `ControlApprovalTest` | 高风险控车、场景、安装车辆系统、授权用车：没有凭据不发出；确认期间换车、重新登录、改内容、过期、取消都不发出；助手同一套规则 |

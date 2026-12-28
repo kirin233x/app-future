@@ -78,8 +78,7 @@ class AuthTest {
         g.notificationSettings().block(MessageSender("a1", "某人"))
         backgroundScope.launch { g.uploads.upload("post-1", "a.jpg", UploadScene.POST) }
         testScheduler.runCurrent()
-        val other = "draft.${uid}9.post"
-        g.core.kv(KvIds.RECENT).putString(other, "别人的")
+        g.core.accounts.of(uid + "9").putString("draft.post", "别人的")
         assertTrue(g.uploads.tasks.value.isNotEmpty())
 
         assertNotNull(g.deleteAccount(VerifyTicket("")).errorOrNull())
@@ -90,8 +89,10 @@ class AuthTest {
         assertFalse(g.sessionManager.isLoggedIn)
         assertNull(g.settings.lastPhone)
         assertTrue(g.searchHistory("mall").items.value.isEmpty() && g.core.offline.tasks.value.isEmpty() && g.uploads.tasks.value.isEmpty())
-        val left = listOf(KvIds.DEFAULT, KvIds.RECENT, KvIds.SETTINGS).flatMap { g.core.kv(it).keys() }.filter { uid in it }
-        assertEquals(listOf(other), left, "只留下别的账号的")
+        assertEquals(emptySet(), g.core.accounts.of(uid).keys())
+        assertEquals("别人的", g.core.accounts.of(uid + "9").getString("draft.post"))
+        val shared = listOf(KvIds.DEFAULT, KvIds.RECENT, KvIds.SETTINGS, KvIds.OFFLINE).map(g.core::kv)
+        assertTrue(shared.none { kv -> kv.keys().any { uid in it || uid in kv.getString(it).orEmpty() } }, "按设备存的里面不能有这个账号的痕迹")
         // 同一个手机号重新注册，看不到以前的数据
         g.login("13812345678", MockApi.MOCK_SMS_CODE)
         assertNull(g.core.drafts.load("post", PostDraft.serializer()))

@@ -142,7 +142,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     val settings by lazy { SettingsRepository(core.kv(KvIds.SETTINGS)) }
 
     /** 协议同意状态（隐私、控车、社区） */
-    val agreements by lazy { AgreementManager(core.kv(KvIds.SETTINGS)) { sessionManager.current?.user?.id } }
+    val agreements by lazy { AgreementManager(core.kv(KvIds.SETTINGS), core.accounts) }
 
     /** 环境管理（现网 / 镜像 / 预发布）；切换后接口地址立即生效，并清理登录态和业务缓存 */
     val env: EnvironmentManager by lazy {
@@ -295,7 +295,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     fun assistantSession(): AssistantSession {
         val host = CoreAssistantHost(core, approver)
         val cloud = CloudAgent(LlmClient(config.llm, llmClient, core.breakers["assistant_cloud", LlmClient.BREAKER]), assistant) { f -> core.router.meets(f.requires) }
-        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value && remoteConfig[Flags.CLOUD_ASSISTANT] } }, host, core.clock, AssistantHabits(core.kv(KvIds.RECENT)) { sessionManager.current?.user?.id })
+        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value && remoteConfig[Flags.CLOUD_ASSISTANT] } }, host, core.clock, AssistantHabits(core.accounts))
     }
 
     // ---- 网页 ----
@@ -346,7 +346,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
 
     /** 登记启动任务，由 AppRuntime 在宿主启动时调用一次，之后按拉起原因执行（docs/modules/startup.md） */
     fun registerStartupTasks() {
-        core.startup.awaitPrivacy = { agreements.accepted.first { agreements.isAccepted(Agreements.PRIVACY) } }
+        core.startup.awaitPrivacy = { agreements.changes.first { agreements.isAccepted(Agreements.PRIVACY) } }
         core.startup.onHealthy = { remoteConfig.markVerified() }
         core.startup.register(commonStartupTasks() + modules.flatMap { it.startupTasks })
     }

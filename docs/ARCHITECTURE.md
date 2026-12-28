@@ -69,7 +69,7 @@
 | 能力 | 门面（业务用） | SPI | 原生实现（Android / iOS / 鸿蒙） | 文档 |
 |---|---|---|---|---|
 | 网络 | `HttpClient`（GET/POST/PUT/DELETE/上传/下载） | `HttpEngine` | OkHttp / Alamofire / `@kit.NetworkKit` http | [network](modules/network.md) |
-| 键值存储 | `KeyValueStore`（`core.kv(id)`） | `KeyValueStoreFactory` | MMKV ×3 | [storage](modules/storage.md) |
+| 键值存储 | `KeyValueStore`（按设备 `core.kv(id)`、按账号 `core.accounts.current`） | `KeyValueStoreFactory` | MMKV ×3 | [storage](modules/storage.md) |
 | 文件 | `FileSystem`（`core.files`） | 同左 | java.io / NSFileManager / fileIo | [storage](modules/storage.md) |
 | 日志 | `Log` / `Logger` | `LogSink` | Logcat / NSLog / hilog（经 KLog） | [log](modules/log.md) |
 | 脱敏 | `Masker` | — | 纯 Kotlin | [mask](modules/mask.md) |

@@ -1,5 +1,7 @@
 package com.carai.app.domain.assistant
 
+import com.carai.app.core.storage.InMemoryKeyValueStoreFactory
+import com.carai.app.core.storage.AccountStores
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.net.CircuitBreakers
 import com.carai.app.core.net.HttpClient
@@ -30,7 +32,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import com.carai.app.core.storage.InMemoryKeyValueStore
 import com.carai.app.domain.verify.Approval
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -92,7 +93,7 @@ class AssistantSessionTest {
     @Test
     fun startersFollowHabits() = runTest {
         var user = "a"
-        val habits = AssistantHabits(InMemoryKeyValueStore()) { user }
+        val habits = AssistantHabits(AccountStores(InMemoryKeyValueStoreFactory()::open) { user })
         fun starters() = assertIs<AssistantMessage.Reply>(session(habits = habits).messages.value.single()).suggestions
         val s = session(habits = habits)
         repeat(3) { s.send("开灯") }

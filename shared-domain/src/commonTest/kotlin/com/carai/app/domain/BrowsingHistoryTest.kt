@@ -26,7 +26,7 @@ class BrowsingHistoryTest {
         g.user.browsing.record(post.copy(id = "own", mine = true))
         assertEquals(listOf(ViewedKind.POST to post.id, ViewedKind.PRODUCT to product.id), g.user.browsing.items.value.map { it.kind to it.id })
         // 重新打开 App 后还在
-        assertEquals(g.user.browsing.items.value, BrowsingHistory(core.kv(), core.clock, g.sessionManager).items.value)
+        assertEquals(g.user.browsing.items.value, BrowsingHistory(core.accounts, core.clock, g.sessionManager).items.value)
         g.user.browsing.remove(g.user.browsing.items.value.first())
         assertEquals(listOf(product.id), g.user.browsing.items.value.map { it.id })
         g.user.browsing.clear()

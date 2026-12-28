@@ -1,7 +1,7 @@
 package com.carai.app.core.recent
 
 import com.carai.app.core.json.AppJson
-import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.AccountStores
 import com.carai.app.core.storage.getObject
 import com.carai.app.core.storage.putObject
 import com.carai.app.core.time.AppClock
@@ -18,15 +18,15 @@ import kotlinx.serialization.json.JsonElement
  * ```
  */
 class DraftBox(
-    private val kv: KeyValueStore,
+    private val accounts: AccountStores,
     private val clock: AppClock,
     private val maxAgeMs: Long = 30L * 24 * 3600_000,
-    private val userId: () -> String?,
 ) {
     @Serializable
     private data class Entry(val savedAt: Long, val value: JsonElement)
 
-    private fun id(key: String) = "draft.${userId() ?: "guest"}.$key"
+    private val kv get() = accounts.current
+    private fun id(key: String) = "draft.$key"
 
     fun <T> save(key: String, value: T, serializer: KSerializer<T>) =
         kv.putObject(id(key), Entry(clock.nowMillis(), AppJson.encodeToJsonElement(serializer, value)))

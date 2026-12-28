@@ -1,12 +1,12 @@
 package com.carai.app.domain.agreement
 
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.storage.AccountStores
 import com.carai.app.core.storage.KeyValueStore
-import com.carai.app.core.storage.getObject
-import com.carai.app.core.storage.putObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * 一份协议。
@@ -48,41 +48,40 @@ object Agreements {
     fun of(id: String): Agreement? = all.firstOrNull { it.id == id }
 }
 
-/** 协议同意状态（单一数据源，持久化在 KV）。[userId] 取当前登录用户，按账号记录的协议未登录时视为未同意 */
-class AgreementManager(private val kv: KeyValueStore, private val userId: () -> String?) {
-    private val _accepted = MutableStateFlow(kv.getObject<Set<String>>(KEY).orEmpty())
-    /** 已同意记录（内部格式）；UI 用它触发重组，判断请用 [isAccepted] */
-    val accepted: StateFlow<Set<String>> = _accepted.asStateFlow()
+/** 协议同意状态（单一数据源）。按账号记录的存在 [accounts] 里，未登录时视为未同意；按设备记录的存在 [device] 里 */
+class AgreementManager(private val device: KeyValueStore, private val accounts: AccountStores) {
+    private val _changes = MutableStateFlow(0)
+    /** 同意或撤回了就变，界面用它触发重组，判断用 [isAccepted] */
+    val changes: StateFlow<Int> = _changes.asStateFlow()
 
     private var listeners: List<(Agreement, Boolean) -> Unit> = emptyList()
 
     /** 同意（true）/ 撤回（false）时回调，如隐私协议控制埋点开关 */
     fun addListener(listener: (Agreement, Boolean) -> Unit) { listeners = listeners + listener }
 
-    fun isAccepted(agreement: Agreement): Boolean = prefix(agreement)?.let { "$it${agreement.version}" in _accepted.value } ?: false
+    fun isAccepted(agreement: Agreement): Boolean = store(agreement)?.getInt(key(agreement)) == agreement.version
 
     /** 按账号记录的协议在未登录时无法同意，返回 false */
     fun accept(agreement: Agreement): Boolean {
-        val p = prefix(agreement) ?: return false
-        save(_accepted.value.filterNot { it.startsWith(p) }.toSet() + "$p${agreement.version}")
-        listeners.forEach { it(agreement, true) }
+        val kv = store(agreement) ?: return false
+        kv.putInt(key(agreement), agreement.version)
+        changed(agreement, true)
         return true
     }
 
     fun revoke(agreement: Agreement) {
-        val p = prefix(agreement) ?: return
-        save(_accepted.value.filterNot { it.startsWith(p) }.toSet())
-        listeners.forEach { it(agreement, false) }
+        val kv = store(agreement) ?: return
+        kv.remove(key(agreement))
+        changed(agreement, false)
     }
 
-    private fun save(value: Set<String>) {
-        kv.putObject(KEY, value)
-        _accepted.value = value
+    private fun changed(agreement: Agreement, accepted: Boolean) {
+        _changes.update { it + 1 }
+        listeners.forEach { it(agreement, accepted) }
     }
 
-    private fun prefix(a: Agreement): String? = if (a.perUser) userId()?.let { "${a.id}@$it:v" } else "${a.id}:v"
+    private fun store(a: Agreement): KeyValueStore? = if (a.perUser) accounts.userId?.let(accounts::of) else device
 
-    private companion object {
-        const val KEY = "accepted_agreements"
-    }
+    /** 存的是同意了第几版 */
+    private fun key(a: Agreement) = "agreement.${a.id}"
 }

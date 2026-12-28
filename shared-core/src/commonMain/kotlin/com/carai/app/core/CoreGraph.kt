@@ -107,6 +107,7 @@ import com.carai.app.core.perf.ImagePrefetch
 import com.carai.app.core.recent.PageRestore
 import com.carai.app.core.recent.SeenRecords
 import com.carai.app.core.startup.LaunchGuard
+import com.carai.app.core.storage.AccountStores
 import com.carai.app.core.storage.KeptFiles
 import com.carai.app.core.util.Ids
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -186,6 +187,9 @@ class CoreGraph(private val platform: PlatformServices) {
     fun kv(id: String = KvIds.DEFAULT): KeyValueStore =
         kvCache[id] ?: platform.kvFactory.open(id).also { kvCache = kvCache + (id to it) }
 
+    /** 属于账号的数据：每个账号一个单独的存储，注销时整个清空 */
+    val accounts: AccountStores = AccountStores(::kv) { currentUserId() }
+
     private fun installId(): String {
         val store = kv(KvIds.DEFAULT)
         return store.getString(KEY_INSTALL_ID) ?: Ids.uuid().also { store.putString(KEY_INSTALL_ID, it) }
@@ -261,15 +265,15 @@ class CoreGraph(private val platform: PlatformServices) {
     /** 连续启动失败时逐步退回，见 docs/modules/startup.md「启动自愈」 */
     val launchGuard: LaunchGuard = LaunchGuard(files) { "${device.appVersion}/${device.versionCode}" }
 
-    val drafts: DraftBox by lazy { DraftBox(kv(KvIds.RECENT), clock) { currentUserId() } }
+    val drafts: DraftBox by lazy { DraftBox(accounts, clock) }
 
     /** 被系统回收后回到原来的 Tab、筛选、列表位置 */
     val restore: PageRestore by lazy {
-        PageRestore(kv(KvIds.RECENT), clock) { currentUserId() }.also { lifecycle.onLeave(it::save) }
+        PageRestore(accounts, clock).also { lifecycle.onLeave(it::save) }
     }
 
     /** 看过哪些新功能和引导 */
-    val seen: SeenRecords by lazy { SeenRecords(kv(KvIds.RECENT)) { currentUserId() } }
+    val seen: SeenRecords by lazy { SeenRecords(accounts) }
 
     private var recentLists: Map<String, RecentList> = emptyMap()
 

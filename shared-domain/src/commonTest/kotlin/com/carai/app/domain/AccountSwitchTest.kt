@@ -55,12 +55,12 @@ class AccountSwitchTest {
         graph.sessionManager.logout()
         signIn(next)
         val garage = vehicles.garage.value
-        val current = graph.core.kv(KvIds.SETTINGS).getString("current_vin")
+        val current = graph.core.accounts.current.getString("current_vin")
         val sent = requests.size
         gate.release()
         old.await()
         assertEquals(garage, vehicles.garage.value)
-        assertEquals(current, graph.core.kv(KvIds.SETTINGS).getString("current_vin"))
+        assertEquals(current, graph.core.accounts.current.getString("current_vin"))
         assertNull(vehicles.status.value)
         assertTrue(cached.isEmpty(), "$cached")
         assertTrue(vehicles.running.value.isEmpty())

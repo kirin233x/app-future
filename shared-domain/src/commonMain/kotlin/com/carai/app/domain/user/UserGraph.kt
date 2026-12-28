@@ -18,7 +18,7 @@ class UserGraph(private val ctx: ModuleContext) : ModuleGraph() {
     val browsingApi: BrowsingApi get() = browsing
 
     /** 浏览记录，只存在本机 */
-    val browsing by lazy { BrowsingHistory(core.kv(), core.clock, ctx.session) }
+    val browsing by lazy { BrowsingHistory(core.accounts, core.clock, ctx.session) }
     val userRepository: UserRepository by lazy { RemoteUserRepository(ctx.apiClient) }
     val feedbackRepository: FeedbackRepository by lazy { RemoteFeedbackRepository(ctx.apiClient) }
 

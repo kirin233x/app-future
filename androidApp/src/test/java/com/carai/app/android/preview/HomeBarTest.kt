@@ -3,7 +3,6 @@ package com.carai.app.android.preview
 import android.content.Intent
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
-import com.carai.app.core.storage.KvIds
 import com.carai.app.domain.AppBadges
 import com.carai.app.ui.router.Pages
 import com.carai.app.ui.runtime.AppRuntime
@@ -55,7 +54,7 @@ internal class HomeBarTest : PageTest() {
     fun assistantBadgeIsNotCountedOnTheAvatar() = runBlocking<Unit> {
         prepare()
         val badges = AppRuntime.graph.badges
-        AppRuntime.graph.core.kv(KvIds.RECENT).putString("seen.u1", "{}")
+        AppRuntime.graph.core.accounts.of("u1").putString("seen", "{}")
         assertTrue(badges.of(AppBadges.ASSISTANT).first().dot)
         assertEquals(false, badges.of(AppBadges.ME).first().dot)
     }
