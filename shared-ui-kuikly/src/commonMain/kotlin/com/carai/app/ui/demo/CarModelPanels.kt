@@ -7,23 +7,19 @@ import com.carai.app.domain.vehicle.livery.LiveryDesign
 import com.carai.app.domain.vehicle.livery.LiveryEditState
 import com.carai.app.domain.vehicle.livery.LiveryEditor
 import com.carai.app.domain.vehicle.livery.LiveryLayer
+import com.carai.app.ui.car.CarCallout
 import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppSlider
-import com.carai.app.uikit.components.AppSpinner
 import com.carai.app.uikit.components.Chip
 import com.carai.app.uikit.components.ChipGroup
 import com.carai.app.uikit.components.Text
-import com.carai.app.uikit.components.media.Scene3DState
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
-import com.carai.app.uikit.theme.AppMotion
 import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.throttleClick
-import com.tencent.kuikly.compose.animation.core.animateFloatAsState
-import com.tencent.kuikly.compose.animation.core.tween
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -32,8 +28,6 @@ import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.Spacer
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
-import com.tencent.kuikly.compose.foundation.layout.height
-import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.lazy.LazyRow
@@ -42,11 +36,8 @@ import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
-import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.draw.clip
-import com.tencent.kuikly.compose.ui.draw.shadow
 import com.tencent.kuikly.compose.ui.graphics.Color
-import com.tencent.kuikly.compose.ui.layout.Layout
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -90,43 +81,9 @@ private val patterns = listOf(
     Sticker("棋盘格", CarPatterns.CHECKER, 1f),
 )
 
-/** 贴在车上的状态标签：点一下开或关。转动时淡出，停下后在新位置出现 */
-@Composable
-internal fun CarLabels(scene: Scene3DState, open: Set<String>, busy: Set<String>, onToggle: (String) -> Unit) {
-    val alpha by animateFloatAsState(if (scene.moving) 0f else 1f, tween(AppMotion.FAST))
-    val shown = partNames.mapNotNull { (id, name) -> scene.anchors[id]?.takeIf { it.visible }?.let { Triple(id, name, it) } }
-    Layout(
-        content = {
-            shown.forEach { (id, name, _) ->
-                val opened = id in open
-                Row(
-                    Modifier.alpha(alpha).shadow(4.dp, CircleShape).clip(CircleShape).background(if (opened) AppColors.brand else AppColors.floatBg)
-                        .throttleClick(enabled = id !in busy) { if (!scene.moving) onToggle(id) }
-                        .height(36.dp).padding(horizontal = 12.dp),
-                    Arrangement.spacedBy(6.dp),
-                    Alignment.CenterVertically,
-                ) {
-                    val tint = if (opened) AppColors.textOnBrand else AppColors.textPrimary
-                    if (id in busy) AppSpinner(size = 14.dp, color = tint)
-                    Text(if (opened) "$name 开着 · 关闭" else "$name 已关 · 打开", style = TextStyle(fontSize = AppFonts.caption, color = tint), maxLines = 1)
-                }
-            }
-        },
-        modifier = Modifier.fillMaxSize(),
-    ) { measurables, constraints ->
-        val items = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            items.forEachIndexed { i, item ->
-                val at = shown[i].third
-                // 靠边时往里收，不超出画面
-                item.place(
-                    (at.x.dp.roundToPx() - item.width / 2).coerceIn(0, (constraints.maxWidth - item.width).coerceAtLeast(0)),
-                    (at.y.dp.roundToPx() - item.height / 2).coerceIn(0, (constraints.maxHeight - item.height).coerceAtLeast(0)),
-                )
-            }
-        }
-    }
-}
+/** 车上的开关文字，和控制页同一个组件 */
+internal fun carPartCallouts(open: Set<String>, busy: Set<String>, onToggle: (String) -> Unit): List<CarCallout> =
+    partNames.map { (id, name) -> CarCallout(listOf(id), if (id in open) "${name}开着" else name, if (id in open) "关闭" else "打开", id in busy) { onToggle(id) } }
 
 @Composable
 private fun Hint(text: String) = Text(text, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary))

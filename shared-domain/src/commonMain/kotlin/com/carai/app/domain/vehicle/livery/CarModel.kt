@@ -4,6 +4,10 @@ import com.carai.app.core.json.AppJson
 import com.carai.app.core.json.decodeOrNull
 import com.carai.app.core.scene3d.SceneAnchor
 import com.carai.app.core.scene3d.SceneRotation
+import com.carai.app.domain.vehicle.Freshness
+import com.carai.app.domain.vehicle.StatusPart
+import com.carai.app.domain.vehicle.VehicleStatus
+import com.carai.app.domain.vehicle.freshness
 import kotlinx.serialization.Serializable
 
 /** 车模自带的清单 model.json，字段含义见 docs/guide/car-model-spec.md */
@@ -47,3 +51,7 @@ data class CarPanel(val id: String, val nodes: List<String>, val rect: List<Floa
 
 @Serializable
 data class PanelPart(val clip: List<Float>, val shift: List<Float>)
+
+/** 车况里开着的部件，和车模清单的部件 id 一致。不是实时的不算，免得显示早就关上的后备箱。车况没有单个车门 */
+fun VehicleStatus.openParts(now: Long): Set<String> =
+    if (trunkOpen && freshness(StatusPart.DOORS, now) == Freshness.LIVE) setOf("trunk") else emptySet()

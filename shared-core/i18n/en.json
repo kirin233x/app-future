@@ -509,6 +509,7 @@
   "car_doors_unknown": "Lock state unknown",
   "car_as_of": "{0} ({1})",
   "car_not_live": "Some data isn't up to date. Tap to refresh",
+  "car_choose_action": "Choose",
   "car_pick_command": "The current state of {0} is uncertain. Choose what to do",
   "car_charging_status": "Charging · about {0} min to full · {1}",
   "car_tire_pressure": "Tire pressure",

@@ -1,7 +1,9 @@
 package com.carai.app.domain
 
+import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.domain.vehicle.livery.CarModel
 import com.carai.app.domain.vehicle.livery.LiveryDesign
+import com.carai.app.domain.vehicle.livery.openParts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -24,6 +26,17 @@ class LiveryTest {
     @Test
     fun onlyTheOpenPartsTurn() {
         assertEquals(listOf("hinge_l" to -62f, "trunk" to 0f), model.rotations(setOf("door_l")).map { it.node to it.degrees })
+    }
+
+    /** 五小时前上报的「后备箱开着」不能当成现在，车模上不打开 */
+    @Test
+    fun onlyLiveStatusOpensTheTrunk() {
+        val now = 1_760_000_000_000
+        val status = VehicleStatus("V", 60, 300.0, 100.0, trunkOpen = true, reported = mapOf("doors" to now))
+        assertEquals(setOf("trunk"), status.openParts(now))
+        assertEquals(emptySet(), status.openParts(now + 5 * 3_600_000L))
+        assertEquals(emptySet(), status.copy(reported = emptyMap()).openParts(now))
+        assertEquals(emptySet(), status.copy(trunkOpen = false).openParts(now))
     }
 
     @Test

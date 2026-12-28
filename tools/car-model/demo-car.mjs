@@ -319,6 +319,9 @@ const manifest = {
     { id: 'door_r', position: [box.min[0] * 0.98, 0.72, -0.05] },
     { id: 'hood', position: [0, 0.78, 1.75] },
     { id: 'trunk', position: [0, 0.98, -1.55] },
+    { id: 'window_l', position: [0.78, 0.98, -0.45] },
+    { id: 'window_r', position: [-0.78, 0.98, -0.45] },
+    { id: 'cabin', position: [0, 1.16, 0.3] },
   ].map((a) => ({ ...a, position: a.position.map(round) })),
 }
 mkdirSync(OUT, { recursive: true })

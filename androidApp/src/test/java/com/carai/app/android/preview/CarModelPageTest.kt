@@ -45,21 +45,21 @@ internal class CarModelPageTest : PageTest() {
 
     private fun openWithScene(done: () -> Unit) {
         KRScene3DView.createRenderer = { surface, _ -> FakeSceneRenderer(surface).also { scene = it } }
-        open { advanceUntil { "左车门 已关 · 打开" in descriptions() }; advance(700); done() }
+        open { advanceUntil { "左车门, 打开" in descriptions() }; advance(700); done() }
         assertTrue(scene.destroyed)
     }
 
     @Test
     fun labelOpensAndClosesTheDoor() = openWithScene {
         assertEquals(0f, scene.turned["door_l"])
-        assertFalse("另一侧的车门看不到，不显示标签：${nodes()}", "右车门 已关 · 打开" in descriptions())
-        tap("左车门 已关 · 打开")
-        advanceUntil { "左车门 开着 · 关闭" in descriptions() }
+        assertFalse("另一侧的车门看不到，不显示标签：${nodes()}", "右车门, 打开" in descriptions())
+        tap("左车门, 打开")
+        advanceUntil { "左车门开着, 关闭" in descriptions() }
         assertEquals(-62f, scene.turned["door_l"])
         // 车门还在转的时候标签是藏起来的，等它停下
         advance(800)
-        tap("左车门 开着 · 关闭")
-        advanceUntil { "左车门 已关 · 打开" in descriptions() }
+        tap("左车门开着, 关闭")
+        advanceUntil { "左车门, 打开" in descriptions() }
         assertEquals(0f, scene.turned["door_l"])
     }
 
@@ -70,8 +70,8 @@ internal class CarModelPageTest : PageTest() {
         advance(1500)
         val turned = scene.orbit.yaw
         assertTrue("$yaw → $turned", turned < yaw - 10)
-        tap("引擎盖 已关 · 打开")
-        advanceUntil { "引擎盖 开着 · 关闭" in descriptions() }
+        tap("引擎盖, 打开")
+        advanceUntil { "引擎盖开着, 关闭" in descriptions() }
         advance(800)
         assertEquals(turned, scene.orbit.yaw, 0.01f)
     }
@@ -79,6 +79,7 @@ internal class CarModelPageTest : PageTest() {
     @Test
     fun draggedPictureLandsOnThePanelUnderTheFinger() = openWithScene {
         tap("涂装")
+        advanceUntil { "贴闪电" in descriptions() }
         val before = scene.textures.size
         scene.hit = "paint_hood"
         val (x, y) = position(root, "贴闪电")

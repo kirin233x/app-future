@@ -65,12 +65,14 @@ internal class ControlSpec(
     /** 开关状态来自车况的哪一块；没有开关状态的不用写 */
     val part: StatusPart? = null,
     val name: () -> String = { "" },
+    /** 在 3D 车上指向哪里，见车模清单的 anchors；没有的只在按钮里出现 */
+    val spots: List<String> = emptyList(),
 )
 
-private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) i18n("car_locked") else i18n("car_unlocked") }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked }, StatusPart.DOORS, { i18n("car_door_lock") })
-private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) i18n("car_climate_at", Formats.temperature(it.acTargetCelsius)) else i18n("car_climate") }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn }, StatusPart.CLIMATE, { i18n("car_climate") })
-private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("car_windows_open") else i18n("car_windows") }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen }, StatusPart.DOORS, { i18n("car_windows") })
-private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen }, StatusPart.DOORS, { i18n("car_trunk") })
+private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) i18n("car_locked") else i18n("car_unlocked") }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked }, StatusPart.DOORS, { i18n("car_door_lock") }, listOf("door_l", "door_r"))
+private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) i18n("car_climate_at", Formats.temperature(it.acTargetCelsius)) else i18n("car_climate") }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn }, StatusPart.CLIMATE, { i18n("car_climate") }, listOf("cabin"))
+private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("car_windows_open") else i18n("car_windows") }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen }, StatusPart.DOORS, { i18n("car_windows") }, listOf("window_l", "window_r"))
+private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen }, StatusPart.DOORS, { i18n("car_trunk") }, listOf("trunk"))
 private val find = ControlSpec(AppIcons.HORN, { i18n("car_find") }, ControlCommand.FIND)
 
 /** 这辆车能用的按钮：爱车首页的快捷按钮 / 控车页的全部按钮 */
@@ -124,12 +126,45 @@ internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
     }
 }
 
+/** 点了一个控车按钮：现在的状态是实时的就反过来，不确定的让用户选 */
 @Composable
-internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>, now: Long) {
+private fun rememberToggle(graph: AppGraph, status: VehicleStatus, now: Long): (ControlSpec) -> Unit {
     val overlay = LocalOverlay.current
     val scope = rememberSafeScope()
-    val running = runningCommands(graph, status.vin)
     val control = rememberVehicleControl(graph)
+    return { spec ->
+        if (spec.live(status, now)) control(if (spec.isOn(status)) spec.off else spec.on, null) else scope.launch {
+            // 不知道现在是开是关，不能替用户猜「反过来」是哪一个
+            val both = listOf(spec.off, spec.on)
+            overlay.actionSheet(both.map { SheetAction(it.label, icon = it.icon) }, i18n("car_pick_command", spec.name()))?.let { control(both[it], null) }
+        }
+    }
+}
+
+private fun ControlSpec.live(status: VehicleStatus, now: Long) = part == null || status.freshness(part, now) == Freshness.LIVE
+
+/** 3D 车上的控车文字，和按钮是同一套指令、同样要确认 */
+@Composable
+internal fun vehicleCallouts(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long): List<CarCallout> {
+    val running = runningCommands(graph, status.vin)
+    val toggle = rememberToggle(graph, status, now)
+    return allControls(vehicle).filter { it.spots.isNotEmpty() }.map { spec ->
+        val live = spec.live(status, now)
+        val on = live && spec.isOn(status)
+        val action = when {
+            !live -> i18n("car_choose_action")
+            spec === lock -> (if (on) spec.off else spec.on).label
+            spec === ac -> i18n(if (on) "car_turn_off" else "car_turn_on")
+            else -> i18n(if (on) "ui_close" else "ui_open")
+        }
+        CarCallout(spec.spots, if (live) spec.label(status) else i18n("car_as_of", spec.name(), i18n("car_unknown")), action, spec.on in running || spec.off in running) { toggle(spec) }
+    }
+}
+
+@Composable
+internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>, now: Long) {
+    val running = runningCommands(graph, status.vin)
+    val toggle = rememberToggle(graph, status, now)
     // 正好 5 个时排一行，不让第二行只剩一个
     val columns = if (specs.size == 5) 5 else 4
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -138,7 +173,7 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
                 for (i in 0 until columns) {
                     val spec = row.getOrNull(i)
                     if (spec == null) Box(Modifier.weight(1f)) else {
-                        val live = spec.part == null || status.freshness(spec.part, now) == Freshness.LIVE
+                        val live = spec.live(status, now)
                         val on = live && spec.isOn(status)
                         val label = if (live) spec.label(status) else spec.name()
                         // 「已上锁」「空调 24°」本身就说明了状态；只写着「车窗」「座椅加热」的要另外说
@@ -146,13 +181,7 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
                         ActionButton(
                             spec.icon, label, Modifier.weight(1f), active = on,
                             loading = spec.on in running || spec.off in running, state = state,
-                        ) {
-                            if (live) control(if (on) spec.off else spec.on, null) else scope.launch {
-                                // 不知道现在是开是关，不能替用户猜「反过来」是哪一个
-                                val both = listOf(spec.off, spec.on)
-                                overlay.actionSheet(both.map { SheetAction(it.label, icon = it.icon) }, i18n("car_pick_command", spec.name()))?.let { control(both[it], null) }
-                            }
-                        }
+                        ) { toggle(spec) }
                     }
                 }
             }

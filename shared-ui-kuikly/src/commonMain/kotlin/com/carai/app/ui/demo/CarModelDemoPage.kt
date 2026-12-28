@@ -12,13 +12,14 @@ import com.carai.app.core.scene3d.SceneStyle
 import com.carai.app.domain.vehicle.livery.CarModel
 import com.carai.app.domain.vehicle.livery.LiveryEditor
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.car.CAR_MODEL
+import com.carai.app.ui.car.CarCallouts
 import com.carai.app.ui.car.CarSideArt
 import com.carai.app.ui.common.pickPhotos
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.LoadingView
 import com.carai.app.uikit.components.LocalOverlay
-import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.components.SegmentedControl
 import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.media.Scene3D
@@ -27,6 +28,7 @@ import com.carai.app.uikit.components.media.rememberScene3DState
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.rememberSafeScope
+import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
@@ -46,8 +48,6 @@ import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private const val MODEL = "scene3d/demo_car"
 
 /** 车模演示的三种玩法 */
 private enum class CarTab(val title: String) { STATUS("车况"), LIVERY("涂装"), SCENE("场景") }
@@ -78,7 +78,7 @@ internal class CarModelDemoPage : AppPage() {
         val stage: @Composable (Modifier) -> Unit = { modifier ->
             Box(modifier.clipToBounds().then(drag.stage())) {
                 Scene3D(
-                    MODEL,
+                    CAR_MODEL,
                     SceneStyle(CarPlaces[place].environment, CarPlaces[place].background),
                     Modifier.fillMaxSize(),
                     scene,
@@ -90,14 +90,14 @@ internal class CarModelDemoPage : AppPage() {
                 when {
                     scene.error != null || (scene.manifest != null && model == null) -> Unavailable(scene)
                     model == null -> LoadingView(Modifier.align(Alignment.Center))
-                    tab == CarTab.STATUS -> CarLabels(scene, open, busy) { id ->
+                    tab == CarTab.STATUS -> CarCallouts(scene, carPartCallouts(open, busy) { id ->
                         scope.launch {
                             busy = busy + id
                             delay(800)
                             busy = busy - id
                             open = if (id in open) open - id else open + id
                         }
-                    }
+                    }, onPhoto = true)
                 }
             }
         }
