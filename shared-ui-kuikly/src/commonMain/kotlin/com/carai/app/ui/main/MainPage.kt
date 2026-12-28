@@ -1,6 +1,8 @@
 package com.carai.app.ui.main
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,20 +17,26 @@ import com.carai.app.domain.agreement.Agreements
 import com.carai.app.ui.agreement.PrivacyGate
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.car.CarTab
+import com.carai.app.ui.common.LocalAssistantAnchor
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.common.UpdatePrompt
 import com.carai.app.ui.community.CommunityTab
 import com.carai.app.ui.mall.MallTab
-import com.carai.app.ui.me.MeTab
 import com.carai.app.ui.router.Pages
 import com.carai.app.ui.service.ServiceTab
+import com.carai.app.uikit.components.TabAction
 import com.carai.app.uikit.components.TabBarDefaults
 import com.carai.app.uikit.components.TabBarStyle
 import com.carai.app.uikit.components.TabItem
 import com.carai.app.uikit.components.TabScaffold
+import com.carai.app.uikit.components.overlay.OverlayAnchor
+import com.carai.app.uikit.components.overlay.overlayAnchor
+import com.carai.app.uikit.components.overlay.rememberOverlayAnchor
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
+import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.window.LocalWindowInfo
+import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.core.annotations.Page
 
 /** 主页的一个 Tab。业务拆成 Kuikly 子模块后，各模块提供自己的 MainTab，这里只负责拼装 */
@@ -36,26 +44,25 @@ internal class MainTab(
     val key: String,
     val title: () -> String,
     val icon: IconData,
-    /** null 不显示；"" 小红点 */
-    val badge: @Composable (AppGraph) -> String? = { null },
     val content: @Composable (AppGraph, MainInsets) -> Unit,
 )
 
-/** 五个 Tab：增删、排序只改这里 */
+/** 四个 Tab：增删、排序只改这里。「我的」从各页左上角的头像进（`MeAvatar`），助手是右侧单独的圆钮 */
 private val mainTabs = listOf(
     MainTab("community", { i18n("main_community") }, AppIcons.TAB_COMMUNITY) { g, i -> CommunityTab(g, i) },
     MainTab("mall", { i18n("main_shop") }, AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
     MainTab("car", { i18n("main_car") }, AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
     MainTab("service", { i18n("common_service") }, AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
-    MainTab("me", { i18n("main_me") }, AppIcons.TAB_ME, badge = { meBadge(it) }) { g, i -> MeTab(g, i) },
 )
 
-/** 没登录时红点提示登录，登录后是未读数和新功能 */
+/** 助手圆钮：点击打开助手，没打开过时有红点 */
 @Composable
-private fun meBadge(graph: AppGraph): String? {
-    val session by graph.sessionManager.state.collectAsState()
-    val badge by remember { graph.badges.of(AppBadges.ME) }.collectAsState(BadgeValue())
-    return badge.text ?: if (session == null) "" else null
+private fun assistantAction(graph: AppGraph, anchor: OverlayAnchor): TabAction {
+    val badge by remember { graph.badges.of(AppBadges.ASSISTANT) }.collectAsState(BadgeValue())
+    return TabAction(AppIcons.SPARKLE, i18n("common_assistant"), badge.text, Modifier.overlayAnchor(anchor)) {
+        graph.core.tracker.click("main_assistant")
+        Router.push(Pages.ASSISTANT)
+    }
 }
 
 /** App 主页，默认「爱车」。切 Tab 用 `Router.toMain("service")` 或 `carai://home?tab=service` */
@@ -83,18 +90,31 @@ internal class MainPage : AppPage() {
             HomePopup(graph)
         }
         val insets = MainInsets(topInset, TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset, LocalWindowInfo.current.navPlacement))
-        val items = mainTabs.map { TabItem(it.key, it.title(), it.icon, badge = it.badge(graph)) }
+        val items = mainTabs.map { TabItem(it.key, it.title(), it.icon) }
+        val session by graph.sessionManager.state.collectAsState()
+        // 头像上的未读数
+        LaunchedEffect(session?.loginId) { graph.messageApi.refreshUnread() }
+        // 「我的」原来是第五个 Tab，推送和网页里的旧链接还在用 tab=me
+        LaunchedEffect(Unit) { if (!isRestored && params.optString("tab") == ME) Router.push(Pages.ME) }
+        val assistant = rememberOverlayAnchor()
         val requested by graph.core.router.mainTab.collectAsState()
         TabScaffold(
             items, bottomInset, initialKey = target ?: "car",
             onSelected = { graph.core.restore.put(TAB, it) },
             onTabChanged = { graph.core.tracker.click("main_tab", mapOf("tab" to it.key)) },
-            requestedKey = requested, onRequestHandled = graph.core.router::consumeMainTab,
+            requestedKey = requested, onRequestHandled = {
+                graph.core.router.consumeMainTab()
+                if (requested == ME) Router.push(Pages.ME)
+            },
+            action = assistantAction(graph, assistant),
         ) { key ->
-            mainTabs.first { it.key == key }.content(graph, insets)
+            CompositionLocalProvider(LocalAssistantAnchor provides assistant) { mainTabs.first { it.key == key }.content(graph, insets) }
         }
         splash?.let { HomeSplash(graph, it, topInset, bottomInset) { splash = null } }
     }
 
-    private companion object { const val TAB = "main.tab" }
+    private companion object {
+        const val TAB = "main.tab"
+        const val ME = "me"
+    }
 }

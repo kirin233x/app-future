@@ -15,6 +15,7 @@ import com.carai.app.domain.mall.Product
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.MeAvatar
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppTabRow
@@ -73,7 +74,8 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
     LaunchedEffect(home.value) { home.value?.let { h -> if (h.categories.none { it.id == category }) category = null } }
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        Row(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 16.dp, end = 4.dp, top = (insets.top + 6).dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 6.dp, end = 4.dp, top = (insets.top + 6).dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            MeAvatar(graph, Modifier.padding(end = 4.dp))
             SearchBar("", {}, Modifier.weight(1f), placeholder = i18n("common_search_products"), onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "mall")) })
             CartButton(graph)
         }

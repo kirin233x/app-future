@@ -24,7 +24,7 @@ internal class AccessibilityTest : PageTest() {
     fun everyButtonHasANameAndRole() {
         prepare()
         val pages = listOf(
-            "home" to """{"tab":"car"}""", "home" to """{"tab":"community"}""", "home" to """{"tab":"mall"}""", "home" to """{"tab":"service"}""", "home" to """{"tab":"me"}""",
+            "home" to """{"tab":"car"}""", "home" to """{"tab":"community"}""", "home" to """{"tab":"mall"}""", "home" to """{"tab":"service"}""", "me" to "{}",
             "settings" to "{}", "login" to "{}", "feedback" to "{}", "message_center" to "{}", "garage" to "{}", "orders" to "{}", "cart" to "{}", "media_picker" to """{"images":9,"videos":1,"total":9}""", "post_editor" to "{}", "booking" to """{"type":"test_drive"}""", "charging_stations" to "{}",
         )
         val problems = pages.flatMap { (page, params) ->
@@ -133,8 +133,8 @@ internal class AccessibilityTest : PageTest() {
         val controller = open("home", """{"tab":"community"}""")
         val root = controller.get().window.decorView
         advance(2_600)
-        val me = screenReaderNodes(root).first { it.label.endsWith("我的") }.label
-        val at = position(root, me)
+        val service = screenReaderNodes(root).first { it.label.endsWith("服务") }.label
+        val at = position(root, service)
         gesture(root, at.first, at.second, at.first, at.second, 60)
         advance(2_600)
         val hidden = allViews(root).filter { it.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }

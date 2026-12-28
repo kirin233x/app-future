@@ -14,8 +14,10 @@ import com.carai.app.core.result.onFailure
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.GarageState
 import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.ui.common.LocalAssistantAnchor
 import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.MeAvatar
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppGuide
@@ -90,6 +92,8 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
         // 顶部氛围色：随主题包变化，向下淡入页面底色
         Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.brandSoft, AppColors.pageBg))))
         Column(Modifier.fillMaxSize().padding(top = insets.top.dp)) {
+            // 有车时头像在车辆名旁边
+            if (session == null || !garage.loaded || current == null) MeAvatar(graph, Modifier.padding(start = 10.dp, top = 4.dp))
             when {
                 session == null -> LoginPrompt(i18n("car_login_hint"))
                 !garage.loaded -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = { attempt++ }, loading = { DashboardSkeleton() }) {}
@@ -112,16 +116,20 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
     val overlay = LocalOverlay.current
     val scope = rememberSafeScope("car_header")
     val name = rememberOverlayAnchor()
-    val assistant = rememberOverlayAnchor()
+    val me = rememberOverlayAnchor()
+    val assistant = LocalAssistantAnchor.current
     val status by graph.vehicles.status.collectAsState()
     AppGuide(
         "car.header", ready = status != null,
-        steps = listOf(
+        steps = listOfNotNull(
             GuideStep(name, i18n("car_guide_switch"), i18n("car_guide_switch_hint")),
-            GuideStep(assistant, i18n("common_assistant"), i18n("car_guide_assistant_hint")),
+            GuideStep(me, i18n("main_me"), i18n("car_guide_me_hint")),
+            assistant?.let { GuideStep(it, i18n("common_assistant"), i18n("car_guide_assistant_hint")) },
         ),
+        version = 2,
     )
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        MeAvatar(graph, Modifier.overlayAnchor(me).padding(end = 4.dp))
         Column(
             Modifier.weight(1f).overlayAnchor(name).throttleClick {
                 scope.launch {
@@ -141,7 +149,6 @@ private fun VehicleHeader(graph: AppGraph, garage: GarageState, current: Vehicle
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary),
             )
         }
-        AppIconButton(AppIcons.SPARKLE, i18n("common_assistant"), Modifier.overlayAnchor(assistant)) { Router.push(Pages.ASSISTANT) }
         AppIconButton(AppIcons.MORE, i18n("common_more")) {
             scope.launch {
                 // 能不能发送和目的地接口用同一个判断

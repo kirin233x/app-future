@@ -22,13 +22,13 @@ class ReleaseTest(unittest.TestCase):
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root)
         for p in ('androidApp/build.gradle.kts', 'iosApp/iosApp/Info.plist', 'ohosApp/AppScope/app.json5', 'ohosApp/build-profile.json5',
-                  f'{check.UI}/me/MeTab.kt', f'{check.DOMAIN}/env/AppEnvironments.kt'):
+                  f'{check.UI}/me/MePage.kt', f'{check.DOMAIN}/env/AppEnvironments.kt'):
             self.write(p, check.read(check.ROOT, p))
         # 先改成可以发布的样子
         self.edit('androidApp/build.gradle.kts', 'signingConfigs.getByName("debug")', 'signingConfigs.getByName("store")')
         self.edit('ohosApp/build-profile.json5', '"signingConfigs": []', '"signingConfigs": [{"name": "store"}]')
         self.edit(f'{check.DOMAIN}/env/AppEnvironments.kt', 'example.com', 'car.com')
-        self.write(f'{check.UI}/me/MeTab.kt', 'if (graph.config.debug) ListItem { Router.push(Pages.TOOLBOX) }')
+        self.write(f'{check.UI}/me/MePage.kt', 'if (graph.config.debug) ListItem { Router.push(Pages.TOOLBOX) }')
         self.edit('iosApp/iosApp/Info.plist', '<key>NSAllowsArbitraryLoads</key>\n\t\t<true/>', '<key>NSAllowsArbitraryLoads</key>\n\t\t<false/>')
         v = check.versions(self.root)
         self.edit('iosApp/iosApp/Info.plist', f"<string>{v['iOS']}</string>", f"<string>{v['Android']}</string>")
@@ -70,7 +70,7 @@ class ReleaseTest(unittest.TestCase):
             self.assertEqual(1, len(check.problems(self.root, p)))
 
     def test_shared_settings(self):
-        self.write(f'{check.UI}/me/MeTab.kt', 'ListItem { Router.push(Pages.TOOLBOX) }')
+        self.write(f'{check.UI}/me/MePage.kt', 'ListItem { Router.push(Pages.TOOLBOX) }')
         self.edit('iosApp/iosApp/Info.plist', check.versions(self.root)['iOS'], '9.9')
         for found in self.found().values():
             self.assertEqual(2, len(found), found)

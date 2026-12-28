@@ -139,8 +139,8 @@ struct NativeDemo {
         Button('返回并带结果').width('100%').onClick(() => {
           AppHost.call('router.back', { 'result': '来自原生页面' } as Record<string, Object>);
         })
-        Button('回主页「我的」').width('100%').onClick(() => {
-          AppHost.call('router.toMain', { 'tab': 'me' } as Record<string, Object>);
+        Button('回主页「服务」').width('100%').onClick(() => {
+          AppHost.call('router.toMain', { 'tab': 'service' } as Record<string, Object>);
         })
       }
       .padding(20)

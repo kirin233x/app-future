@@ -66,7 +66,7 @@ internal class RouterDemoPage : AppPage() {
             }
             section("返回") {
                 ButtonRow("back()" to { Router.back() }, "backTo(2)" to { Router.backTo(2) })
-                ButtonRow("toMain()" to { Router.toMain() }, "toMain(\"me\")" to { Router.toMain("me") })
+                ButtonRow("toMain()" to { Router.toMain() }, "toMain(\"service\")" to { Router.toMain("service") })
                 ButtonRow("退到工具箱" to { if (!Router.backTo(Pages.TOOLBOX)) overlay.toast("工具箱不在栈里") }, "backTo(99)" to { Router.backTo(99) })
             }
             section("带结果返回") {

@@ -76,7 +76,7 @@ class NativeDemoActivity : RouteActivity() {
             AppHost.call("app.info", "{}") { show(JSONObject(it).toString(2)) }
         }
         button(root, "返回并带结果") { graph.core.router.back("来自原生页面") }
-        button(root, "回主页「我的」") { graph.core.router.toMain("me") }
+        button(root, "回主页「服务」") { graph.core.router.toMain("service") }
         output = TextView(this).apply { textSize = 12f; setPadding(0, 24, 0, 0) }
         root.addView(output)
         setContentView(ScrollView(this).apply { addView(root) })

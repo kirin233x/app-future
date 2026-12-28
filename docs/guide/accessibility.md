@@ -18,7 +18,7 @@
 
 ## 怎么检查
 ```bash
-scripts/preview.sh 'home?tab=me a11y' 'settings a11y'     # 列出读屏能看到的每个元素：● 能点，[角色] 名称 大小
+scripts/preview.sh 'me a11y' 'settings a11y'     # 列出读屏能看到的每个元素：● 能点，[角色] 名称 大小
 FONT=xlarge scripts/preview.sh 'settings'                 # 特大字号
 ```
 出现「没有名称」就是漏写。主要页面由 `AccessibilityTest.everyButtonHasANameAndRole` 自动检查。

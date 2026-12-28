@@ -97,7 +97,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 匿名评价 | 由服务端隐藏真实用户，App 收到什么就显示什么（[business](modules/business.md)） |
 | 埋点 / 推送 SDK | 三端 `KRTrackerModule.adapter`、Android `KRPushModule.adapter`（[tracker](modules/tracker.md)、[notify](modules/notify.md)） |
 | 正式发布 | 每端打包前跑 `python3 tools/release/check.py android`（或 `ios`、`ohos`），列出还没换掉的 Mock、占位地址、签名、iOS 明文网络例外等 |
-| 开发工具箱入口 | 目前 release 包也显示（方便看组件和调试面板），上架前在 `ui/me/MeTab.kt` 那一行加 `if (graph.config.debug)`；切换环境、覆盖远程开关仍只有调试包能用 |
+| 开发工具箱入口 | 目前 release 包也显示（方便看组件和调试面板），上架前在 `ui/me/MePage.kt` 那一行加 `if (graph.config.debug)`；切换环境、覆盖远程开关仍只有调试包能用 |
 | Android release 签名 | 目前用 debug 签名（`androidApp/build.gradle.kts`），上架前换掉；R8 未开启 |
 | 版本号 | 三端各自维护且目前不一致：Android `build.gradle.kts` 0.1.0、iOS `Info.plist` 1.0、鸿蒙 `app.json5` 1.0.0。启用版本升级提示前先统一 |
 

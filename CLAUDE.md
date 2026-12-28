@@ -213,7 +213,7 @@ internal class OrderPage : AppPage() {
 - 点击防重复用 `Modifier.throttleClick`；输入联想用 `rememberDebouncer`。
 - 跳转：`Router.push(Pages.XXX, mapOf("id" to 1))`（`com.carai.app.uikit.router.Router`）、`Router.back()`；参数在目标页 `params.optString("id")`。
 - 产品规划（社区 / 精选 / 爱车 / 服务 / 我的 的页面与能力拆解、路线图）：[docs/product/car-app-plan.md](docs/product/car-app-plan.md)。
-- 参考实现：`main/MainPage.kt`（五个 Tab 的拼装，增删 Tab 只改 `mainTabs`）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`community/PostDetailPage.kt` `service/BookingPage.kt` `feedback/FeedbackPage.kt` `car/GaragePage.kt`（用 ViewModel 的页面）、`toolbox/`（演示入口）、`toolbox/catalog/`（组件目录，每个组件一个演示，新增组件必须登记）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`message/`（分页 + 左滑 + 偏好设置）、`community/PostEditorPage.kt`（发帖：选图 + 话题 + 草稿）、`assistant/`（助手）、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（动态卡片渲染）。
+- 参考实现：`main/MainPage.kt`（四个 Tab 和助手圆钮的拼装，增删 Tab 只改 `mainTabs`；「我的」是独立页面，从各页左上角的 `MeAvatar` 进）、`community/` `mall/` `car/` `service/` `me/`（业务 Tab）、`community/PostDetailPage.kt` `service/BookingPage.kt` `feedback/FeedbackPage.kt` `car/GaragePage.kt`（用 ViewModel 的页面）、`toolbox/`（演示入口）、`toolbox/catalog/`（组件目录，每个组件一个演示，新增组件必须登记）、`demo/*`（每项能力的用法）、`debug/DebugPage.kt`、`message/`（分页 + 左滑 + 偏好设置）、`community/PostEditorPage.kt`（发帖：选图 + 话题 + 草稿）、`assistant/`（助手）、`pages/LoginPage.kt`（表单 + UseCase + 回跳）、`genui/`（动态卡片渲染）。
 
 ### 页面用原生写（逻辑仍共享）
 地图、相机、已有原生页等不适合 Kuikly 的页面：页面用原生写，逻辑照样写在 domain，原生页面经 `AppHost` 调用（与 Kuikly 页面同一份登录态 / 环境 / 主题 / 埋点）。

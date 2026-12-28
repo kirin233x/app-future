@@ -14,7 +14,7 @@ import com.carai.app.uikit.page.Kit
  * Router.replace(Pages.PAY_RESULT)               // 替换当前页
  * Router.back()                                  // 关闭当前页
  * Router.backTo(2) / Router.backTo(Pages.ORDER)  // 退两级 / 退到指定页
- * Router.toMain("me")                            // 清掉上面的页面，主页切到「我的」
+ * Router.toMain("service")                       // 清掉上面的页面，主页切到「服务」
  *
  * val city = Router.pushForResult<String>(Pages.CITY) ?: return   // 等结果；用户直接返回时为 null
  * Router.back("beijing")                                          // 目标页交回结果

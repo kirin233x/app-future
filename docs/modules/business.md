@@ -1,7 +1,7 @@
 # 业务模块 `domain.*`
 
 ## 职责
-五个 Tab 的业务模型、接口与全局状态。纯 Kotlin，Kuikly 页面与原生页面共用；页面在 `shared-ui-kuikly` 的同名目录。
+四个 Tab 和「我的」的业务模型、接口与全局状态。纯 Kotlin，Kuikly 页面与原生页面共用；页面在 `shared-ui-kuikly` 的同名目录。
 
 ## 入口（页面里 `graph.xxx`）
 每个业务模块一个容器，里面是它的 Repository、UseCase 和 ViewModel；全部成员直接看对应的 `XxxGraph.kt`。

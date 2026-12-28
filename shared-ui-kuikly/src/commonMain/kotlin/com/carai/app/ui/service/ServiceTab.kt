@@ -13,6 +13,7 @@ import com.carai.app.domain.config.AppExperiments
 import com.carai.app.domain.genui.OpsCard
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.MeAvatar
 import com.carai.app.ui.common.rememberExperiment
 import com.carai.app.ui.genui.render.RenderEnv
 import com.carai.app.ui.genui.render.RenderNode
@@ -41,6 +42,7 @@ import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.ui.Modifier
@@ -53,7 +55,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
     val home = rememberResource { graph.service.serviceRepository.home() }
     val openLink = rememberLinkOpener(WebScenes.ACTIVITY.id)
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        AppTopBar(i18n("common_service"), insets.top, showBack = false)
+        AppTopBar(i18n("common_service"), insets.top, left = { MeAvatar(graph, Modifier.padding(start = 2.dp)) })
         StateView(home.loadState, onRetry = home::reload) {
             val h = home.value ?: return@StateView
             val list = rememberLazyListState()

@@ -50,7 +50,7 @@
     [views addObject:[self button:@"打开 Kuikly 页面「个人资料」（需登录）" action:@selector(openProfile)]];
     [views addObject:[self button:@"app.info（可用接口清单）" action:@selector(appInfo)]];
     [views addObject:[self button:@"返回并带结果" action:@selector(goBack)]];
-    [views addObject:[self button:@"回主页「我的」" action:@selector(goMain)]];
+    [views addObject:[self button:@"回主页「服务」" action:@selector(goMain)]];
     [views addObject:_output];
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:views];
@@ -152,7 +152,7 @@
 }
 
 - (void)goMain {
-    [KRAppApi call:@"router.toMain" params:@{@"tab": @"me"} completion:^(NSDictionary *r) {}];
+    [KRAppApi call:@"router.toMain" params:@{@"tab": @"service"} completion:^(NSDictionary *r) {}];
 }
 
 @end

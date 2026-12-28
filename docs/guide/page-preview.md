@@ -3,7 +3,7 @@
 `scripts/preview.sh` 用 Robolectric 在 JVM 上运行**真实的** Kuikly 页面（Android 渲染引擎 + 共享代码 + Mock 接口）并截图，约 30 秒。改完 UI 先看图，再上真机。
 
 ```bash
-scripts/preview.sh 'home?tab=me' 'component_demo?id=icons'
+scripts/preview.sh 'me' 'component_demo?id=icons'
 ```
 
 图片输出到 `androidApp/build/previews/`（2 倍图，786×1704；坐标单位是 dp，= 图片像素 ÷ 2）。

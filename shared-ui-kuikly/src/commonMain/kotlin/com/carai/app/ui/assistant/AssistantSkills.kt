@@ -21,7 +21,7 @@ internal object AssistantSkills {
         PageTarget(Pages.HOME, "社区", "论坛", "帖子", params = mapOf("tab" to "community")),
         PageTarget(Pages.HOME, "精选商城", "商城", "精选", "商店", params = mapOf("tab" to "mall")),
         PageTarget(Pages.HOME, "服务", "服务页", params = mapOf("tab" to "service")),
-        PageTarget(Pages.HOME, "我的", "个人中心", params = mapOf("tab" to "me")),
+        PageTarget(Pages.ME, "我的", "个人中心"),
         PageTarget(Pages.SETTINGS, "设置", "系统设置", "app设置", tasks = listOf("退出登录", "退出账号", "清理缓存", "清除缓存", "切换语言", "换成英文", "字体调大一点", "字调大一点", "调整字号", "换主题色")),
         PageTarget(Pages.NOTIFICATION_SETTINGS, "通知设置", "消息设置", "推送设置", "免打扰设置"),
         PageTarget(Pages.MESSAGE_CENTER, "消息中心", "消息", "通知", "我的消息"),

@@ -129,10 +129,22 @@ class PageStackTest {
         push(Pages.TOOLBOX)
         val home = task.first().get()
         resumed.clear()
-        assertTrue(router.toMain("me")); settle()
+        assertTrue(router.toMain("service")); settle()
         assertStack(Pages.HOME)
         assertEquals(listOf(Pages.HOME), resumed)
         assertTrue("主页没有重建", home === task.single().get())
+    }
+
+    /** 「我的」以前是主页的一个 Tab，推送和网页里的旧链接还在用 */
+    @Test
+    fun oldMeTabLinksOpenTheMePage() {
+        launch(); push(Pages.SETTINGS)
+        assertTrue(router.openUrl("carai://home?tab=me")); settle()
+        assertStack(Pages.HOME, Pages.ME)
+        router.back(); settle()
+        assertStack(Pages.HOME)
+        assertTrue(router.toMain("me")); settle()
+        assertStack(Pages.HOME, Pages.ME)
     }
 
     @Test

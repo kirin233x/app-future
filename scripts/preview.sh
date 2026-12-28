@@ -1,6 +1,6 @@
 #!/bin/bash
 # 渲染 Kuikly 页面并截图（JVM，无需手机）。说明见 docs/guide/page-preview.md
-#   scripts/preview.sh 'home?tab=me' 'component_demo?id=icons swipe:200,700,200,100 wait:500'
+#   scripts/preview.sh 'me' 'component_demo?id=icons swipe:200,700,200,100 wait:500'
 #   UI_LANG=en SKIN=teal FONT=xlarge scripts/preview.sh settings
 #   SIZE=890x626 scripts/preview.sh 'home?tab=car'        # iPhone Duo 展开；合上 466x678
 #   THEME=dark GUEST=1 OUT=/tmp/shots scripts/preview.sh home

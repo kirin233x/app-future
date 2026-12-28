@@ -15,7 +15,7 @@ Router.replace(Pages.PAY_RESULT)                       // 替换当前页
 Router.back()                                          // 关闭当前页
 Router.backTo(2)                                       // 退两级，中间页不会闪过
 Router.backTo(Pages.ORDER)                             // 退到最近的该页，不在栈里返回 false
-Router.toMain("me")                                    // 清掉主页上面的所有页面，并切到「我的」
+Router.toMain("service")                               // 清掉主页上面的所有页面，并切到「服务」
 
 val city = Router.pushForResult<String>(Pages.CITY) ?: return   // 挂起等结果
 Router.back("beijing")                                          // 目标页交回结果
@@ -28,7 +28,7 @@ Router.back("beijing")                                          // 目标页交�
 | `back(result?)` | 400ms 内连点只退一页；主页上调用没有效果，不会退出 App |
 | `backTo(delta)` | `<= 0` 无操作；超过栈深时退到主页 |
 | `backTo(page)` | 不在栈里返回 false，不跳转 |
-| `toMain(tab?)` | 主页不在栈里时新建主页并清掉其余页面。`push(Pages.HOME)`、`carai://home?tab=me` 等价于它 |
+| `toMain(tab?)` | 主页不在栈里时新建主页并清掉其余页面。`push(Pages.HOME)`、`carai://home?tab=service` 等价于它。旧链接 `tab=me` 会在主页上打开 `Pages.ME` |
 | `pushForResult<T>(...)` | 返回键、手势返回、被清栈、被拒绝、类型不符都返回 `null`，不会一直挂起。中途经过登录 / 被 `replace` 时，由最后替换上来的页面给结果。发起方页面销毁后不再交付 |
 | `openUrl(url, source)` | 不是本 App 的链接返回 false |
 | `ensure(vararg RouteRequirement)` | 按钮级前置条件：满足返回 true，否则跳引导页并返回 false |

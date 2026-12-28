@@ -63,7 +63,8 @@ internal abstract class PageTest {
 
     protected fun tapTab(root: View, index: Int) {
         val d = root.resources.displayMetrics
-        val x = root.width / d.density / 5 * (index + 0.5f)
+        // 四个 Tab 的胶囊，右边是助手圆钮：两侧各留 16，间隔 10，圆钮 62
+        val x = 16 + (root.width / d.density - 32 - 72) / 4 * (index + 0.5f)
         val y = root.height / d.density - 40
         gesture(root, x, y, x, y, 60)
     }
@@ -91,7 +92,7 @@ internal abstract class PageTest {
             Agreements.all.forEach { graph.agreements.accept(it) }
         }
         // 引导会盖住爱车页，要看引导用 component_demo?id=guide
-        graph.core.seen.mark("car.header")
+        graph.core.seen.mark("car.header", 2)
         graph.core.theme.setMode(if (System.getProperty("preview.theme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
         // 不跟随运行环境的语言和字号，截图才稳定
         graph.core.i18n.select(AppLanguage.of(System.getProperty("preview.lang")) ?: AppLanguage.DEFAULT)

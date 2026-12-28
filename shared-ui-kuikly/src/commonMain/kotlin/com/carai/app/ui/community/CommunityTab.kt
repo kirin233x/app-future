@@ -30,6 +30,7 @@ import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
+import com.carai.app.ui.common.MeAvatar
 import com.carai.app.ui.common.rememberExperiment
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
@@ -127,7 +128,8 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
 
     SplitLayout(false, Modifier.fillMaxSize(), ratio = 0.46f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
         Column(Modifier.fillMaxSize().background(AppColors.cardBg).padding(top = insets.top.dp)) {
-            Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 6.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                MeAvatar(graph, Modifier.padding(end = 4.dp))
                 SearchBar("", {}, Modifier.weight(1f), placeholder = i18n("common_search_posts_and_topics"), onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "community")) })
                 AppIconButton(AppIcons.ADD, i18n("community_new_post")) { Router.push(Pages.POST_EDITOR) }
             }

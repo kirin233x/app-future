@@ -23,7 +23,7 @@ data class BadgeValue(val count: Int = 0, val dot: Boolean = false) {
  * 数字直接跟着业务的未读数走，这里不另存一份；同一条路径只登记一次，再登记是替换，所以不会重复计数。
  * ```
  * core.badges.count("me/messages", messages.unreadTotal)     // 未读数
- * core.badges.news("me/assistant")                           // 新功能，打开过就消失
+ * core.badges.news("assistant")                              // 新功能，打开过就消失
  * val badge by remember { core.badges.of("me") }.collectAsState(BadgeValue())
  * ```
  */

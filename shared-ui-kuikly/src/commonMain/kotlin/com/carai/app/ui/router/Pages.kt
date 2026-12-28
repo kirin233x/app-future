@@ -13,9 +13,10 @@ import com.tencent.kuikly.core.manager.BridgeManager
 
 /** 页面名常量：与 @Page("xxx") 一致；宿主默认首页是 [HOME]。原生页面名见 core 的 NativePages */
 object Pages {
-    const val HOME = "home"          // 五个 Tab 的主页，参数 tab=community|mall|car|service|me 指定初始 Tab
+    const val HOME = "home"          // 四个 Tab 的主页，参数 tab=community|mall|car|service 指定初始 Tab；旧链接 tab=me 打开 [ME]
     const val LOGIN = "login"
     const val AGREEMENT = "agreement"            // id=协议 id；view=1 只读
+    const val ME = "me"              // 我的
     const val SETTINGS = "settings"
     const val DELETE_ACCOUNT = "delete_account"
     const val STORAGE = "storage"                // 存储空间
@@ -120,6 +121,7 @@ object AppRoutes {
             RouteMeta(Pages.LOGIN, "登录", transition = RouteTransition.BOTTOM, launchMode = LaunchMode.SINGLE_TOP),
             RouteMeta(Pages.AGREEMENT, "协议", skipGlobalRequirements = true, launchMode = LaunchMode.SINGLE_TOP),
             RouteMeta(Pages.NOT_FOUND, "页面不存在", skipGlobalRequirements = true, launchMode = LaunchMode.SINGLE_TOP),
+            RouteMeta(Pages.ME, "我的", exported = true, launchMode = LaunchMode.SINGLE_TOP),
             RouteMeta(Pages.SETTINGS, "设置"),
             RouteMeta(Pages.DELETE_ACCOUNT, "注销账号", requires = setOf(LoginRequired)),
             RouteMeta(Pages.STORAGE, "存储空间"),

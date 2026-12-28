@@ -54,6 +54,7 @@ class TopBarAction(
  * ```
  * @param subtitle 第二行小字（车牌、在线状态）
  * @param actions 右侧操作，最多三个；更复杂的内容用 [right]
+ * @param left 左侧换成别的内容（主页的头像），不再显示返回按钮
  * @param onBack 默认关闭当前页；有未保存内容时传入自己的处理
  */
 @Composable
@@ -65,11 +66,12 @@ fun AppTopBar(
     actions: List<TopBarAction> = emptyList(),
     onBack: () -> Unit = { Router.back() },
     containerColor: Color = AppColors.cardBg,
+    left: (@Composable () -> Unit)? = null,
     right: (@Composable () -> Unit)? = null,
 ) {
     TopBarLayout(
         Modifier.background(containerColor).padding(top = topInset.dp),
-        left = { if (showBack) TopBarButton(AppIcons.BACK, i18n("ui_back"), onClick = onBack) },
+        left = { if (left != null) left() else if (showBack) TopBarButton(AppIcons.BACK, i18n("ui_back"), onClick = onBack) },
         center = { TopBarTitle(title, subtitle) },
         right = {
             actions.forEach { TopBarActionView(it, AppColors.textPrimary) }
