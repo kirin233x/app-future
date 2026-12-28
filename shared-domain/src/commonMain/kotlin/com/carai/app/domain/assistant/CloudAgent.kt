@@ -51,10 +51,14 @@ class CloudAgent(
     private val registry: AssistantRegistry,
     private val components: ComponentRegistry = ComponentRegistry.default(),
     private val clock: AppClock = SystemClock,
+    /** 可不可以让模型组合卡片，关掉后只要文字 */
+    private val cards: () -> Boolean = { true },
     private val allowed: (AssistantFunction) -> Boolean,
 ) {
     private val calculator = Calculator(registry)
     private var conversation = Conversation()
+
+    val composesCards: Boolean get() = cards()
 
     fun clear() { conversation = Conversation() }
 
@@ -84,13 +88,14 @@ class CloudAgent(
 
     private suspend fun answer(question: String, readOnly: Boolean, brief: Boolean, shown: List<MessageBlock>?, events: AnswerEvents): CloudResult {
         val tools = registry.toToolRegistry(readOnly)
-        val offered = JsonArray(tools.toOpenAiTools() + ToolRegistry(listOf(Calculator.tool)).toOpenAiTools() + listOfNotNull(AnswerProtocol.tool.takeUnless { brief }))
+        val textOnly = brief || !cards()
+        val offered = JsonArray(tools.toOpenAiTools() + ToolRegistry(listOf(Calculator.tool)).toOpenAiTools() + listOfNotNull(AnswerProtocol.tool.takeUnless { textOnly }))
         val messages = mutableListOf<JsonElement>()
-        messages += LlmClient.message("system", (if (brief) PROMPT + BRIEF else PROMPT + CARDS + components.promptSpec()) + if (readOnly) READ_ONLY else "")
+        messages += LlmClient.message("system", (if (brief) PROMPT + BRIEF else if (textOnly) PROMPT else PROMPT + CARDS + components.promptSpec()) + if (readOnly) READ_ONLY else "")
         messages += conversation.messages
         messages += LlmClient.message("user", if (shown == null) question else "$question\n（上一个回答没有显示完整，已经显示的是：${shown.joinToString("\n") { it.spoken() }}。只补上缺的部分，不要重复）")
         repeat(MAX_ROUNDS) {
-            val answer = LiveAnswer(tools, question, brief)
+            val answer = LiveAnswer(tools, question, textOnly)
             val turn = when (val r = llm.chat(messages, offered) { events.show(answer.update(it)) }) {
                 is AppResult.Failure -> return CloudResult.Failed(r.error.message)
                 is AppResult.Success -> r.value
@@ -121,25 +126,27 @@ class CloudAgent(
     }
 
     /** 一轮回复：`content` 是正文，[AnswerProtocol.TOOL] 的参数是一组块，正文在前 */
-    private inner class LiveAnswer(tools: ToolRegistry, question: String, private val brief: Boolean) {
+    private inner class LiveAnswer(tools: ToolRegistry, question: String, private val textOnly: Boolean) {
         private val data = conversation.data
         private val numbers = if (data.keys.isNotEmpty()) NumberCheck(question, data) else null
         private val protocol = AnswerProtocol(DslParser(components, tools), data, numbers)
 
         fun update(partial: LlmPartial): AnswerDraft {
             // 有的模型不调用工具，把整份协议写在正文里
-            if (partial.text.trimStart().startsWith("{")) return protocol.update(partial.text)
+            if (partial.text.trimStart().startsWith("{")) return protocol.update(partial.text).let { AnswerDraft(allowed(it.blocks), allowed(it.blocks.take(it.done)).size) }
             val text = text(partial.text)
-            val more = partial.arguments(AnswerProtocol.TOOL)?.takeUnless { brief }?.let(protocol::update) ?: return AnswerDraft(text, 0)
+            val more = partial.arguments(AnswerProtocol.TOOL)?.takeUnless { textOnly }?.let(protocol::update) ?: return AnswerDraft(text, 0)
             return AnswerDraft(text + more.blocks, text.size + more.done)
         }
 
         fun finish(turn: LlmTurn): List<MessageBlock> {
             val tool = turn.toolCalls.firstOrNull { it.name == AnswerProtocol.TOOL }
-            if (tool == null && AnswerProtocol.envelope(turn.content)) return protocol.finish(turn.content)
+            if (tool == null && AnswerProtocol.envelope(turn.content)) return allowed(protocol.finish(turn.content))
             val all = text(turn.content).map { if (numbers?.passes(turn.content) == false) it.copy(unchecked = true) else it } + tool?.let { protocol.finish(it.raw) }.orEmpty()
-            return if (brief) all.filterIsInstance<MessageBlock.Text>() else all
+            return allowed(all)
         }
+
+        private fun allowed(blocks: List<MessageBlock>) = if (textOnly) blocks.filterIsInstance<MessageBlock.Text>() else blocks
 
         private fun text(content: String) = listOfNotNull(content.trim().take(MAX_TEXT).takeIf { it.isNotEmpty() }?.let { MessageBlock.Text("content", Binder.markdown(it, data)) })
     }

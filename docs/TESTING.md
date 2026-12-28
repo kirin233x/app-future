@@ -105,6 +105,8 @@ python3 tools/release/check.py android
 | `VerifyTest` `PromotionTest` `VehicleWidgetTest` `DeviceIdentityTest` | 指纹签名与短信、密钥失效后关闭、按账号开通；开屏只用下载好的图、弹窗次数上限；小组件跟随车况；安装标识在同意隐私协议后才发送 |
 | `HomeWidgetsTest`（androidApp） | 小组件没数据时显示提示、有数据时显示共享层给的内容 |
 | `WebFileChooserTest`（androidApp） | 网页选文件：类型过滤、取消后能再点、不收本 App 的私有文件 |
+| `AssistantStreamTest`（androidApp） | 假模型经真实网络层显示在助手页：长文、混排、历史、纯文字回退；划走后不拉回、写完不重建；打印性能数据 |
+| `UnlockNoticeCardTest`（androidApp） | 断网时点两次解锁，车辆控制页出现提醒，点「已解决」收起 |
 | `PagePreviewTest.keyboardDoesNotCoverTheField`（androidApp） | 键盘弹起后输入框露在键盘上方，收起后页面恢复 |
 | `KRAppWebViewTest`（androidApp） | 键盘弹起时网页只让出被挡住的部分 |
 | `AlbumReaderTest`、`MediaPickerPageTest`（androidApp） | 读相册的分页、筛选、压缩、超大视频，不能读别的应用的内容；选满后不能再选，没有权限时引导去设置，回来自动刷新 |

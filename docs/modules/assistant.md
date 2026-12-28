@@ -187,6 +187,19 @@ output = QueryOutput(
 - 没听懂或猜错的话，回复里有「反馈这句话」按钮：打开反馈页并填好原话，用户自己提交才会发出去。这是攒真实语料的来源；App 不会自动上传没听懂的话。
 - 发给云端的是用户原话、功能说明和查询结果（如电量、胎压）。上线前要在隐私协议里写明。
 
+## 出问题时怎么关
+
+都是远程开关，调试面板能切换。关掉哪一个都不影响登录、授权、控车确认和问原因时只查询，`AssistantFallbackTest` 把全部组合都试过。
+
+| 开关 | 关掉以后 |
+|---|---|
+| `assistant_cloud_enabled` | 不请求大模型，只用本地识别和默认卡片 |
+| `assistant_cloud_cards_enabled` | 大模型只回文字；查数据的问题直接用本地默认卡片 |
+| `assistant_markdown_enabled` | 正文去掉标记，显示成纯文字 |
+| `unlock_notice_enabled` | 不再提醒解锁连续失败，已经显示的撤掉 |
+
+大模型连续出错时不用手动关：熔断 `assistant_cloud` 会自动停用一会儿，退回本地。
+
 ## 联调
 
 「我的 → 调试面板 → 助手联调」（仅调试包）：输入一句话，看由哪一步认出来（原话 / 否定 / 拆句 / 句式 / 小模型）、模型的把握、参数、风险和前置条件。只分析，不执行，也不联网。
@@ -199,4 +212,4 @@ output = QueryOutput(
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`CommandDiagnosisTest`（解锁诊断的每种证据、撤权、换号、恶意文字）、`UnlockNoticeTest`（连续失败提醒的边界、撤回、重启、跨车和跨账号）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`CommandDiagnosisTest`（解锁诊断的每种证据、撤权、换号、恶意文字）、`AssistantFallbackTest`（各开关的组合关掉以后还能用、规则不放松）、`UnlockNoticeTest`（连续失败提醒的边界、撤回、重启、跨车和跨账号）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。从网络到界面的完整过程、长文和性能在 androidApp 的 `AssistantStreamTest`。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。

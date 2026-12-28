@@ -56,6 +56,8 @@ internal class FrameMeter(private val label: String) : IBridgeCallObserver {
         lastCpu = now
     }
 
+    fun count(name: String): Int = counts[name]?.get() ?: 0
+
     fun report() {
         BridgeManager.currentPageId = pageId
         BridgeManager.removeCallObserver()

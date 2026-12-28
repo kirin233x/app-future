@@ -208,6 +208,8 @@ class AssistantSession(
      * 小模型猜出来的（把握不到 1）不管是什么都交给云端：「总结一下这周，再给点建议」会被它听成意见反馈
      */
     private fun composed(plan: LocalPlan.Run, input: String): Boolean {
+        // 云端不能组合卡片时，本地的默认卡片更好；只要一句话的不受影响
+        if (cloud()?.composesCards == false && Presentation.of(input) != Presentation.BRIEF) return false
         val queries = plan.calls.all { registry[it.name]?.risk == FunctionRisk.QUERY }
         return if (Presentation.of(input) != null) queries || plan.confidence < 1f else queries && plan.calls.size > 1
     }

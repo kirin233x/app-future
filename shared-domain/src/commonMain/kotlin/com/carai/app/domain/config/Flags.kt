@@ -13,6 +13,10 @@ object Flags {
     val REALTIME = ConfigKey.bool("realtime_enabled", false)
     /** 助手的云端大模型；关掉后只用本地识别 */
     val CLOUD_ASSISTANT = ConfigKey.bool("assistant_cloud_enabled", true)
+    /** 大模型能不能组合卡片；关掉后它只回文字，查数据的问题用本地的默认卡片 */
+    val CLOUD_CARDS = ConfigKey.bool("assistant_cloud_cards_enabled", true)
+    /** 助手的正文按 Markdown 排版；关掉后去掉标记，显示成纯文字 */
+    val ASSISTANT_MARKDOWN = ConfigKey.bool("assistant_markdown_enabled", true)
     /** 精选顶部的运营图和公告 */
     val MALL_PROMOS = ConfigKey.bool("mall_promos_enabled", true)
     /** 解锁连续失败时的提醒；关掉后已经显示的也马上撤掉。打开了也要用户自己同意才提醒 */
@@ -25,5 +29,5 @@ object Flags {
     val WEB_SITES = ConfigKey.json("web_sites", emptyList(), ListSerializer(WebSite.serializer()))
 
     /** 调试面板可切换的开关 */
-    val switches = listOf(SCAN, REALTIME, CLOUD_ASSISTANT, MALL_PROMOS, UNLOCK_NOTICE)
+    val switches = listOf(SCAN, REALTIME, CLOUD_ASSISTANT, CLOUD_CARDS, ASSISTANT_MARKDOWN, MALL_PROMOS, UNLOCK_NOTICE)
 }

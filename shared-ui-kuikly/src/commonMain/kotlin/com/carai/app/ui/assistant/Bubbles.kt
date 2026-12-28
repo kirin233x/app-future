@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.json.asString
+import com.carai.app.core.markdown.Markdown
 import com.carai.app.domain.assistant.AnswerSource
 import com.carai.app.domain.assistant.AssistantMessage
 import com.carai.app.domain.assistant.ConfirmState
@@ -71,10 +72,10 @@ internal fun ThinkingBubble(doing: String) = AssistantBubble {
     if (doing.isNotEmpty()) HintText(doing)
 }
 
-/** 助手的一条回答：几块按顺序排，正文是 Markdown，卡片单独一块底色。旧的一句话、默认卡片也按块显示 */
+/** 助手的一条回答：几块按顺序排，正文是 Markdown，卡片单独一块底色。旧的一句话、默认卡片也按块显示。[rich] 为 false 时正文只显示文字 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: List<String>, onSay: (String) -> Unit, onRetry: () -> Unit = {}, onAct: (FunctionCall, String) -> Unit) {
+internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: List<String>, onSay: (String) -> Unit, onRetry: () -> Unit = {}, rich: Boolean = true, onAct: (FunctionCall, String) -> Unit) {
     val act by rememberUpdatedState(onAct)
     val env = remember {
         RenderEnv({ action, label -> act(FunctionCall(action.tool, action.args.mapNotNull { (k, v) -> v.asString()?.let { k to it } }.toMap()), label) }, ModuleViews.cards)
@@ -85,7 +86,11 @@ internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: 
             blocks.forEachIndexed { i, b ->
                 key(b.id) {
                     when (b) {
-                        is MessageBlock.Text -> AssistantBubble { MarkdownText(b.markdown, streaming = streaming && i == blocks.lastIndex, color = if ((m as? AssistantMessage.Reply)?.failed == true) AppColors.danger else AppColors.textPrimary) }
+                        is MessageBlock.Text -> AssistantBubble {
+                            val color = if ((m as? AssistantMessage.Reply)?.failed == true) AppColors.danger else AppColors.textPrimary
+                            if (rich) MarkdownText(b.markdown, streaming = streaming && i == blocks.lastIndex, color = color)
+                            else Text(remember(b.markdown) { Markdown.plainText(b.markdown) }, style = TextStyle(fontSize = AppFonts.body, color = color, lineHeight = 22.sp * AppFonts.scale))
+                        }
                         is MessageBlock.Card -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.cardBg).padding(AppDimens.space4)) { RenderNode(b.node, b.data, env, "card-${m.id}-${b.id}") }
                         is MessageBlock.Pending -> AssistantBubble { LoadingDots(color = AppColors.textSecondary) }
                         is MessageBlock.Broken -> HintText(b.reason)
