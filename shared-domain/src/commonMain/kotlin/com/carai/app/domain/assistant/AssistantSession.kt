@@ -11,6 +11,7 @@ import com.carai.app.domain.assistant.answer.blocks
 import com.carai.app.domain.assistant.understand.Inquiry
 import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
+import com.carai.app.domain.assistant.understand.Presentation
 import com.carai.app.domain.assistant.understand.SpokenDelay
 import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.DslParser
@@ -132,16 +133,27 @@ class AssistantSession(
             readOnly = plan is LocalPlan.Inquire || (plan as? LocalPlan.Run)?.readOnly == true
             if (question != null && !readOnly && answer(question, input, isCommand = plan is LocalPlan.Run || plan is LocalPlan.Declined)) return@exclusive
             when (plan) {
-                is LocalPlan.Run -> {
-                    log.i("local: ${plan.calls.joinToString { it.name }} confidence=${plan.confidence}")
-                    for (c in plan.calls) if (!invoke(c, input, AnswerSource.LOCAL)) break
-                }
+                is LocalPlan.Run -> if (composed(plan, input)) askCloud(input) { run(plan, input) } else run(plan, input)
                 is LocalPlan.Unsure -> askCloud(input) { suggest(plan.call, plan.problem, input) }
                 is LocalPlan.Declined -> say("好的，先不${registry[plan.function]?.title}")
                 LocalPlan.Inquire -> askCloud(input) { say("我只帮你查原因，没有执行任何操作。这个原因我现在查不到，可以先看看车况，或把情况反馈给我们。", listOfNotNull(registry["vehicle_status"]?.suggestion) + reportable(input)) }
                 LocalPlan.NotFound -> askCloud(input) { unknown(input) }
             }
         }
+    }
+
+    private suspend fun run(plan: LocalPlan.Run, input: String) {
+        log.i("local: ${plan.calls.joinToString { it.name }} confidence=${plan.confidence}")
+        for (c in plan.calls) if (!invoke(c, input, AnswerSource.LOCAL)) break
+    }
+
+    /**
+     * 本地只会显示默认卡片。用户要总结、对比、换样式，或一次问了几样，有云端就交给云端组织。
+     * 小模型猜出来的（把握不到 1）不管是什么都交给云端：「总结一下这周，再给点建议」会被它听成意见反馈
+     */
+    private fun composed(plan: LocalPlan.Run, input: String): Boolean {
+        val queries = plan.calls.all { registry[it.name]?.risk == FunctionRisk.QUERY }
+        return if (Presentation.of(input) != null) queries || plan.confidence < 1f else queries && plan.calls.size > 1
     }
 
     /** 把 [input] 当作对 [question] 的回答；不像回答时返回 false，按一句新的话处理。明确的新指令优先于补参数 */
@@ -239,6 +251,7 @@ class AssistantSession(
             return true
         }
         val reply = thinking { run(f, call) }
+        cloud()?.observe(said, f, reply)
         if (f.risk != FunctionRisk.QUERY) remember((reply as? AssistantReply.Text)?.undo)
         show(reply, source)
         return reply !is AssistantReply.Failed
@@ -285,13 +298,13 @@ class AssistantSession(
         }
     }
 
-    private suspend fun askCloud(input: String, otherwise: () -> Unit) {
+    private suspend fun askCloud(input: String, otherwise: suspend () -> Unit) {
         val agent = cloud() ?: return otherwise()
         // 「思考中」原地变成回答，边生成边显示；没有得到回答就收起来
         val id = add { AssistantMessage.Thinking(it) }
         var kept = false
         val result = try {
-            agent.ask(input, readOnly) { blocks -> update(if (blocks.isEmpty()) AssistantMessage.Thinking(id) else AssistantMessage.Answer(id, blocks)) }.also { r ->
+            agent.ask(input, readOnly, brief = Presentation.of(input) == Presentation.BRIEF) { blocks -> update(if (blocks.isEmpty()) AssistantMessage.Thinking(id) else AssistantMessage.Answer(id, blocks)) }.also { r ->
                 if (r is CloudResult.Answer) {
                     update(AssistantMessage.Answer(id, r.blocks.ifEmpty { listOf(MessageBlock.Text("empty", "我没想好怎么回答，换个说法试试")) }, done = true))
                     kept = true

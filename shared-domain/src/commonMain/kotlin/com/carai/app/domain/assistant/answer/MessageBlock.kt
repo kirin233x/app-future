@@ -9,8 +9,8 @@ import com.carai.app.domain.genui.dsl.UiNode
 sealed interface MessageBlock {
     val id: String
 
-    /** 正文，Markdown。引用的数据已经填好 */
-    data class Text(override val id: String, val markdown: String) : MessageBlock
+    /** 正文，Markdown。引用的数据已经填好。[unchecked]：里面有模型自己写的数字，在查到的数据里找不到 */
+    data class Text(override val id: String, val markdown: String, val unchecked: Boolean = false) : MessageBlock
     /** 动态卡片，已经校验过 */
     data class Card(override val id: String, val node: UiNode, val data: DataContext) : MessageBlock
     /** 还没有生成完的卡片：只占位，不显示半张 */

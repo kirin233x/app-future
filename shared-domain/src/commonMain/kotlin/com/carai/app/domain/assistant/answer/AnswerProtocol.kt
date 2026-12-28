@@ -22,8 +22,9 @@ import kotlinx.serialization.json.buildJsonObject
  *   {"id": "b", "type": "card", "node": {"type": "Chart", "props": {…}}}]}
  * ```
  * 一块写坏了只影响它自己；版本不认识、超出数量时说明原因，不显示原文。
+ * @param numbers 查过数据以后才传，检查正文里的数字是不是查到的
  */
-class AnswerProtocol(private val parser: DslParser, private val data: DataContext) {
+class AnswerProtocol(private val parser: DslParser, private val data: DataContext, private val numbers: NumberCheck? = null) {
     private val scanner = BlockScanner()
     private val blocks = ArrayList<MessageBlock>()
     private val ids = HashSet<String>()
@@ -61,7 +62,7 @@ class AnswerProtocol(private val parser: DslParser, private val data: DataContex
             "markdown" -> {
                 val text = json["text"].asString()?.trim().orEmpty()
                 chars += text.length
-                if (text.isEmpty()) broken(id, "没有内容") else if (chars > MAX_CHARS) broken(id, "内容太长") else MessageBlock.Text(id, fill(text))
+                if (text.isEmpty()) broken(id, "没有内容") else if (chars > MAX_CHARS) broken(id, "内容太长") else MessageBlock.Text(id, fill(text), unchecked = numbers?.passes(text) == false)
             }
             "card" -> json["node"]?.let { parser.parse(it).root }?.let { MessageBlock.Card(id, it, data) } ?: broken(id, "卡片不完整")
             else -> broken(id, "不认识的类型 $type")

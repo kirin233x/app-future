@@ -355,6 +355,7 @@
   "assistant_confirm": "确认",
   "assistant_on_device": "本机识别",
   "assistant_ai_generated": "由大模型生成，请注意核对",
+  "assistant_numbers_unchecked": "由大模型生成，部分数字不是查询得到的，请核对",
 
   "benefit_no_coupons": "没有优惠券",
   "benefit_min_spend": "满 {0} 可用",

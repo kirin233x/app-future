@@ -112,6 +112,19 @@ output = QueryOutput(
 
 数据里的文字（昵称、商家名、控车记录的说明…）填进 Markdown 前会转义，里面的链接和标记不生效。
 
+## 谁来决定怎么显示
+
+| 问法 | 谁回答 | 样子 |
+|---|---|---|
+| 「这周开了多少公里」，本地认得出 | 本地，不联网 | 功能自带的默认卡片 |
+| 「总结一下」「和上周对比」「用表格」，或一句话问了几样 | 云端，出错或没有云端时退回本地默认卡片 | 模型自己选组件和顺序 |
+| 「只说一句」「不要图表」 | 云端 | 只有文字：这一次不把卡片工具给模型 |
+| 开空调、锁车 | 本地 | 和以前一样 |
+
+判断在 `understand/Presentation`。模型看得到的是登记过的字段，长列表只给前 10 项，画图时引用整个数组。查到的数据整次会话都留着（最近 12 份），追问可以继续引用；本地答过的查询也会记下来；清空对话就没有了。
+
+模型在正文里自己写的数字，如果在查到的数据和用户的话里都找不到，回答下面会提示「部分数字不是查询得到的，请核对」（`NumberCheck`）。
+
 ## 动态卡片
 
 沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。能用哪些组件看 `graph.cardComponents`：公共的加上业务模块在 `XxxGraph.cards` 登记的（如爱车的 `TireBoard`），新增步骤见[手册](../guide/ai-cookbook.md)，提示词会自动带上。
@@ -152,4 +165,4 @@ output = QueryOutput(
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端大模型没有用真实服务验证过。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。

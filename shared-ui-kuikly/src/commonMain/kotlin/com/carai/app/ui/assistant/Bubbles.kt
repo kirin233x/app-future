@@ -87,7 +87,7 @@ internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: 
                     }
                 }
             }
-            source(m)?.let { SourceLabel(it) }
+            source(m)?.let { SourceLabel(it, unchecked = blocks.any { b -> b is MessageBlock.Text && b.unchecked }) }
             if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                 suggestions.forEach { s -> Chip(s, selected = true) { onSay(s) } }
             }
@@ -144,7 +144,7 @@ private fun AssistantBubble(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SourceLabel(source: AnswerSource) = Text(
-    if (source == AnswerSource.LOCAL) i18n("assistant_on_device") else i18n("assistant_ai_generated"),
+private fun SourceLabel(source: AnswerSource, unchecked: Boolean) = Text(
+    if (source == AnswerSource.LOCAL) i18n("assistant_on_device") else if (unchecked) i18n("assistant_numbers_unchecked") else i18n("assistant_ai_generated"),
     style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textHint),
 )

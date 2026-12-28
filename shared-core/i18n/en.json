@@ -355,6 +355,7 @@
   "assistant_confirm": "Confirm",
   "assistant_on_device": "On-device",
   "assistant_ai_generated": "AI-generated. Please check important details.",
+  "assistant_numbers_unchecked": "AI-generated. Some figures did not come from your data, please check",
 
   "benefit_no_coupons": "No coupons",
   "benefit_min_spend": "Min. ¥{0}",
