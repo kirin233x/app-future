@@ -209,8 +209,12 @@
 | pickImages | `{source: album\|camera, maxCount: int, maxSide: int, quality: int}` | `{ok: true, images: [{path: string, width?: int, height?: int, size?: long, mimeType?: string}]}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`unavailable` 没有相机、相册应用或页面未就绪、`io` 读写失败 |
 | pickVideos | `{source: album\|camera, maxCount: int, maxBytes: long, maxSeconds: int}` | `{ok: true, videos: [{path: string, cover?: string, width?: int, height?: int, durationMs?: long, size?: long, mimeType?: string}]}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`unavailable` 没有相机、相册应用或页面未就绪、`io` 读写失败、`too_large` 视频太大 |
 | saveToAlbum：保存一张图片 | `{path: string}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`cancelled` 用户取消、`denied` 没有相册权限、`unavailable` 页面未就绪、`io` 读写失败 |
+| albums：直接读相册，要先有相册权限。鸿蒙不支持，固定返回 unsupported | `{kinds: image\|video\|all}` | `{ok: true, albums: [{id: string, name: string, count: int, cover?: string}], limited?: bool}` 或 `{ok: false, code, message}`，code：`unsupported` 系统不支持、`denied` 没有相册权限、`io` 读取失败 |
+| albumItems：相册里的内容，新的在前 | `{album: string, kinds: image\|video\|all, offset: int, limit: int}` | `{ok: true, items: [{id: string, uri: string, video: bool, durationMs?: long, size?: long}]}` 或 `{ok: false, code, message}`，code：`unsupported` 系统不支持、`denied` 没有相册权限、`io` 读取失败 |
+| exportItem：复制一个到缓存目录 `picked/`：照片压缩转正，视频原样。iOS 会先从 iCloud 下载 | `{id: string, maxSide: int, quality: int, maxBytes: long}` | `{ok: true, path: string, cover?: string, width?: int, height?: int, durationMs?: long, size?: long, mimeType?: string}` 或 `{ok: false, code, message}`，code：`unsupported` 系统不支持、`io` 读取失败或已被删除、`too_large` 视频太大 |
+| chooseMore：只允许了一部分照片时，再弹一次系统的选择框，关掉后回调 | `{}` | `{ok: true}` 或 `{ok: false, code, message}`，code：`unsupported` 系统不支持、`unavailable` 页面未就绪 |
 
-字段：`maxSide` 长边像素上限；`quality` JPEG 质量 1–100；`path` App 缓存目录 `picked/` 里的文件；`width` 像素，已按方向转正；`maxBytes` 有一个超过就返回 too_large，不留文件；`maxSeconds` 只限制拍摄时长；`cover` 第一帧，取不到时为空。
+字段：`maxSide` 长边像素上限；`quality` JPEG 质量 1–100；`path` App 缓存目录 `picked/` 里的文件；`width` 像素，已按方向转正；`maxBytes` 有一个超过就返回 too_large，不留文件；`maxSeconds` 只限制拍摄时长；`cover` 第一帧，取不到时为空；`id` 空 = 全部，排在第一个；`name` 「全部」不给名字，由界面显示；`cover` 最新一张的地址；`limited` 用户只允许看一部分；`uri` 缩略图地址，交给图片组件显示：Android `content://`，iOS `ph://`；`size` iOS 取不到，为 0；`maxBytes` 只限制视频；`cover` 视频第一帧。
 <!-- 结束 KRMediaModule -->
 
 <!-- 生成 KRBiometricModule -->

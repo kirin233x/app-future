@@ -26,7 +26,7 @@ import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
- * 选图 / 拍照 / 选视频（[VideoPicker]）Module（异步单次）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
+ * 选图 / 拍照 / 选视频（[VideoPicker]）/ 直接读相册（[AlbumReader]）Module（异步单次）。协议见 docs/modules/bridge.md（共享层实现 shared-core/.../bridge/ChannelServices.kt）。
  * - 相册：Android 13+ 系统 Photo Picker（无需权限），低版本 ACTION_GET_CONTENT
  * - 拍照：ACTION_IMAGE_CAPTURE 写到 FileProvider 提供的缓存文件（相机权限由共享层先申请）
  * - 保存到相册：Android 10+ 写自己的媒体文件不需要权限，更低版本先申请存储权限
@@ -36,6 +36,12 @@ class KRMediaModule : KuiklyRenderBaseModule() {
     override fun call(method: String, params: String?, callback: ((Any?) -> Unit)?): Any? {
         if (method == "saveToAlbum") { save(ModuleSupport.args(params).optString("path"), callback); return null }
         if (method == "pickVideos") { VideoPicker.pick(hostActivity ?: appContext, ModuleSupport.args(params), callback); return null }
+        when (method) {
+            "albums" -> { AlbumReader.albums(appContext, ModuleSupport.args(params), callback); return null }
+            "albumItems" -> { AlbumReader.items(appContext, ModuleSupport.args(params), callback); return null }
+            "exportItem" -> { AlbumReader.export(appContext, ModuleSupport.args(params), callback); return null }
+            "chooseMore" -> { AlbumReader.chooseMore(hostActivity, callback); return null }
+        }
         if (method != "pickImages") return super.call(method, params, callback)
         val a = ModuleSupport.args(params)
         val opts = Options(a.optString("source", "album"), a.optInt("maxCount", 1).coerceIn(1, 9), a.optInt("maxSide", 1920), a.optInt("quality", 80))
@@ -136,7 +142,7 @@ class KRMediaModule : KuiklyRenderBaseModule() {
             val out = JSONArray()
             val result = try {
                 val dir = File(ctx.cacheDir, "picked").apply { mkdirs() }
-                uris.forEachIndexed { i, uri -> compress(ctx, uri, File(dir, "img_${System.currentTimeMillis()}_$i.jpg"), o)?.let { out.put(it) } }
+                uris.forEachIndexed { i, uri -> compress(ctx, uri, File(dir, "img_${System.currentTimeMillis()}_$i.jpg"), o.maxSide, o.quality)?.let { out.put(it) } }
                 if (out.length() == 0) ModuleSupport.fail("io", "读取图片失败") else ModuleSupport.ok("images" to out)
             } catch (e: Throwable) {
                 ModuleSupport.fail("io", e.message ?: "读取图片失败")
@@ -147,30 +153,32 @@ class KRMediaModule : KuiklyRenderBaseModule() {
         }
     }
 
-    private fun compress(ctx: Context, uri: Uri, target: File, o: Options): JSONObject? {
-        val cr = ctx.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-        if (bounds.outWidth <= 0) return null
-        var sample = 1
-        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
-        if (o.maxSide > 0) while (longSide / (sample * 2) >= o.maxSide) sample *= 2
-        val decoded = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return null
-        val rotation = cr.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
-        val scale = if (o.maxSide > 0) minOf(1f, o.maxSide.toFloat() / maxOf(decoded.width, decoded.height)) else 1f
-        val matrix = Matrix().apply { if (scale < 1f) postScale(scale, scale); if (rotation != 0) postRotate(rotation.toFloat()) }
-        val bitmap = if (scale < 1f || rotation != 0) Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true) else decoded
-        FileOutputStream(target).use { bitmap.compress(Bitmap.CompressFormat.JPEG, o.quality.coerceIn(1, 100), it) }
-        val json = JSONObject().put("path", target.absolutePath).put("width", bitmap.width).put("height", bitmap.height)
-            .put("size", target.length()).put("mimeType", "image/jpeg")
-        if (bitmap !== decoded) decoded.recycle()
-        bitmap.recycle()
-        return json
-    }
-
     companion object {
         const val MODULE_NAME = "KRMediaModule"
         private const val WRITE = Manifest.permission.WRITE_EXTERNAL_STORAGE
         private val io = Executors.newSingleThreadExecutor()
+
+        /** 缩小、转正、存成 JPEG，读不了返回 null */
+        fun compress(ctx: Context, uri: Uri, target: File, maxSide: Int, quality: Int): JSONObject? {
+            val cr = ctx.contentResolver
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            // 只读尺寸时 decodeStream 固定返回 null，不能拿它判断失败
+            (cr.openInputStream(uri) ?: return null).use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0) return null
+            var sample = 1
+            val longSide = maxOf(bounds.outWidth, bounds.outHeight)
+            if (maxSide > 0) while (longSide / (sample * 2) >= maxSide) sample *= 2
+            val decoded = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return null
+            val rotation = cr.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
+            val scale = if (maxSide > 0) minOf(1f, maxSide.toFloat() / maxOf(decoded.width, decoded.height)) else 1f
+            val matrix = Matrix().apply { if (scale < 1f) postScale(scale, scale); if (rotation != 0) postRotate(rotation.toFloat()) }
+            val bitmap = if (scale < 1f || rotation != 0) Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true) else decoded
+            FileOutputStream(target).use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(1, 100), it) }
+            val json = JSONObject().put("path", target.absolutePath).put("width", bitmap.width).put("height", bitmap.height)
+                .put("size", target.length()).put("mimeType", "image/jpeg")
+            if (bitmap !== decoded) decoded.recycle()
+            bitmap.recycle()
+            return json
+        }
     }
 }

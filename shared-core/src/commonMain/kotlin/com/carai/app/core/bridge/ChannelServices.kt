@@ -61,6 +61,7 @@ import com.carai.app.core.location.LocationOptions
 import com.carai.app.core.location.LocationProvider
 import com.carai.app.core.log.LogLevel
 import com.carai.app.core.log.LogSink
+import com.carai.app.core.media.MediaLibrary
 import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.HttpResponse
@@ -72,6 +73,7 @@ import com.carai.app.core.permission.PermissionService
 import com.carai.app.core.permission.PermissionStatus
 import com.carai.app.core.platform.DeviceInfo
 import com.carai.app.core.platform.PlatformServices
+import com.carai.app.core.platform.PlatformType
 import com.carai.app.core.platform.SystemService
 import com.carai.app.core.router.NavCommand
 import com.carai.app.core.router.Navigator
@@ -112,6 +114,7 @@ class ChannelPlatformServices(
     override val cipherService: CipherService = NativeCipherService(channel),
     override val systemService: SystemService = NativeSystemService(channel),
     override val mediaPicker: MediaPicker = NativeMediaPicker(channel),
+    override val mediaLibrary: MediaLibrary? = if (deviceInfo.platform == PlatformType.OHOS) null else NativeMediaLibrary(channel),
     override val biometricService: BiometricService = NativeBiometricService(channel),
     override val secureStore: SecureStore = NativeSecureStore(channel),
     override val notificationService: NotificationService = NativeNotificationService(channel),

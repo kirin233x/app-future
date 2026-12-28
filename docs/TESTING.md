@@ -105,6 +105,7 @@ python3 tools/release/check.py android
 | `WebFileChooserTest`（androidApp） | 网页选文件：类型过滤、取消后能再点、不收本 App 的私有文件 |
 | `PagePreviewTest.keyboardDoesNotCoverTheField`（androidApp） | 键盘弹起后输入框露在键盘上方，收起后页面恢复 |
 | `KRAppWebViewTest`（androidApp） | 键盘弹起时网页只让出被挡住的部分 |
+| `AlbumReaderTest`、`MediaPickerPageTest`（androidApp） | 读相册的分页、筛选、压缩、超大视频，不能读别的应用的内容；选满后不能再选，没有权限时引导去设置，回来自动刷新 |
 | `HostResultsTest`（androidApp） | 选图时，图片读完之前代理页不关（关了读取授权会被收回） |
 
 ## 4. 怎么写新测试
@@ -153,6 +154,7 @@ python3 tools/release/check.py android
 | 网页 | 工具箱 → 网页容器：逐个点方法有返回；点 page.confirmLeave 后「模拟返回」会先问；切深色时网页收到事件；普通网站标题下显示域名；带 `<input type=file>` 的网页能选文件、取消后还能再点；点页面底部的输入框不会被键盘挡住；`alert` / `confirm` 会弹出；点文件下载会问是否用浏览器打开 |
 | 助手 | 「开空调 26 度」直接执行；「解锁车辆」先确认再验证指纹；「打开通知设置」跳转；键盘弹起时输入栏在键盘上方；问「这周开了多少公里」能看到柱状图，点柱子显示数值 |
 | 发帖 | 选图上传 → 发布 → 社区列表最前面出现；写一半退出 → 存草稿，再进来还在 |
+| 选照片 | 换相册、看大图、播放视频、拍一张；只允许一部分照片时选择更多；iOS 选一张只在 iCloud 上的照片 |
 | 图片 | 选图、拍照、长按大图保存 → 相册里有 |
 | 录音 | 工具箱 → 系统与媒体：录音时声波随声音变化，播放、暂停、继续正常；录音时来电 → 提示中断；录到一半返回 → 麦克风标志消失 |
 | 视频 | 选视频、拍视频 → 时长和尺寸正确、竖拍不横、能播放；选一个超过 200 MB 的 → 提示太大 |

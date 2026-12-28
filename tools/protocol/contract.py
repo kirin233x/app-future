@@ -304,6 +304,11 @@ def check_host(c, host, src):
         if not re.search(method, src):
             found.append(f'{host} 没有实现 {n}')
             continue
+        # 做不到的端也要接住这个方法，明确返回 unsupported
+        if host in m.get('unsupported', {}):
+            if not re.search(r"""\bfail\(['"]unsupported['"]|KRFail\(@"unsupported\"""", src):
+                found.append(f'{host} 不支持 {n}，但没有返回 unsupported')
+            continue
         for p in nested(m['params']):
             f, t = p['name'], p['type']
             if host in p.get('unused', {}):

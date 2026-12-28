@@ -6,11 +6,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.media.MediaLimits
+import com.carai.app.core.media.PickedMedia
 import com.carai.app.core.web.WebScopes
 import com.carai.app.core.web.WebSite
 import com.carai.app.domain.App
 import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.BodyText
+import com.carai.app.ui.common.pickMedia
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppImage
@@ -19,9 +22,11 @@ import com.carai.app.uikit.components.ChipGroup
 import com.carai.app.uikit.components.ImageGrid
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.Text
+import com.carai.app.uikit.components.localImageUrl
 import com.carai.app.uikit.components.media.AppVideo
 import com.carai.app.uikit.components.media.AppWebView
 import com.carai.app.uikit.components.media.FrameAnimation
+import com.carai.app.uikit.components.media.MediaTile
 import com.carai.app.uikit.components.media.VideoFit
 import com.carai.app.uikit.components.media.VideoStatus
 import com.carai.app.uikit.components.media.WebContainer
@@ -65,6 +70,8 @@ internal val mediaDemos = DemoGroup("媒体与图形", listOf(
         code = "AppImage(url, Modifier.size(80.dp), shape = CircleShape)\nAppImage(url, Modifier.fillMaxWidth().aspectRatio(2f), retryable = true)\nAppImage(url, Modifier.size(80.dp), fallback = { DefaultPicture() })") { ImageDemo() },
     ComponentDemo("image_preview", "大图预览", "ImagePreview", AppIcons.FULLSCREEN, "左右滑动、双指缩放、双击放大、单击关闭。",
         code = "val overlay = LocalOverlay.current\nImageGrid(urls) { index -> overlay.previewImages(urls, index) }") { ImagePreviewDemo() },
+    ComponentDemo("media_tile", "选照片", "MediaTile", AppIcons.CHECK, "选照片页的一格：序号、视频时长、选满后变暗；多格用 PagingGrid 按顺序排。业务页面用 pickMedia 打开整个选择页，数量在 MediaLimits 里限制。",
+        code = "val picked = pickMedia(graph, overlay, MediaLimits(maxImages = 9, maxVideos = 1, maxTotal = 9, maxVideoSeconds = 60))\nPagingGrid(paginator, columns = 3, key = { it.id }, spacing = 2.dp) { photo ->\n    MediaTile(photo.uri, order = selected.indexOf(photo) + 1, onToggle = { toggle(photo) }) { preview(photo) }\n}") { MediaTileDemo() },
     ComponentDemo("frame_animation", "帧动画", "FrameAnimation", AppIcons.LAYERS, "按固定帧率切换内容或图片，适合充电、扫描这类少量帧的动效。",
         code = "FrameAnimation(frameCount = 4, fps = 4) { frame -> BatteryFrame(frame) }\nFrameAnimation(frames = urls, Modifier.size(120.dp), fps = 8)") { FrameAnimationDemo() },
     ComponentDemo("video", "视频", "AppVideo", AppIcons.VIDEO, "封面、进度拖动、静音、全屏、失败重试；滑出屏幕自动暂停。",
@@ -79,6 +86,32 @@ internal val demoImages = (1..9).map { "https://picsum.photos/seed/carai$it/600/
 
 @Composable
 internal fun Caption(text: String) = Text(text, style = TextStyle(fontSize = AppFonts.tiny, color = AppColors.textSecondary))
+
+@Composable
+private fun MediaTileDemo() {
+    val overlay = LocalOverlay.current
+    val scope = rememberSafeScope()
+    var selected by remember { mutableStateOf(listOf(0)) }
+    var picked by remember { mutableStateOf<List<PickedMedia>>(emptyList()) }
+    DemoSection("一格（最多选 2 个）") {
+        Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space1)) {
+            repeat(4) { i ->
+                MediaTile(
+                    demoImages[i], selected.indexOf(i) + 1, Modifier.weight(1f), videoMs = if (i == 1) 65_000 else null, enabled = i in selected || selected.size < 2,
+                    onToggle = { if (i in selected) selected = selected - i else if (selected.size < 2) selected = selected + i else overlay.toast("选满了") },
+                ) { overlay.previewImages(demoImages, i) }
+            }
+        }
+    }
+    DemoSection("整个选择页") {
+        Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
+            AppButton("9 张照片", Modifier.weight(1f), variant = ButtonVariant.Secondary) { scope.launch { picked = pickMedia(App.graph, overlay, MediaLimits(maxImages = 9)) } }
+            AppButton("照片 + 1 个视频", Modifier.weight(1f), variant = ButtonVariant.Secondary) { scope.launch { picked = pickMedia(App.graph, overlay, MediaLimits(maxImages = 9, maxVideos = 1, maxTotal = 9, maxVideoSeconds = 60)) } }
+        }
+        val shown = picked.map { localImageUrl(it.preview) }
+        ImageGrid(shown) { overlay.previewImages(shown, it) }
+    }
+}
 
 @Composable
 private fun ImageDemo() {

@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import <OpenKuiklyIOSRender/KuiklyRenderBridge.h>
+#import <Photos/Photos.h>
 #import <SDWebImage/SDWebImage.h>
 
 /// 图片加载（共享层 AppImage 的 iOS 落地）：SDWebImage，自带内存 / 磁盘缓存。
@@ -25,6 +26,10 @@ static const double kMaxPixels = 12000000;
 /// 只负责取图，由 Kuikly 校验 src 一致后再设置，避免列表复用时图片错位
 - (BOOL)hr_setImageWithUrl:(NSString *)loadURL imageParams:(NSDictionary *)imageParams complete:(ImageCompletionBlock)completeBlock {
     NSURL *url = [self URLFromString:loadURL];
+    if ([url.scheme isEqualToString:@"ph"]) {
+        [self loadAsset:[loadURL substringFromIndex:5] params:imageParams complete:^(UIImage *image) { if (completeBlock) completeBlock(image, nil, url); }];
+        return YES;
+    }
     if (!url) {
         // url 为 nil 表示取消加载；仍要回调，Kuikly 靠它维护加载计数
         if (completeBlock) completeBlock(nil, nil, nil);
@@ -38,6 +43,24 @@ static const double kMaxPixels = 12000000;
         if (finished && completeBlock) completeBlock(image, error, url);
     }];
     return YES;
+}
+
+/// 相册里的照片或视频画面（KRAlbumReader 给的 `ph://` 地址）。系统按需要的大小给，自带缓存
+- (void)loadAsset:(NSString *)identifier params:(NSDictionary *)params complete:(void (^)(UIImage *))complete {
+    PHAsset *asset = [PHAsset fetchAssetsWithLocalIdentifiers:@[identifier] options:nil].firstObject;
+    if (!asset) { complete(nil); return; }
+    double zoom = MAX([params[@"zoom"] doubleValue], 1);
+    double scale = UIScreen.mainScreen.scale;
+    double width = [params[@"width"] doubleValue] * zoom * scale;
+    double height = [params[@"height"] doubleValue] * zoom * scale;
+    double limit = sqrt(kMaxPixels);
+    PHImageRequestOptions *options = [PHImageRequestOptions new];
+    // 只回调一次，不先给模糊的
+    options.deliveryMode = PHImageRequestOptionsDeliveryModeHighQualityFormat;
+    options.resizeMode = PHImageRequestOptionsResizeModeFast;
+    options.networkAccessAllowed = YES;
+    CGSize size = width > 0 && height > 0 ? CGSizeMake(MIN(width, limit), MIN(height, limit)) : CGSizeMake(limit, limit);
+    [[PHImageManager defaultManager] requestImageForAsset:asset targetSize:size contentMode:width > 0 && height > 0 ? PHImageContentModeAspectFill : PHImageContentModeAspectFit options:options resultHandler:^(UIImage *image, NSDictionary *info) { complete(image); }];
 }
 
 /// 按控件大小解码，大图不占满内存。解码时才知道原图比例，所以给的是总像素上限而不是宽高：

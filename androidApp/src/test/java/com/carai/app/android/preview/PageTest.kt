@@ -28,6 +28,7 @@ import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -67,7 +68,10 @@ internal abstract class PageTest {
         gesture(root, x, y, x, y, 60)
     }
 
-    protected fun prepare() {
+    /** @param album false = 没有相册权限 */
+    protected fun prepare(album: Boolean = true) {
+        FakeAlbum.install()
+        if (album) FakeAlbum.allow(RuntimeEnvironment.getApplication())
         // Kuikly 每帧注册 vsync：必须手动推进时钟，否则主线程永远不空闲
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(FRAME))
@@ -96,7 +100,7 @@ internal abstract class PageTest {
     }
 
     protected fun resize(controller: org.robolectric.android.controller.ActivityController<KuiklyRenderActivity>, w: Int, h: Int) {
-        org.robolectric.RuntimeEnvironment.setQualifiers("+w${w}dp-h${h}dp-${if (w > h) "land" else "port"}")
+        RuntimeEnvironment.setQualifiers("+w${w}dp-h${h}dp-${if (w > h) "land" else "port"}")
         // 不用 controller.configurationChange：它会把 windowConfiguration 的变化也算上而重建页面，真机按 manifest 的 configChanges 只回调
         val activity = controller.get()
         val app = activity.application.resources

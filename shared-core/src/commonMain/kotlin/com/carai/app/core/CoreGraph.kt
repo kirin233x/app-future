@@ -86,6 +86,9 @@ import com.carai.app.core.db.FakeSqlEngine
 import com.carai.app.core.db.Sql
 import com.carai.app.core.db.SqlEngine
 import com.carai.app.core.lifecycle.MemoryPressure
+import com.carai.app.core.media.FakeMediaLibrary
+import com.carai.app.core.media.MediaLibrary
+import com.carai.app.core.media.MediaLibraryService
 import com.carai.app.core.net.CircuitBreakers
 import com.carai.app.core.notify.FakeNotificationService
 import com.carai.app.core.notify.NotificationService
@@ -225,6 +228,7 @@ class CoreGraph(private val platform: PlatformServices) {
     val theme: ThemeManager by lazy { ThemeManager(kv(KvIds.SETTINGS), device.systemDarkMode, device.systemFontScale) }
 
     val media: MediaService by lazy { MediaService(platform.mediaPicker, permissions) }
+    val mediaLibrary: MediaLibraryService by lazy { MediaLibraryService(platform.mediaLibrary, permissions) }
     val player: AudioPlayer by lazy { AudioPlayer(platform.audioEngine) }
     val recorder: AudioRecorder by lazy { AudioRecorder(platform.audioEngine, player, permissions, files) }
 
@@ -360,6 +364,7 @@ class CoreGraph(private val platform: PlatformServices) {
             cipherService: CipherService = UnsupportedCipherService,
             systemService: SystemService = FakeSystemService(),
             mediaPicker: MediaPicker = FakeMediaPicker(),
+            mediaLibrary: MediaLibrary? = FakeMediaLibrary(),
             biometricService: BiometricService = FakeBiometricService(),
             crashSink: CrashSink? = null,
             secureStore: SecureStore = InMemorySecureStore(),
@@ -386,6 +391,7 @@ class CoreGraph(private val platform: PlatformServices) {
             override val cipherService = cipherService
             override val systemService = systemService
             override val mediaPicker = mediaPicker
+            override val mediaLibrary = mediaLibrary
             override val biometricService = biometricService
             override val crashSink = crashSink
             override val secureStore = secureStore

@@ -25,7 +25,7 @@ internal class AccessibilityTest : PageTest() {
         prepare()
         val pages = listOf(
             "home" to """{"tab":"car"}""", "home" to """{"tab":"community"}""", "home" to """{"tab":"mall"}""", "home" to """{"tab":"service"}""", "home" to """{"tab":"me"}""",
-            "settings" to "{}", "login" to "{}", "feedback" to "{}", "message_center" to "{}", "garage" to "{}", "orders" to "{}", "cart" to "{}", "post_editor" to "{}", "booking" to """{"type":"test_drive"}""", "charging_stations" to "{}",
+            "settings" to "{}", "login" to "{}", "feedback" to "{}", "message_center" to "{}", "garage" to "{}", "orders" to "{}", "cart" to "{}", "media_picker" to """{"images":9,"videos":1,"total":9}""", "post_editor" to "{}", "booking" to """{"type":"test_drive"}""", "charging_stations" to "{}",
         )
         val problems = pages.flatMap { (page, params) ->
             val controller = open(page, params)

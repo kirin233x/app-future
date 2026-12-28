@@ -68,6 +68,7 @@ object Pages {
     const val ASSISTANT = "assistant"            // 助手对话页
     const val WEB = "web"                        // url（https）；title 可选，不传显示网页标题；scene 入口名，见 WebScenes
     const val VIDEO = "video"                    // url；title / cover / start（毫秒）可选
+    const val MEDIA_PICKER = "media_picker"      // 选照片和视频，不直接打开，用 pickMedia / pickPhotos
 
     // ---- 开发工具 ----
     const val TOOLBOX = "toolbox"
@@ -176,6 +177,7 @@ object AppRoutes {
             // 不对外开放：外部链接不能让 App 打开任意网页
             RouteMeta(Pages.WEB, "网页"),
             RouteMeta(Pages.VIDEO, "视频播放", transition = RouteTransition.FADE),
+            RouteMeta(Pages.MEDIA_PICKER, "选择照片和视频", transition = RouteTransition.BOTTOM),
             RouteMeta(Pages.TOOLBOX, "工具箱"),
             RouteMeta(Pages.COMPONENT_DEMO, "组件演示"),
             RouteMeta(Pages.DEBUG, "调试面板"),

@@ -134,7 +134,7 @@ private fun LazyListState.before(paginator: Paginator<*>) = layoutInfo.totalItem
 
 /** 有内容时刷新失败：保留内容，只提示 */
 @Composable
-private fun RefreshErrorToast(state: PagingState<*>) {
+internal fun RefreshErrorToast(state: PagingState<*>) {
     val overlay = LocalOverlay.current
     LaunchedEffect(state.refreshError) { state.refreshError?.let { if (state.items.isNotEmpty()) overlay.showError(it) } }
 }
@@ -255,7 +255,7 @@ private fun FooterText(text: String, color: Color = AppColors.textSecondary) = T
 
 /** 还没开始加载时也算在等 */
 @Composable
-private fun ReportPageLoad(s: PagingState<*>) = ReportPageLoad(
+internal fun ReportPageLoad(s: PagingState<*>) = ReportPageLoad(
     when {
         s.items.isNotEmpty() -> PageOutcome.CONTENT
         s.isInitialError -> PageOutcome.ERROR
@@ -266,7 +266,7 @@ private fun ReportPageLoad(s: PagingState<*>) = ReportPageLoad(
 
 /** 可见的最后一项接近末尾时触发加载更多 */
 @Composable
-private fun LoadMoreTrigger(s: PagingState<*>, prefetch: Int, total: () -> Int, lastVisible: () -> Int, loadMore: () -> Unit) {
+internal fun LoadMoreTrigger(s: PagingState<*>, prefetch: Int, total: () -> Int, lastVisible: () -> Int, loadMore: () -> Unit) {
     val nearEnd by remember { derivedStateOf { total() > 0 && lastVisible() >= total() - 1 - prefetch } }
     LaunchedEffect(nearEnd, s.items.size, s.append, s.refreshing) {
         if (nearEnd && s.append == AppendStatus.IDLE && !s.refreshing) loadMore()

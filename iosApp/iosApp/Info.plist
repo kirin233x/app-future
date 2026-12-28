@@ -29,7 +29,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>用于获取当前位置，查找附近的车辆与服务</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>用于选择图片上传</string>
+	<string>用于选择要上传的照片和视频</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>用于把图片保存到相册</string>
 	<key>NSFaceIDUsageDescription</key>

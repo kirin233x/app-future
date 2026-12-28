@@ -62,6 +62,10 @@ class ContractTest(unittest.TestCase):
         self.assertTrue(self.host('iOS', ('@"latitude":', '@"lat":')))
         self.assertTrue(self.host('鸿蒙', ("fail('disabled'", "fail('off'")))
 
+    def test_unsupported_method_must_say_so(self):
+        self.assertTrue(self.host('鸿蒙', ("fail('unsupported'", "fail('io'"), module='KRMediaModule'))
+        self.assertTrue(self.host('鸿蒙', ("'exportItem'", "'export'"), module='KRMediaModule'))
+
     def test_events_nested_fields_and_swift(self):
         def broken(host, module, *edits):
             self.assertTrue(self.host(host, *edits, module=module), f'{module} {host} {edits}')

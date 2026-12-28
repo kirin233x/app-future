@@ -6,6 +6,7 @@ import com.carai.app.core.bridge.FakeNativeChannel
 import com.carai.app.core.bridge.NativeCipherService
 import com.carai.app.core.bridge.NativeHomeWidgetService
 import com.carai.app.core.bridge.NativeHttpEngine
+import com.carai.app.core.bridge.NativeMediaLibrary
 import com.carai.app.core.bridge.NativeMediaPicker
 import com.carai.app.core.bridge.NativeSocketEngine
 import com.carai.app.core.bridge.NativeSqlEngine
@@ -17,6 +18,7 @@ import com.carai.app.core.db.DatabaseException
 import com.carai.app.core.db.Sql
 import com.carai.app.core.lifecycle.MemoryLevel
 import com.carai.app.core.log.LogLevel
+import com.carai.app.core.media.MediaException
 import com.carai.app.core.media.PickOptions
 import com.carai.app.core.media.VideoPickOptions
 import com.carai.app.core.net.BodySink
@@ -127,6 +129,24 @@ class ProtocolStreamTest {
         assertEquals(9_000, picker.pickVideos(VideoPickOptions()).single().durationMs)
         assertTrue(picker.saveToAlbum("/a.jpg"))
         assertSent(channel, MediaSamples.SAVE_TO_ALBUM_PARAMS)
+    }
+
+    @Test
+    fun mediaLibrarySamples() = runTest {
+        val channel = MediaSamples.channel()
+        val library = NativeMediaLibrary(channel)
+        val albums = library.albums(images = true, videos = true)
+        assertEquals(12, albums.albums.single().count)
+        assertTrue(albums.limited)
+        assertSent(channel, MediaSamples.ALBUMS_PARAMS)
+        val video = library.assets("", images = true, videos = true, offset = 0, limit = 60).single()
+        assertSent(channel, MediaSamples.ALBUM_ITEMS_PARAMS)
+        assertTrue(video.isVideo)
+        assertEquals("/p/a.jpg", library.export(video, PickOptions(), 104_857_600).preview)
+        assertSent(channel, MediaSamples.EXPORT_ITEM_PARAMS)
+        library.chooseMore()
+        val old = FakeNativeChannel().onAsync("KRMediaModule.albums") { _, emit -> emit("""{"ok":false,"code":"unsupported","message":""}""") }
+        assertEquals("unsupported", assertFailsWith<MediaException> { NativeMediaLibrary(old).albums(images = true, videos = false) }.code)
     }
 
     @Test

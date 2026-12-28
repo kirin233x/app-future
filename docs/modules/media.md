@@ -1,5 +1,20 @@
 # 图片和视频选择 `core.media`
 
+## 上传页面选照片和视频：`pickMedia`
+所有上传页面都用 `ui/common/PhotoPicker.kt` 里的这两个方法，数量不在页面里另外判断：
+```kotlin
+val paths = pickPhotos(graph, overlay, maxCount = photos.remaining)      // 只要照片
+val picked = pickMedia(graph, overlay, MediaLimits(maxImages = 9, maxVideos = 1, maxTotal = 9, maxVideoSeconds = 60))
+picked.forEach { if (it is PickedVideo) … else … }                       // 按选的先后顺序；取消返回空
+```
+- Android、iOS 打开自己的选择页 `Pages.MEDIA_PICKER`，直接读系统相册：切换相册、看大图、播放视频、当场拍、按顺序编号、选满提示。
+- 鸿蒙普通应用拿不到读相册的权限，用系统选择器，数量、时长、大小的限制一样。照片和视频分两个入口，一次只能选一种。
+- 用户只允许看一部分照片时，页面上方有「选择更多」；没有权限时引导去系统设置，回来自动刷新。
+- 照片在点「完成」时才压缩复制，iCloud 上的照片会先下载。
+- 网页的 `media.uploadImages` 仍用系统选择器。
+
+读相册的底层是 `core.mediaLibrary`（SPI `MediaLibrary`，`available = false` 表示不支持），选择逻辑在 domain 的 `MediaPickerViewModel`，限制规则在 `MediaLimits.refuse`。
+
 ## 职责
 从相册多选 / 拍照，原生侧压缩（最长边 + JPEG 质量，处理 EXIF 方向）后返回本地文件路径，用于发帖、头像、反馈、违章上传等。也可以选视频、拍视频。上传走 `HttpClient.upload`。
 
@@ -56,13 +71,16 @@ graph.uploads.remove(group, file) / finish(group)                       // 不�
 | iOS | `PHPickerViewController`（无需相册权限） | `UIImagePickerController` | `UIGraphicsImageRenderer`，`Caches/picked` |
 | 鸿蒙 | `PhotoViewPicker`（无需权限） | `cameraPicker` | `ImageSource` + `ImagePacker`，`cacheDir/picked` |
 
+直接读相册：Android `AlbumReader.kt`（`MediaStore`，地址是 `content://media/…`）、iOS `KRAlbumReader.m`（`PhotoKit`，地址是 `ph://…`，由 `KRImageHandler` 显示）、鸿蒙返回 `unsupported`。
+
 视频：Android `VideoPicker.kt`、iOS `KRVideoPicker.m`、鸿蒙 `VideoPicker.ets`，用同样的系统选择器和系统相机。
 
 Android 用透明的 `ResultProxyActivity`（`host/HostResults.kt`）接 `onActivityResult`，所以宿主通道（没有 Kuikly 页面）也能用。协议见 [bridge](bridge.md#krmediamodule异步单次)。
 
 ## 测试
-`FakeMediaPicker`；`AudioVideoTest` 覆盖选视频；`FoundationTest` 覆盖参数校验、取消、权限、协议解析。
+`FakeMediaPicker`、`FakeMediaLibrary`；`MediaPickerViewModelTest` 覆盖数量限制、换相册、失败后继续；Android 的 `AlbumReaderTest`、`MediaPickerPageTest` 用假的系统相册跑真实代码；`AudioVideoTest` 覆盖选视频；`FoundationTest` 覆盖参数校验、取消、权限、协议解析。
 
 ## 注意
+- **上架 Google Play**：声明了读取全部照片和视频的权限，要在 Play 后台填写用途说明，审核可能要求改用系统选择器。国内应用商店要在隐私协议里写明。
 - 压缩后的文件在缓存目录，上传完可以删；不要把路径长期保存。
 - 视频不压缩、不转码：压缩要引入三方库或自己写三端编码，确定要做视频发布时再加。图片裁剪暂未提供。

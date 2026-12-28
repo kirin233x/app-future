@@ -23,7 +23,7 @@ import java.util.concurrent.Executors
  * 相册用系统选择器，拍摄用系统相机；结果复制到 cacheDir/picked/ 并取第一帧做封面，不压缩。
  */
 internal object VideoPicker {
-    private class TooLargeException : Exception("too_large")
+    class TooLargeException : Exception("too_large")
 
     private val io = Executors.newSingleThreadExecutor()
 
@@ -91,7 +91,7 @@ internal object VideoPicker {
     }
 
     /** [base] 是不带扩展名的目标文件 */
-    private fun copy(ctx: Context, uri: Uri, base: File, maxBytes: Long, copied: MutableList<File>): JSONObject {
+    fun copy(ctx: Context, uri: Uri, base: File, maxBytes: Long, copied: MutableList<File>): JSONObject {
         val mime = ctx.contentResolver.getType(uri) ?: "video/mp4"
         val target = File("${base.path}.${MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "mp4"}").also { copied += it }
         ctx.contentResolver.openInputStream(uri)!!.use { it.copyTo(target, maxBytes) }

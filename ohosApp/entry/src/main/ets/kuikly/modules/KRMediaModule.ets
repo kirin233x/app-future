@@ -59,6 +59,10 @@ export class KRMediaModule extends KuiklyRenderBaseModule {
       VideoPicker.pick(ModuleSupport.parse<VideoArgs>(params), callback)
         .catch((e: Error) => ModuleSupport.reply(callback, fail('io', e.message ?? '读取视频失败')));
     }
+    // 普通应用拿不到读相册的权限，共享层在鸿蒙上直接用上面的系统选择器，不会走到这里
+    if (method === 'albums' || method === 'albumItems' || method === 'exportItem' || method === 'chooseMore') {
+      ModuleSupport.reply(callback, fail('unsupported', '请使用系统选择器'));
+    }
     if (method === 'saveToAlbum') {
       this.save(ModuleSupport.parse<SaveArgs>(params).path ?? '', callback)
         .catch((e: Error) => ModuleSupport.reply(callback, fail('io', e.message ?? '保存失败')));

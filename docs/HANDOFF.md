@@ -90,7 +90,8 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 桌面小组件 | iOS 两个 target 选同一个 Team 并开通 App Group；iOS、鸿蒙在 App 没运行时不更新，要等接推送，见 [widget](modules/widget.md) |
 | 通知屏蔽 | 推送要由服务端按用户的通知设置过滤，App 只能过滤前台消息（[business](modules/business.md)） |
 | 举报处理 | `POST /reports` 只负责提交；审核后台和 24 小时内处理的流程要由运营和后端提供（App Store 对用户内容的要求） |
-| 隐私协议要写明 | 安装标识 `deviceId`（同意后随接口发送，不含硬件信息）、本机保存浏览记录（`domain/user/BrowsingHistory.kt`）、助手把原话和查询结果发给云端大模型（[assistant](modules/assistant.md)）、评价和帖子图片会上传 |
+| 相册权限 | Android、iOS 直接读相册；上架 Google Play 要填权限用途说明，见 [media](modules/media.md) |
+| 隐私协议要写明 | 读取相册里的照片和视频、安装标识 `deviceId`（同意后随接口发送，不含硬件信息）、本机保存浏览记录（`domain/user/BrowsingHistory.kt`）、助手把原话和查询结果发给云端大模型（[assistant](modules/assistant.md)）、评价和帖子图片会上传 |
 | 充电设置的行为说明 | `car/ChargeSettingsPage.kt` 里的说明文字是按常见做法写的，要和车端实际行为核对 |
 | 英文版 | 业务页面都有英文。还缺协议正文（法务提供）、助手对话（只支持中文）、登录校验提示；帖子、商品、菜单等内容要后端按 `Accept-Language` 返回（[i18n](modules/i18n.md)） |
 | 匿名评价 | 由服务端隐藏真实用户，App 收到什么就显示什么（[business](modules/business.md)） |

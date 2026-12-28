@@ -33,7 +33,7 @@ class KRPermissionModule : KuiklyRenderBaseModule() {
         "camera" -> listOf(Manifest.permission.CAMERA)
         "microphone" -> listOf(Manifest.permission.RECORD_AUDIO)
         "location" -> listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-        "photos" -> if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.READ_MEDIA_IMAGES) else listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        "photos" -> photoPermissions()
         "notifications" -> if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
         else -> emptyList()
     }
@@ -45,8 +45,8 @@ class KRPermissionModule : KuiklyRenderBaseModule() {
         }
         val perms = systemPermissions(p)
         if (perms.isEmpty()) return "denied"
-        // 定位：粗略或精确任一授权即视为已授权
-        val granted = if (p == "location") perms.any { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }
+        // 定位：粗略或精确任一授权即视为已授权。相册：Android 14 起可以只允许一部分照片，这时只有最后一项
+        val granted = if (p == "location" || p == "photos") perms.any { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }
         else perms.all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }
         if (granted) return "granted"
         return if (PermissionDispatcher.wasRequested(ctx, p)) {
@@ -69,6 +69,12 @@ class KRPermissionModule : KuiklyRenderBaseModule() {
 
     companion object {
         const val MODULE_NAME = "KRPermissionModule"
+
+        fun photoPermissions(): List<String> = when {
+            Build.VERSION.SDK_INT >= 34 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+            Build.VERSION.SDK_INT >= 33 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+            else -> listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
 
         fun openAppSettings(context: Context) {
             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))

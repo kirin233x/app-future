@@ -1,4 +1,5 @@
 #import "KRMediaModule.h"
+#import "KRAlbumReader.h"
 #import "KRModuleSupport.h"
 #import "KRSystemModule.h"
 #import "KRVideoPicker.h"
@@ -22,26 +23,8 @@ static NSMutableSet<KRMediaSession *> *gSessions;
     dispatch_async(dispatch_get_main_queue(), ^{ [gSessions removeObject:self]; });
 }
 
-/// 缩放到长边 ≤ maxSide、按方向重绘（imageOrientation 摆正）、JPEG 写到 Caches/picked（共享层 CacheDirs.PICKED，自动清理和空间统计都按它找）
 - (NSDictionary *)save:(UIImage *)image index:(NSInteger)index {
-    CGSize size = image.size;
-    CGFloat longSide = MAX(size.width, size.height);
-    CGFloat scale = (self.maxSide > 0 && longSide > self.maxSide) ? self.maxSide / longSide : 1.0;
-    CGSize target = CGSizeMake(floor(size.width * scale), floor(size.height * scale));
-    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
-    format.scale = 1;
-    UIImage *drawn = [[[UIGraphicsImageRenderer alloc] initWithSize:target format:format] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-        [image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-    }];
-    NSData *data = UIImageJPEGRepresentation(drawn, self.quality);
-    if (!data) return nil;
-    NSString *dir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"picked"];
-    [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
-    NSString *name = [NSString stringWithFormat:@"img_%lld_%ld.jpg", (long long)([NSDate date].timeIntervalSince1970 * 1000), (long)index];
-    NSString *path = [dir stringByAppendingPathComponent:name];
-    if (![data writeToFile:path atomically:YES]) return nil;
-    return @{@"path": path, @"width": @((NSInteger)target.width), @"height": @((NSInteger)target.height),
-             @"size": @(data.length), @"mimeType": @"image/jpeg"};
+    return [KRMediaModule saveImage:image maxSide:self.maxSide quality:self.quality index:index];
 }
 
 #pragma mark - PHPicker（相册，无需相册权限）
@@ -90,6 +73,27 @@ static NSMutableSet<KRMediaSession *> *gSessions;
 
 @implementation KRMediaModule
 
++ (NSDictionary *)saveImage:(UIImage *)image maxSide:(NSInteger)maxSide quality:(CGFloat)quality index:(NSInteger)index {
+    CGSize size = image.size;
+    CGFloat longSide = MAX(size.width, size.height);
+    CGFloat scale = (maxSide > 0 && longSide > maxSide) ? maxSide / longSide : 1.0;
+    CGSize target = CGSizeMake(floor(size.width * scale), floor(size.height * scale));
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
+    format.scale = 1;
+    UIImage *drawn = [[[UIGraphicsImageRenderer alloc] initWithSize:target format:format] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+    }];
+    NSData *data = UIImageJPEGRepresentation(drawn, quality);
+    if (!data) return nil;
+    NSString *dir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"picked"];
+    [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+    NSString *name = [NSString stringWithFormat:@"img_%lld_%ld.jpg", (long long)([NSDate date].timeIntervalSince1970 * 1000), (long)index];
+    NSString *path = [dir stringByAppendingPathComponent:name];
+    if (![data writeToFile:path atomically:YES]) return nil;
+    return @{@"path": path, @"width": @((NSInteger)target.width), @"height": @((NSInteger)target.height),
+             @"size": @(data.length), @"mimeType": @"image/jpeg"};
+}
+
 /// 只申请「仅添加」权限，看不到用户的其他照片
 - (id)saveToAlbum:(NSDictionary *)args {
     NSURL *file = [NSURL fileURLWithPath:KRStr(KRArgs(args)[@"path"])];
@@ -105,6 +109,26 @@ static NSMutableSet<KRMediaSession *> *gSessions;
             KRReply(cb, success ? KROk(nil) : KRFail(@"io", error.localizedDescription ?: @"保存失败"));
         }];
     }];
+    return nil;
+}
+
+- (id)albums:(NSDictionary *)args {
+    [KRAlbumReader albums:KRArgs(args) callback:KRCallback(args)];
+    return nil;
+}
+
+- (id)albumItems:(NSDictionary *)args {
+    [KRAlbumReader items:KRArgs(args) callback:KRCallback(args)];
+    return nil;
+}
+
+- (id)exportItem:(NSDictionary *)args {
+    [KRAlbumReader exportItem:KRArgs(args) callback:KRCallback(args)];
+    return nil;
+}
+
+- (id)chooseMore:(NSDictionary *)args {
+    [KRAlbumReader chooseMore:KRCallback(args)];
     return nil;
 }
 

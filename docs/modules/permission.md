@@ -48,6 +48,7 @@ scope.launch {
 平台差异：
 - iOS 拒绝后系统不再弹窗，`DENIED` 一律报为 `PERMANENTLY_DENIED`。
 - Android 13 以下通知无需申请，只能查询开关。
+- 相册：Android 13 起是照片和视频两个权限，14 起、iOS 14 起用户可以只允许一部分，这时也算 `GRANTED`，有没有受限看 `MediaAlbums.limited`。
 - 鸿蒙相册推荐系统 Picker 免授权，`PHOTOS` 恒为 `GRANTED`。
 - 新增权限类型：`Permission` 枚举加一项 → 三端 Module 的映射各加一项 → 补声明。
 

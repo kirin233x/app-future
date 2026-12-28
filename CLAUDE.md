@@ -117,7 +117,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 桌面快捷方式 / 进度通知 | `core.system.setShortcuts` / `pinShortcut`（内容在 `DesktopShortcuts`）；`LocalNotification(progress = 62, channel = NotifyChannel.PROGRESS)` | [util](docs/modules/util.md)、[notify](docs/modules/notify.md) |
 | 设备信息 | `core.device`：机型、品牌、版本、构建号、渠道、`deviceId`（安装级）、`userAgent` | [util](docs/modules/util.md) |
 | 系统 | `core.system`：`dial` / `vibrate(HapticType)` / `openUrl` / `canOpenUrl` / `networkType()` / 剪贴板 / 状态栏 | [bridge](docs/modules/bridge.md) |
-| 图片 / 视频选择 | `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径；`pickVideos(..)` 选或拍视频，不压缩、有大小上限；离开页面还要继续的上传用 `graph.uploads` | [media](docs/modules/media.md) |
+| 图片 / 视频选择 | 上传页面一律用 `pickMedia(graph, overlay, MediaLimits(maxImages = 9, maxVideos = 1))` / `pickPhotos(..)`，数量、时长、大小都在 `MediaLimits` 里限制；底层是 `core.media.pickImages(PickOptions(maxCount = 9))` / `takePhoto()`，原生压缩后返回本地路径；`pickVideos(..)` 选或拍视频，不压缩、有大小上限；离开页面还要继续的上传用 `graph.uploads` | [media](docs/modules/media.md) |
 | 分享 | `overlay.share(ShareContent.Link(url, title, description, imageUrl))`：渠道面板 + 海报；存一块界面成图片用 `rememberSnapshotState`；接渠道 SDK 写 `ShareAdapter` | [share](docs/modules/share.md) |
 | 录音 / 播放音频 | `core.recorder.record()` 录到 `stop()` 才返回文件，音量看 `state`；`core.player.play(source)`；协程取消就是取消 | [audio](docs/modules/audio.md) |
 | 高风险操作确认 | 控车：先 `graph.vehicles.order(command)`，高风险的再 `overlay.approve(graph, order, ..)` 拿到 `approval`，最后 `control(order, approval)`；没有凭据会被拒绝。按钮直接用 `rememberVehicleControl(graph)`。场景 `graph.car.scenes`、安装车辆系统 `graph.car.software`、授权用车 `graph.car.shares` 同样是先 `order` 再带 `approval` 执行 | [verify](docs/modules/verify.md) |
@@ -151,7 +151,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 | 格式化 / 轮询 | `Formats.count/price/distance/temperature/mileage`；`poll(intervalMs, timeoutMs) { PollStep }`（控车指令结果） | [util](docs/modules/util.md) |
 | 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](docs/modules/util.md) |
 | 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](docs/modules/util.md) |
-| 组件 | 98 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；失败提示用 `overlay.showError(error)`；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
+| 组件 | 99 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；失败提示用 `overlay.showError(error)`；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](docs/modules/components.md)、[规范](docs/guide/component-guidelines.md) |
 | 无障碍 | 图标按钮、只靠颜色区分的状态写 `Modifier.a11y(名称, selected / state)`；画得小的控件用 `Modifier.touchTarget { .. }` 扩大点击范围；读屏开没开看 `core.screenReader`；`scripts/preview.sh '页面 a11y'` 列出读屏能看到的内容 | [accessibility](docs/guide/accessibility.md) |
 | 网页 / H5 | `Router.openWeb(url, scene = WebScenes.X.id)`，嵌入用 `WebContainer`；给网页加方法写 `WebModule` 登记到本模块 `XxxGraph.webModules`，**不在打开时传回调**；域名权限在 `WebSites` | [web](docs/modules/web.md) |
 | 助手 | 业务模块写 `XxxSkill` 登记到本模块 `XxxGraph.skills`；会影响人身或财产的功能必须 `FunctionRisk.HIGH`；可打开的页面加在 `ui/assistant/AssistantSkills.kt` | [assistant](docs/modules/assistant.md) |

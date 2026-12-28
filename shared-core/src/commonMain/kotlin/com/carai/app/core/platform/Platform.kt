@@ -171,6 +171,8 @@ interface PlatformServices {
     val cipherService: CipherService
     val systemService: SystemService
     val mediaPicker: com.carai.app.core.media.MediaPicker
+    /** 直接读相册；鸿蒙没有，为 null */
+    val mediaLibrary: com.carai.app.core.media.MediaLibrary?
     val biometricService: com.carai.app.core.biometric.BiometricService
     val secureStore: com.carai.app.core.secure.SecureStore
     val notificationService: com.carai.app.core.notify.NotificationService

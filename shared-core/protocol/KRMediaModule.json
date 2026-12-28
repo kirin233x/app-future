@@ -2,8 +2,8 @@
   "module": "KRMediaModule",
   "kotlin": "MediaProtocol",
   "version": 1,
-  "android": ["VideoPicker"],
-  "ios": ["KRVideoPicker"],
+  "android": ["VideoPicker", "AlbumReader"],
+  "ios": ["KRVideoPicker", "KRAlbumReader"],
   "ohos": ["VideoPicker"],
   "doc": "图片压缩成 JPEG 并按 EXIF 转正，视频不压缩，都写到 App 缓存目录。详见 [media](media.md)。",
   "methods": [
@@ -40,6 +40,49 @@
     {"name": "saveToAlbum", "call": "once", "doc": "保存一张图片",
       "params": [
         {"name": "path", "type": "string", "sample": "/a.jpg"}],
-      "errors": {"cancelled": "用户取消", "denied": "没有相册权限", "unavailable": "页面未就绪", "io": "读写失败"}}
+      "errors": {"cancelled": "用户取消", "denied": "没有相册权限", "unavailable": "页面未就绪", "io": "读写失败"}},
+    {"name": "albums", "call": "once", "unsupported": {"鸿蒙": "普通应用拿不到读相册的权限"}, "doc": "直接读相册，要先有相册权限。鸿蒙不支持，固定返回 unsupported",
+      "params": [
+        {"name": "kinds", "type": "string", "enum": ["image", "video", "all"], "sample": "all"}],
+      "result": [
+        {"name": "albums", "type": "array", "item": "Item", "sample": [{"id": "", "name": "", "count": 12, "cover": "content://media/1"}], "fields": [
+          {"name": "id", "type": "string", "doc": "空 = 全部，排在第一个"},
+          {"name": "name", "type": "string", "doc": "「全部」不给名字，由界面显示"},
+          {"name": "count", "type": "int"},
+          {"name": "cover", "type": "string", "optional": true, "default": "", "doc": "最新一张的地址"}]},
+        {"name": "limited", "type": "bool", "optional": true, "default": false, "doc": "用户只允许看一部分", "sample": true}],
+      "errors": {"unsupported": "系统不支持", "denied": "没有相册权限", "io": "读取失败"}},
+    {"name": "albumItems", "call": "once", "unsupported": {"鸿蒙": "普通应用拿不到读相册的权限"}, "doc": "相册里的内容，新的在前",
+      "params": [
+        {"name": "album", "type": "string", "sample": ""},
+        {"name": "kinds", "type": "string", "enum": ["image", "video", "all"], "sample": "all"},
+        {"name": "offset", "type": "int", "sample": 0},
+        {"name": "limit", "type": "int", "sample": 60}],
+      "result": [
+        {"name": "items", "type": "array", "item": "Item", "sample": [{"id": "content://media/2", "uri": "content://media/2", "video": true, "durationMs": 8000, "size": 5000}], "fields": [
+          {"name": "id", "type": "string"},
+          {"name": "uri", "type": "string", "doc": "缩略图地址，交给图片组件显示：Android `content://`，iOS `ph://`"},
+          {"name": "video", "type": "bool"},
+          {"name": "durationMs", "type": "long", "optional": true, "default": 0},
+          {"name": "size", "type": "long", "optional": true, "default": 0, "doc": "iOS 取不到，为 0"}]}],
+      "errors": {"unsupported": "系统不支持", "denied": "没有相册权限", "io": "读取失败"}},
+    {"name": "exportItem", "call": "once", "unsupported": {"鸿蒙": "普通应用拿不到读相册的权限"}, "doc": "复制一个到缓存目录 `picked/`：照片压缩转正，视频原样。iOS 会先从 iCloud 下载",
+      "params": [
+        {"name": "id", "type": "string", "sample": "content://media/2"},
+        {"name": "maxSide", "type": "int", "sample": 1920},
+        {"name": "quality", "type": "int", "sample": 80},
+        {"name": "maxBytes", "type": "long", "doc": "只限制视频", "sample": 104857600}],
+      "result": [
+        {"name": "path", "type": "string", "sample": "/p/a.mp4"},
+        {"name": "cover", "type": "string", "optional": true, "default": "", "doc": "视频第一帧", "sample": "/p/a.jpg"},
+        {"name": "width", "type": "int", "optional": true, "default": 0, "sample": 1080},
+        {"name": "height", "type": "int", "optional": true, "default": 0, "sample": 1920},
+        {"name": "durationMs", "type": "long", "optional": true, "default": 0, "sample": 9000},
+        {"name": "size", "type": "long", "optional": true, "default": 0, "sample": 5000},
+        {"name": "mimeType", "type": "string", "optional": true, "default": "", "sample": "video/mp4"}],
+      "errors": {"unsupported": "系统不支持", "io": "读取失败或已被删除", "too_large": "视频太大"}},
+    {"name": "chooseMore", "call": "once", "unsupported": {"鸿蒙": "普通应用拿不到读相册的权限"}, "doc": "只允许了一部分照片时，再弹一次系统的选择框，关掉后回调",
+      "params": [],
+      "errors": {"unsupported": "系统不支持", "unavailable": "页面未就绪"}}
   ]
 }

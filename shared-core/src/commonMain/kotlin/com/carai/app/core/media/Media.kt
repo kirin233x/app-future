@@ -25,14 +25,23 @@ data class PickOptions(
     val quality: Int = 80,
 )
 
+/** 选中的照片或视频，已经是 App 缓存目录里的文件 */
+sealed interface PickedMedia {
+    val path: String
+    /** 显示用的图片路径，视频是封面，可能为空 */
+    val preview: String
+}
+
 /** 选中的图片（已压缩的本地文件） */
 data class PickedImage(
-    val path: String,
+    override val path: String,
     val width: Int,
     val height: Int,
     val size: Long,
     val mimeType: String = "image/jpeg",
-)
+) : PickedMedia {
+    override val preview: String get() = path
+}
 
 /**
  * 选视频参数。视频原样复制到缓存目录，不压缩，所以要限制大小。
@@ -49,14 +58,16 @@ data class VideoPickOptions(
 
 /** 选中的视频。[coverPath] 是第一帧的图片，取不到时为空 */
 data class PickedVideo(
-    val path: String,
+    override val path: String,
     val coverPath: String,
     val width: Int,
     val height: Int,
     val durationMs: Long,
     val size: Long,
     val mimeType: String = "video/mp4",
-)
+) : PickedMedia {
+    override val preview: String get() = coverPath
+}
 
 class MediaException(val code: String, message: String) : Exception(message)
 
