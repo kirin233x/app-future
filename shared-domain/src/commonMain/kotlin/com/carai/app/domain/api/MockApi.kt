@@ -15,6 +15,7 @@ import com.carai.app.domain.api.mock.installFeedback
 import com.carai.app.domain.api.mock.MockReviews
 import com.carai.app.domain.api.mock.installAddress
 import com.carai.app.domain.api.mock.installBenefit
+import com.carai.app.domain.api.mock.installCart
 import com.carai.app.domain.api.mock.installMall
 import com.carai.app.domain.api.mock.installReport
 import com.carai.app.domain.api.mock.installOrder
@@ -48,7 +49,8 @@ object MockApi {
         installSentry(clock, cars)
         installCommunity(clock)
         val reviews = MockReviews(clock)
-        installOrder(clock, installMall(reviews), installBenefit(clock), reviews)
+        val products = installMall(reviews)
+        installCart(products, installOrder(clock, products, installBenefit(clock), reviews))
         installAddress()
         installReport(clock)
         installService(clock)

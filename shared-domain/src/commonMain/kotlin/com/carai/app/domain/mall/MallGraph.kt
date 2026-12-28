@@ -15,6 +15,7 @@ import com.carai.app.domain.order.OrderSkill
 import com.carai.app.domain.order.RemoteAddressRepository
 import com.carai.app.domain.order.RemoteOrderRepository
 import com.carai.app.domain.order.SaveAddressUseCase
+import kotlinx.coroutines.CoroutineScope
 
 /** 精选：商品、评价、订单、收货地址、优惠券 */
 class MallGraph(private val ctx: ModuleContext, private val messageApi: MessageApi) : ModuleGraph() {
@@ -23,6 +24,9 @@ class MallGraph(private val ctx: ModuleContext, private val messageApi: MessageA
     val mallRepository: MallRepository by lazy { RemoteMallRepository(ctx.apiClient, core.cache, core.breakers["mall_home"]) }
     val reviewRepository: ReviewRepository by lazy { RemoteReviewRepository(ctx.apiClient, isBlocked = { it in messageApi.blockedNow }) }
     val orderRepository: OrderRepository by lazy { RemoteOrderRepository(ctx.apiClient) }
+    internal val cartRepository: CartRepository by lazy { RemoteCartRepository(ctx.apiClient) }
+    /** 购物车，全局只有这一份 */
+    val cart: CartManager by lazy { CartManager(cartRepository, ctx.session, core.events) }
     val addressRepository: AddressRepository by lazy { RemoteAddressRepository(ctx.apiClient) }
     val benefitRepository: BenefitRepository by lazy { RemoteBenefitRepository(ctx.apiClient) }
 
@@ -31,6 +35,11 @@ class MallGraph(private val ctx: ModuleContext, private val messageApi: MessageA
     val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
     val confirmReceipt get() = ConfirmReceiptUseCase(orderRepository, core.events)
     val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
+    /** 直接购买一件 */
+    fun buyNow(productId: String, spec: String, count: Int): Checkout = BuyNowCheckout(productId, spec, count, mallRepository, orderRepository, createOrder)
+    /** 结算购物车里的这几件 */
+    fun checkout(cartItemIds: List<String>): Checkout = CartCheckout(cartItemIds, cart)
+    fun cartViewModel(scope: CoroutineScope) = CartViewModel(scope, cart)
     val saveAddress get() = SaveAddressUseCase(addressRepository)
 
     override val skills get() = listOf(OrderSkill(orderRepository), CouponSkill(benefitRepository, core.clock))

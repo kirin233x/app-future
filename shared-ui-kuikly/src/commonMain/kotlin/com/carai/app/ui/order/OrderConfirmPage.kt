@@ -10,7 +10,6 @@ import com.carai.app.core.result.onFailure
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Formats
 import com.carai.app.core.util.Ids
-import com.carai.app.domain.order.CreateOrderRequest
 import com.carai.app.domain.order.CreateOrderUseCase
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.common.BodyText
@@ -43,23 +42,25 @@ import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 import kotlinx.coroutines.launch
 
-/** 确认订单。参数：id（商品）、spec、count。显示的金额是估算，以服务端返回的订单为准 */
+/** 确认订单。参数：直接购买传 id（商品）、spec、count；购物车结算传 cart（购物车里的行 id，逗号隔开）。显示的金额是估算，以服务端返回的订单为准 */
 @Page(Pages.ORDER_CONFIRM)
 internal class OrderConfirmPage : AppPage() {
     @Composable
     override fun Content() {
-        val id = params.optString("id")
-        val spec = params.optString("spec")
-        val count = params.optInt("count", 1).coerceIn(1, CreateOrderUseCase.MAX_COUNT)
+        val checkout = remember {
+            val cart = params.optString("cart").split(",").filter { it.isNotEmpty() }
+            if (cart.isNotEmpty()) graph.mall.checkout(cart)
+            else graph.mall.buyNow(params.optString("id"), params.optString("spec"), params.optInt("count", 1).coerceIn(1, CreateOrderUseCase.MAX_COUNT))
+        }
         val overlay = LocalOverlay.current
         val scope = rememberSafeScope()
-        val product = rememberResource(id) { graph.mall.mallRepository.product(id) }
+        val lines = rememberResource(checkout) { checkout.lines() }
         // 默认用地址簿的第一条（默认地址）；选过之后以选择的为准
         val addresses = rememberResource(Unit) { graph.mall.addressRepository.list() }
         var picked by remember { mutableStateOf<String?>(null) }
         val address = addresses.value?.let { l -> l.firstOrNull { it.id == picked } ?: l.firstOrNull() }
         // null = 默认用减得最多的，空串 = 不使用
-        val coupons = rememberResource(id, count) { graph.mall.orderRepository.coupons(id, count) }
+        val coupons = rememberResource(checkout) { checkout.coupons() }
         var couponId by remember { mutableStateOf<String?>(null) }
         val coupon = coupons.value?.let { l -> if (couponId == null) l.firstOrNull() else l.firstOrNull { it.coupon.id == couponId } }
         // 内容不变就不变：提交超时后再点一次不会重复下单；换了地址或优惠券是新的请求
@@ -69,8 +70,8 @@ internal class OrderConfirmPage : AppPage() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("order_confirm_order"), topInset)
             Box(Modifier.weight(1f)) {
-                StateView(product.loadState, onRetry = product::reload) {
-                    val p = product.value ?: return@StateView
+                StateView(lines.loadState, onRetry = lines::reload) {
+                    val goods = lines.value ?: return@StateView
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = readablePadding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {
                         item {
                             CellGroup {
@@ -88,7 +89,7 @@ internal class OrderConfirmPage : AppPage() {
                                 )
                             }
                         }
-                        item { AppCard { OrderItemRow(p.imageUrl, p.title, spec, count, p.priceCents) } }
+                        item { AppCard { goods.forEach { OrderItemRow(it.imageUrl, it.title, it.spec, it.count, it.unitCents) } } }
                         item {
                             CellGroup {
                                 ListItem(
@@ -116,18 +117,20 @@ internal class OrderConfirmPage : AppPage() {
                 }
             }
             BottomActionBar(bottomInset) {
-                val p = product.value
+                val goods = lines.value.orEmpty()
                 BodyText(i18n("order_total"))
-                PriceText((p?.priceCents ?: 0) * count - (coupon?.discountCents ?: 0), Modifier.weight(1f), points = p?.points?.let { it * count })
+                PriceText(goods.sumOf { it.unitCents * it.count } - (coupon?.discountCents ?: 0), Modifier.weight(1f), points = goods.sumOf { it.points * it.count }.takeIf { it > 0 })
                 // 券还没查完时不能提交，否则会按原价下单
                 val couponsReady = coupons.value != null || coupons.error != null
-                AppButton(i18n("order_place_order"), enabled = p != null && address != null && couponsReady, loading = submitting) {
+                AppButton(i18n("order_place_order"), enabled = goods.isNotEmpty() && address != null && couponsReady, loading = submitting) {
                     val to = address?.recipient ?: return@AppButton
                     scope.launch {
                         submitting = true
-                        val r = graph.mall.createOrder(CreateOrderRequest(requestId, id, spec, count, to, coupon?.coupon?.id))
+                        val r = checkout.submit(requestId, to, coupon?.coupon?.id)
                         submitting = false
-                        r.onSuccess { Router.replace(Pages.ORDER_DETAIL, mapOf("id" to it.id)) }.onFailure { overlay.showError(it); coupons.reload() }
+                        // 购物车里每种商品是一个订单
+                        r.onSuccess { l -> l.singleOrNull()?.let { Router.replace(Pages.ORDER_DETAIL, mapOf("id" to it.id)) } ?: Router.replace(Pages.ORDERS) }
+                            .onFailure { overlay.showError(it); lines.reload(); coupons.reload() }
                     }
                 }
             }

@@ -19,8 +19,15 @@ import com.carai.app.domain.order.Recipient
 import com.carai.app.domain.order.Shipping
 import com.carai.app.domain.order.ShippingEvent
 
+/** 购物车结算也要用的下单逻辑 */
+internal class MockOrders(
+    val usable: (Product, count: Int) -> List<OrderCoupon>,
+    val byRequest: (requestId: String) -> Order?,
+    val place: (requestId: String, Product, spec: String, count: Int, Recipient, OrderCoupon?) -> Order,
+)
+
 /** 订单：不含支付 */
-internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product>, coupons: MutableList<Coupon>, reviews: MockReviews) {
+internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product>, coupons: MutableList<Coupon>, reviews: MockReviews): MockOrders {
     fun order(id: String, p: Product, spec: String, count: Int, status: OrderStatus, to: Recipient, time: Long) = Order(
         id, p.id, p.title, p.imageUrl, spec, count, p.priceCents, p.priceCents * count, (p.points ?: 0) * count, status, to, time,
     )
@@ -40,6 +47,15 @@ internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product
             .map { OrderCoupon(it, minOf(it.amountCents, total)) }.sortedByDescending { it.discountCents }
     }
     fun mark(couponId: String, status: CouponStatus) { coupons.indexOfFirst { it.id == couponId }.let { if (it >= 0) coupons[it] = coupons[it].copy(status = status) } }
+    fun placed(requestId: String) = byRequest[requestId]?.let { id -> orders.first { it.id == id } }
+    fun place(requestId: String, p: Product, spec: String, count: Int, to: Recipient, coupon: OrderCoupon?): Order {
+        val full = order("2026100${orders.size}", p, spec, count, OrderStatus.UNPAID, to, clock.nowMillis())
+        val o = coupon?.let { full.copy(discountCents = it.discountCents, totalCents = full.totalCents - it.discountCents) } ?: full
+        coupon?.let { usedCoupons[o.id] = it.coupon.id; mark(it.coupon.id, CouponStatus.USED) }
+        byRequest[requestId] = o.id
+        orders.add(0, o)
+        return o
+    }
 
     route(HttpMethod.GET, "/orders/coupons") { req ->
         req.authed { products.firstOrNull { it.id == req.query("productId") }?.let { ok(usable(it, req.query("count")?.toIntOrNull() ?: 1)) } ?: fail(40401, "商品已下架") }
@@ -51,21 +67,14 @@ internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product
     route(HttpMethod.POST, "/orders") { req ->
         req.authed {
             val r = req.body<CreateOrderRequest>()
-            val existing = byRequest[r.requestId]?.let { id -> orders.first { it.id == id } }
+            val existing = placed(r.requestId)
             val product = products.firstOrNull { it.id == r.productId }
             val coupon = r.couponId?.let { id -> product?.let { p -> usable(p, r.count).firstOrNull { it.coupon.id == id } } }
             when {
                 existing != null -> ok(existing)
                 product == null -> fail(40401, "商品已下架")
                 r.couponId != null && coupon == null -> fail(40902, "优惠券已失效，请重新选择")
-                else -> {
-                    val full = order("2026100${orders.size}", product, r.spec, r.count, OrderStatus.UNPAID, r.recipient, clock.nowMillis())
-                    val o = coupon?.let { full.copy(discountCents = it.discountCents, totalCents = full.totalCents - it.discountCents) } ?: full
-                    coupon?.let { usedCoupons[o.id] = it.coupon.id; mark(it.coupon.id, CouponStatus.USED) }
-                    byRequest[r.requestId] = o.id
-                    orders.add(0, o)
-                    ok(o)
-                }
+                else -> ok(place(r.requestId, product, r.spec, r.count, r.recipient, coupon))
             }
         }
     }
@@ -99,4 +108,5 @@ internal fun MockHttpEngine.installOrder(clock: AppClock, products: List<Product
             }
         }
     }
+    return MockOrders(::usable, ::placed, ::place)
 }

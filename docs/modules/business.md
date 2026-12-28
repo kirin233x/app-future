@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 爱车 | `graph.car`（`CarGraph`）；车辆用 `graph.vehicles` | `vehicles`、`scenes`、`tripRepository`、`chargingHistoryRepository`、`sentryRepository`、`shares`、`software` | `domain.vehicle` 等 |
 | 社区 | `graph.community`（`CommunityGraph`） | `communityRepository`、`authorRepository`、`toggleLike(post)`、`createPost(draft)`、`addComment(post, text)`、`postDetailViewModel` | `domain.community` |
-| 精选 | `graph.mall`（`MallGraph`） | `mallRepository`、`reviewRepository`、`orderRepository`、`addressRepository`、`benefitRepository` | `domain.mall` `order` `benefit` |
+| 精选 | `graph.mall`（`MallGraph`） | `mallRepository`、`reviewRepository`、`cart`（购物车，全局一份，角标也看它）、`buyNow(..)` / `checkout(行 id)`（确认订单页的两种来源）、`orderRepository`、`addressRepository`、`benefitRepository` | `domain.mall` `order` `benefit` |
 | 服务 | `graph.service`（`ServiceGraph`） | `serviceRepository`、`createBooking(...)` | `domain.service` |
 | 我的 | `graph.user`（`UserGraph`） | `userRepository`、`browsing`（看过的帖子和商品，只存本机、按账号隔离、最多 100 条）、`feedbackRepository`、`submitFeedback(request)` | `domain.user` `feedback` |
 | 消息 | `graph.message`（`MessageGraph`） | `messages: MessageCenter`、`notificationSettings` | `domain.message` |
@@ -172,6 +172,7 @@
 | 权益 | `GET /user/coupons?status`、`GET /user/medals` |
 | 行车报告 | `GET /vehicles/{vin}/driving-report?period=week\|month` |
 | 订单 | `POST /orders`（`requestId` 去重，金额由服务端算）、`GET /orders/coupons?productId&count`（本单可用的券和减免金额，减得最多的在前）、`GET /orders?status`、`GET /orders/{id}`、`POST /orders/{id}/cancel`、`POST /orders/{id}/confirm`（确认收货）、`GET /orders/{id}/shipping`（动态新的在前）、`POST /orders/{id}/review`（每单一次，完成后才能评价，返回带 `reviewed` 的订单；`anonymous` 时服务端不得下发真实用户）；下单带 `couponId` 占用券，取消订单退回；支付未接入 |
+| 购物车 | `GET /cart`、`POST /cart/items`（同商品同规格加数量）、`PUT /cart/items/{id}`（改数量）、`DELETE /cart/items?ids`，都返回改完后的整个购物车，标题、图片、价格现查，下架的带 `available: false`；`GET /cart/coupons?ids`；`POST /cart/checkout`（`requestId` 去重，每种商品生成一个订单，全部成功或全部失败，一张券只用在减得最多的那件上，成功后移出购物车，返回订单列表） |
 | 商城 | `GET /mall/home`、`GET /products`、`GET /products/{id}`（带 `reviewCount`、`rating`，登录后带 `favorited`）、`GET /products/{id}/reviews`、`PUT /products/{id}/favorite`、`GET /user/favorite-products` |
 | 服务 | `GET /service/home`（`floor` 是运营楼层，见 [ops-card](../guide/ops-card.md)）、`GET /charging-stations`、`GET /stores`（带 `latitude` / `longitude` 才能导航）、`GET /places?keyword=&lat=&lng=`（地点搜索与地址解析）、`POST /bookings`、`GET /bookings`（新的在前；`status` 直接显示，能否改期、取消看 `cancellable`）、`POST /bookings/{id}/cancel`、`PUT /bookings/{id}`（`{date}` 改期，状态回到待确认） |
 | 用户 | `GET /user/assets` |

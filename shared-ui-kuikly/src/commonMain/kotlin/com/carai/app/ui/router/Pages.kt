@@ -21,7 +21,8 @@ object Pages {
     const val STORAGE = "storage"                // 存储空间
     const val POST_DETAIL = "post_detail"        // id
     const val PRODUCT_DETAIL = "product_detail"  // id
-    const val ORDER_CONFIRM = "order_confirm"    // id=商品 id；spec、count
+    const val CART = "cart"
+    const val ORDER_CONFIRM = "order_confirm"    // 直接购买：id=商品 id；spec、count。购物车结算：cart=购物车里的行 id，逗号隔开
     const val ORDERS = "orders"
     const val REVIEWS = "reviews"                // id=商品 id
     const val REVIEW_EDITOR = "review_editor"    // id=订单 id
@@ -123,6 +124,7 @@ object AppRoutes {
             RouteMeta(Pages.STORAGE, "存储空间"),
             RouteMeta(Pages.POST_DETAIL, "帖子详情", exported = true, links = listOf("/post/:id")),
             RouteMeta(Pages.PRODUCT_DETAIL, "商品详情", exported = true, links = listOf("/product/:id")),
+            RouteMeta(Pages.CART, "购物车", requires = setOf(LoginRequired)),
             RouteMeta(Pages.ORDER_CONFIRM, "确认订单", requires = setOf(LoginRequired)),
             RouteMeta(Pages.ORDERS, "我的订单", exported = true, requires = setOf(LoginRequired)),
             RouteMeta(Pages.SHIPPING, "物流信息", requires = setOf(LoginRequired)),

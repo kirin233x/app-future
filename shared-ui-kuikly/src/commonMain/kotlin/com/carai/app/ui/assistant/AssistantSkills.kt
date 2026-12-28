@@ -25,6 +25,7 @@ internal object AssistantSkills {
         PageTarget(Pages.SETTINGS, "设置", "系统设置", "app设置", tasks = listOf("退出登录", "退出账号", "清理缓存", "清除缓存", "切换语言", "换成英文", "字体调大一点", "字调大一点", "调整字号", "换主题色")),
         PageTarget(Pages.NOTIFICATION_SETTINGS, "通知设置", "消息设置", "推送设置", "免打扰设置"),
         PageTarget(Pages.MESSAGE_CENTER, "消息中心", "消息", "通知", "我的消息"),
+        PageTarget(Pages.CART, "购物车", "我的购物车"),
         PageTarget(Pages.ORDERS, "我的订单", "订单", "订单列表", "买的东西", tasks = listOf("取消订单", "取消我的订单")),
         PageTarget(Pages.ORDERS, "待付款订单", "待付款的订单", params = mapOf("filter" to "unpaid")),
         PageTarget(Pages.ORDERS, "待发货订单", "待发货的订单", params = mapOf("filter" to "paid")),

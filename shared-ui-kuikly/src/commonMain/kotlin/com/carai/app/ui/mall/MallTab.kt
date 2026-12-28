@@ -45,7 +45,6 @@ import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
-import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
@@ -55,6 +54,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
+import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -76,8 +76,9 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
     LaunchedEffect(home.value) { home.value?.let { h -> if (h.categories.none { it.id == category }) category = null } }
 
     Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        Box(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 16.dp, end = 16.dp, top = (insets.top + 6).dp, bottom = 8.dp)) {
-            SearchBar("", {}, placeholder = i18n("common_search_products"), onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "mall")) })
+        Row(Modifier.fillMaxWidth().background(AppColors.cardBg).padding(start = 16.dp, end = 4.dp, top = (insets.top + 6).dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SearchBar("", {}, Modifier.weight(1f), placeholder = i18n("common_search_products"), onClick = { Router.push(Pages.SEARCH, mapOf("scene" to "mall")) })
+            CartButton(graph)
         }
         val grid = rememberLazyStaggeredGridState()
         TabBarScrollEffect(grid)
