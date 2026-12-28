@@ -32,7 +32,7 @@ class QueryOutputTest {
         val declared = b.graph.assistant.functions.filter { it.output != null }
         assertTrue(declared.size >= 8, declared.joinToString { it.name })
         for (f in declared) {
-            val args = if (f.name == "trip_summary") mapOf("range" to "last_7_days") else emptyMap()
+            val args = mapOf("trip_summary" to mapOf("range" to "last_7_days"), "command_diagnose" to mapOf("about" to "ac"))[f.name].orEmpty()
             val reply = f.execute(FunctionCall(f.name, args))
             val data = assertNotNull(reply.data, "${f.name}：${reply.text}")
             val given = f.output!!.only(data)
@@ -79,6 +79,6 @@ class QueryOutputTest {
 
     private companion object {
         /** 样例数据里没有、但真实情况会有的 */
-        val OPTIONAL = setOf("alerts[]", "saved_yuan")
+        val OPTIONAL = setOf("cause", "gaps[]", "alerts[]", "saved_yuan")
     }
 }

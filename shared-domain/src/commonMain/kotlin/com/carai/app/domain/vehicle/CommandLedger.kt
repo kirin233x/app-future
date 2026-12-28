@@ -70,6 +70,10 @@ internal class CommandLedger(private val kv: KeyValueStore, private val clock: A
     fun find(id: String): CommandOperation? =
         all.value.firstOrNull { it.id == id || id in it.joined }?.takeUnless { it.outcome != null && age(it) !in 0 until KEEP_MS }
 
+    /** 这次登录对 [vin] 做过的，过了保留期限的不算 */
+    fun of(loginId: Long?, vin: String): List<CommandOperation> =
+        all.value.filter { it.loginId == loginId && it.vin == vin && age(it) in 0 until (if (it.outcome == null) UNSETTLED_KEEP_MS else KEEP_MS) }
+
     /** 和 [order] 控制同一个东西、还没有结果的，新的在前 */
     fun unsettledBefore(order: ControlOrder): List<CommandOperation> =
         all.value.filter { it.outcome == null && it.loginId == order.loginId && it.vin == order.vin && it.request.command in order.command.sameTarget }.reversed()

@@ -59,6 +59,7 @@ data class FunctionCall(
  * @param target 高风险功能这次要操作的对象（如哪辆车、什么指令），出确认卡片时固定下来，确认期间变了就作废；取不到时说明原因，不出卡片。
  *   控车用 `vehicles.order(command)`，执行时带上 [FunctionCall.approval]。不写就是这次调用本身
  * @param output 查询给出哪些数据，大模型据此引用和组合。只有 [FunctionRisk.QUERY] 能写；不写的，大模型只拿到一句话的回答
+ * @param explains 用户问原因、问结果时，这句话归不归这个查询回答。本地先问它，再听小模型的；参数用 [FunctionParam.find] 取
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
 class AssistantFunction(
@@ -76,6 +77,7 @@ class AssistantFunction(
     val chain: List<String> = emptyList(),
     val warning: String? = null,
     val output: QueryOutput? = null,
+    val explains: ((sentence: String) -> Boolean)? = null,
     private val target: (suspend () -> AppResult<Any>)? = null,
     private val action: suspend (FunctionCall) -> AssistantReply,
 ) {
@@ -83,6 +85,7 @@ class AssistantFunction(
 
     init {
         require(output == null || risk == FunctionRisk.QUERY) { "功能 $name 不是查询，不能写 output" }
+        require(explains == null || risk == FunctionRisk.QUERY) { "功能 $name 不是查询，不能写 explains" }
         require(openers.isEmpty() || params.any { it.required }) { "功能 $name 没有必填参数，openers 直接写在 examples 里" }
         sentences.forEach { s -> require(s.params.all { n -> params.any { it.name == n } }) { "功能 $name 的句式里有没登记的参数" } }
     }

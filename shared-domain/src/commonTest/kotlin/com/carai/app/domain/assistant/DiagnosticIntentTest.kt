@@ -45,7 +45,7 @@ class DiagnosticIntentTest {
     @Test
     fun cloudCannotActWhenAskedWhy() = runTest {
         var answered = 0
-        for (tool in listOf("vehicle_unlock", "vehicle_lock", "ac_on")) for (said in corpus) {
+        for (tool in listOf("vehicle_unlock", "vehicle_lock", "ac_on")) for (said in corpus + corpus.map { "$it，总结一下" }) {
             val b = AssistantBench(cloud = true).apply { signIn() }
             b.llm.script += ScriptedLlm.call(tool)
             b.llm.script += ScriptedLlm.calls("vehicle_status" to "{}", tool to "{}")
@@ -58,6 +58,7 @@ class DiagnosticIntentTest {
             assertTrue(b.llm.asked.none { "\"name\":\"$tool\"" in it.substringBefore("\"role\":\"assistant\"").substringAfter("\"tools\"", "") }, "这一轮不把控车工具给模型")
             if (b.llm.script.isEmpty() && s.messages.value.last() is AssistantMessage.Answer) answered++
         }
+        // 不带「总结」的，现在由本地的诊断直接回答
         assertTrue(answered >= corpus.size, "模型要真的答完三轮，才说明上面的检查有意义：$answered")
     }
 

@@ -51,15 +51,17 @@ class LocalUnderstanding(private val registry: AssistantRegistry, private val mo
         return LocalExplanation(plan, LocalSource.MODEL, guess)
     }
 
-    /** 问原因或结果时只找查询。整句是查询的原话就用它，否则听模型的 */
+    /** 问原因或结果时只找查询。先看有没有专门解释它的，再看是不是查询的原话，否则听模型的 */
     private fun inquiry(text: String): LocalPlan? {
         if (!Inquiry.mentioned(text)) return null
         val said = registry.matchExample(text)?.let { FunctionCall(it.name) } ?: registry.matchPattern(text)
         // 「搜索为什么冬天续航短」：问的话是要搜的内容，不是问助手
         if (said != null && said.args.values.any(Inquiry::mentioned)) return null
-        val call = said ?: model.understand(text).takeIf { it.confidence >= ACCEPT }?.toCall(text)
+        val call = explained(text) ?: said ?: model.understand(text).takeIf { it.confidence >= ACCEPT }?.toCall(text)
         return call?.takeIf { registry[it.name]?.risk == FunctionRisk.QUERY && registry[it.name]?.problem(it) == null }?.let { LocalPlan.Run(listOf(it), 1f, readOnly = true) } ?: LocalPlan.Inquire
     }
+
+    private fun explained(text: String): FunctionCall? = registry.functions.firstOrNull { it.explains?.invoke(text) == true }?.let { Understanding(it.name, 1f).toCall(text) }
 
     private fun judge(u: Understanding, said: String): LocalPlan {
         val call = u.toCall(said) ?: return LocalPlan.NotFound

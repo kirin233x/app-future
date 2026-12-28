@@ -145,7 +145,17 @@ class VehicleManager(
     /** 再查一次 [order] 这一次操作的结果，不会重新下发。没有记录时返回 [isCommandUnknown]，不会当成成功 */
     suspend fun checkResult(order: ControlOrder): AppResult<VehicleStatus> {
         if (session.loginId != order.loginId) return ended()
-        return finish(order.vin, order.loginId, sender.check(order))
+        return finish(order.vin, order.loginId, sender.check(order.operationId))
+    }
+
+    /** 这次登录从这部手机对当前车发出的控车，查原因用。有结果的只留 10 分钟，不是完整历史 */
+    fun traces(): List<CommandTrace> = garage.value.current?.let { sender.traces(session.loginId, it.vin) }.orEmpty()
+
+    /** 再查一次 [trace] 的结果，不会重新下发 */
+    suspend fun checkResult(trace: CommandTrace): AppResult<VehicleStatus> {
+        val vin = garage.value.current?.vin ?: return noVehicle()
+        if (traces().none { it.operationId == trace.operationId }) return outdated()
+        return finish(vin, session.loginId, sender.check(trace.operationId))
     }
 
     private suspend fun finish(vin: String, loginId: Long?, result: AppResult<Unit>): AppResult<VehicleStatus> {

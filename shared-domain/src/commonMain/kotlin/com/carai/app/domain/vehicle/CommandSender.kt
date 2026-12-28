@@ -79,7 +79,9 @@ internal class CommandSender(private val channels: List<CommandChannel>, private
     }
 
     /** 查这一次操作的结果，不会重新下发。没有它的记录时也是「不知道」 */
-    suspend fun check(order: ControlOrder): AppResult<Unit> = ledger.find(order.operationId)?.let { settle(it) }.toResult()
+    suspend fun check(operationId: String): AppResult<Unit> = ledger.find(operationId)?.let { settle(it) }.toResult()
+
+    fun traces(loginId: Long?, vin: String): List<CommandTrace> = ledger.of(loginId, vin).map { o -> o.trace(running = _running.value.any { it.operationId == o.id }) }
 
     /** 上一次操作对这一次的影响；null 表示可以下发 */
     private suspend fun earlier(order: ControlOrder): AppResult<Unit>? {

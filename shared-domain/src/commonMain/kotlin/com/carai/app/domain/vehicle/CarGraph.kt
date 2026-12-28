@@ -42,6 +42,9 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
         VehicleManager(repo, ctx.session, core.cache, core.accounts, core.kv(KvIds.SETTINGS), core.clock, listOf(CloudChannel(repo) { core.network.isOnline }))
     }
 
+    /** 查控车为什么没成功 */
+    private val diagnoser by lazy { CommandDiagnoser(vehicles, ctx.session, core.clock) }
+
     /** 桌面小组件「车况」 */
     val widget by lazy { VehicleWidget(vehicles, ctx.session, core.homeWidgets, core.i18n.language, core.clock) }
 
@@ -68,7 +71,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     fun garageViewModel(scope: CoroutineScope) = GarageViewModel(scope, vehicles, vehicleShareRepository, acceptInvite)
 
     override val skills get() = listOf(
-        VehicleSkill(vehicles, core.clock), FeatureSkill(vehicles), SceneSkill(scenes), ChargeSkill(vehicles),
+        VehicleSkill(vehicles, core.clock), FeatureSkill(vehicles), DiagnosisSkill(diagnoser, core.clock), SceneSkill(scenes), ChargeSkill(vehicles),
         DrivingReportSkill(drivingReportRepository, TripSummaries(tripRepository, vehicles, core.clock), vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),
     )
 

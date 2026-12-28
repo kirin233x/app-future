@@ -109,7 +109,7 @@ class AssistantHistoryTest {
         b.llm.script += ScriptedLlm.call("vehicle_status")
         b.llm.script += answer(
             block("a", "电量 {{vehicle_status_1.battery_pct}}%"),
-            """{"id":"b","type":"card","node":{"type":"Column","children":[{"type":"Metric","props":{"label":"电量","value":"${ref}vehicle_status_1.battery_pct","unit":"%"}},{"type":"Button","props":{"text":"开锁"},"action":{"tool":"vehicle_unlock","args":{}}}]}}""",
+            """{"id":"b","type":"card","node":{"type":"Column","children":[{"type":"Metric","props":{"label":"电量","value":"${ref}vehicle_status_1.battery_pct","unit":"%"}},{"type":"Button","props":{"label":"开锁"},"action":{"tool":"vehicle_unlock","args":{}}}]}}""",
         )
         val first = b.graph.assistantSession()
         first.send("总结一下我的车现在怎么样，我的电话 13812345678")
