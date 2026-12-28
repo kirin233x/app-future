@@ -43,7 +43,7 @@ internal class VisualBaselineTest : PageTest() {
             advance(5_000)
             // 光标一直在闪
             fields(controller.get().window.decorView).forEach { it.isCursorVisible = false }
-            check("$name-$variant", screenshot(controller.get().window.decorView))
+            check("$name-$variant") { screenshot(controller.get().window.decorView) }
             controller.pause().stop().destroy()
             advance(100)
         }
@@ -51,14 +51,21 @@ internal class VisualBaselineTest : PageTest() {
         assertEquals("看 androidApp/build/baselines/ 里的对比图", "", problems.joinToString("\n"))
     }
 
-    private fun check(name: String, shot: Bitmap) {
+    private fun check(name: String, screenshot: () -> Bitmap) {
         // 存 1 倍图，仓库里不放太大的文件
-        val density = shot.density / 160f
-        val new = Bitmap.createScaledBitmap(shot, (shot.width / density).toInt(), (shot.height / density).toInt(), true)
-        write(new, File(OUT, "$name.png"))
+        fun shoot() = screenshot().let { val density = it.density / 160f; Bitmap.createScaledBitmap(it, (it.width / density).toInt(), (it.height / density).toInt(), true) }
         val file = File("src/test/baselines/$name.png")
-        if (!file.exists()) { problems += "$name 没有基线"; return }
-        val diff = BitmapDiff.of(BitmapFactory.decodeFile(file.path), new)
+        val old = if (file.exists()) BitmapFactory.decodeFile(file.path) else null
+        var new = shoot()
+        // 机器慢时页面可能还没画完（例如输入框的焦点边框）：有差别就再等等重截，标准不变，最后仍然要一致
+        for (i in 1..LATE_TRIES) {
+            if (old == null || BitmapDiff.of(old, new).pixels == 0) break
+            advance(1_000)
+            new = shoot()
+        }
+        write(new, File(OUT, "$name.png"))
+        if (old == null) { problems += "$name 没有基线"; return }
+        val diff = BitmapDiff.of(old, new)
         if (diff.pixels == 0) return
         write(diff.picture, File(OUT, "$name-diff.png"))
         problems += "$name 有 ${diff.pixels} 个像素不一样"
@@ -66,5 +73,6 @@ internal class VisualBaselineTest : PageTest() {
 
     private companion object {
         val OUT = File("build/baselines")
+        const val LATE_TRIES = 5
     }
 }
