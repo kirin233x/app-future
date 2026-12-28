@@ -91,9 +91,11 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         // 顶部氛围色：随主题包变化，向下淡入页面底色
         Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.brandSoft, AppColors.pageBg))))
-        Column(Modifier.fillMaxSize().padding(top = insets.top.dp)) {
+        // 有车时顶部由 VehicleDashboard 排：3D 画面要铺到状态栏下面
+        val vehicleShown = session != null && garage.loaded && current != null
+        Column(Modifier.fillMaxSize().padding(top = if (vehicleShown) 0.dp else insets.top.dp)) {
             // 有车时头像在车辆名旁边
-            if (session == null || !garage.loaded || current == null) MeAvatar(graph, Modifier.padding(start = 10.dp, top = 4.dp))
+            if (!vehicleShown) MeAvatar(graph, Modifier.padding(start = 10.dp, top = 4.dp))
             when {
                 session == null -> LoginPrompt(i18n("car_login_hint"))
                 !garage.loaded -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = { attempt++ }, loading = { DashboardSkeleton() }) {}
@@ -101,10 +103,7 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
                     AppButton(i18n("car_add_vehicle"), Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
                     AppButton(i18n("car_shared_with_me"), variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
                 }
-                else -> {
-                    VehicleHeader(graph, garage, current)
-                    VehicleDashboard(graph, current, status, statusError, insets.bottom) { attempt++ }
-                }
+                else -> VehicleDashboard(graph, current, status, statusError, insets, header = { VehicleHeader(graph, garage, current) }) { attempt++ }
             }
         }
     }

@@ -1,6 +1,6 @@
 // 生成场景（环境光 + 天空盒）：node environments.mjs <cmgen 路径> <公路全景.hdr>  →  assets/scene3d/env/*
 // cmgen 在 Filament 官方发布包的 bin 目录里，版本要与宿主用的 Filament 一致（docs/DEPENDENCIES.md）。
-// 影棚、夜景由下面的代码画出来；公路来自 HDRI Haven（CC0），下载地址见 assets/scene3d/env/LICENSE.md。
+// 影棚、明亮影棚、夜景由下面的代码画出来；公路来自 HDRI Haven（CC0），下载地址见 assets/scene3d/env/LICENSE.md。
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -34,6 +34,9 @@ const SCENES = {
   road: { file: road, info: { intensity: 78000, sun: { direction: [-0.4, -0.8, -0.5], color: [1, 0.96, 0.9], intensity: 50000 } } },
 }
 
+// 明亮影棚：灯光和影棚一样，只把看得见的背景换成接近浅色页面的底色，车漆不会跟着发白
+SCENES.bright = { ...SCENES.studio, sky: { base: (p) => (p < 0 ? mix([4.2, 4.35, 4.7], [2.2, 2.3, 2.5], -p / 50) : [4.2, 4.35, 4.7]), lights: [] } }
+
 /** Radiance .hdr，不压缩 */
 function hdr(scene, w = 1024, h = 512) {
   const data = Buffer.alloc(w * h * 4)
@@ -52,16 +55,23 @@ for (const [name, scene] of Object.entries(SCENES)) {
   writeFileSync(src, scene.file ? readFileSync(scene.file) : hdr(scene))
   const out = join(OUT, name)
   mkdirSync(out, { recursive: true })
-  const run = (size) => {
-    const dir = join(TMP, String(size), name) // cmgen 用目录名给输出文件命名
+  const run = (size, file = src) => {
+    const dir = join(TMP, `${size}${file === src ? '' : '-sky'}`, name) // cmgen 用目录名给输出文件命名
     mkdirSync(dir, { recursive: true })
-    execFileSync(cmgen, ['--quiet', '--format=ktx', `--size=${size}`, `--deploy=${dir}`, src])
+    execFileSync(cmgen, ['--quiet', '--format=ktx', `--size=${size}`, `--deploy=${dir}`, file])
     return dir
   }
-  cpSync(join(run(128), `${name}_ibl.ktx`), join(out, 'ibl.ktx'))
-  const sky = run(scene.file ? 256 : 128) // 背景只要虚化的氛围，照片大一点
+  const light = run(128)
+  cpSync(join(light, `${name}_ibl.ktx`), join(out, 'ibl.ktx'))
+  // 背景只要虚化的氛围，照片大一点
+  let sky = scene.file ? run(256) : light
+  if (scene.sky) {
+    const file = join(TMP, `${name}-sky.hdr`)
+    writeFileSync(file, hdr(scene.sky))
+    sky = run(128, file)
+  }
   cpSync(join(sky, `${name}_skybox.ktx`), join(out, 'skybox.ktx'))
-  const sh = readFileSync(join(sky, 'sh.txt'), 'utf8').split('\n').filter(Boolean)
+  const sh = readFileSync(join(scene.sky ? light : sky, 'sh.txt'), 'utf8').split('\n').filter(Boolean)
     .map((line) => line.match(/\((.*?)\)/)[1].split(',').map(Number))
   writeFileSync(join(out, 'env.json'), JSON.stringify({ ...scene.info, sh }) + '\n')
 }

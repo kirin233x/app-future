@@ -62,13 +62,19 @@ internal fun rememberCarScene(): CarScene {
     return remember(view, model) { CarScene(view, model) }
 }
 
-/** 直接显示在页面上的 3D 车，没有背景。[open] 是开着的部件，[lift] 把车往下放多少米，给上面的文字留位置 */
+/**
+ * 页面上的 3D 车。
+ * @param open 开着的部件
+ * @param lift 把车往下放多少米，给上面的文字留位置
+ * @param sky 有天空盒背景，跟随深浅色；默认没有背景，直接显示在页面上
+ * @param onTap 点了画面（拖动不算）
+ */
 @Composable
-internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: Float, modifier: Modifier = Modifier, lift: Float = 0f) {
+internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: Float, modifier: Modifier = Modifier, lift: Float = 0f, sky: Boolean = false, onTap: () -> Unit = {}) {
     val model = scene.model
     val shown by animateFloatAsState(if (model == null) 0f else 1f, tween(AppMotion.SLOW))
     Scene3D(
-        CAR_MODEL, SceneStyle("scene3d/env/studio", SceneStyle.TRANSPARENT), modifier.alpha(shown), scene.view,
+        CAR_MODEL, if (sky) SceneStyle(if (AppColors.isDark) "scene3d/env/night" else "scene3d/env/bright") else SceneStyle("scene3d/env/studio", SceneStyle.TRANSPARENT), modifier.alpha(shown), scene.view,
         camera = remember(model, yaw, distance, lift) {
             val (x, y, z) = model?.target ?: listOf(0f, 0.5f, 0.2f)
             SceneCamera(listOf(x, y + lift, z), yaw = yaw, distance = distance)
@@ -76,7 +82,7 @@ internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: 
         rotations = remember(model, open) { model?.rotations(open).orEmpty() },
         texture = remember(model) { model?.let { SceneTexture(it.paint.material, it.paint.textureSize, CAR_COLOR) } },
         anchors = model?.anchors.orEmpty(),
-    )
+    ) { onTap() }
 }
 
 /**

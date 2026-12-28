@@ -80,6 +80,7 @@ static NSData *KRSceneFile(NSString *path) {
         [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
         UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(onPan:)];
         pan.maximumNumberOfTouches = 1;
+        pan.delegate = self;
         UIPinchGestureRecognizer *pinch = [[UIPinchGestureRecognizer alloc] initWithTarget:self action:@selector(onPinch:)];
         UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onTapped:)];
         for (UIGestureRecognizer *g in @[ pan, pinch, tap ]) [self addGestureRecognizer:g];
@@ -326,6 +327,11 @@ static NSData *KRSceneFile(NSString *path) {
 }
 
 #pragma mark - 手势
+
+/// 手指从车上开始滑就是转车：外层的列表要等这个手势不成立才能滚
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
+    return [other.view isKindOfClass:UIScrollView.class] && [self isDescendantOfView:other.view];
+}
 
 - (void)onPan:(UIPanGestureRecognizer *)g {
     if (g.state == UIGestureRecognizerStateBegan) _orbit.stop();

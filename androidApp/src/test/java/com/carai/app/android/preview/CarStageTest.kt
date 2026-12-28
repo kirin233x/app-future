@@ -55,27 +55,59 @@ internal class CarStageTest : PageTest() {
 
     private fun box(v: View) = IntArray(2).also(v::getLocationInWindow).let { (x, y) -> android.graphics.Rect(x, y, x + v.width, y + v.height) }
 
+    /** 车辆名那一行盖在画面上，画面铺到屏幕最上面 */
     @Test
-    fun homeShowsOnlyTheCarAndTapOpensTheControls() = home {
-        assertEquals("transparent", scene.backdrop)
-        assertEquals("首页的车上没有文字", null, find("后备箱, 打开"))
-        tap("车辆控制")
+    fun homeCarFillsTheTopAndTapOpensTheControls() = home {
+        assertEquals("skybox", scene.backdrop)
+        assertEquals(0, box(surface).top)
+        assertEquals(root.width, surface.width)
+        assertEquals("首页的车上没有控车文字", null, find("后备箱, 打开"))
+        val at = box(surface)
+        val d = root.resources.displayMetrics.density
+        gesture(root, 196f, at.bottom / d - 120, 196f, at.bottom / d - 120, 60)
         advance(500)
         assertEquals("vehicle_control", shadowOf(activity).nextStartedActivity?.getStringExtra(PageStack.EXTRA_PAGE))
     }
 
-    /** 在车上往上滑，滚的是页面，不是转车；滑下去再回来不重新加载 */
+    /** 手指放在车上，横着竖着滑都是转车，页面不动 */
     @Test
-    fun swipingOnTheHomeCarScrollsThePage() = home {
+    fun swipingOnTheHomeCarTurnsIt() = home {
         val yaw = scene.orbit.yaw
+        val pitch = scene.orbit.pitch
+        gesture(root, 300f, 300f, 200f, 300f, 200)
+        advance(1200)
+        assertTrue("横着滑没有转车", scene.orbit.yaw != yaw)
+        gesture(root, 200f, 250f, 200f, 330f, 200)
+        advance(1200)
+        assertTrue("竖着滑没有转车", scene.orbit.pitch != pitch)
+        assertEquals("页面跟着滚了", 0, box(surface).top)
+    }
+
+    /** 盖在画面上的续航文字不挡手指 */
+    @Test
+    fun textOverTheCarDoesNotBlockTheFinger() = home {
+        val yaw = scene.orbit.yaw
+        val (x, y) = position(root, "预计续航")
+        gesture(root, x, y, x + 120, y, 200)
+        advance(1200)
+        assertTrue(scene.orbit.yaw != yaw)
+    }
+
+    /** 手指放在卡片上是滚动，车跟着页面走；滑到底再回来还是同一个画面，没有重新加载 */
+    @Test
+    fun swipingOnTheCardsScrollsTheCarAway() = home {
         val first = scene
-        gesture(root, 200f, 300f, 200f, 60f, 300)
-        advance(1000)
+        val yaw = scene.orbit.yaw
+        gesture(root, 200f, 640f, 200f, 540f, 300)
+        advance(1200)
+        val moved = box(surface).top
+        assertTrue("车没有跟着页面走：$moved", moved < -100)
+        repeat(4) { gesture(root, 200f, 700f, 200f, 200f, 200); advance(600) }
+        assertTrue("没有滑出屏幕", box(surface).bottom < 0)
+        repeat(6) { gesture(root, 200f, 250f, 200f, 700f, 200); advance(600) }
+        assertEquals(0, box(surface).top)
+        assertTrue("重新加载了", first === scene && !scene.destroyed)
         assertEquals(yaw, scene.orbit.yaw, 0f)
-        gesture(root, 200f, 300f, 200f, 800f, 300)
-        gesture(root, 200f, 300f, 200f, 800f, 300)
-        advance(1000)
-        assertTrue(first === scene && !scene.destroyed)
     }
 
     @Test
