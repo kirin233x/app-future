@@ -49,6 +49,7 @@ Box(Modifier.throttleClick(1000) { sendCommand() })
 | 情况 | 默认表现 | 页面怎么写 |
 |---|---|---|
 | 首次加载失败 | 整页错误，可以重试 | `StateView(resource.loadState, onRetry = resource::reload)`、`PagingList` |
+| 首次加载时登录已失效 | 整页错误，按钮是「去登录」，登录后自动重新加载 | 同上，不用写代码。别的「重新加载没用」的错误在 `AppPage.recoveryOf` 加 |
 | 有内容时刷新失败 | 内容保留，提示一句 | 同上，不用写；数据不是 `Resource` / `Paginator` 的自己调 `showError` |
 | 点按钮、提交失败 | 提示原因；用户自己取消的不提示；正在显示同一句时不再弹 | `.onFailure { overlay.showError(it) }` |
 | 权限被永久拒绝 | 弹窗引导去系统设置 | 同上；要说清用来做什么时像 `Scanner.kt` 那样自己写 |

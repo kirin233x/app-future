@@ -256,6 +256,8 @@
   "common_verify_enabled": "Turned on",
   "common_copy": "Copy",
   "common_unsupported_code": "This code isn't supported yet",
+  "common_login_required": "Sign in required",
+  "common_go_login": "Sign in",
   "common_sign_in_sign_up": "Sign in / Sign up",
   "common_version_available": "Version {0} is available",
   "common_later": "Later",

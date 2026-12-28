@@ -1,11 +1,17 @@
 package com.carai.app.uikit.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.perf.PageOutcome
 import com.carai.app.core.result.AppError
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
+import com.carai.app.uikit.page.ErrorRecovery
+import com.carai.app.uikit.page.LocalErrorRecovery
 import com.carai.app.uikit.page.ReportPageLoad
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -84,9 +90,17 @@ fun LoadingView(modifier: Modifier = Modifier, text: String? = null) {
 fun EmptyView(text: String = i18n("ui_empty"), modifier: Modifier = Modifier, icon: IconData = AppIcons.EMPTY, action: (@Composable () -> Unit)? = null) =
     ExceptionView(ExceptionType.EMPTY, modifier, title = text, icon = icon, extra = action)
 
-/** 按错误类型显示断网、无权限等画面 */
+/** 按错误类型显示断网、无权限等画面。登录失效时按钮是「去登录」，登录后自动重新加载，见 [ErrorRecovery] */
 @Composable
 fun ErrorView(error: AppError, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
+    val recoveryOf = LocalErrorRecovery.current
+    val recovery = remember(error) { recoveryOf(error) }
+    if (recovery != null) {
+        val retry by rememberUpdatedState(onRetry)
+        LaunchedEffect(recovery) { recovery.awaitDone(); retry?.invoke() }
+        ExceptionView(ExceptionType.NO_PERMISSION, modifier, title = recovery.title, description = error.userMessage, actionText = recovery.actionText, onAction = recovery.start)
+        return
+    }
     val type = error.exceptionType()
     ExceptionView(type, modifier, description = if (type == ExceptionType.NO_NETWORK) type.description else error.userMessage, actionText = i18n("ui_reload"), onAction = onRetry)
 }

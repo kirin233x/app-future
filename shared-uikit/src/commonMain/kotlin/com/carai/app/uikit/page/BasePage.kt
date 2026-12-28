@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import com.carai.app.core.CoreGraph
 import com.carai.app.core.crash.CrashReporter
 import com.carai.app.core.log.Logger
+import com.carai.app.core.result.AppError
 import com.carai.app.core.router.RouteParams
 import com.carai.app.uikit.bridge.KuiklyPlatform
 import com.carai.app.uikit.bridge.NativeModules
@@ -87,6 +88,9 @@ abstract class BasePage : ComposeContainer() {
     /** 首帧组合后调用（每个页面一次）：此时原生 Module 已可用，可以读 KV、发请求、上报埋点 */
     protected open fun onReady() {}
 
+    /** 出错时除了「重新加载」还有什么办法，业务层覆盖。uikit 不认识登录页 */
+    protected open fun recoveryOf(error: AppError): ErrorRecovery? = null
+
     override fun willInit() {
         super.willInit()
         KuiklyPlatform.register(this)
@@ -109,7 +113,7 @@ abstract class BasePage : ComposeContainer() {
             val w = pageWindow
             val reader = Kit.core.screenReader.collectAsState().value ?: pageData.isAccessibilityRunning
             AppTheme {
-                CompositionLocalProvider(LocalWindowInfo provides w.info.inset(w.left, w.right), LocalPageLoad provides load, LocalScreenReader provides reader) {
+                CompositionLocalProvider(LocalWindowInfo provides w.info.inset(w.left, w.right), LocalPageLoad provides load, LocalErrorRecovery provides ::recoveryOf, LocalScreenReader provides reader) {
                     // 横屏刘海、iPhone Duo 的侧边状态栏：整页让开，页面不用逐个处理
                     // 语义变化时 Kuikly 才会把名称、角色发给原生：读屏中途打开时改一下这个标记，让整页重新发一遍
                     Box(Modifier.fillMaxSize().semantics { isTraversalGroup = reader }.background(AppColors.pageBg).padding(start = w.left.dp, end = w.right.dp)) {
