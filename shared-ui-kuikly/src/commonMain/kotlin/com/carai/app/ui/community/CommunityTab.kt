@@ -163,7 +163,7 @@ internal fun CommunityTab(graph: AppGraph, insets: MainInsets) {
         if (!split) return@SplitLayout
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxHeight().width(0.5.dp).background(AppColors.divider))
-            if (id == null) Box(Modifier.fillMaxSize().background(AppColors.pageBg), contentAlignment = Alignment.Center) { EmptyView(i18n("community_pick_post"), icon = AppIcons.TAB_COMMUNITY) }
+            if (id == null) Box(Modifier.fillMaxSize().background(AppColors.pageBg)) { EmptyView(i18n("community_pick_post"), icon = AppIcons.TAB_COMMUNITY) }
             // 右栏按自己的宽度排版
             else CompositionLocalProvider(LocalWindowInfo provides LocalWindowInfo.current.let { it.inset(left = it.widthDp * 0.46f) }) {
                 PostDetail(graph, id, insets.top, insets.bottom - 16f, showBack = false, onClose = { openId = null })

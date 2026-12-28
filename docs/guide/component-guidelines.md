@@ -9,6 +9,24 @@
 - 只有图标的按钮、只靠颜色区分的状态要写 `Modifier.a11y(..)`，见 [accessibility.md](accessibility.md)。
 - 浅色、深色都要好看，两套都截图确认。
 
+## 加载中、无数据、无网络、加载失败
+全 App 只有一种样子，页面里不自己画：
+
+| 场景 | 用什么 |
+|---|---|
+| 整页是一个对象 | `StateView(resource.loadState, onRetry = resource::reload) { … }` |
+| 列表 | `PagingList` / `PagingStaggeredGrid` / `PagingGrid`，已内置；空文案写 `emptyText`，引导按钮写 `emptyAction` |
+| 有数据但是空的 | `EmptyView("还没有订单", icon = …) { 引导按钮 }` |
+| 页面里的一小块失败，其余照常 | `RetryRow { reload() }` |
+| 已经有内容，刷新失败 | 保留内容，`overlay.showError(error)`；分页列表已内置 |
+| 页面结构固定、第一次要等很久 | `StateView(.., loading = { DashboardSkeleton() })` 骨架屏，仅车况页在用 |
+| 点按钮后等结果 | 按钮的 `loading`，或 `overlay.withLoading` |
+
+- 四种状态共用一个版式（`StatePlaceholder`）：图案在内容区同一高度，切换时不跳；列表里或下方还有内容时按内容高度。
+- 加载 250 ms 内完成就不显示转圈。
+- 该显示哪种由错误类型决定（`AppError.exceptionType()`）：断网、没有权限、登录失效（「去登录」）、其他失败。页面不自己判断，也不要把 `error.userMessage` 单独画出来。
+- 改样子只改 `ExceptionView.kt`；文案在 `ui_loading`、`ui_empty`、`ui_no_network`、`ui_load_failed`。
+
 ## 动效
 - 出现和消失都要有动画。消失动画的前提是组件留在组合里：用 `visible: Boolean` 控制，不要 `if (show) Sheet()`；数据置空时保留最后一次内容直到退场结束。
 - 选哪种动画、现成组件、时长曲线见 [motion.md](motion.md)；能用现成的就不自己写。

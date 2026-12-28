@@ -798,7 +798,6 @@
   "mall_max_length": "Up to {0} characters",
   "mall_no_saved_products": "No saved products",
   "mall_empty_category": "No products in this category",
-  "mall_load_failed_tap_to_retry": "Couldn't load. Tap to retry.",
   "mall_product_details": "Product details",
   "mall_share_title": "CarAI Shop",
   "mall_fits_vehicle": "Fits your “{0}”",

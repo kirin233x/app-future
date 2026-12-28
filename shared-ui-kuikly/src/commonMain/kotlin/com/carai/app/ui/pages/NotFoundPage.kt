@@ -13,10 +13,7 @@ import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
-import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
-import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.width
-import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
@@ -28,7 +25,7 @@ internal class NotFoundPage : AppPage() {
     override fun Content() {
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar("", topInset)
-            Box(Modifier.weight(1f).fillMaxWidth().padding(start = 32.dp, end = 32.dp, bottom = 96.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f)) {
                 val detail = listOf(params.optString("reason"), params.optString("page")).filter { it.isNotEmpty() }.joinToString(i18n("page_colon"))
                 EmptyView(
                     i18n("page_page_unavailable") + if (graph.config.debug && detail.isNotEmpty()) i18n("page_debug_detail", detail) else "",

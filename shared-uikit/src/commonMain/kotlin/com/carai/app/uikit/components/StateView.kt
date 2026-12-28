@@ -3,8 +3,10 @@ package com.carai.app.uikit.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.perf.PageOutcome
 import com.carai.app.core.result.AppError
@@ -14,16 +16,10 @@ import com.carai.app.uikit.page.ErrorRecovery
 import com.carai.app.uikit.page.LocalErrorRecovery
 import com.carai.app.uikit.page.ReportPageLoad
 import com.carai.app.uikit.theme.AppColors
-import com.carai.app.uikit.theme.AppDimens
-import com.carai.app.uikit.theme.AppFonts
-import com.tencent.kuikly.compose.foundation.layout.Arrangement
-import com.tencent.kuikly.compose.foundation.layout.Column
-import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
-import com.tencent.kuikly.compose.foundation.layout.padding
-import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
-import com.tencent.kuikly.compose.ui.text.TextStyle
+import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /** 页面 / 区块的加载状态 */
 sealed interface LoadState {
@@ -73,17 +69,15 @@ fun StateView(
     }
 }
 
-/** 转圈占位，[text] 说明在等什么 */
+/** 加载占位，和错误、空是同一个版式。[text] 说明在等什么。很快就加载完时不出现，避免闪一下 */
 @Composable
-fun LoadingView(modifier: Modifier = Modifier, text: String? = null) {
-    Column(
-        modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppDimens.space3, Alignment.CenterVertically),
-    ) {
-        AppSpinner(size = 28.dp)
-        if (text != null) Text(text, style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textSecondary))
-    }
+fun LoadingView(modifier: Modifier = Modifier, text: String = i18n("ui_loading")) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(LOADING_DELAY_MS); shown = true }
+    StatePlaceholder(AppColors.brand, text, modifier.alpha(if (shown) 1f else 0f), art = { AppSpinner(size = 28.dp) })
 }
+
+private const val LOADING_DELAY_MS = 250L
 
 /** 空占位；[action] 是下方的引导操作（如「去发布」按钮） */
 @Composable

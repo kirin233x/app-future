@@ -71,6 +71,8 @@ PATTERNS = [
     ((UI,), r'Router\.(push|replace|pushForResult)\("', '页面名用 Pages 里的常量', ('ui/demo/',)),
     ((UI,), r'\bColor\.(White|Black|Red|Green|Blue|Yellow|Gray)\b', '颜色用 AppColors，否则深色和主题包会失效',
      ('ui/car/CarArt.kt', 'ui/web/VideoPage.kt', 'ui/genui/', 'ui/toolbox/')),
+    ((UI,), r'ExceptionType\.(EMPTY|ERROR|NO_NETWORK)\b|\bCircularProgressIndicator\(', '加载中、空、错误用 StateView / EmptyView / RetryRow，全 App 一个样（docs/guide/component-guidelines.md）',
+     ('ui/genui/', 'ui/toolbox/')),
     ((UI,), r'fontSize = [\d.]+\.sp', '字号用 AppFonts，否则不跟随系统字号', ('ui/genui/', 'ui/toolbox/')),
     ((UI,), r'compose\.material3\.(?!(Text|CircularProgressIndicator)\b)', '用 uikit 的组件（AppButton、AppCard、AppTextField…）', ('ui/genui/',)),
     ((UI, UIKIT), r'^import com\.tencent\.kuikly\.compose\.material3\.Text$', '用 com.carai.app.uikit.components.Text，原版居中 / 右对齐在鸿蒙上会偏', ()),

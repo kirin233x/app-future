@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
@@ -17,15 +16,14 @@ import com.carai.app.domain.web.WebScenes
 import com.carai.app.ui.common.BodyText
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
-import com.carai.app.uikit.components.AppButton
 import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppTabRow
 import com.carai.app.uikit.components.Banner
 import com.carai.app.uikit.components.BannerItem
-import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.PagingStaggeredGrid
 import com.carai.app.uikit.components.PriceText
+import com.carai.app.uikit.components.RetryRow
 import com.carai.app.uikit.components.SearchBar
 import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.TabRowStyle
@@ -41,7 +39,6 @@ import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.util.rememberExposure
 import com.carai.app.uikit.util.rememberRestored
 import com.carai.app.uikit.util.rememberSafeScope
-import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -100,7 +97,7 @@ internal fun MallTab(graph: AppGraph, insets: MainInsets) {
                             category = h.categories.getOrNull(i - 1)?.id
                         }
                     } else if (home.error?.isCircuitOpen == false) { // 熔断时重试也没用，直接隐藏，商品照常看
-                        AppButton(i18n("mall_load_failed_tap_to_retry"), Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary) { home.reload() }
+                        RetryRow(Modifier.fillMaxWidth()) { home.reload() }
                     }
                 }
             },

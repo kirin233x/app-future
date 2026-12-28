@@ -10,6 +10,7 @@ import com.carai.app.uikit.components.ExceptionView
 import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.RetryRow
 import com.carai.app.uikit.components.Skeleton
 import com.carai.app.uikit.components.SkeletonAvatar
 import com.carai.app.uikit.components.SkeletonCard
@@ -43,21 +44,23 @@ internal val skeletonDemo = ComponentDemo(
 }
 
 internal val exceptionDemo = ComponentDemo(
-    "exception", "异常与空状态", "ExceptionView / StateView", AppIcons.EMPTY, "空、无结果、断网、无权限等整块占位；StateView 按状态自动切换。",
+    "exception", "加载、空、错误", "StateView", AppIcons.EMPTY, "全 App 统一的四种状态：加载中、无数据、无网络、加载失败。同一个版式，切换时图案和文字不跳。",
     """
-    ExceptionView(ExceptionType.NO_NETWORK, actionText = "重新加载", onAction = ::reload)
-    StateView(resource.loadState, onRetry = resource::reload) { … }
+    StateView(resource.loadState, onRetry = resource::reload) { … }      // 整页
+    PagingList(paginator, emptyText = "还没有订单") { … }                   // 列表，已内置
+    RetryRow { reload() }                                                 // 页面里的一小块
     """.trimIndent(),
 ) {
     val overlay = LocalOverlay.current
     var state by remember { mutableStateOf<LoadState>(LoadState.Loading) }
     DemoSection("StateView") {
         DemoButtons(
-            "加载（骨架）" to { state = LoadState.Loading }, "空" to { state = LoadState.Empty("还没有订单") },
-            "断网" to { state = LoadState.Error(AppError.Network("timeout")) }, "内容" to { state = LoadState.Content },
+            "加载中" to { state = LoadState.Loading }, "空" to { state = LoadState.Empty("还没有订单") },
+            "无网络" to { state = LoadState.Error(AppError.Network("timeout")) }, "加载失败" to { state = LoadState.Error(AppError.Unknown("服务器开小差了")) }, "内容" to { state = LoadState.Content },
         )
-        StateView(state, onRetry = { state = LoadState.Loading }, loading = { Skeleton(Modifier.fillMaxWidth()) { SkeletonListItem() } }) { ListItem("内容已加载") }
+        StateView(state, onRetry = { state = LoadState.Loading }) { ListItem("内容已加载") }
     }
+    DemoSection("一小块加载失败") { RetryRow(Modifier.fillMaxWidth()) { overlay.toast("重试") } }
     DemoSection("全部类型") {
         ExceptionType.values().forEach { type ->
             val action = type != ExceptionType.EMPTY && type != ExceptionType.NO_RESULT && type != ExceptionType.MAINTENANCE

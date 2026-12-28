@@ -277,7 +277,7 @@ ExpandableText(content, collapsedLines = 3)
 | **下拉菜单** `AppMenu` | 锚定在按钮旁的菜单，左右边缘自动对齐按钮，支持图标、选中、分组与危险项。 | `menu` |
 | **全屏模态** `ContentCover` | 盖住整个页面的临时流程，从底部升起或淡入，返回键关闭。 | `content_cover` |
 | **骨架屏** `Skeleton` | 首次加载时的占位，浅色扫光、深色呼吸。优先用预置，也能自由组合。 | `skeleton` |
-| **异常与空状态** `ExceptionView / StateView` | 空、无结果、断网、无权限等整块占位；StateView 按状态自动切换。 | `exception` |
+| **加载、空、错误** `StateView` | 全 App 统一的四种状态：加载中、无数据、无网络、加载失败。同一个版式，切换时图案和文字不跳。 | `exception` |
 
 <details><summary>示例代码</summary>
 
@@ -344,9 +344,10 @@ StateView(state, onRetry = ::reload, loading = { SkeletonList(count = 5) }) { �
 
 Skeleton { Column { SkeletonAvatar(); SkeletonText(lines = 3) } }
 
-// 异常与空状态
-ExceptionView(ExceptionType.NO_NETWORK, actionText = "重新加载", onAction = ::reload)
-StateView(resource.loadState, onRetry = resource::reload) { … }
+// 加载、空、错误
+StateView(resource.loadState, onRetry = resource::reload) { … }      // 整页
+PagingList(paginator, emptyText = "还没有订单") { … }                   // 列表，已内置
+RetryRow { reload() }                                                 // 页面里的一小块
 ```
 </details>
 

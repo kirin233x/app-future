@@ -31,7 +31,6 @@ import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.calculateEndPadding
 import com.tencent.kuikly.compose.foundation.layout.calculateStartPadding
-import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
@@ -119,9 +118,8 @@ fun <T> PagingList(
         refreshHeader(pullState, state) { paginator.refresh() }
         header?.invoke(this)
         when {
-            s.isInitialLoading -> item { LoadingView() }
-            s.isInitialError -> item { ErrorView(s.refreshError!!) { paginator.retry() } }
-            s.isEmpty -> item { EmptyView(emptyText, action = emptyAction) }
+            // 没有表头时占满一屏，占位才能居中
+            s.items.isEmpty() -> item { PagingPlaceholder(s, emptyText, emptyAction, if (header == null) Modifier.fillParentMaxHeight() else Modifier) { paginator.retry() } }
             else -> {
                 items(s.items, key = key) { itemContent(it) }
                 item { LoadMoreFooter(s) { paginator.retry() } }
@@ -181,6 +179,7 @@ fun <T> PagingStaggeredGrid(
             if (shown.isEmpty()) IntRange.EMPTY else (shown.minOf { it.index } - before)..(shown.maxOf { it.index } - before)
         }
     }
+    if (header == null && s.items.isEmpty()) return PagingPlaceholder(s, emptyText, emptyAction, modifier) { paginator.retry() }
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(columns),
         modifier = modifier.fillMaxSize(),
@@ -191,9 +190,7 @@ fun <T> PagingStaggeredGrid(
     ) {
         if (header != null) item(key = "header", span = StaggeredGridItemSpan.FullLine) { header() }
         when {
-            s.isInitialLoading -> item(span = StaggeredGridItemSpan.FullLine) { LoadingView() }
-            s.isInitialError -> item(span = StaggeredGridItemSpan.FullLine) { ErrorView(s.refreshError!!) { paginator.retry() } }
-            s.isEmpty -> item(span = StaggeredGridItemSpan.FullLine) { EmptyView(emptyText, action = emptyAction) }
+            s.items.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) { PagingPlaceholder(s, emptyText, emptyAction) { paginator.retry() } }
             else -> {
                 items(s.items, key = key) { itemContent(it) }
                 item(span = StaggeredGridItemSpan.FullLine) { LoadMoreFooter(s) { paginator.retry() } }
@@ -236,12 +233,29 @@ fun LoadMoreFooter(state: PagingState<*>, onRetry: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(AppDimens.touchTarget + AppDimens.space1), contentAlignment = Alignment.Center) {
         when (state.append) {
             AppendStatus.LOADING -> FooterRow { LoadingSpinner(size = 16.dp, color = AppColors.textSecondary, strokeWidth = 2.dp); FooterText(i18n("ui_loading")) }
-            AppendStatus.ERROR -> Box(Modifier.throttleClick(onClick = onRetry).fillMaxHeight().padding(horizontal = AppDimens.space4), contentAlignment = Alignment.Center) {
-                FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText(i18n("ui_load_failed_tap_to_retry"), AppColors.brand) }
-            }
+            AppendStatus.ERROR -> RetryRow(onClick = onRetry)
             AppendStatus.END -> AppDivider(Modifier.width(180.dp), text = i18n("ui_no_more"))
             AppendStatus.IDLE -> Unit
         }
+    }
+}
+
+/** 页面里的一小块加载失败时用，点一下重试；整页失败用 [ErrorView] */
+@Composable
+fun RetryRow(modifier: Modifier = Modifier, text: String = i18n("ui_load_failed_tap_to_retry"), onClick: () -> Unit) {
+    Box(modifier.throttleClick(onClick = onClick).height(AppDimens.touchTarget).padding(horizontal = AppDimens.space4), contentAlignment = Alignment.Center) {
+        FooterRow { AppIcon(AppIcons.REFRESH, size = AppDimens.iconS, tint = AppColors.brand); FooterText(text, AppColors.brand) }
+    }
+}
+
+/** 列表还没有内容时：加载中、失败、空 */
+@Composable
+internal fun PagingPlaceholder(s: PagingState<*>, emptyText: String, emptyAction: (@Composable () -> Unit)?, modifier: Modifier = Modifier, onRetry: () -> Unit) {
+    val error = s.refreshError
+    when {
+        s.isInitialError && error != null -> ErrorView(error, modifier, onRetry)
+        s.isEmpty -> EmptyView(emptyText, modifier, action = emptyAction)
+        else -> LoadingView(modifier)
     }
 }
 

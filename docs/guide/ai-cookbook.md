@@ -109,6 +109,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | `Router.push("order_detail")` ✓ | `Router.push(Pages.ORDER_DETAIL, mapOf("id" to id))` | 名称写错编译发现不了 |
 | 跳转前 `if (loggedIn) push else 登录页` | 路由表写 `requires = setOf(LoginRequired)`；按钮用 `if (Router.ensure(LoginRequired)) { }` | 登录后自动回到原来的操作 |
 | 在 `Content()` 里直接发请求或跳转 | 放进 `LaunchedEffect(key) { }` 或点击回调 | 每次重组都会执行 |
+| 自己画加载圈、「加载失败」、空图案，或写 `if (error != null) Text(..)` | `StateView` / `EmptyView` / `RetryRow` | 四种状态全 App 一个样，见 [组件规范](component-guidelines.md) |
 | `LaunchedEffect(Unit) { load(id) }`，而 id 会变 | `LaunchedEffect(id) { load(id) }` | id 变了不会重新加载 |
 | `AppTextField(state.text, vm::setText)`，字存在 ViewModel 的 `StateFlow` 里 | 页面 `var text by remember { mutableStateOf("") }`，提交时传给 ViewModel | 旧文字可能写回输入框，打断中文输入 |
 | `items(list) { }` | `items(list, key = { it.id }) { }` | 数据变化时错位、闪烁 |

@@ -205,6 +205,7 @@ internal class OrderPage : AppPage() {
 - 底座 import `com.carai.app.uikit.*`：颜色 / 字号 / 圆角从 `uikit.theme`（`AppColors` 是 @Composable getter，只能在 Composable 里读）；组件在 `uikit.components`，新的通用组件也放这里（不能依赖 domain）。
 - 键盘由底座统一处理（整页让开 + 滚到正在输入的输入框），页面里不写任何键盘代码；直接用 `BasicTextField` 时要挂 `Modifier.reportKeyboard()` ✓。
 - 提示用 `LocalOverlay.current`（`toast` / `withLoading` / `confirm`），不要每个页面自己写弹窗。
+- 加载中 / 无数据 / 无网络 / 加载失败全 App 一个样，不自己画 ✓，见 [component-guidelines](docs/guide/component-guidelines.md)。
 - 单个对象用 `rememberResource { repo.xxx() }` + `StateView`，列表用 `Paginator` + `PagingList`。
 - 状态和操作多的页面用 ViewModel（写在 domain，页面里 `rememberViewModel(id) { graph.模块.xxxViewModel(id, it) }`），什么时候用、怎么写见 [viewmodel.md](docs/guide/viewmodel.md)。
 - 折叠屏 / 大屏：按 `LocalWindowInfo` 排版，单列内容用 `readablePadding()`，列表 + 详情用 `SplitLayout`；新页面要用 `SIZE=890x626` 预览一次，见 [adaptive-layout](docs/guide/adaptive-layout.md)。

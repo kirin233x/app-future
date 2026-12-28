@@ -798,7 +798,6 @@
   "mall_max_length": "最多 {0} 个字",
   "mall_no_saved_products": "还没有收藏商品",
   "mall_empty_category": "该分类暂无商品",
-  "mall_load_failed_tap_to_retry": "首页加载失败，点击重试",
   "mall_product_details": "商品详情",
   "mall_share_title": "CarAI 精选",
   "mall_fits_vehicle": "适配你的「{0}」",

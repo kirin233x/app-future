@@ -32,7 +32,7 @@ internal fun SafeHome(graph: AppGraph, topInset: Float, bottomInset: Float) {
     ) {
         ExceptionView(
             ExceptionType.MAINTENANCE, title = i18n("main_safe_title"), description = i18n("main_safe_hint"),
-            actionText = i18n("main_safe_exit"), onAction = graph.core.startup::exitSafeMode,
+            actionText = i18n("main_safe_exit"), onAction = graph.core.startup::exitSafeMode, fillPage = false,
         )
         Column(Modifier.widthIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
             AppButton(i18n("car_vehicle_controls"), variant = ButtonVariant.Secondary) { Router.push(Pages.VEHICLE_CONTROL) }

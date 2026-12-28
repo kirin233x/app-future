@@ -30,7 +30,6 @@ import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
-import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.unit.dp
@@ -178,7 +177,7 @@ fun WebContainer(
 
 @Composable
 private fun Failure(text: String, onRetry: (() -> Unit)?) {
-    Box(Modifier.fillMaxSize().background(AppColors.pageBg), contentAlignment = Alignment.Center) { ErrorView(text, onRetry = onRetry) }
+    Box(Modifier.fillMaxSize().background(AppColors.pageBg)) { ErrorView(text, onRetry = onRetry) }
 }
 
 /** 加载条：先走到 10% 让人立刻看到反馈，加载完淡出 */

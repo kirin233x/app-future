@@ -45,18 +45,12 @@ fun <T> PagingGrid(
         val shown = state.layoutInfo.visibleItemsInfo
         if (shown.isEmpty()) IntRange.EMPTY else shown.first().index..shown.last().index
     }
+    if (s.items.isEmpty()) return PagingPlaceholder(s, emptyText, null, modifier) { paginator.retry() }
     LazyVerticalGrid(
         GridCells.Fixed(columns), modifier.fillMaxSize(), state,
         contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(spacing), horizontalArrangement = Arrangement.spacedBy(spacing),
     ) {
-        when {
-            s.isInitialLoading -> item(span = { GridItemSpan(maxLineSpan) }) { LoadingView() }
-            s.isInitialError -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorView(s.refreshError!!) { paginator.retry() } }
-            s.isEmpty -> item(span = { GridItemSpan(maxLineSpan) }) { EmptyView(emptyText) }
-            else -> {
-                items(s.items, key = key) { itemContent(it) }
-                item(span = { GridItemSpan(maxLineSpan) }) { LoadMoreFooter(s) { paginator.retry() } }
-            }
-        }
+        items(s.items, key = key) { itemContent(it) }
+        item(span = { GridItemSpan(maxLineSpan) }) { LoadMoreFooter(s) { paginator.retry() } }
     }
 }
