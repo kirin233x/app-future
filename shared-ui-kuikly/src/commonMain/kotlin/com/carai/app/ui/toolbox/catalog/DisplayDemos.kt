@@ -66,6 +66,8 @@ internal val displayDemos = DemoGroup("展示", listOf(
         code = "Descriptions(listOf(DescriptionItem(\"订单号\", no, onCopy = { })))") { DescriptionsDemo() },
     ComponentDemo("rich_text", "富文本", "RichText", AppIcons.TEXT, "颜色、链接、图标混排，长文展开收起，跑马灯",
         code = "RichText {\n    text(\"我已阅读并同意\")\n    link(\"《用户协议》\") { }\n}\nExpandableText(content, collapsedLines = 3)") { RichTextDemo() },
+    ComponentDemo("markdown", "Markdown", "MarkdownText", AppIcons.TEXT, "标题、列表、表格、代码、链接、图片，长按选字复制，可以边生成边显示",
+        code = "MarkdownText(\"本周开了 **128 公里**\")\nMarkdownText(answer, streaming = true)") { MarkdownDemo() },
 ))
 
 @Composable

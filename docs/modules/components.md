@@ -196,6 +196,7 @@ if (form.validate()) submit()
 | **时间线** `Timeline` | 物流、维修进度，连线高度跟随内容 | `timeline` |
 | **描述列表** `Descriptions` | 订单信息、参数表，可多列、可复制 | `descriptions` |
 | **富文本** `RichText` | 颜色、链接、图标混排，长文展开收起，跑马灯 | `rich_text` |
+| **Markdown** `MarkdownText` | 标题、列表、表格、代码、链接、图片，长按选字复制，可以边生成边显示 | `markdown` |
 
 <details><summary>示例代码</summary>
 
@@ -260,6 +261,10 @@ RichText {
     link("《用户协议》") { }
 }
 ExpandableText(content, collapsedLines = 3)
+
+// Markdown
+MarkdownText("本周开了 **128 公里**")
+MarkdownText(answer, streaming = true)
 ```
 </details>
 

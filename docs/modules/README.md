@@ -20,6 +20,7 @@
 | JSON / 容错序列化 | `core.json` | [json.md](json.md) |
 | 主题（深浅色 / 主题包 / 字号） | `core.theme` + `uikit.theme` | [theme.md](theme.md) |
 | 工具（节流防抖 / 日期 / 格式化 / 校验 / 结果类型） | `core.util` `core.time` `core.result` `uikit.util` | [util.md](util.md) |
+| Markdown（解析与显示） | `core.markdown` + `uikit.components.MarkdownText` | [markdown.md](markdown.md) |
 | 通用组件（TabBar / 日期 / 城市 / Toast / Dialog …） | `uikit.components` | [components.md](components.md) |
 | 分页（下拉刷新 / 加载更多） | `core.paging` + `uikit.components.PagingList` | [paging.md](paging.md) |
 | 缓存与离线（缓存策略 / 离线写队列 / 网络状态） | `core.cache` `core.offline` `core.net.NetworkMonitor` | [cache.md](cache.md) |
