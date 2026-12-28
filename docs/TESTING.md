@@ -51,7 +51,7 @@ scripts/baseline.sh accept car-dark car-light
 AI 不能自己更新基线：把对比图给负责人看，得到同意再执行。推送后 GitHub 会再比一次，对比图在那次运行的 `baseline-diff` 里。只有 Android 的画面；iOS、鸿蒙要真机截图，还没有。
 
 ### 推送以后
-GitHub Actions 会再跑一遍，并多做两件事：Android release 打包、iOS 模拟器编译（不签名）。每次运行的 Summary 里有版本、大小、和基线的差别。iOS 显示 cancelled 且没有步骤，是 GitHub 没有空闲的 macOS 机器，不是代码问题，在 Actions 页面点 Run workflow 再跑一次。**没有**检查的：鸿蒙 HAP 打包、三端真机，见第 5 节。
+GitHub Actions 会再跑一遍，并多做两件事：Android release 打包、iOS 模拟器编译（不签名）。每次运行的 Summary 里有版本、大小、和基线的差别。iOS 显示 cancelled 且没有步骤，是 GitHub 没有空闲的 macOS 机器，不是代码问题，在 Actions 页面点 Run workflow 再跑一次。等不及时，共享代码能不能过 iOS 编译可以在 Linux 上先查：`./gradlew -Pkuikly.ios=true -Pkotlin.native.enableKlibsCrossCompilation=true :shared-umbrella:compileKotlinIosArm64`；不包括 `iosApp` 的原生代码和最后的链接。**没有**检查的：鸿蒙 HAP 打包、三端真机，见第 5 节。
 
 ### 正式发布前
 检查这台电脑上的配置（Mock、占位地址、签名、开发入口、版本号），有一项不对就失败：
