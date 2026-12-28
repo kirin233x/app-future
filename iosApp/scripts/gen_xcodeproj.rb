@@ -52,7 +52,7 @@ target.build_configurations.each do |c|
   # ObjC + Swift 混编：Swift 写在 iosApp/Modules/Swift，ObjC 通过生成的 iosApp-Swift.h 调用
   s['SWIFT_VERSION'] = '5.0'
   s['CLANG_ENABLE_MODULES'] = 'YES'
-  s['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++20' # Filament 的头文件要求
+  s['CLANG_CXX_LANGUAGE_STANDARD'] = 'gnu++20' # Filament 的头文件要求 c++20；gnu 是因为代码里用了 typeof
   s['SWIFT_OBJC_INTERFACE_HEADER_NAME'] = 'iosApp-Swift.h'
   s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks']
   s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'

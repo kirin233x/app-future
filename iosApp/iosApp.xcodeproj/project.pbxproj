@@ -7,79 +7,79 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		016DDCF7CAB9B859E0DDB71C /* CarWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDB3D30B160712FB02DE2388 /* CarWidget.swift */; };
-		027D9327F058A53456A153FF /* KRSocketModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 267A922314FDFD2EC2DA2E2B /* KRSocketModule.m */; };
-		02D950E5752896BEDB3851CF /* AppPageData.m in Sources */ = {isa = PBXBuildFile; fileRef = 7480EF7DE90481C57A393727 /* AppPageData.m */; };
-		04EFCA7E63E11F1EBA5E8429 /* KRServerTrust.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82F5901EB25A0DA3CFD50EE1 /* KRServerTrust.swift */; };
-		072D73288F515608BB6ED2E8 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 1A86AEF657D33BEC08BD5D06 /* main.m */; };
-		0DF074472BF36AACCF4FEF2B /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 9A6CEBFEBBE0D86C9F13CA5B /* AppDelegate.m */; };
-		11679A87BAA8858A15F0C3C1 /* KRAudioModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E3D08D6DECD3A3F2323043D8 /* KRAudioModule.m */; };
-		1733CC94CDCB47BA37D148E4 /* KRStreamSink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C785E5AF4C105F549E7BBA1 /* KRStreamSink.swift */; };
-		1A6CC1F455166B2164C547C5 /* KRNativeHost.m in Sources */ = {isa = PBXBuildFile; fileRef = D443688FA045C424A23E844A /* KRNativeHost.m */; };
-		1F0943F71E37F31E783D3AD1 /* KRCryptoModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 4C3D741C1C047DA6B85F17D9 /* KRCryptoModule.m */; };
-		3F2592D87A50D841F91AE3F3 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4D85EC33C0E1868C18F55452 /* Foundation.framework */; };
-		400EEB01BE333113C19873E2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5E9B2B41DD54BCF3FFBC1ECE /* Assets.xcassets */; };
-		40305B3CE4330DF5233ED33A /* KRVideoHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = 0B96CC1A350CA84D418FBDBD /* KRVideoHandler.m */; };
-		44401A8D762DA6068F926FEE /* KRPageStack.m in Sources */ = {isa = PBXBuildFile; fileRef = 50C3C489731D34C72702C669 /* KRPageStack.m */; };
-		454D9966C486F71D18F0E86A /* KRShareModule.m in Sources */ = {isa = PBXBuildFile; fileRef = BAC4996FB19C426CDE151D20 /* KRShareModule.m */; };
-		46A8C0AE0999ADA5D7C32A3D /* KRSceneCanvas.m in Sources */ = {isa = PBXBuildFile; fileRef = 3924D8489F6DB06FF95BF681 /* KRSceneCanvas.m */; };
-		48174D708659914D12794C66 /* KRPushModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A32E4B2A48B7B292ECDC8FC3 /* KRPushModule.m */; };
-		4840C0AD6ECD6E978D0AC728 /* KRFilesModule.m in Sources */ = {isa = PBXBuildFile; fileRef = FCB6E01860BB666BBB1AF1A2 /* KRFilesModule.m */; };
-		4D38E84689A162B390F75461 /* NativeDemoViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = C089928B0F5482032EE87BEF /* NativeDemoViewController.m */; };
-		4DDADB84F4A477CF63A3CF29 /* KRWidgetModule.m in Sources */ = {isa = PBXBuildFile; fileRef = D734A23B411617F1F508F332 /* KRWidgetModule.m */; };
-		5D0EB026BE23615D76ED8646 /* KRViewProps.m in Sources */ = {isa = PBXBuildFile; fileRef = CB7FD61F7E7D199302AC6E27 /* KRViewProps.m */; };
-		6079DBC1D238D02F67EF5B9E /* KRTrackerModule.m in Sources */ = {isa = PBXBuildFile; fileRef = CBB34D6A7D195B2509B114F2 /* KRTrackerModule.m */; };
-		61591AF88137B19DF6F3E28E /* KRRouterHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = 25EB3FF2736E6892702D4A8B /* KRRouterHandler.m */; };
-		62BC974759092A5539C91C71 /* KRMediaModule.m in Sources */ = {isa = PBXBuildFile; fileRef = EA421AB47F5DE1DA100B70B1 /* KRMediaModule.m */; };
-		669592E38E86B11125142D25 /* KRAlamofireClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A82C6E1A66D6729283C7E29 /* KRAlamofireClient.swift */; };
-		6720CB86055DA4E0EE4087D9 /* KRLocationModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 6254095A268109E0FECDFB19 /* KRLocationModule.m */; };
-		6CDECC67147389D5B10F5880 /* KRModuleSupport.m in Sources */ = {isa = PBXBuildFile; fileRef = 7BEC11194F3EDBF91F1DEABA /* KRModuleSupport.m */; };
-		717BD666D1673C8B86C24353 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4D85EC33C0E1868C18F55452 /* Foundation.framework */; };
-		7717CDAE37A44A8C2588D6EB /* KRStorageModule.m in Sources */ = {isa = PBXBuildFile; fileRef = FD860D55348412F474C25BC5 /* KRStorageModule.m */; };
-		7B84386B753345338F515246 /* KRAppWebView.m in Sources */ = {isa = PBXBuildFile; fileRef = 0DFC2345B761A40BFD82E272 /* KRAppWebView.m */; };
-		7BDE192CC6B50E662957668F /* scene3d in Resources */ = {isa = PBXBuildFile; fileRef = 37083D45B28C0B10E508495B /* scene3d */; };
-		7DD5122AC606CC447F4CCEBD /* KuiklyRenderViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 62F9E58389444F4FE94477DC /* KuiklyRenderViewController.m */; };
-		8A1DD95CAECBFDA4589496FC /* KRScene3DView.mm in Sources */ = {isa = PBXBuildFile; fileRef = 1D678F68A6232C4F63096617 /* KRScene3DView.mm */; };
-		A1677C40E5A67354C7347B81 /* KRAlbumReader.m in Sources */ = {isa = PBXBuildFile; fileRef = A1CFCCF551823B14B41F18F3 /* KRAlbumReader.m */; };
-		AA2399858824CD8BD27F3C77 /* KRImageHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = 03F36C64301EEBE7145E4163 /* KRImageHandler.m */; };
-		AA2E6A25CB768B80468F6C3E /* KRWidgetCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5975FBA92EED2D08808A5CAF /* KRWidgetCenter.swift */; };
-		B0A045EC008A9610DD3ADD5E /* KRKVModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B537208A9C157FEEABE06C98 /* KRKVModule.m */; };
-		B2940E3B65B7632936A6ED16 /* KRCryptoHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C4AE3F9A7103B8746AA022B /* KRCryptoHelper.swift */; };
-		B30B63D93D3E4ECB14E1D6BF /* KRVideoPicker.m in Sources */ = {isa = PBXBuildFile; fileRef = AA911D4DE21358E94EB8926A /* KRVideoPicker.m */; };
-		B3C6ECEB88A4CDB178EDD427 /* Scene3DCore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 26F346C5F1B945BC0422DDB6 /* Scene3DCore.cpp */; };
-		BB92B84EC7A48C73D6DB628D /* KRBiometricModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E041C681C41268FF1234F721 /* KRBiometricModule.m */; };
-		BB968A6968B0A0953E62836B /* CarWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DF62262085BA38140686E9F0 /* CarWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		C1DD82A1CF53C47E4B567FD7 /* SceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 19A9825BA5096E5ED65F5D11 /* SceneDelegate.m */; };
-		C93BF2CD198EFC5BC7759E9F /* KRSecureModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 65AEAD4CCF3C7082C60D38C7 /* KRSecureModule.m */; };
-		D8396FD237B324B1C96FAEE3 /* KRCrashPage.m in Sources */ = {isa = PBXBuildFile; fileRef = 15B5A9D0603FB02E63E213F2 /* KRCrashPage.m */; };
-		E057C92CCDCFBA04625018A1 /* KRCrashCatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = 785675ACDFEDA8FD365D4173 /* KRCrashCatcher.m */; };
-		E53E021F5079ECAAABCE68A1 /* KRSystemModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 631F17E6E36490262EC8D2D2 /* KRSystemModule.m */; };
-		EC0740B1241F65BEC86F8C87 /* KRDeviceKeyModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 42D7F436F8877F29D0D6E928 /* KRDeviceKeyModule.m */; };
-		ECD633FC352E1AD7D4F37222 /* KRSystemObserver.m in Sources */ = {isa = PBXBuildFile; fileRef = 252F001671181DF52192DE41 /* KRSystemObserver.m */; };
-		EDA1F3D48F862F4084B737DC /* KRPermissionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B869DB2600D0E3955F40FCCB /* KRPermissionModule.m */; };
-		F0A801DD17A4DDD86059F722 /* KRHttpModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A05E1659127FBDB495CAEC45 /* KRHttpModule.m */; };
-		F7890CBC093EB7989C5DA52F /* KRScanModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A95FC3B1AA46F3F68E6C4753 /* KRScanModule.m */; };
-		F92D33290AA01A5424E2898F /* KRDatabaseModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 7FC3BAAD2FB0CD66776E525B /* KRDatabaseModule.m */; };
+		003E1AAE1B68CA2815AE9D94 /* KRSceneCanvas.m in Sources */ = {isa = PBXBuildFile; fileRef = 0D61FE213224C289094F5269 /* KRSceneCanvas.m */; };
+		16BD8764CE8F36BD9C8226BA /* CarWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 688FF1BD0A297FCD9F01C873 /* CarWidget.swift */; };
+		16C60D29EED87D7FFB84FC07 /* KRScene3DView.mm in Sources */ = {isa = PBXBuildFile; fileRef = AF8BFB7910BF3D126109AE82 /* KRScene3DView.mm */; };
+		1B70FF909772F8C7EF714CA5 /* KRCryptoHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CE332174467E3C78333969 /* KRCryptoHelper.swift */; };
+		1CB667B14E83394459CD5BEC /* KRFilesModule.m in Sources */ = {isa = PBXBuildFile; fileRef = CB62D5F71F8CA490BB85077B /* KRFilesModule.m */; };
+		233F4F7FE9DD976558F883BF /* KRPermissionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = CC896C55EC4C0B280BEF342B /* KRPermissionModule.m */; };
+		2C82C2E849050726CB110A5C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 02901057C49CF7E77BCBEDE6 /* Assets.xcassets */; };
+		2EE7D82F26E1B517A8910421 /* KRPushModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 45AEC9F6D411BD56C5BD00B4 /* KRPushModule.m */; };
+		3197704BB55DDB8F1476AB51 /* KRVideoPicker.m in Sources */ = {isa = PBXBuildFile; fileRef = 108B13C943B08994C8BB9FE2 /* KRVideoPicker.m */; };
+		36A187D60140717D1152FA4F /* KRCrashCatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = 47CB90C9E00B2E3B8CF5F0B7 /* KRCrashCatcher.m */; };
+		4460D850A653985DA86D753F /* NativeDemoViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 3CFF00D77D18FC2378E90347 /* NativeDemoViewController.m */; };
+		45AD718058FAC95E5FC53C40 /* KRAppWebView.m in Sources */ = {isa = PBXBuildFile; fileRef = DE30F8B1B2936C39AC73683B /* KRAppWebView.m */; };
+		5458FD29D2500D53DA7B543F /* CarWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = FA83E13F507771A282BF8F6B /* CarWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5E1943709569345DD3040FD9 /* KRPageStack.m in Sources */ = {isa = PBXBuildFile; fileRef = 865F5838B55CBDC80A9A37C7 /* KRPageStack.m */; };
+		618A73FA43C4D814DC28B696 /* KRSocketModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 42D177BCE717D18D3ED85B6D /* KRSocketModule.m */; };
+		61FCABC5ECF9C1B46010BF3F /* scene3d in Resources */ = {isa = PBXBuildFile; fileRef = 4F7915572FA51CE086F87B7E /* scene3d */; };
+		621B4E1E966DB7A7456C4000 /* KRShareModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 3AC6BB6A737EA41641ED49BD /* KRShareModule.m */; };
+		62980781AF7078D9E40B6D8E /* KRSystemModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 41E0C840EC3ECB38473128C6 /* KRSystemModule.m */; };
+		65A5710F257BF7E320A3C331 /* KRAlamofireClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333EA0161F580238451557A4 /* KRAlamofireClient.swift */; };
+		68AFAFCC68E2C9625B4A3A8A /* AppPageData.m in Sources */ = {isa = PBXBuildFile; fileRef = 4F96ADEADEA684022B7DC0A1 /* AppPageData.m */; };
+		69B461354B0F1158DCC34828 /* KRVideoHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = DA88F243614C25065EEEF40C /* KRVideoHandler.m */; };
+		69F22B7B2F1E2DAA3F596F25 /* KRDeviceKeyModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 687B768AC42485CF910DF120 /* KRDeviceKeyModule.m */; };
+		6B974ECE7AB1A04372696A51 /* KRHttpModule.m in Sources */ = {isa = PBXBuildFile; fileRef = BA5B4CB017B82ED2D1E46DB4 /* KRHttpModule.m */; };
+		792B2FAEE304195626C5C1D5 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 17C141E5FC00881F488AB6A5 /* main.m */; };
+		7AC1B2352B0DBC45C1860457 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 60E940AFABCB9C93A4C48EB2 /* Foundation.framework */; };
+		7C59D88295A45DEA0482435F /* KRAlbumReader.m in Sources */ = {isa = PBXBuildFile; fileRef = 62898E4CCDD180B34E65679C /* KRAlbumReader.m */; };
+		7DB14C6726E8588D352D3194 /* SceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 43E486A740C944A5A65E6F64 /* SceneDelegate.m */; };
+		80B27A369DB4B2C7A96B2A62 /* KRRouterHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = F5407AA7BD41FFDF88768190 /* KRRouterHandler.m */; };
+		839EE19A1F5463B239FC00FA /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 269A343B24D2333E267FB1BA /* AppDelegate.m */; };
+		9379AEC0060ACF352423A3CE /* KRBiometricModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 5DE70125D72FA145AFA2F7E4 /* KRBiometricModule.m */; };
+		974CE4049AA2A12475BF556E /* KRMediaModule.m in Sources */ = {isa = PBXBuildFile; fileRef = C068E3AF3A54EF374EC1B701 /* KRMediaModule.m */; };
+		9E4D6D55FA486DC796175304 /* KRKVModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E472869411E5D2EEFD25AD4D /* KRKVModule.m */; };
+		ABDE1E9AB16B1607912431D1 /* KRImageHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = C98C19334ECD3704B1DF9B94 /* KRImageHandler.m */; };
+		AD5876517898A6E8CD65EADF /* KRViewProps.m in Sources */ = {isa = PBXBuildFile; fileRef = 37EEEC6CBF4B57A9F44E8840 /* KRViewProps.m */; };
+		AE62E00A5586C064DBD6439C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 60E940AFABCB9C93A4C48EB2 /* Foundation.framework */; };
+		B1CB1F25A452F64B33988CAC /* KRLocationModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 109C8ECEBB2C319C13DF2BF6 /* KRLocationModule.m */; };
+		B477D8CF52BA133E1BDC870D /* KRWidgetModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 3E616698DB9437246708DF93 /* KRWidgetModule.m */; };
+		B9A3421F05C54B3AE9B08FD2 /* KRSecureModule.m in Sources */ = {isa = PBXBuildFile; fileRef = AF885746ECCF2A3B433E6C45 /* KRSecureModule.m */; };
+		C0861B7F4D17AB9794E6F49D /* KRDatabaseModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 55FB24A0A016091A4B67F638 /* KRDatabaseModule.m */; };
+		C6CB0B4D2025477E0F903760 /* KRServerTrust.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7104514E083EF5AAA607BC47 /* KRServerTrust.swift */; };
+		CF756960921CE65246878F8F /* KRCryptoModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E467E95E2DF4BC138E1A446B /* KRCryptoModule.m */; };
+		D0250FEB1AC0A11225961C02 /* KRStreamSink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2933D9ED17A284D835EF96 /* KRStreamSink.swift */; };
+		D33676408FA9E8522C50DD24 /* KuiklyRenderViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 25E772CF8D3D8E50B1FD40C4 /* KuiklyRenderViewController.m */; };
+		E60C2DE7079750BDEA6B1DB1 /* KRAudioModule.m in Sources */ = {isa = PBXBuildFile; fileRef = C58381B369ACE542BC2A3E86 /* KRAudioModule.m */; };
+		E8A2510E8B93C0D1A3A2242D /* KRNativeHost.m in Sources */ = {isa = PBXBuildFile; fileRef = 2D8F99270757AD0CFF8AA4F5 /* KRNativeHost.m */; };
+		EE924864275B9E6B8B4D3483 /* KRTrackerModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 1BB515AE3E7D992FC834DC54 /* KRTrackerModule.m */; };
+		F495EDA7EBD933580955F7D8 /* KRModuleSupport.m in Sources */ = {isa = PBXBuildFile; fileRef = D1B25E7226BBBA94BA7658BF /* KRModuleSupport.m */; };
+		F5C04732ED48B5C9CF973469 /* KRCrashPage.m in Sources */ = {isa = PBXBuildFile; fileRef = BDAA24D58187A9CEC6090FD5 /* KRCrashPage.m */; };
+		F6DB0F593708002EA682EACA /* KRStorageModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 879AF5962355BDC575883E8E /* KRStorageModule.m */; };
+		F74BD023F279D5DE3299FDAB /* KRWidgetCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D37252E8C6967BC90CE1C8D4 /* KRWidgetCenter.swift */; };
+		F7A459CE555691DDA735B298 /* KRScanModule.m in Sources */ = {isa = PBXBuildFile; fileRef = D2550A4F25FCB264E219F828 /* KRScanModule.m */; };
+		FD1D919EBEC57A5CDDD47572 /* KRSystemObserver.m in Sources */ = {isa = PBXBuildFile; fileRef = B9EB91624C47DA61B79A5DEA /* KRSystemObserver.m */; };
+		FD990A59A5B11F2663A18981 /* Scene3DCore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 142A07CED2092783C697E79F /* Scene3DCore.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		B5CDF18DD43C20B53213B980 /* PBXContainerItemProxy */ = {
+		2FD089393C748E73E80CDA3F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 63A0BB0FED6B0ABC428F7107 /* Project object */;
+			containerPortal = D09961B939167000744FF8A6 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 0C39DC86F8CDE1CD3C81AB79;
+			remoteGlobalIDString = EC9DB03EDEE43EEC433DC27B;
 			remoteInfo = CarWidget;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		4C3F2F36076438E2B67A55D7 /* Embed App Extensions */ = {
+		440F07BA99E347540AF00112 /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				BB968A6968B0A0953E62836B /* CarWidget.appex in Embed App Extensions */,
+				5458FD29D2500D53DA7B543F /* CarWidget.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -87,323 +87,343 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		0253BBA9CE48E1391A872DEE /* KRMediaModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRMediaModule.h; sourceTree = "<group>"; };
-		03F36C64301EEBE7145E4163 /* KRImageHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRImageHandler.m; sourceTree = "<group>"; };
-		0A62986A52ACD0641CCE9C53 /* KRRouterHandler.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRRouterHandler.h; sourceTree = "<group>"; };
-		0B856FABD5B04B492DED3418 /* KRSystemObserver.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSystemObserver.h; sourceTree = "<group>"; };
-		0B96CC1A350CA84D418FBDBD /* KRVideoHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRVideoHandler.m; sourceTree = "<group>"; };
-		0DFC2345B761A40BFD82E272 /* KRAppWebView.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRAppWebView.m; sourceTree = "<group>"; };
-		0E3C9C15C28C06EFFE64FCD6 /* KRCrashPage.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRCrashPage.h; sourceTree = "<group>"; };
-		0FCD91BDFCD053B0DD8D5B88 /* AppDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
-		139EEC4E2C7D8C107B3FA59B /* KRTrackerModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRTrackerModule.h; sourceTree = "<group>"; };
-		15B5A9D0603FB02E63E213F2 /* KRCrashPage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRCrashPage.m; sourceTree = "<group>"; };
-		16175FDF2E4838F20D808AAF /* KuiklyRenderViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KuiklyRenderViewController.h; sourceTree = "<group>"; };
-		19A9825BA5096E5ED65F5D11 /* SceneDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = SceneDelegate.m; sourceTree = "<group>"; };
-		1A86AEF657D33BEC08BD5D06 /* main.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
-		1D678F68A6232C4F63096617 /* KRScene3DView.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; path = KRScene3DView.mm; sourceTree = "<group>"; };
-		1EEEABE51B2FF6299D0665DD /* OrbitCamera.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = OrbitCamera.h; sourceTree = "<group>"; };
-		252F001671181DF52192DE41 /* KRSystemObserver.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSystemObserver.m; sourceTree = "<group>"; };
-		25EB3FF2736E6892702D4A8B /* KRRouterHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRRouterHandler.m; sourceTree = "<group>"; };
-		267A922314FDFD2EC2DA2E2B /* KRSocketModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSocketModule.m; sourceTree = "<group>"; };
-		26F346C5F1B945BC0422DDB6 /* Scene3DCore.cpp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.cpp; path = Scene3DCore.cpp; sourceTree = "<group>"; };
-		321763F88E5F9EAC9D54A29C /* KRPageStack.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRPageStack.h; sourceTree = "<group>"; };
-		32F207AC3A690F5A86931650 /* KRKVModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRKVModule.h; sourceTree = "<group>"; };
-		37083D45B28C0B10E508495B /* scene3d */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = scene3d; path = ../assets/scene3d; sourceTree = "<group>"; };
-		3924D8489F6DB06FF95BF681 /* KRSceneCanvas.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSceneCanvas.m; sourceTree = "<group>"; };
-		39B550E107C612258D674F33 /* KRCryptoModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRCryptoModule.h; sourceTree = "<group>"; };
-		3A5EFAFDCD632EC987A8ABFB /* NativeDemoViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = NativeDemoViewController.h; sourceTree = "<group>"; };
-		42D7F436F8877F29D0D6E928 /* KRDeviceKeyModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRDeviceKeyModule.m; sourceTree = "<group>"; };
-		49C237123C8BD11AF86C10CD /* AppPageData.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AppPageData.h; sourceTree = "<group>"; };
-		4C3D741C1C047DA6B85F17D9 /* KRCryptoModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRCryptoModule.m; sourceTree = "<group>"; };
-		4C785E5AF4C105F549E7BBA1 /* KRStreamSink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRStreamSink.swift; sourceTree = "<group>"; };
-		4D85EC33C0E1868C18F55452 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		4FD23494BF8A95ED558B8EB4 /* AppConfig.example.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = AppConfig.example.plist; sourceTree = "<group>"; };
-		50C3C489731D34C72702C669 /* KRPageStack.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRPageStack.m; sourceTree = "<group>"; };
-		51638F6FFDCEED2DC4EB2360 /* KRLocationModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRLocationModule.h; sourceTree = "<group>"; };
-		55C676D23B09AF2A0915464D /* KRSecureModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSecureModule.h; sourceTree = "<group>"; };
-		5975FBA92EED2D08808A5CAF /* KRWidgetCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRWidgetCenter.swift; sourceTree = "<group>"; };
-		5DED718FA233C1D7446668A1 /* KRScanModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRScanModule.h; sourceTree = "<group>"; };
-		5E9B2B41DD54BCF3FFBC1ECE /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		6254095A268109E0FECDFB19 /* KRLocationModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRLocationModule.m; sourceTree = "<group>"; };
-		62F9E58389444F4FE94477DC /* KuiklyRenderViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KuiklyRenderViewController.m; sourceTree = "<group>"; };
-		631F17E6E36490262EC8D2D2 /* KRSystemModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSystemModule.m; sourceTree = "<group>"; };
-		65388C036D1F7912A5D95F58 /* KRNativeHost.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRNativeHost.h; sourceTree = "<group>"; };
-		65AEAD4CCF3C7082C60D38C7 /* KRSecureModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSecureModule.m; sourceTree = "<group>"; };
-		7420EBD2FE79EF455CB90935 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		7480EF7DE90481C57A393727 /* AppPageData.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AppPageData.m; sourceTree = "<group>"; };
-		785675ACDFEDA8FD365D4173 /* KRCrashCatcher.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRCrashCatcher.m; sourceTree = "<group>"; };
-		7BEC11194F3EDBF91F1DEABA /* KRModuleSupport.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRModuleSupport.m; sourceTree = "<group>"; };
-		7C4AE3F9A7103B8746AA022B /* KRCryptoHelper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRCryptoHelper.swift; sourceTree = "<group>"; };
-		7FC3BAAD2FB0CD66776E525B /* KRDatabaseModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRDatabaseModule.m; sourceTree = "<group>"; };
-		82F5901EB25A0DA3CFD50EE1 /* KRServerTrust.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRServerTrust.swift; sourceTree = "<group>"; };
-		8C05B39D1FF54567A25BD683 /* KRWidgetModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRWidgetModule.h; sourceTree = "<group>"; };
-		94CA08A16D39E70DEB68953A /* KRBiometricModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRBiometricModule.h; sourceTree = "<group>"; };
-		9679DBE7B77E887631C8CF39 /* CarWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CarWidget.entitlements; sourceTree = "<group>"; };
-		9A6CEBFEBBE0D86C9F13CA5B /* AppDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
-		9A82C6E1A66D6729283C7E29 /* KRAlamofireClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRAlamofireClient.swift; sourceTree = "<group>"; };
-		9DDF25EE00E49A3A25D23162 /* KRModuleSupport.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRModuleSupport.h; sourceTree = "<group>"; };
-		9FBCE0A04FEDC5A6913C9809 /* KRStorageModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRStorageModule.h; sourceTree = "<group>"; };
-		A05E1659127FBDB495CAEC45 /* KRHttpModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRHttpModule.m; sourceTree = "<group>"; };
-		A1CFCCF551823B14B41F18F3 /* KRAlbumReader.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRAlbumReader.m; sourceTree = "<group>"; };
-		A32E4B2A48B7B292ECDC8FC3 /* KRPushModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRPushModule.m; sourceTree = "<group>"; };
-		A65D266ECA33E0A51D38B8A2 /* KRDatabaseModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRDatabaseModule.h; sourceTree = "<group>"; };
-		A95FC3B1AA46F3F68E6C4753 /* KRScanModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRScanModule.m; sourceTree = "<group>"; };
-		AA911D4DE21358E94EB8926A /* KRVideoPicker.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRVideoPicker.m; sourceTree = "<group>"; };
-		AF91B98096844F66EC9E2571 /* KRScene3DView.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRScene3DView.h; sourceTree = "<group>"; };
-		B537208A9C157FEEABE06C98 /* KRKVModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRKVModule.m; sourceTree = "<group>"; };
-		B630F3A4E471A5318DC09477 /* KRSystemModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSystemModule.h; sourceTree = "<group>"; };
-		B869DB2600D0E3955F40FCCB /* KRPermissionModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRPermissionModule.m; sourceTree = "<group>"; };
-		B8C15B15F629415D4BDFD178 /* KRFilesModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRFilesModule.h; sourceTree = "<group>"; };
-		B8DE5255BEAE57FE581F5081 /* KRPushModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRPushModule.h; sourceTree = "<group>"; };
-		BAC4996FB19C426CDE151D20 /* KRShareModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRShareModule.m; sourceTree = "<group>"; };
-		BD602F20E0514124BF11E82F /* KRAppWebView.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRAppWebView.h; sourceTree = "<group>"; };
-		BDB3D30B160712FB02DE2388 /* CarWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CarWidget.swift; sourceTree = "<group>"; };
-		BF373C9CAB7F5AC5434E03B2 /* KRShareModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRShareModule.h; sourceTree = "<group>"; };
-		C089928B0F5482032EE87BEF /* NativeDemoViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = NativeDemoViewController.m; sourceTree = "<group>"; };
-		C2D529D4FCCFD4DA41340D66 /* KRPermissionModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRPermissionModule.h; sourceTree = "<group>"; };
-		CB7FD61F7E7D199302AC6E27 /* KRViewProps.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRViewProps.m; sourceTree = "<group>"; };
-		CBB34D6A7D195B2509B114F2 /* KRTrackerModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRTrackerModule.m; sourceTree = "<group>"; };
-		CEFD7317095375C8D9156A4B /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		D2772DA8DBDE7A67FCD99DFF /* KRSocketModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSocketModule.h; sourceTree = "<group>"; };
-		D3FE6FCD21124FBAADEA1708 /* KRDeviceKeyModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRDeviceKeyModule.h; sourceTree = "<group>"; };
-		D443688FA045C424A23E844A /* KRNativeHost.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRNativeHost.m; sourceTree = "<group>"; };
-		D6B16910400B4264E3A4AAEE /* Scene3DCore.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = Scene3DCore.h; sourceTree = "<group>"; };
-		D734A23B411617F1F508F332 /* KRWidgetModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRWidgetModule.m; sourceTree = "<group>"; };
-		DA4A1904C893950005393A8E /* KRVideoPicker.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRVideoPicker.h; sourceTree = "<group>"; };
-		DF62262085BA38140686E9F0 /* CarWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CarWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		E041C681C41268FF1234F721 /* KRBiometricModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRBiometricModule.m; sourceTree = "<group>"; };
-		E12BC90C4F46F4799CFFC2E5 /* KRAudioModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRAudioModule.h; sourceTree = "<group>"; };
-		E3D08D6DECD3A3F2323043D8 /* KRAudioModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRAudioModule.m; sourceTree = "<group>"; };
-		E6CBC4AD44EA270156684025 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		EA421AB47F5DE1DA100B70B1 /* KRMediaModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRMediaModule.m; sourceTree = "<group>"; };
-		EB02AF86322BAE62ADBD6261 /* KRCrashCatcher.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRCrashCatcher.h; sourceTree = "<group>"; };
-		ECAB6251BC2B8795034484E1 /* SceneDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SceneDelegate.h; sourceTree = "<group>"; };
-		F8D068970D4C4DA327F3EFD4 /* KRAlbumReader.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRAlbumReader.h; sourceTree = "<group>"; };
-		F9F51D75C87F399D87BECDEF /* KRHttpModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRHttpModule.h; sourceTree = "<group>"; };
-		FAC93359AAC4F708F9C7DC52 /* KRSceneCanvas.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSceneCanvas.h; sourceTree = "<group>"; };
-		FCB6E01860BB666BBB1AF1A2 /* KRFilesModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRFilesModule.m; sourceTree = "<group>"; };
-		FD860D55348412F474C25BC5 /* KRStorageModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRStorageModule.m; sourceTree = "<group>"; };
+		02901057C49CF7E77BCBEDE6 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		02C7A8FE0B2347A32312C545 /* KuiklyRenderViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KuiklyRenderViewController.h; sourceTree = "<group>"; };
+		04CE1EE6490D76AA0F28CE14 /* KRCrashCatcher.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRCrashCatcher.h; sourceTree = "<group>"; };
+		095F7EF06D61E5E652A6A9AD /* KRShareModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRShareModule.h; sourceTree = "<group>"; };
+		0AF6EB7BD572F829529E4978 /* KRAudioModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRAudioModule.h; sourceTree = "<group>"; };
+		0D61FE213224C289094F5269 /* KRSceneCanvas.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSceneCanvas.m; sourceTree = "<group>"; };
+		108B13C943B08994C8BB9FE2 /* KRVideoPicker.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRVideoPicker.m; sourceTree = "<group>"; };
+		109C8ECEBB2C319C13DF2BF6 /* KRLocationModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRLocationModule.m; sourceTree = "<group>"; };
+		142A07CED2092783C697E79F /* Scene3DCore.cpp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.cpp; path = Scene3DCore.cpp; sourceTree = "<group>"; };
+		17C141E5FC00881F488AB6A5 /* main.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		1BB515AE3E7D992FC834DC54 /* KRTrackerModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRTrackerModule.m; sourceTree = "<group>"; };
+		1F3345F8124F230A388987F4 /* KRScene3DView.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRScene3DView.h; sourceTree = "<group>"; };
+		25E772CF8D3D8E50B1FD40C4 /* KuiklyRenderViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KuiklyRenderViewController.m; sourceTree = "<group>"; };
+		269A343B24D2333E267FB1BA /* AppDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
+		2D8F99270757AD0CFF8AA4F5 /* KRNativeHost.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRNativeHost.m; sourceTree = "<group>"; };
+		30F872DE135C5B6E8AEC93D3 /* AppPageData.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AppPageData.h; sourceTree = "<group>"; };
+		333EA0161F580238451557A4 /* KRAlamofireClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRAlamofireClient.swift; sourceTree = "<group>"; };
+		34309581B685E5BE5CA5DE14 /* KRAlbumReader.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRAlbumReader.h; sourceTree = "<group>"; };
+		37EEEC6CBF4B57A9F44E8840 /* KRViewProps.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRViewProps.m; sourceTree = "<group>"; };
+		3819C7FDF769A505AEC7CBD8 /* SceneDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SceneDelegate.h; sourceTree = "<group>"; };
+		3AC6BB6A737EA41641ED49BD /* KRShareModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRShareModule.m; sourceTree = "<group>"; };
+		3CFF00D77D18FC2378E90347 /* NativeDemoViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = NativeDemoViewController.m; sourceTree = "<group>"; };
+		3E616698DB9437246708DF93 /* KRWidgetModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRWidgetModule.m; sourceTree = "<group>"; };
+		41E0C840EC3ECB38473128C6 /* KRSystemModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSystemModule.m; sourceTree = "<group>"; };
+		42D177BCE717D18D3ED85B6D /* KRSocketModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSocketModule.m; sourceTree = "<group>"; };
+		43E486A740C944A5A65E6F64 /* SceneDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = SceneDelegate.m; sourceTree = "<group>"; };
+		45AEC9F6D411BD56C5BD00B4 /* KRPushModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRPushModule.m; sourceTree = "<group>"; };
+		47BA76122AB4DEF72343D583 /* CarWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CarWidget.entitlements; sourceTree = "<group>"; };
+		47CB90C9E00B2E3B8CF5F0B7 /* KRCrashCatcher.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRCrashCatcher.m; sourceTree = "<group>"; };
+		4C48FFB36DF3864D8817CC27 /* KRMediaModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRMediaModule.h; sourceTree = "<group>"; };
+		4E9A2CFF1BAE9CA0C49E7E49 /* KRNativeHost.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRNativeHost.h; sourceTree = "<group>"; };
+		4F7915572FA51CE086F87B7E /* scene3d */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = scene3d; path = ../assets/scene3d; sourceTree = "<group>"; };
+		4F96ADEADEA684022B7DC0A1 /* AppPageData.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AppPageData.m; sourceTree = "<group>"; };
+		55FB24A0A016091A4B67F638 /* KRDatabaseModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRDatabaseModule.m; sourceTree = "<group>"; };
+		5627ECB36AF5D2026935BF1B /* KRSceneCanvas.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSceneCanvas.h; sourceTree = "<group>"; };
+		5C2933D9ED17A284D835EF96 /* KRStreamSink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRStreamSink.swift; sourceTree = "<group>"; };
+		5C399841D4ACE4D27ED17EEA /* KRPushModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRPushModule.h; sourceTree = "<group>"; };
+		5DE70125D72FA145AFA2F7E4 /* KRBiometricModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRBiometricModule.m; sourceTree = "<group>"; };
+		60E940AFABCB9C93A4C48EB2 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		62898E4CCDD180B34E65679C /* KRAlbumReader.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRAlbumReader.m; sourceTree = "<group>"; };
+		687B768AC42485CF910DF120 /* KRDeviceKeyModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRDeviceKeyModule.m; sourceTree = "<group>"; };
+		688FF1BD0A297FCD9F01C873 /* CarWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CarWidget.swift; sourceTree = "<group>"; };
+		6DB07ECA9E8212B77B2E402C /* KRAppWebView.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRAppWebView.h; sourceTree = "<group>"; };
+		7104514E083EF5AAA607BC47 /* KRServerTrust.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRServerTrust.swift; sourceTree = "<group>"; };
+		7442C6A01D5EB7BBA0DDC0A4 /* KRModuleSupport.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRModuleSupport.h; sourceTree = "<group>"; };
+		74A81A607EC5CC9F87558B4F /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		74E879D238473D31982827FE /* KRCrashPage.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRCrashPage.h; sourceTree = "<group>"; };
+		75F2E2F655DD23BB15F899F7 /* KRRouterHandler.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRRouterHandler.h; sourceTree = "<group>"; };
+		7792B057DA151B972D6A5ED3 /* KRSocketModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSocketModule.h; sourceTree = "<group>"; };
+		779D0D9DEFAF0E161D4F253C /* KRSecureModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSecureModule.h; sourceTree = "<group>"; };
+		7B5BD31D2031D1FB567FD57D /* KRPageStack.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRPageStack.h; sourceTree = "<group>"; };
+		865F5838B55CBDC80A9A37C7 /* KRPageStack.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRPageStack.m; sourceTree = "<group>"; };
+		87367E61F9A74F4197AEF863 /* KRHttpModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRHttpModule.h; sourceTree = "<group>"; };
+		879AF5962355BDC575883E8E /* KRStorageModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRStorageModule.m; sourceTree = "<group>"; };
+		8CF09D9BBF2A28CD9E6C4025 /* KRWidgetModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRWidgetModule.h; sourceTree = "<group>"; };
+		9ABE6DF19FF190929C58B5F6 /* KRBiometricModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRBiometricModule.h; sourceTree = "<group>"; };
+		9CE330C7EFAB608A83A84169 /* KRTrackerModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRTrackerModule.h; sourceTree = "<group>"; };
+		A0100B31FAED462F614969E5 /* AppConfig.example.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = AppConfig.example.plist; sourceTree = "<group>"; };
+		A34AF689DF8EAC1812D2C453 /* KRSystemModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSystemModule.h; sourceTree = "<group>"; };
+		A4CDF2E34AB61A5308A6F423 /* AppDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
+		A6D631F76D38CCB8F7E14B7D /* KRLocationModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRLocationModule.h; sourceTree = "<group>"; };
+		AB14043273C635B3A9A624C4 /* KRDeviceKeyModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRDeviceKeyModule.h; sourceTree = "<group>"; };
+		ACFCA504423442843C5AE35F /* KRPermissionModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRPermissionModule.h; sourceTree = "<group>"; };
+		AF885746ECCF2A3B433E6C45 /* KRSecureModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSecureModule.m; sourceTree = "<group>"; };
+		AF8BFB7910BF3D126109AE82 /* KRScene3DView.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; path = KRScene3DView.mm; sourceTree = "<group>"; };
+		B4AF5B1FCF243010D398575C /* Scene3DCore.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = Scene3DCore.h; sourceTree = "<group>"; };
+		B9EB91624C47DA61B79A5DEA /* KRSystemObserver.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRSystemObserver.m; sourceTree = "<group>"; };
+		BA5B4CB017B82ED2D1E46DB4 /* KRHttpModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRHttpModule.m; sourceTree = "<group>"; };
+		BDAA24D58187A9CEC6090FD5 /* KRCrashPage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRCrashPage.m; sourceTree = "<group>"; };
+		C068E3AF3A54EF374EC1B701 /* KRMediaModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRMediaModule.m; sourceTree = "<group>"; };
+		C58381B369ACE542BC2A3E86 /* KRAudioModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRAudioModule.m; sourceTree = "<group>"; };
+		C98C19334ECD3704B1DF9B94 /* KRImageHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRImageHandler.m; sourceTree = "<group>"; };
+		CA438150020CB4E6BB3AC7AA /* OrbitCamera.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = OrbitCamera.h; sourceTree = "<group>"; };
+		CB62D5F71F8CA490BB85077B /* KRFilesModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRFilesModule.m; sourceTree = "<group>"; };
+		CC896C55EC4C0B280BEF342B /* KRPermissionModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRPermissionModule.m; sourceTree = "<group>"; };
+		D1B25E7226BBBA94BA7658BF /* KRModuleSupport.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRModuleSupport.m; sourceTree = "<group>"; };
+		D2550A4F25FCB264E219F828 /* KRScanModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRScanModule.m; sourceTree = "<group>"; };
+		D37252E8C6967BC90CE1C8D4 /* KRWidgetCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRWidgetCenter.swift; sourceTree = "<group>"; };
+		D5677C52973F6F8B24F99F39 /* KRKVModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRKVModule.h; sourceTree = "<group>"; };
+		D7DFF77330AA4C704CB3294E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		DA88F243614C25065EEEF40C /* KRVideoHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRVideoHandler.m; sourceTree = "<group>"; };
+		DACFA95C57CDB42DA489DB5F /* KRCryptoModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRCryptoModule.h; sourceTree = "<group>"; };
+		DADA73E0DBCBE5962C793F68 /* NativeDemoViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = NativeDemoViewController.h; sourceTree = "<group>"; };
+		DB27840BFEC6FA1DBE56BF2D /* KRScanModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRScanModule.h; sourceTree = "<group>"; };
+		DD45F82BAEA1AAA023A923D7 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		DE30F8B1B2936C39AC73683B /* KRAppWebView.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRAppWebView.m; sourceTree = "<group>"; };
+		E006CDC959C294718427B9DF /* KRDatabaseModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRDatabaseModule.h; sourceTree = "<group>"; };
+		E467E95E2DF4BC138E1A446B /* KRCryptoModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRCryptoModule.m; sourceTree = "<group>"; };
+		E472869411E5D2EEFD25AD4D /* KRKVModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRKVModule.m; sourceTree = "<group>"; };
+		E4AB4AF702F32DAAC79DE1EF /* KRStorageModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRStorageModule.h; sourceTree = "<group>"; };
+		F1CE332174467E3C78333969 /* KRCryptoHelper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KRCryptoHelper.swift; sourceTree = "<group>"; };
+		F2A60027479BC5CFA9F74270 /* KRVideoPicker.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRVideoPicker.h; sourceTree = "<group>"; };
+		F5407AA7BD41FFDF88768190 /* KRRouterHandler.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = KRRouterHandler.m; sourceTree = "<group>"; };
+		F601C395A50B367E00961B73 /* KRSystemObserver.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRSystemObserver.h; sourceTree = "<group>"; };
+		FA83E13F507771A282BF8F6B /* CarWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CarWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE77836456E9D67C1982E1A6 /* KRFilesModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = KRFilesModule.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		3F8284A886EE52F2F617F4F4 /* Frameworks */ = {
+		BD04B61274853199AA0A4CD9 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				717BD666D1673C8B86C24353 /* Foundation.framework in Frameworks */,
+				AE62E00A5586C064DBD6439C /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		80DC009D45FEFE2EC8307E30 /* Frameworks */ = {
+		E960257EFC987ED9CB5E3775 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				3F2592D87A50D841F91AE3F3 /* Foundation.framework in Frameworks */,
+				7AC1B2352B0DBC45C1860457 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0C5E4871956C219515757D0E /* iosApp */ = {
+		193B7FADA3AA19FDEF2D454B /* CarWidget */ = {
 			isa = PBXGroup;
 			children = (
-				4FD23494BF8A95ED558B8EB4 /* AppConfig.example.plist */,
-				0FCD91BDFCD053B0DD8D5B88 /* AppDelegate.h */,
-				9A6CEBFEBBE0D86C9F13CA5B /* AppDelegate.m */,
-				49C237123C8BD11AF86C10CD /* AppPageData.h */,
-				7480EF7DE90481C57A393727 /* AppPageData.m */,
-				5E9B2B41DD54BCF3FFBC1ECE /* Assets.xcassets */,
-				5F184B8DB5CAC6DAB124AF3B /* Host */,
-				7420EBD2FE79EF455CB90935 /* Info.plist */,
-				03F36C64301EEBE7145E4163 /* KRImageHandler.m */,
-				0A62986A52ACD0641CCE9C53 /* KRRouterHandler.h */,
-				25EB3FF2736E6892702D4A8B /* KRRouterHandler.m */,
-				16175FDF2E4838F20D808AAF /* KuiklyRenderViewController.h */,
-				62F9E58389444F4FE94477DC /* KuiklyRenderViewController.m */,
-				7B22E631401D0FD729782C76 /* Modules */,
-				3A5EFAFDCD632EC987A8ABFB /* NativeDemoViewController.h */,
-				C089928B0F5482032EE87BEF /* NativeDemoViewController.m */,
-				D4D3191CF0E575C036FDBB4B /* Scene3D */,
-				ECAB6251BC2B8795034484E1 /* SceneDelegate.h */,
-				19A9825BA5096E5ED65F5D11 /* SceneDelegate.m */,
-				8FAABF0E531D17DEC9DE3ECC /* Views */,
-				1A86AEF657D33BEC08BD5D06 /* main.m */,
-			);
-			name = iosApp;
-			path = iosApp;
-			sourceTree = "<group>";
-		};
-		2A780C40D368D12869B6FDB9 /* iOS */ = {
-			isa = PBXGroup;
-			children = (
-				4D85EC33C0E1868C18F55452 /* Foundation.framework */,
-			);
-			name = iOS;
-			sourceTree = "<group>";
-		};
-		38A5D0FA80D282393337CDC1 /* CarWidget */ = {
-			isa = PBXGroup;
-			children = (
-				9679DBE7B77E887631C8CF39 /* CarWidget.entitlements */,
-				BDB3D30B160712FB02DE2388 /* CarWidget.swift */,
-				E6CBC4AD44EA270156684025 /* Info.plist */,
+				47BA76122AB4DEF72343D583 /* CarWidget.entitlements */,
+				688FF1BD0A297FCD9F01C873 /* CarWidget.swift */,
+				DD45F82BAEA1AAA023A923D7 /* Info.plist */,
 			);
 			name = CarWidget;
 			path = CarWidget;
 			sourceTree = "<group>";
 		};
-		3F96110B7AC3B99861B2916C /* Frameworks */ = {
+		2B99A10153500FB6115493FF = {
 			isa = PBXGroup;
 			children = (
-				2A780C40D368D12869B6FDB9 /* iOS */,
+				6F586217121BDC1C9CD92B28 /* Products */,
+				40750EB654231A994378C005 /* Frameworks */,
+				3C17B3714608B71F873FAE62 /* iosApp */,
+				4F7915572FA51CE086F87B7E /* scene3d */,
+				193B7FADA3AA19FDEF2D454B /* CarWidget */,
+			);
+			sourceTree = "<group>";
+		};
+		3C17B3714608B71F873FAE62 /* iosApp */ = {
+			isa = PBXGroup;
+			children = (
+				A0100B31FAED462F614969E5 /* AppConfig.example.plist */,
+				A4CDF2E34AB61A5308A6F423 /* AppDelegate.h */,
+				269A343B24D2333E267FB1BA /* AppDelegate.m */,
+				30F872DE135C5B6E8AEC93D3 /* AppPageData.h */,
+				4F96ADEADEA684022B7DC0A1 /* AppPageData.m */,
+				02901057C49CF7E77BCBEDE6 /* Assets.xcassets */,
+				FD3FC6D37192D4BC3B187BE5 /* Host */,
+				D7DFF77330AA4C704CB3294E /* Info.plist */,
+				C98C19334ECD3704B1DF9B94 /* KRImageHandler.m */,
+				75F2E2F655DD23BB15F899F7 /* KRRouterHandler.h */,
+				F5407AA7BD41FFDF88768190 /* KRRouterHandler.m */,
+				02C7A8FE0B2347A32312C545 /* KuiklyRenderViewController.h */,
+				25E772CF8D3D8E50B1FD40C4 /* KuiklyRenderViewController.m */,
+				98A726FC94C5004DAB9A7805 /* Modules */,
+				DADA73E0DBCBE5962C793F68 /* NativeDemoViewController.h */,
+				3CFF00D77D18FC2378E90347 /* NativeDemoViewController.m */,
+				B4AC101AFDF9A9E6385E3747 /* Scene3D */,
+				3819C7FDF769A505AEC7CBD8 /* SceneDelegate.h */,
+				43E486A740C944A5A65E6F64 /* SceneDelegate.m */,
+				8C9A11A6DA51C51819B6EEFB /* Views */,
+				17C141E5FC00881F488AB6A5 /* main.m */,
+			);
+			name = iosApp;
+			path = iosApp;
+			sourceTree = "<group>";
+		};
+		40750EB654231A994378C005 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A8CD92076FC857ED78199BF8 /* iOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		5CFBCF1FD8FB7EF72BA9F52C = {
+		6F586217121BDC1C9CD92B28 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				89BA5330E6E71860F85822E3 /* Products */,
-				3F96110B7AC3B99861B2916C /* Frameworks */,
-				0C5E4871956C219515757D0E /* iosApp */,
-				37083D45B28C0B10E508495B /* scene3d */,
-				38A5D0FA80D282393337CDC1 /* CarWidget */,
-			);
-			sourceTree = "<group>";
-		};
-		5F184B8DB5CAC6DAB124AF3B /* Host */ = {
-			isa = PBXGroup;
-			children = (
-				EB02AF86322BAE62ADBD6261 /* KRCrashCatcher.h */,
-				785675ACDFEDA8FD365D4173 /* KRCrashCatcher.m */,
-				0E3C9C15C28C06EFFE64FCD6 /* KRCrashPage.h */,
-				15B5A9D0603FB02E63E213F2 /* KRCrashPage.m */,
-				65388C036D1F7912A5D95F58 /* KRNativeHost.h */,
-				D443688FA045C424A23E844A /* KRNativeHost.m */,
-				321763F88E5F9EAC9D54A29C /* KRPageStack.h */,
-				50C3C489731D34C72702C669 /* KRPageStack.m */,
-				0B856FABD5B04B492DED3418 /* KRSystemObserver.h */,
-				252F001671181DF52192DE41 /* KRSystemObserver.m */,
-			);
-			name = Host;
-			path = Host;
-			sourceTree = "<group>";
-		};
-		7B22E631401D0FD729782C76 /* Modules */ = {
-			isa = PBXGroup;
-			children = (
-				F8D068970D4C4DA327F3EFD4 /* KRAlbumReader.h */,
-				A1CFCCF551823B14B41F18F3 /* KRAlbumReader.m */,
-				E12BC90C4F46F4799CFFC2E5 /* KRAudioModule.h */,
-				E3D08D6DECD3A3F2323043D8 /* KRAudioModule.m */,
-				94CA08A16D39E70DEB68953A /* KRBiometricModule.h */,
-				E041C681C41268FF1234F721 /* KRBiometricModule.m */,
-				39B550E107C612258D674F33 /* KRCryptoModule.h */,
-				4C3D741C1C047DA6B85F17D9 /* KRCryptoModule.m */,
-				A65D266ECA33E0A51D38B8A2 /* KRDatabaseModule.h */,
-				7FC3BAAD2FB0CD66776E525B /* KRDatabaseModule.m */,
-				D3FE6FCD21124FBAADEA1708 /* KRDeviceKeyModule.h */,
-				42D7F436F8877F29D0D6E928 /* KRDeviceKeyModule.m */,
-				B8C15B15F629415D4BDFD178 /* KRFilesModule.h */,
-				FCB6E01860BB666BBB1AF1A2 /* KRFilesModule.m */,
-				F9F51D75C87F399D87BECDEF /* KRHttpModule.h */,
-				A05E1659127FBDB495CAEC45 /* KRHttpModule.m */,
-				32F207AC3A690F5A86931650 /* KRKVModule.h */,
-				B537208A9C157FEEABE06C98 /* KRKVModule.m */,
-				51638F6FFDCEED2DC4EB2360 /* KRLocationModule.h */,
-				6254095A268109E0FECDFB19 /* KRLocationModule.m */,
-				0253BBA9CE48E1391A872DEE /* KRMediaModule.h */,
-				EA421AB47F5DE1DA100B70B1 /* KRMediaModule.m */,
-				9DDF25EE00E49A3A25D23162 /* KRModuleSupport.h */,
-				7BEC11194F3EDBF91F1DEABA /* KRModuleSupport.m */,
-				C2D529D4FCCFD4DA41340D66 /* KRPermissionModule.h */,
-				B869DB2600D0E3955F40FCCB /* KRPermissionModule.m */,
-				B8DE5255BEAE57FE581F5081 /* KRPushModule.h */,
-				A32E4B2A48B7B292ECDC8FC3 /* KRPushModule.m */,
-				5DED718FA233C1D7446668A1 /* KRScanModule.h */,
-				A95FC3B1AA46F3F68E6C4753 /* KRScanModule.m */,
-				55C676D23B09AF2A0915464D /* KRSecureModule.h */,
-				65AEAD4CCF3C7082C60D38C7 /* KRSecureModule.m */,
-				BF373C9CAB7F5AC5434E03B2 /* KRShareModule.h */,
-				BAC4996FB19C426CDE151D20 /* KRShareModule.m */,
-				D2772DA8DBDE7A67FCD99DFF /* KRSocketModule.h */,
-				267A922314FDFD2EC2DA2E2B /* KRSocketModule.m */,
-				9FBCE0A04FEDC5A6913C9809 /* KRStorageModule.h */,
-				FD860D55348412F474C25BC5 /* KRStorageModule.m */,
-				B630F3A4E471A5318DC09477 /* KRSystemModule.h */,
-				631F17E6E36490262EC8D2D2 /* KRSystemModule.m */,
-				139EEC4E2C7D8C107B3FA59B /* KRTrackerModule.h */,
-				CBB34D6A7D195B2509B114F2 /* KRTrackerModule.m */,
-				DA4A1904C893950005393A8E /* KRVideoPicker.h */,
-				AA911D4DE21358E94EB8926A /* KRVideoPicker.m */,
-				8C05B39D1FF54567A25BD683 /* KRWidgetModule.h */,
-				D734A23B411617F1F508F332 /* KRWidgetModule.m */,
-				ACE25D0A08DC89EEDA548DA1 /* Swift */,
-			);
-			name = Modules;
-			path = Modules;
-			sourceTree = "<group>";
-		};
-		89BA5330E6E71860F85822E3 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				CEFD7317095375C8D9156A4B /* iosApp.app */,
-				DF62262085BA38140686E9F0 /* CarWidget.appex */,
+				74A81A607EC5CC9F87558B4F /* iosApp.app */,
+				FA83E13F507771A282BF8F6B /* CarWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		8FAABF0E531D17DEC9DE3ECC /* Views */ = {
+		8C9A11A6DA51C51819B6EEFB /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				BD602F20E0514124BF11E82F /* KRAppWebView.h */,
-				0DFC2345B761A40BFD82E272 /* KRAppWebView.m */,
-				0B96CC1A350CA84D418FBDBD /* KRVideoHandler.m */,
-				CB7FD61F7E7D199302AC6E27 /* KRViewProps.m */,
+				6DB07ECA9E8212B77B2E402C /* KRAppWebView.h */,
+				DE30F8B1B2936C39AC73683B /* KRAppWebView.m */,
+				DA88F243614C25065EEEF40C /* KRVideoHandler.m */,
+				37EEEC6CBF4B57A9F44E8840 /* KRViewProps.m */,
 			);
 			name = Views;
 			path = Views;
 			sourceTree = "<group>";
 		};
-		ACE25D0A08DC89EEDA548DA1 /* Swift */ = {
+		98A726FC94C5004DAB9A7805 /* Modules */ = {
 			isa = PBXGroup;
 			children = (
-				9A82C6E1A66D6729283C7E29 /* KRAlamofireClient.swift */,
-				7C4AE3F9A7103B8746AA022B /* KRCryptoHelper.swift */,
-				82F5901EB25A0DA3CFD50EE1 /* KRServerTrust.swift */,
-				4C785E5AF4C105F549E7BBA1 /* KRStreamSink.swift */,
-				5975FBA92EED2D08808A5CAF /* KRWidgetCenter.swift */,
+				34309581B685E5BE5CA5DE14 /* KRAlbumReader.h */,
+				62898E4CCDD180B34E65679C /* KRAlbumReader.m */,
+				0AF6EB7BD572F829529E4978 /* KRAudioModule.h */,
+				C58381B369ACE542BC2A3E86 /* KRAudioModule.m */,
+				9ABE6DF19FF190929C58B5F6 /* KRBiometricModule.h */,
+				5DE70125D72FA145AFA2F7E4 /* KRBiometricModule.m */,
+				DACFA95C57CDB42DA489DB5F /* KRCryptoModule.h */,
+				E467E95E2DF4BC138E1A446B /* KRCryptoModule.m */,
+				E006CDC959C294718427B9DF /* KRDatabaseModule.h */,
+				55FB24A0A016091A4B67F638 /* KRDatabaseModule.m */,
+				AB14043273C635B3A9A624C4 /* KRDeviceKeyModule.h */,
+				687B768AC42485CF910DF120 /* KRDeviceKeyModule.m */,
+				FE77836456E9D67C1982E1A6 /* KRFilesModule.h */,
+				CB62D5F71F8CA490BB85077B /* KRFilesModule.m */,
+				87367E61F9A74F4197AEF863 /* KRHttpModule.h */,
+				BA5B4CB017B82ED2D1E46DB4 /* KRHttpModule.m */,
+				D5677C52973F6F8B24F99F39 /* KRKVModule.h */,
+				E472869411E5D2EEFD25AD4D /* KRKVModule.m */,
+				A6D631F76D38CCB8F7E14B7D /* KRLocationModule.h */,
+				109C8ECEBB2C319C13DF2BF6 /* KRLocationModule.m */,
+				4C48FFB36DF3864D8817CC27 /* KRMediaModule.h */,
+				C068E3AF3A54EF374EC1B701 /* KRMediaModule.m */,
+				7442C6A01D5EB7BBA0DDC0A4 /* KRModuleSupport.h */,
+				D1B25E7226BBBA94BA7658BF /* KRModuleSupport.m */,
+				ACFCA504423442843C5AE35F /* KRPermissionModule.h */,
+				CC896C55EC4C0B280BEF342B /* KRPermissionModule.m */,
+				5C399841D4ACE4D27ED17EEA /* KRPushModule.h */,
+				45AEC9F6D411BD56C5BD00B4 /* KRPushModule.m */,
+				DB27840BFEC6FA1DBE56BF2D /* KRScanModule.h */,
+				D2550A4F25FCB264E219F828 /* KRScanModule.m */,
+				779D0D9DEFAF0E161D4F253C /* KRSecureModule.h */,
+				AF885746ECCF2A3B433E6C45 /* KRSecureModule.m */,
+				095F7EF06D61E5E652A6A9AD /* KRShareModule.h */,
+				3AC6BB6A737EA41641ED49BD /* KRShareModule.m */,
+				7792B057DA151B972D6A5ED3 /* KRSocketModule.h */,
+				42D177BCE717D18D3ED85B6D /* KRSocketModule.m */,
+				E4AB4AF702F32DAAC79DE1EF /* KRStorageModule.h */,
+				879AF5962355BDC575883E8E /* KRStorageModule.m */,
+				A34AF689DF8EAC1812D2C453 /* KRSystemModule.h */,
+				41E0C840EC3ECB38473128C6 /* KRSystemModule.m */,
+				9CE330C7EFAB608A83A84169 /* KRTrackerModule.h */,
+				1BB515AE3E7D992FC834DC54 /* KRTrackerModule.m */,
+				F2A60027479BC5CFA9F74270 /* KRVideoPicker.h */,
+				108B13C943B08994C8BB9FE2 /* KRVideoPicker.m */,
+				8CF09D9BBF2A28CD9E6C4025 /* KRWidgetModule.h */,
+				3E616698DB9437246708DF93 /* KRWidgetModule.m */,
+				D9DF60A2F38DAA6D6D6C0698 /* Swift */,
 			);
-			name = Swift;
-			path = Swift;
+			name = Modules;
+			path = Modules;
 			sourceTree = "<group>";
 		};
-		D4D3191CF0E575C036FDBB4B /* Scene3D */ = {
+		A8CD92076FC857ED78199BF8 /* iOS */ = {
 			isa = PBXGroup;
 			children = (
-				AF91B98096844F66EC9E2571 /* KRScene3DView.h */,
-				1D678F68A6232C4F63096617 /* KRScene3DView.mm */,
-				FAC93359AAC4F708F9C7DC52 /* KRSceneCanvas.h */,
-				3924D8489F6DB06FF95BF681 /* KRSceneCanvas.m */,
-				1EEEABE51B2FF6299D0665DD /* OrbitCamera.h */,
-				26F346C5F1B945BC0422DDB6 /* Scene3DCore.cpp */,
-				D6B16910400B4264E3A4AAEE /* Scene3DCore.h */,
+				60E940AFABCB9C93A4C48EB2 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		B4AC101AFDF9A9E6385E3747 /* Scene3D */ = {
+			isa = PBXGroup;
+			children = (
+				1F3345F8124F230A388987F4 /* KRScene3DView.h */,
+				AF8BFB7910BF3D126109AE82 /* KRScene3DView.mm */,
+				5627ECB36AF5D2026935BF1B /* KRSceneCanvas.h */,
+				0D61FE213224C289094F5269 /* KRSceneCanvas.m */,
+				CA438150020CB4E6BB3AC7AA /* OrbitCamera.h */,
+				142A07CED2092783C697E79F /* Scene3DCore.cpp */,
+				B4AF5B1FCF243010D398575C /* Scene3DCore.h */,
 			);
 			name = Scene3D;
 			path = Scene3D;
 			sourceTree = "<group>";
 		};
+		D9DF60A2F38DAA6D6D6C0698 /* Swift */ = {
+			isa = PBXGroup;
+			children = (
+				333EA0161F580238451557A4 /* KRAlamofireClient.swift */,
+				F1CE332174467E3C78333969 /* KRCryptoHelper.swift */,
+				7104514E083EF5AAA607BC47 /* KRServerTrust.swift */,
+				5C2933D9ED17A284D835EF96 /* KRStreamSink.swift */,
+				D37252E8C6967BC90CE1C8D4 /* KRWidgetCenter.swift */,
+			);
+			name = Swift;
+			path = Swift;
+			sourceTree = "<group>";
+		};
+		FD3FC6D37192D4BC3B187BE5 /* Host */ = {
+			isa = PBXGroup;
+			children = (
+				04CE1EE6490D76AA0F28CE14 /* KRCrashCatcher.h */,
+				47CB90C9E00B2E3B8CF5F0B7 /* KRCrashCatcher.m */,
+				74E879D238473D31982827FE /* KRCrashPage.h */,
+				BDAA24D58187A9CEC6090FD5 /* KRCrashPage.m */,
+				4E9A2CFF1BAE9CA0C49E7E49 /* KRNativeHost.h */,
+				2D8F99270757AD0CFF8AA4F5 /* KRNativeHost.m */,
+				7B5BD31D2031D1FB567FD57D /* KRPageStack.h */,
+				865F5838B55CBDC80A9A37C7 /* KRPageStack.m */,
+				F601C395A50B367E00961B73 /* KRSystemObserver.h */,
+				B9EB91624C47DA61B79A5DEA /* KRSystemObserver.m */,
+			);
+			name = Host;
+			path = Host;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		0C39DC86F8CDE1CD3C81AB79 /* CarWidget */ = {
+		9CDFF4C4EEC36D3BAE2D69EC /* iosApp */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = DE98B8419F7A1CD1728FA467 /* Build configuration list for PBXNativeTarget "CarWidget" */;
+			buildConfigurationList = DBE54E2CF99169A919AF1936 /* Build configuration list for PBXNativeTarget "iosApp" */;
 			buildPhases = (
-				51E5B8D99A5F35F88CC56021 /* Sources */,
-				3F8284A886EE52F2F617F4F4 /* Frameworks */,
-				ED81AC5CFDDE852845238C9D /* Resources */,
+				6FB44697E55406EB9445278C /* Sources */,
+				E960257EFC987ED9CB5E3775 /* Frameworks */,
+				3566A37F7B0E29916AD0AA65 /* Resources */,
+				440F07BA99E347540AF00112 /* Embed App Extensions */,
+				EA753263917521BB0C4BD1B3 /* Copy AppConfig.plist (optional) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				26B6CE84A380C80FB9A175F8 /* PBXTargetDependency */,
+			);
+			name = iosApp;
+			productName = iosApp;
+			productReference = 74A81A607EC5CC9F87558B4F /* iosApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EC9DB03EDEE43EEC433DC27B /* CarWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 38798C0C2D7324C61C503E37 /* Build configuration list for PBXNativeTarget "CarWidget" */;
+			buildPhases = (
+				BB1941B2C79A779A2573B364 /* Sources */,
+				BD04B61274853199AA0A4CD9 /* Frameworks */,
+				8D8A09CE6AC58739C794DB1B /* Resources */,
 			);
 			buildRules = (
 			);
@@ -411,39 +431,19 @@
 			);
 			name = CarWidget;
 			productName = CarWidget;
-			productReference = DF62262085BA38140686E9F0 /* CarWidget.appex */;
+			productReference = FA83E13F507771A282BF8F6B /* CarWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
-		};
-		7D7C2ACCBDC4E15FA63CFD15 /* iosApp */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = ED991A9CCBCF3AFB41118696 /* Build configuration list for PBXNativeTarget "iosApp" */;
-			buildPhases = (
-				F2C78F7DF1AD8C87D69EB1A0 /* Sources */,
-				80DC009D45FEFE2EC8307E30 /* Frameworks */,
-				730DAB0D51A71F0EFF9EDC87 /* Resources */,
-				4C3F2F36076438E2B67A55D7 /* Embed App Extensions */,
-				FAC16F905E5548091DF26E43 /* Copy AppConfig.plist (optional) */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				28EAC5AA29E14FA6777387B2 /* PBXTargetDependency */,
-			);
-			name = iosApp;
-			productName = iosApp;
-			productReference = CEFD7317095375C8D9156A4B /* iosApp.app */;
-			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		63A0BB0FED6B0ABC428F7107 /* Project object */ = {
+		D09961B939167000744FF8A6 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 			};
-			buildConfigurationList = 37F62D39151B36351DCF5F8B /* Build configuration list for PBXProject "iosApp" */;
+			buildConfigurationList = 4F5B8BCF5C3D802ADCCE7F8F /* Build configuration list for PBXProject "iosApp" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -451,30 +451,30 @@
 				en,
 				Base,
 			);
-			mainGroup = 5CFBCF1FD8FB7EF72BA9F52C;
+			mainGroup = 2B99A10153500FB6115493FF;
 			minimizedProjectReferenceProxies = 0;
 			preferredProjectObjectVersion = 100;
-			productRefGroup = 89BA5330E6E71860F85822E3 /* Products */;
+			productRefGroup = 6F586217121BDC1C9CD92B28 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				7D7C2ACCBDC4E15FA63CFD15 /* iosApp */,
-				0C39DC86F8CDE1CD3C81AB79 /* CarWidget */,
+				9CDFF4C4EEC36D3BAE2D69EC /* iosApp */,
+				EC9DB03EDEE43EEC433DC27B /* CarWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		730DAB0D51A71F0EFF9EDC87 /* Resources */ = {
+		3566A37F7B0E29916AD0AA65 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				400EEB01BE333113C19873E2 /* Assets.xcassets in Resources */,
-				7BDE192CC6B50E662957668F /* scene3d in Resources */,
+				2C82C2E849050726CB110A5C /* Assets.xcassets in Resources */,
+				61FCABC5ECF9C1B46010BF3F /* scene3d in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		ED81AC5CFDDE852845238C9D /* Resources */ = {
+		8D8A09CE6AC58739C794DB1B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -484,7 +484,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		FAC16F905E5548091DF26E43 /* Copy AppConfig.plist (optional) */ = {
+		EA753263917521BB0C4BD1B3 /* Copy AppConfig.plist (optional) */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -506,86 +506,86 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		51E5B8D99A5F35F88CC56021 /* Sources */ = {
+		6FB44697E55406EB9445278C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				016DDCF7CAB9B859E0DDB71C /* CarWidget.swift in Sources */,
+				839EE19A1F5463B239FC00FA /* AppDelegate.m in Sources */,
+				68AFAFCC68E2C9625B4A3A8A /* AppPageData.m in Sources */,
+				36A187D60140717D1152FA4F /* KRCrashCatcher.m in Sources */,
+				F5C04732ED48B5C9CF973469 /* KRCrashPage.m in Sources */,
+				E8A2510E8B93C0D1A3A2242D /* KRNativeHost.m in Sources */,
+				5E1943709569345DD3040FD9 /* KRPageStack.m in Sources */,
+				FD1D919EBEC57A5CDDD47572 /* KRSystemObserver.m in Sources */,
+				ABDE1E9AB16B1607912431D1 /* KRImageHandler.m in Sources */,
+				80B27A369DB4B2C7A96B2A62 /* KRRouterHandler.m in Sources */,
+				D33676408FA9E8522C50DD24 /* KuiklyRenderViewController.m in Sources */,
+				7C59D88295A45DEA0482435F /* KRAlbumReader.m in Sources */,
+				E60C2DE7079750BDEA6B1DB1 /* KRAudioModule.m in Sources */,
+				9379AEC0060ACF352423A3CE /* KRBiometricModule.m in Sources */,
+				CF756960921CE65246878F8F /* KRCryptoModule.m in Sources */,
+				C0861B7F4D17AB9794E6F49D /* KRDatabaseModule.m in Sources */,
+				69F22B7B2F1E2DAA3F596F25 /* KRDeviceKeyModule.m in Sources */,
+				1CB667B14E83394459CD5BEC /* KRFilesModule.m in Sources */,
+				6B974ECE7AB1A04372696A51 /* KRHttpModule.m in Sources */,
+				9E4D6D55FA486DC796175304 /* KRKVModule.m in Sources */,
+				B1CB1F25A452F64B33988CAC /* KRLocationModule.m in Sources */,
+				974CE4049AA2A12475BF556E /* KRMediaModule.m in Sources */,
+				F495EDA7EBD933580955F7D8 /* KRModuleSupport.m in Sources */,
+				233F4F7FE9DD976558F883BF /* KRPermissionModule.m in Sources */,
+				2EE7D82F26E1B517A8910421 /* KRPushModule.m in Sources */,
+				F7A459CE555691DDA735B298 /* KRScanModule.m in Sources */,
+				B9A3421F05C54B3AE9B08FD2 /* KRSecureModule.m in Sources */,
+				621B4E1E966DB7A7456C4000 /* KRShareModule.m in Sources */,
+				618A73FA43C4D814DC28B696 /* KRSocketModule.m in Sources */,
+				F6DB0F593708002EA682EACA /* KRStorageModule.m in Sources */,
+				62980781AF7078D9E40B6D8E /* KRSystemModule.m in Sources */,
+				EE924864275B9E6B8B4D3483 /* KRTrackerModule.m in Sources */,
+				3197704BB55DDB8F1476AB51 /* KRVideoPicker.m in Sources */,
+				B477D8CF52BA133E1BDC870D /* KRWidgetModule.m in Sources */,
+				65A5710F257BF7E320A3C331 /* KRAlamofireClient.swift in Sources */,
+				1B70FF909772F8C7EF714CA5 /* KRCryptoHelper.swift in Sources */,
+				C6CB0B4D2025477E0F903760 /* KRServerTrust.swift in Sources */,
+				D0250FEB1AC0A11225961C02 /* KRStreamSink.swift in Sources */,
+				F74BD023F279D5DE3299FDAB /* KRWidgetCenter.swift in Sources */,
+				4460D850A653985DA86D753F /* NativeDemoViewController.m in Sources */,
+				16C60D29EED87D7FFB84FC07 /* KRScene3DView.mm in Sources */,
+				003E1AAE1B68CA2815AE9D94 /* KRSceneCanvas.m in Sources */,
+				FD990A59A5B11F2663A18981 /* Scene3DCore.cpp in Sources */,
+				7DB14C6726E8588D352D3194 /* SceneDelegate.m in Sources */,
+				45AD718058FAC95E5FC53C40 /* KRAppWebView.m in Sources */,
+				69B461354B0F1158DCC34828 /* KRVideoHandler.m in Sources */,
+				AD5876517898A6E8CD65EADF /* KRViewProps.m in Sources */,
+				792B2FAEE304195626C5C1D5 /* main.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F2C78F7DF1AD8C87D69EB1A0 /* Sources */ = {
+		BB1941B2C79A779A2573B364 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0DF074472BF36AACCF4FEF2B /* AppDelegate.m in Sources */,
-				02D950E5752896BEDB3851CF /* AppPageData.m in Sources */,
-				E057C92CCDCFBA04625018A1 /* KRCrashCatcher.m in Sources */,
-				D8396FD237B324B1C96FAEE3 /* KRCrashPage.m in Sources */,
-				1A6CC1F455166B2164C547C5 /* KRNativeHost.m in Sources */,
-				44401A8D762DA6068F926FEE /* KRPageStack.m in Sources */,
-				ECD633FC352E1AD7D4F37222 /* KRSystemObserver.m in Sources */,
-				AA2399858824CD8BD27F3C77 /* KRImageHandler.m in Sources */,
-				61591AF88137B19DF6F3E28E /* KRRouterHandler.m in Sources */,
-				7DD5122AC606CC447F4CCEBD /* KuiklyRenderViewController.m in Sources */,
-				A1677C40E5A67354C7347B81 /* KRAlbumReader.m in Sources */,
-				11679A87BAA8858A15F0C3C1 /* KRAudioModule.m in Sources */,
-				BB92B84EC7A48C73D6DB628D /* KRBiometricModule.m in Sources */,
-				1F0943F71E37F31E783D3AD1 /* KRCryptoModule.m in Sources */,
-				F92D33290AA01A5424E2898F /* KRDatabaseModule.m in Sources */,
-				EC0740B1241F65BEC86F8C87 /* KRDeviceKeyModule.m in Sources */,
-				4840C0AD6ECD6E978D0AC728 /* KRFilesModule.m in Sources */,
-				F0A801DD17A4DDD86059F722 /* KRHttpModule.m in Sources */,
-				B0A045EC008A9610DD3ADD5E /* KRKVModule.m in Sources */,
-				6720CB86055DA4E0EE4087D9 /* KRLocationModule.m in Sources */,
-				62BC974759092A5539C91C71 /* KRMediaModule.m in Sources */,
-				6CDECC67147389D5B10F5880 /* KRModuleSupport.m in Sources */,
-				EDA1F3D48F862F4084B737DC /* KRPermissionModule.m in Sources */,
-				48174D708659914D12794C66 /* KRPushModule.m in Sources */,
-				F7890CBC093EB7989C5DA52F /* KRScanModule.m in Sources */,
-				C93BF2CD198EFC5BC7759E9F /* KRSecureModule.m in Sources */,
-				454D9966C486F71D18F0E86A /* KRShareModule.m in Sources */,
-				027D9327F058A53456A153FF /* KRSocketModule.m in Sources */,
-				7717CDAE37A44A8C2588D6EB /* KRStorageModule.m in Sources */,
-				E53E021F5079ECAAABCE68A1 /* KRSystemModule.m in Sources */,
-				6079DBC1D238D02F67EF5B9E /* KRTrackerModule.m in Sources */,
-				B30B63D93D3E4ECB14E1D6BF /* KRVideoPicker.m in Sources */,
-				4DDADB84F4A477CF63A3CF29 /* KRWidgetModule.m in Sources */,
-				669592E38E86B11125142D25 /* KRAlamofireClient.swift in Sources */,
-				B2940E3B65B7632936A6ED16 /* KRCryptoHelper.swift in Sources */,
-				04EFCA7E63E11F1EBA5E8429 /* KRServerTrust.swift in Sources */,
-				1733CC94CDCB47BA37D148E4 /* KRStreamSink.swift in Sources */,
-				AA2E6A25CB768B80468F6C3E /* KRWidgetCenter.swift in Sources */,
-				4D38E84689A162B390F75461 /* NativeDemoViewController.m in Sources */,
-				8A1DD95CAECBFDA4589496FC /* KRScene3DView.mm in Sources */,
-				46A8C0AE0999ADA5D7C32A3D /* KRSceneCanvas.m in Sources */,
-				B3C6ECEB88A4CDB178EDD427 /* Scene3DCore.cpp in Sources */,
-				C1DD82A1CF53C47E4B567FD7 /* SceneDelegate.m in Sources */,
-				7B84386B753345338F515246 /* KRAppWebView.m in Sources */,
-				40305B3CE4330DF5233ED33A /* KRVideoHandler.m in Sources */,
-				5D0EB026BE23615D76ED8646 /* KRViewProps.m in Sources */,
-				072D73288F515608BB6ED2E8 /* main.m in Sources */,
+				16BD8764CE8F36BD9C8226BA /* CarWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		28EAC5AA29E14FA6777387B2 /* PBXTargetDependency */ = {
+		26B6CE84A380C80FB9A175F8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = CarWidget;
-			target = 0C39DC86F8CDE1CD3C81AB79 /* CarWidget */;
-			targetProxy = B5CDF18DD43C20B53213B980 /* PBXContainerItemProxy */;
+			target = EC9DB03EDEE43EEC433DC27B /* CarWidget */;
+			targetProxy = 2FD089393C748E73E80CDA3F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		058FD03E779B094B897B5913 /* Debug */ = {
+		219A62BBC3D3BC5BB9C1D535 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
@@ -609,7 +609,7 @@
 			};
 			name = Debug;
 		};
-		70D949A7A8B5E2E46B5048C0 /* Release */ = {
+		3DFFBCB47663E167C9DF56E6 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
@@ -625,16 +625,15 @@
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
 			};
-			name = Release;
+			name = Debug;
 		};
-		8AA7BDE07190FD1C064CF521 /* Release */ = {
+		6752EA1F9DDA5D4428EE0A96 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
@@ -659,26 +658,61 @@
 			};
 			name = Release;
 		};
-		9F1BF0A916AF0F83B682EDF5 /* Debug */ = {
+		7023728EB6D0351B3922DF3A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = CarWidget/CarWidget.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				INFOPLIST_FILE = CarWidget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.carai.app.widget;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
 			};
-			name = Debug;
+			name = Release;
 		};
-		DE3868AB937496DC0F9C4BC2 /* Debug */ = {
+		88ACDE01BC636BEF874FA701 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -739,91 +773,57 @@
 			};
 			name = Debug;
 		};
-		EDBE1522823234C42134E914 /* Release */ = {
+		A82232DC2974245645D20194 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = CarWidget/CarWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = CarWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.carai.app.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		37F62D39151B36351DCF5F8B /* Build configuration list for PBXProject "iosApp" */ = {
+		38798C0C2D7324C61C503E37 /* Build configuration list for PBXNativeTarget "CarWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				DE3868AB937496DC0F9C4BC2 /* Debug */,
-				EDBE1522823234C42134E914 /* Release */,
+				A82232DC2974245645D20194 /* Release */,
+				3DFFBCB47663E167C9DF56E6 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DE98B8419F7A1CD1728FA467 /* Build configuration list for PBXNativeTarget "CarWidget" */ = {
+		4F5B8BCF5C3D802ADCCE7F8F /* Build configuration list for PBXProject "iosApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				70D949A7A8B5E2E46B5048C0 /* Release */,
-				9F1BF0A916AF0F83B682EDF5 /* Debug */,
+				88ACDE01BC636BEF874FA701 /* Debug */,
+				7023728EB6D0351B3922DF3A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		ED991A9CCBCF3AFB41118696 /* Build configuration list for PBXNativeTarget "iosApp" */ = {
+		DBE54E2CF99169A919AF1936 /* Build configuration list for PBXNativeTarget "iosApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				8AA7BDE07190FD1C064CF521 /* Release */,
-				058FD03E779B094B897B5913 /* Debug */,
+				6752EA1F9DDA5D4428EE0A96 /* Release */,
+				219A62BBC3D3BC5BB9C1D535 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 63A0BB0FED6B0ABC428F7107 /* Project object */;
+	rootObject = D09961B939167000744FF8A6 /* Project object */;
 }
