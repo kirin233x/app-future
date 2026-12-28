@@ -94,8 +94,8 @@ fun MarkdownText(
     val open = rememberLinkOpener(source = LinkSource.H5)
     val env = MarkdownEnv(color, AppColors.brand, AppColors.subtleBg, WebUrlRules(imageHosts), onLink ?: { open(it) })
     if (blocks.isEmpty()) return
-    // 还在变长的文字不能选：内容一变选区就错位了
-    if (streaming) Blocks(blocks, env, modifier) else Selectable(modifier) { Blocks(blocks, env) }
+    // 还在变长的文字不能选：内容一变选区就错位了。外层结构不能跟着变，否则写完那一刻整篇重建，长文会卡一下
+    Selectable(enabled = !streaming, modifier) { Blocks(blocks, env) }
 }
 
 /** 绘制需要的公共数据；链接回调每次重组都是新的，不参与比较，否则没变的块也会重画 */
@@ -107,7 +107,7 @@ private class MarkdownEnv(val color: Color, val link: Color, val codeBg: Color, 
 
 /** 长按选中一句，选好后下面出现「复制 / 全选 / 取消」。原生只负责画选区，菜单要自己放 */
 @Composable
-private fun Selectable(modifier: Modifier, content: @Composable () -> Unit) {
+private fun Selectable(enabled: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
     val state = rememberSelectionContainerState()
     val overlay = LocalOverlay.current
     var selecting by remember { mutableStateOf(false) }
@@ -117,7 +117,7 @@ private fun Selectable(modifier: Modifier, content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(brand, brand.copy(alpha = 0.3f))) {
             SelectionContainer(
                 state,
-                Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { state.createSelection(it.x, it.y, TextSelectionType.SENTENCE); selecting = true }, onTap = { if (selecting) cancel() }) },
+                Modifier.pointerInput(enabled) { if (enabled) detectTapGestures(onLongPress = { state.createSelection(it.x, it.y, TextSelectionType.SENTENCE); selecting = true }, onTap = { if (selecting) cancel() }) },
                 onSelectCancel = { selecting = false },
             ) { content() }
         }
@@ -225,7 +225,7 @@ private fun CodeBlock(code: MdBlock.Code) {
         }
         SideScroll {
             Text(
-                code.text, Modifier.padding(start = AppDimens.space3, end = AppDimens.space3, bottom = AppDimens.space3), softWrap = false,
+                code.text, Modifier.padding(start = AppDimens.space3, end = AppDimens.space3, bottom = AppDimens.space3),
                 style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textBody, fontFamily = FontFamily.Monospace, lineHeight = AppFonts.caption * LINE_HEIGHT),
             )
         }
