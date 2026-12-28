@@ -356,6 +356,10 @@
   "assistant_on_device": "On-device",
   "assistant_ai_generated": "AI-generated. Please check important details.",
   "assistant_numbers_unchecked": "AI-generated. Some figures did not come from your data, please check",
+  "assistant_stop": "Stop",
+  "assistant_stopped": "Stopped",
+  "assistant_retry_part": "Load the missing part",
+  "assistant_past_at": "Answered {0}, with data from that time",
 
   "benefit_no_coupons": "No coupons",
   "benefit_min_spend": "Min. ¥{0}",

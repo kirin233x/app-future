@@ -31,18 +31,18 @@ class AnswerProtocol(private val parser: DslParser, private val data: DataContex
     private var chars = 0
 
     /** [arguments] 是工具参数到目前为止的全文。返回现在能显示的块，最后一块可能还没写完 */
-    fun update(arguments: String): List<MessageBlock> {
+    fun update(arguments: String): AnswerDraft {
         read(arguments)
-        val open = scanner.open?.takeIf { supported() && blocks.size < MAX_BLOCKS } ?: return blocks.toList()
-        return blocks + (partialText(open)?.let { MessageBlock.Text(nextId(open), it) } ?: MessageBlock.Pending("open"))
+        val open = scanner.open?.takeIf { supported() && blocks.size < MAX_BLOCKS } ?: return AnswerDraft(blocks.toList(), blocks.size)
+        return AnswerDraft(blocks + (partialText(open)?.let { MessageBlock.Text(nextId(open), it) } ?: MessageBlock.Pending("open")), blocks.size)
     }
 
     /** 全部到齐。没写完的块丢掉，已经完整的保留 */
     fun finish(arguments: String): List<MessageBlock> {
         read(arguments)
-        if (!supported()) return listOf(MessageBlock.Broken("version", "这条回答要更新 App 才能显示"))
-        val lost = if (scanner.done.size > MAX_BLOCKS) "内容太长，只显示了前面的部分" else if (scanner.open != null) "这一部分没有生成完" else null
-        return blocks + listOfNotNull(lost?.let { MessageBlock.Broken("rest", it) })
+        if (!supported()) return listOf(MessageBlock.Broken("version", "这条回答要更新 App 才能显示", retry = false))
+        val lost = if (scanner.done.size > MAX_BLOCKS) MessageBlock.Broken("rest", "内容太长，只显示了前面的部分", retry = false) else if (scanner.open != null) MessageBlock.Broken("rest", "这一部分没有生成完") else null
+        return blocks + listOfNotNull(lost)
     }
 
     private fun read(arguments: String) {

@@ -44,6 +44,7 @@ internal fun AppGraph.commonStartupTasks(): List<StartupTask> = listOf(
         }
         socket.start(scope)
     },
+    StartupTask("assistant_history", StartupStage.AFTER_PAGE) { scope -> scope.launch { assistantHistory().follow() } },
     StartupTask("web_engine", StartupStage.IDLE, needsPrivacy = true) { core.system.initSdk(NativeSdks.WEB_ENGINE) },
     StartupTask("splash_images", StartupStage.IDLE, after = setOf("promotions"), needsPrivacy = true) { promotions.prepareSplashImages() },
     StartupTask("clean_temp_files", StartupStage.IDLE) { core.storage.cleanOldTempFiles() },

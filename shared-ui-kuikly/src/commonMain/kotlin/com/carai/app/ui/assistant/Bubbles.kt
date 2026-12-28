@@ -24,6 +24,7 @@ import com.carai.app.uikit.components.Chip
 import com.carai.app.uikit.components.LoadingDots
 import com.carai.app.uikit.components.MarkdownText
 import com.carai.app.uikit.components.Text
+import com.carai.app.uikit.i18n.AppFormats
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.motion.Reveal
@@ -49,6 +50,7 @@ import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.compose.ui.unit.sp
+import kotlinx.datetime.Instant
 
 private val BUBBLE_MAX = 300.dp
 private val TAIL = 4.dp
@@ -64,12 +66,15 @@ internal fun UserBubble(text: String) {
 }
 
 @Composable
-internal fun ThinkingBubble() = AssistantBubble { LoadingDots(color = AppColors.textSecondary) }
+internal fun ThinkingBubble(doing: String) = AssistantBubble {
+    LoadingDots(color = AppColors.textSecondary)
+    if (doing.isNotEmpty()) HintText(doing)
+}
 
 /** 助手的一条回答：几块按顺序排，正文是 Markdown，卡片单独一块底色。旧的一句话、默认卡片也按块显示 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: List<String>, onSay: (String) -> Unit, onAct: (FunctionCall, String) -> Unit) {
+internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: List<String>, onSay: (String) -> Unit, onRetry: () -> Unit = {}, onAct: (FunctionCall, String) -> Unit) {
     val act by rememberUpdatedState(onAct)
     val env = remember {
         RenderEnv({ action, label -> act(FunctionCall(action.tool, action.args.mapNotNull { (k, v) -> v.asString()?.let { k to it } }.toMap()), label) }, ModuleViews.cards)
@@ -88,6 +93,9 @@ internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: 
                 }
             }
             source(m)?.let { SourceLabel(it, unchecked = blocks.any { b -> b is MessageBlock.Text && b.unchecked }) }
+            (m as? AssistantMessage.Answer)?.pastAt?.let { HintText(i18n("assistant_past_at", AppFormats.current.dateTime(Instant.fromEpochMilliseconds(it)))) }
+            if ((m as? AssistantMessage.Answer)?.stopped == true) HintText(i18n("assistant_stopped"))
+            if ((m as? AssistantMessage.Answer)?.canRetry == true) AppButton(i18n("assistant_retry_part"), variant = ButtonVariant.Secondary, size = ButtonSize.Small, onClick = onRetry)
             if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                 suggestions.forEach { s -> Chip(s, selected = true) { onSay(s) } }
             }
@@ -98,7 +106,7 @@ internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: 
 private fun source(m: AssistantMessage): AnswerSource? = when (m) {
     is AssistantMessage.Reply -> m.source
     is AssistantMessage.Card -> m.source
-    is AssistantMessage.Answer -> AnswerSource.CLOUD.takeIf { m.done }
+    is AssistantMessage.Answer -> m.source.takeIf { m.done }
     else -> null
 }
 

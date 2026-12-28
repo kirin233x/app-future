@@ -54,6 +54,7 @@ internal class AssistantPage : AppPage() {
         var showAbilities by remember { mutableStateOf(false) }
         val say: (String) -> Unit = { text -> scope.launch { session.send(text) } }
 
+        LaunchedEffect(Unit) { session.follow() }
         LaunchedEffect(Unit) { graph.badges.opened(AppBadges.ASSISTANT) }
         // 看最后一条是谁，不看条数：「思考中」换成回复时条数不变
         LaunchedEffect(messages.lastOrNull()?.id) { if (messages.size > 1) list.animateScrollToItem(messages.size - 1) }
@@ -75,9 +76,9 @@ internal class AssistantPage : AppPage() {
             ) {
                 // 只有最后一条的快捷回复可以点，旧的收起来
                 val last = messages.lastOrNull()?.id
-                items(messages, key = { it.id }) { m -> MessageItem(m, session, latest = m.id == last, onSay = say) }
+                items(messages, key = { it.id }) { m -> MessageItem(m, session, latest = m.id == last, busy = busy, onSay = say) }
             }
-            InputBar(busy, remember { params.optString("q").take(MAX_INPUT) }, say)
+            InputBar(busy, remember { params.optString("q").take(MAX_INPUT) }, onStop = { session.stop() }, onSend = say)
         }
         AppBottomSheet(showAbilities, { showAbilities = false }, title = i18n("assistant_abilities_title"), bottomInset = bottomInset) {
             AbilityList(remember { graph.assistant.grouped }) { showAbilities = false; say(it) }
@@ -85,19 +86,19 @@ internal class AssistantPage : AppPage() {
     }
 
     @Composable
-    private fun MessageItem(m: AssistantMessage, session: AssistantSession, latest: Boolean, onSay: (String) -> Unit) {
+    private fun MessageItem(m: AssistantMessage, session: AssistantSession, latest: Boolean, busy: Boolean, onSay: (String) -> Unit) {
         val scope = rememberSafeScope("assistant_item")
         when (m) {
             is AssistantMessage.User -> UserBubble(m.text)
-            is AssistantMessage.Thinking -> ThinkingBubble()
+            is AssistantMessage.Thinking -> ThinkingBubble(m.doing)
             is AssistantMessage.Reply, is AssistantMessage.Card, is AssistantMessage.Answer ->
-                AnswerBubble(m, streaming = (m as? AssistantMessage.Answer)?.done == false, (m as? AssistantMessage.Reply)?.suggestions?.takeIf { latest }.orEmpty(), onSay) { call, label -> scope.launch { session.act(call, label) } }
+                AnswerBubble(m, streaming = (m as? AssistantMessage.Answer)?.done == false, (m as? AssistantMessage.Reply)?.suggestions?.takeIf { latest }.orEmpty(), onSay, onRetry = { if (!busy) scope.launch { session.retry(m.id) } }) { call, label -> scope.launch { session.act(call, label) } }
             is AssistantMessage.Confirm -> ConfirmBubble(m, onConfirm = { scope.launch { session.confirm(m.id) } }, onCancel = { session.cancel(m.id) })
         }
     }
 
     @Composable
-    private fun InputBar(busy: Boolean, initial: String, onSend: (String) -> Unit) {
+    private fun InputBar(busy: Boolean, initial: String, onStop: () -> Unit, onSend: (String) -> Unit) {
         var text by remember { mutableStateOf(initial) }
         fun send() {
             if (text.isBlank() || busy) return
@@ -109,7 +110,8 @@ internal class AssistantPage : AppPage() {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space1),
         ) {
             AppTextField(text, { text = it }, i18n("assistant_input_hint"), Modifier.weight(1f), maxLength = MAX_INPUT, imeAction = ImeAction.Send, onImeAction = { send() })
-            AppIconButton(AppIcons.NAVIGATE, i18n("assistant_send"), tint = if (text.isBlank() || busy) AppColors.textHint else AppColors.brand) { send() }
+            if (busy) AppIconButton(AppIcons.PAUSE, i18n("assistant_stop"), tint = AppColors.brand, onClick = onStop)
+            else AppIconButton(AppIcons.NAVIGATE, i18n("assistant_send"), tint = if (text.isBlank()) AppColors.textHint else AppColors.brand) { send() }
         }
     }
 

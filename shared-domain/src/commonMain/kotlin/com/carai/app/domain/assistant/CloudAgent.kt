@@ -6,6 +6,10 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.DateTimes
 import com.carai.app.core.time.SystemClock
+import com.carai.app.domain.assistant.answer.AnswerChange
+import com.carai.app.domain.assistant.answer.AnswerDraft
+import com.carai.app.domain.assistant.answer.AnswerEvent
+import com.carai.app.domain.assistant.answer.AnswerEvents
 import com.carai.app.domain.assistant.answer.AnswerProtocol
 import com.carai.app.domain.assistant.answer.Calculator
 import com.carai.app.domain.assistant.answer.Conversation
@@ -19,6 +23,7 @@ import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.DslParser
 import com.carai.app.domain.genui.registry.ComponentRegistry
 import com.carai.app.domain.genui.tools.ToolRegistry
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -26,7 +31,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 sealed interface CloudResult {
-    data class Answer(val blocks: List<MessageBlock>) : CloudResult
+    /** 回答完了，内容已经通过事件交出去 */
+    data object Answer : CloudResult
     /** 模型想执行有副作用的功能：交还给会话，走和本地识别同一套校验与确认 */
     data class Act(val calls: List<FunctionCall>) : CloudResult
     data class Failed(val message: String) : CloudResult
@@ -62,18 +68,30 @@ class CloudAgent(
     /**
      * @param readOnly 用户在问原因或结果：只给模型查询工具，它硬要执行别的也不会交给会话
      * @param brief 用户只要一两句话：不给模型卡片
-     * @param onBlocks 边生成边回调到目前为止的回答；空的表示还在想或在查数据
+     * @param shown 重试时传：这个回答已经显示出来的部分，只让模型补上缺的
+     * @param emit 边生成边报告，[AnswerEvent.turn] 就是 [turn]
      */
-    suspend fun ask(question: String, readOnly: Boolean = false, brief: Boolean = false, onBlocks: (List<MessageBlock>) -> Unit): CloudResult {
+    suspend fun ask(question: String, turn: Int, readOnly: Boolean = false, brief: Boolean = false, shown: List<MessageBlock>? = null, emit: (AnswerEvent) -> Unit): CloudResult {
+        val events = AnswerEvents(turn, emit)
+        events.send(AnswerChange.Started)
+        return try {
+            answer(question, readOnly, brief, shown, events).also { if (it is CloudResult.Failed) events.send(AnswerChange.Failed(it.message)) }
+        } catch (e: CancellationException) {
+            events.send(AnswerChange.Cancelled)
+            throw e
+        }
+    }
+
+    private suspend fun answer(question: String, readOnly: Boolean, brief: Boolean, shown: List<MessageBlock>?, events: AnswerEvents): CloudResult {
         val tools = registry.toToolRegistry(readOnly)
         val offered = JsonArray(tools.toOpenAiTools() + ToolRegistry(listOf(Calculator.tool)).toOpenAiTools() + listOfNotNull(AnswerProtocol.tool.takeUnless { brief }))
         val messages = mutableListOf<JsonElement>()
         messages += LlmClient.message("system", (if (brief) PROMPT + BRIEF else PROMPT + CARDS + components.promptSpec()) + if (readOnly) READ_ONLY else "")
         messages += conversation.messages
-        messages += LlmClient.message("user", question)
+        messages += LlmClient.message("user", if (shown == null) question else "$question\n（上一个回答没有显示完整，已经显示的是：${shown.joinToString("\n") { it.spoken() }}。只补上缺的部分，不要重复）")
         repeat(MAX_ROUNDS) {
             val answer = LiveAnswer(tools, question, brief)
-            val turn = when (val r = llm.chat(messages, offered) { onBlocks(answer.update(it)) }) {
+            val turn = when (val r = llm.chat(messages, offered) { events.show(answer.update(it)) }) {
                 is AppResult.Failure -> return CloudResult.Failed(r.error.message)
                 is AppResult.Success -> r.value
             }
@@ -81,15 +99,17 @@ class CloudAgent(
             val asked = turn.toolCalls.filter { it.name != AnswerProtocol.TOOL }.map { c -> c to FunctionCall(c.name, c.args.mapValues { it.value.asString().orEmpty() }) }
             if (asked.isEmpty()) {
                 val blocks = answer.finish(turn)
+                events.show(AnswerDraft(blocks, blocks.size))
+                events.send(AnswerChange.Finished)
                 conversation.remember(question, blocks.joinToString("\n\n") { it.spoken() })
-                return CloudResult.Answer(blocks)
+                return CloudResult.Answer
             }
             val actions = asked.map { it.second }.filter { registry[it.name]?.risk != FunctionRisk.QUERY && registry[it.name] != null }
             if (actions.isNotEmpty() && !readOnly) {
                 conversation.remember(question, "已交给客户端执行：" + actions.joinToString { it.name })
                 return CloudResult.Act(actions)
             }
-            onBlocks(emptyList())
+            events.progress(asked.mapNotNull { registry[it.second.name]?.title }.distinct().joinToString("、").let { if (it.isEmpty()) "" else "正在查询$it" })
             messages += turn.message
             // 先查再算，计算才有数可用
             for ((raw, call) in asked.sortedBy { it.first.name == Calculator.NAME }) {
@@ -106,16 +126,22 @@ class CloudAgent(
         private val numbers = if (data.keys.isNotEmpty()) NumberCheck(question, data) else null
         private val protocol = AnswerProtocol(DslParser(components, tools), data, numbers)
 
-        fun update(partial: LlmPartial): List<MessageBlock> = text(partial.text) + partial.arguments(AnswerProtocol.TOOL)?.let(protocol::update).orEmpty()
+        fun update(partial: LlmPartial): AnswerDraft {
+            // 有的模型不调用工具，把整份协议写在正文里
+            if (partial.text.trimStart().startsWith("{")) return protocol.update(partial.text)
+            val text = text(partial.text)
+            val more = partial.arguments(AnswerProtocol.TOOL)?.takeUnless { brief }?.let(protocol::update) ?: return AnswerDraft(text, 0)
+            return AnswerDraft(text + more.blocks, text.size + more.done)
+        }
 
         fun finish(turn: LlmTurn): List<MessageBlock> {
             val tool = turn.toolCalls.firstOrNull { it.name == AnswerProtocol.TOOL }
             if (tool == null && AnswerProtocol.envelope(turn.content)) return protocol.finish(turn.content)
-            val all = text(turn.content) + tool?.let { protocol.finish(it.raw) }.orEmpty()
+            val all = text(turn.content).map { if (numbers?.passes(turn.content) == false) it.copy(unchecked = true) else it } + tool?.let { protocol.finish(it.raw) }.orEmpty()
             return if (brief) all.filterIsInstance<MessageBlock.Text>() else all
         }
 
-        private fun text(content: String) = listOfNotNull(content.trim().take(MAX_TEXT).takeIf { it.isNotEmpty() }?.let { MessageBlock.Text("content", Binder.markdown(it, data), unchecked = numbers?.passes(it) == false) })
+        private fun text(content: String) = listOfNotNull(content.trim().take(MAX_TEXT).takeIf { it.isNotEmpty() }?.let { MessageBlock.Text("content", Binder.markdown(it, data)) })
     }
 
     /** 查一次，返回给模型看的结果；出错时只有 `error`，没有数据可以引用 */

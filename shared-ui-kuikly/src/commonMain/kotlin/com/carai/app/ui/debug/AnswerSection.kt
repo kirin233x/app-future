@@ -35,7 +35,7 @@ internal fun AnswerSection(graph: AppGraph) {
         playing?.cancel()
         playing = scope.launch {
             val protocol = AnswerProtocol(parser, data)
-            for (end in 0..json.length step CHUNK) { message = AssistantMessage.Answer(0, protocol.update(json.take(end))); delay(STEP_MS) }
+            for (end in 0..json.length step CHUNK) { message = AssistantMessage.Answer(0, protocol.update(json.take(end)).blocks); delay(STEP_MS) }
             message = AssistantMessage.Answer(0, protocol.finish(json), done = true)
         }
     })

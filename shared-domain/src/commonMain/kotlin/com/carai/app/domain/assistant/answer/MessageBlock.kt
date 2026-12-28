@@ -15,8 +15,15 @@ sealed interface MessageBlock {
     data class Card(override val id: String, val node: UiNode, val data: DataContext) : MessageBlock
     /** 还没有生成完的卡片：只占位，不显示半张 */
     data class Pending(override val id: String) : MessageBlock
-    /** 这一块显示不了，说明原因；其余的块照常 */
-    data class Broken(override val id: String, val reason: String) : MessageBlock
+    /** 这一块显示不了，说明原因；其余的块照常。[retry]：可以让模型只补这一块 */
+    data class Broken(override val id: String, val reason: String, val retry: Boolean = true) : MessageBlock
+}
+
+internal fun MessageBlock.withId(id: String): MessageBlock = when (this) {
+    is MessageBlock.Text -> copy(id = id)
+    is MessageBlock.Card -> copy(id = id)
+    is MessageBlock.Pending -> copy(id = id)
+    is MessageBlock.Broken -> copy(id = id)
 }
 
 /** 旧消息按块显示：本地功能返回的一句话、默认卡片继续用原来的写法，界面只认识块。确认卡片由会话单独生成，不是块 */

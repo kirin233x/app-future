@@ -6,8 +6,11 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
 import com.carai.app.core.router.RouteRequirement
 import com.carai.app.core.time.AppClock
+import com.carai.app.domain.assistant.answer.AnswerChange
+import com.carai.app.domain.assistant.answer.AnswerState
 import com.carai.app.domain.assistant.answer.MessageBlock
 import com.carai.app.domain.assistant.answer.blocks
+import com.carai.app.domain.assistant.answer.withId
 import com.carai.app.domain.assistant.understand.Inquiry
 import com.carai.app.domain.assistant.understand.LocalPlan
 import com.carai.app.domain.assistant.understand.LocalUnderstanding
@@ -20,9 +23,13 @@ import com.carai.app.domain.genui.registry.ComponentRegistry
 import com.carai.app.domain.verify.Approval
 import com.carai.app.domain.verify.Approver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /** 回答来自哪里，显示在气泡下方 */
 enum class AnswerSource { LOCAL, CLOUD }
@@ -33,10 +40,18 @@ sealed interface AssistantMessage {
     val id: Int
 
     data class User(override val id: Int, val text: String) : AssistantMessage
-    data class Thinking(override val id: Int) : AssistantMessage
+    /** [doing] 正在做什么，没有就只显示等待动画 */
+    data class Thinking(override val id: Int, val doing: String = "") : AssistantMessage
     data class Reply(override val id: Int, val text: String, val suggestions: List<String> = emptyList(), val source: AnswerSource? = null, val failed: Boolean = false) : AssistantMessage
     /** 大模型的回答：按顺序排列的几块。[done] 之前还会变；[AssistantMessage.blocks] 让旧的 [Reply]、[Card] 也能按块显示 */
-    data class Answer(override val id: Int, val blocks: List<MessageBlock>, val done: Boolean = false) : AssistantMessage
+    data class Answer(
+        override val id: Int, val blocks: List<MessageBlock>, val done: Boolean = false, val stopped: Boolean = false, val source: AnswerSource = AnswerSource.CLOUD,
+        /** 上次对话里的回答是什么时候的：数据是当时的，按钮已经去掉。这次的回答为 null */
+        val pastAt: Long? = null,
+    ) : AssistantMessage {
+        /** 有一块没显示出来，可以只补它，见 [AssistantSession.retry] */
+        val canRetry: Boolean get() = done && !stopped && blocks.any { it is MessageBlock.Broken && it.retry }
+    }
     data class Card(override val id: Int, val text: String, val node: UiNode, val data: DataContext, val source: AnswerSource) : AssistantMessage
     /** 高风险操作的确认卡片。[target] 是用户看到卡片时要操作的对象 */
     data class Confirm(
@@ -68,6 +83,8 @@ class AssistantSession(
     private val host: AssistantHost,
     private val clock: AppClock,
     private val habits: AssistantHabits? = null,
+    private val history: AssistantHistory? = null,
+    private val owners: AssistantOwners = AssistantOwners(),
     private val components: ComponentRegistry = ComponentRegistry.default(),
 ) {
     private val log = Logger("Assistant")
@@ -94,16 +111,55 @@ class AssistantSession(
     /** 这一轮用户在问原因或结果：只能查询，见 [Inquiry] */
     private var readOnly = false
 
-    init { greet() }
+    /** 正在处理的这一句；[stopped]：是用户按了停止，不是离开了页面 */
+    private var running: Job? = null
+    private var stopped = false
 
+    private var owner = owners.now()
+    /** 问过的大模型，里面有对话和查到的数据。关掉云端以后也要能清掉 */
+    private var agent: CloudAgent? = null
+    /** 哪个回答是哪句话问出来的，重试时用 */
+    private val questions = HashMap<Int, String>()
+    private val firstLive: Int
+
+    init {
+        _messages.value = history?.load { nextId++ }.orEmpty()
+        firstLive = nextId
+        greet()
+    }
+
+    /** 清空对话，连同存下来的历史 */
     fun clear() {
-        if (_busy.value) return
+        if (!_busy.value) reset()
+    }
+
+    private fun reset() {
         _messages.value = emptyList()
         asked = null
         undo = emptyList()
         missed = null
-        cloud()?.clear()
+        questions.clear()
+        agent?.clear()
+        history?.clear(owner)
         greet()
+    }
+
+    /** 停止回答。已经发给车的指令收不回来，结果仍然以爱车页和用车记录为准 */
+    fun stop() {
+        stopped = true
+        running?.cancel()
+    }
+
+    /** 页面打开期间一直运行：换了账号、换了车、授权变了，马上停下并清空，旧数据不留在屏幕上 */
+    suspend fun follow() = owners.changes.collect { checkOwner() }
+
+    private fun checkOwner() {
+        val now = owners.now()
+        if (owner.leftFor(now)) {
+            running?.cancel()
+            reset()
+        }
+        owner = now
     }
 
     private fun greet() {
@@ -181,6 +237,30 @@ class AssistantSession(
         return true
     }
 
+    /** 只补 [id] 这个回答里没显示出来的部分。只会查询，不会执行别的 */
+    suspend fun retry(id: Int) = exclusive {
+        val m = _messages.value.firstOrNull { it.id == id } as? AssistantMessage.Answer ?: return@exclusive
+        val question = questions[id]?.takeIf { m.canRetry } ?: return@exclusive
+        val agent = cloud()?.also { agent = it } ?: return@exclusive say("现在用不了大模型，请稍后再试").let { }
+        readOnly = true
+        val at = m.blocks.indexOfFirst { it is MessageBlock.Broken }
+        val before = m.blocks.take(at)
+        val after = m.blocks.drop(at + 1)
+        val turn = turn
+        val state = AnswerState(turn)
+        fun merged() = before + state.blocks.map { it.withId("r$turn-${it.id}") } + after
+        var fixed = false
+        try {
+            agent.ask(question, turn, readOnly = true, shown = before + after) { if (state.accept(it) && state.blocks.isNotEmpty()) update(m.copy(blocks = merged(), done = false)) }
+            fixed = state.blocks.isNotEmpty()
+        } finally {
+            update(if (fixed) m.copy(blocks = merged() + broken(state)) else m)
+        }
+    }
+
+    /** 断在半路时说明一声 */
+    private fun broken(state: AnswerState) = listOfNotNull(MessageBlock.Broken("lost-$turn", "网络断了，后面的没有收到").takeIf { state.end is AnswerChange.Failed })
+
     /** 点击卡片里的按钮。与说出来走同一套校验 */
     suspend fun act(call: FunctionCall, label: String) = exclusive {
         asked = null
@@ -250,8 +330,13 @@ class AssistantSession(
             add { AssistantMessage.Confirm(it, f.title, call, target, clock.nowMillis(), warning = f.warning.orEmpty()) }
             return true
         }
-        val reply = thinking { run(f, call) }
-        cloud()?.observe(said, f, reply)
+        val reply = try {
+            thinking { run(f, call) }
+        } catch (e: CancellationException) {
+            if (stopped && f.risk != FunctionRisk.QUERY) say("已经停止等待。「${f.title}」可能已经发出，收不回来，结果以页面上的为准。")
+            throw e
+        }
+        cloud()?.also { agent = it }?.observe(said, f, reply)
         if (f.risk != FunctionRisk.QUERY) remember((reply as? AssistantReply.Text)?.undo)
         show(reply, source)
         return reply !is AssistantReply.Failed
@@ -299,24 +384,26 @@ class AssistantSession(
     }
 
     private suspend fun askCloud(input: String, otherwise: suspend () -> Unit) {
-        val agent = cloud() ?: return otherwise()
+        val agent = cloud()?.also { agent = it } ?: return otherwise()
         // 「思考中」原地变成回答，边生成边显示；没有得到回答就收起来
         val id = add { AssistantMessage.Thinking(it) }
-        var kept = false
+        val state = AnswerState(turn)
         val result = try {
-            agent.ask(input, readOnly, brief = Presentation.of(input) == Presentation.BRIEF) { blocks -> update(if (blocks.isEmpty()) AssistantMessage.Thinking(id) else AssistantMessage.Answer(id, blocks)) }.also { r ->
-                if (r is CloudResult.Answer) {
-                    update(AssistantMessage.Answer(id, r.blocks.ifEmpty { listOf(MessageBlock.Text("empty", "我没想好怎么回答，换个说法试试")) }, done = true))
-                    kept = true
-                }
+            agent.ask(input, turn, readOnly, brief = Presentation.of(input) == Presentation.BRIEF) { e ->
+                if (state.accept(e)) update(if (state.blocks.isEmpty()) AssistantMessage.Thinking(id, state.doing) else AssistantMessage.Answer(id, state.blocks))
             }
-        } finally {
-            if (!kept) remove(id)
+        } catch (e: CancellationException) {
+            if (state.blocks.isEmpty()) remove(id) else update(AssistantMessage.Answer(id, state.blocks, done = true, stopped = true))
+            throw e
         }
-        when (result) {
-            is CloudResult.Answer -> Unit
-            is CloudResult.Act -> for (c in result.calls) if (!invoke(c, input, AnswerSource.CLOUD)) break
-            is CloudResult.Failed -> { log.w("cloud: ${result.message.take(200)}"); otherwise() }
+        when {
+            result is CloudResult.Act -> { remove(id); for (c in result.calls) if (!invoke(c, input, AnswerSource.CLOUD)) break }
+            result is CloudResult.Failed && state.blocks.isEmpty() -> { log.w("cloud: ${result.message.take(200)}"); remove(id); otherwise() }
+            else -> {
+                questions[id] = input
+                val blocks = state.blocks + broken(state)
+                update(AssistantMessage.Answer(id, blocks.ifEmpty { listOf(MessageBlock.Text("empty", "我没想好怎么回答，换个说法试试")) }, done = true))
+            }
         }
     }
 
@@ -360,8 +447,25 @@ class AssistantSession(
         if (_busy.value) return
         _busy.value = true
         readOnly = false
+        stopped = false
         turn++
-        try { block() } finally { _busy.value = false }
+        try {
+            checkOwner()
+            coroutineScope {
+                val watch = launch(start = CoroutineStart.UNDISPATCHED) { follow() }
+                // 单独一个任务：停止时只停它，页面不受影响
+                val job = launch(start = CoroutineStart.UNDISPATCHED) { block() }
+                running = job
+                job.join()
+                watch.cancel()
+            }
+            if (stopped && _messages.value.last() is AssistantMessage.User) say("已停止")
+        } finally {
+            running = null
+            _busy.value = false
+            // 不属于这个账号和车了就不存
+            if (!owner.leftFor(owners.now())) history?.save(_messages.value.filter { it.id >= firstLive }, owner)
+        }
     }
 
     private fun waiting(id: Int) = _messages.value.firstOrNull { it.id == id }.let { it as? AssistantMessage.Confirm }?.takeIf { it.state == ConfirmState.WAITING }

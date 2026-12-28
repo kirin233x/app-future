@@ -46,7 +46,7 @@ class AnswerProtocolTest {
     @Test
     fun unknownVersionAndLimits() {
         assertIs<MessageBlock.Broken>(parse(md("a", "一"), version = "2").single())
-        assertTrue(protocol().update("""{"version":9,"blocks":[${md("a", "一")}""").isEmpty(), "生成中也不显示")
+        assertTrue(protocol().update("""{"version":9,"blocks":[${md("a", "一")}""").blocks.isEmpty(), "生成中也不显示")
         assertEquals(1, protocol().finish("""{"blocks":[${md("a", "一")}]}""").size, "没写版本当作 1")
         val many = parse(List(40) { md("b$it", "x") }.joinToString(","))
         assertEquals(AnswerProtocol.MAX_BLOCKS, many.count { it is MessageBlock.Text })
@@ -67,7 +67,7 @@ class AnswerProtocolTest {
             var i = 0
             while (i < full.length) {
                 i = minOf(full.length, i + r.nextInt(1, 20))
-                val now = p.update(full.substring(0, i))
+                val now = p.update(full.substring(0, i)).blocks
                 assertTrue(now.filterIsInstance<MessageBlock.Text>().none { "\"type\"" in it.markdown || "{{" in it.markdown }, now.toString())
                 now.zip(whole).forEach { (a, b) -> if (a !is MessageBlock.Pending) assertEquals(b.id, a.id) }
             }

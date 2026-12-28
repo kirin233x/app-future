@@ -141,10 +141,11 @@ class ControlApprovalTest {
 
         biometric.outcome = BiometricOutcome("ok")
         s.send("解锁车辆")
+        val old = s.card.id
         switchCar()
         val asked = biometric.reasons.size
-        s.confirm(s.card.id)
-        assertEquals(ConfirmState.CANCELLED, s.card.state)
+        s.confirm(old)
+        assertTrue(s.messages.value.none { it is AssistantMessage.Confirm }, "换了车，旧的确认卡片整个收走")
         assertEquals(asked, biometric.reasons.size, "已经作废，不用再验证")
         assertTrue(sent.isEmpty(), "$sent")
 
@@ -159,9 +160,10 @@ class ControlApprovalTest {
         signIn()
         val s = graph.assistantSession()
         s.send("打开后备箱")
+        val old = s.card.id
         graph.sessionManager.logout(); signIn("u2")
-        s.confirm(s.card.id)
-        assertEquals(ConfirmState.CANCELLED, s.card.state)
+        s.confirm(old)
+        assertTrue(s.messages.value.none { it is AssistantMessage.Confirm }, "换了账号，旧的确认卡片整个收走")
         assertTrue(sent.isEmpty())
     }
 

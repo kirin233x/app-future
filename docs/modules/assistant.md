@@ -125,6 +125,14 @@ output = QueryOutput(
 
 模型在正文里自己写的数字，如果在查到的数据和用户的话里都找不到，回答下面会提示「部分数字不是查询得到的，请核对」（`NumberCheck`）。
 
+## 生成、停止、断流和历史
+
+- **生成**：`CloudAgent` 报告 `AnswerEvent`（开始、查询进度、文字增量、块更新、块完成、结束、停止、失败），每个事件带第几次提问和序号；`AnswerState` 拼成要显示的块。别的提问的、重复的、结束后才到的事件一律不要，早到的等前面的到了再用。
+- **停止**：`session.stop()`，已经显示的文字留着，之后到的不要。已经发给车的指令收不回来，会这样告诉用户，结果以用车记录为准。
+- **断流**：留下写完的块和正文里完整的段落，后面说明断了，用户可以点「补上没显示的部分」（`session.retry(id)`）。重试只问模型缺的那一块，数据用已经查到的，整轮只能查询。什么都没写完时按没有云端处理。
+- **历史**：`AssistantHistory` 在账号自己的空间里存最近 40 条、7 天内的对话：正文、去掉按钮的卡片和卡片用到的数。不存模型上下文和确认凭证，打开旧对话不会重新查询；每个旧回答下面标着时间。电话、车架号脱敏后再存。
+- **清理**：对话属于「哪次登录 + 哪辆车 + 哪些权限」（`AssistantOwner`）。换号、退出、注销、换车、授权变化时，屏幕上的、模型记得的、存下来的一起清掉，正在回答的停下；助手没打开时由启动任务 `assistant_history` 清理。刚登录、刚绑上车不清，「继续」才接得上。
+
 ## 动态卡片
 
 沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。能用哪些组件看 `graph.cardComponents`：公共的加上业务模块在 `XxxGraph.cards` 登记的（如爱车的 `TireBoard`），新增步骤见[手册](../guide/ai-cookbook.md)，提示词会自动带上。
@@ -165,4 +173,4 @@ output = QueryOutput(
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。

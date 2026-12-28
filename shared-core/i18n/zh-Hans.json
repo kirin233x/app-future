@@ -356,6 +356,10 @@
   "assistant_on_device": "本机识别",
   "assistant_ai_generated": "由大模型生成，请注意核对",
   "assistant_numbers_unchecked": "由大模型生成，部分数字不是查询得到的，请核对",
+  "assistant_stop": "停止回答",
+  "assistant_stopped": "已停止",
+  "assistant_retry_part": "补上没显示的部分",
+  "assistant_past_at": "{0} 的回答，数据是当时的",
 
   "benefit_no_coupons": "没有优惠券",
   "benefit_min_spend": "满 {0} 可用",

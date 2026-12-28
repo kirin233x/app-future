@@ -37,6 +37,9 @@ import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.AppSkill
 import com.carai.app.domain.assistant.AssistantHabits
+import com.carai.app.domain.assistant.AssistantHistory
+import com.carai.app.domain.assistant.AssistantOwner
+import com.carai.app.domain.assistant.AssistantOwners
 import com.carai.app.domain.assistant.AssistantRegistry
 import com.carai.app.domain.assistant.AssistantSession
 import com.carai.app.domain.assistant.AssistantSkill
@@ -65,9 +68,9 @@ import com.carai.app.domain.contract.MessageApi
 import com.carai.app.domain.env.ApiHosts
 import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmClient
+import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.genui.registry.ComponentRegistry
 import com.carai.app.domain.genui.registry.ModuleCard
-import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.mall.MallGraph
 import com.carai.app.domain.message.MessageGraph
 import com.carai.app.domain.promotion.PromotionCenter
@@ -100,6 +103,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.serialization.json.JsonObject
 
 /** App 级配置：由宿主（pageData / BuildConfig / plist / rawfile）传入 */
@@ -299,11 +303,23 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     /** 模型约 300 KB，第一次用到助手时才解析 */
     val assistantUnderstanding by lazy { LocalUnderstanding(assistant, TinyIntentModel(IntentWeights.bundled())) }
 
+    /** 助手的对话属于谁。权限只看当前这辆车 */
+    private val assistantOwners by lazy {
+        AssistantOwners(merge(sessionManager.state, vehicles.garage)) {
+            val s = sessionManager.current
+            val car = vehicles.garage.value.current?.takeIf { s != null }
+            AssistantOwner(s?.user?.id, s?.loginId, car?.vin, car?.let(vehicles::accessOf).orEmpty())
+        }
+    }
+
+    /** 助手上次的对话。每次会话一个；启动任务也用一个来清理 */
+    internal fun assistantHistory() = AssistantHistory(core.accounts, core.clock, { cardComponents }, assistantOwners)
+
     /** 新开一次助手会话，由页面持有 */
     fun assistantSession(): AssistantSession {
         val host = CoreAssistantHost(core, approver)
         val cloud = CloudAgent(LlmClient(config.llm, llmClient, core.breakers["assistant_cloud", LlmClient.BREAKER]), assistant, cardComponents, core.clock) { f -> core.router.meets(f.requires) }
-        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value && remoteConfig[Flags.CLOUD_ASSISTANT] } }, host, core.clock, AssistantHabits(core.accounts), cardComponents)
+        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value && remoteConfig[Flags.CLOUD_ASSISTANT] } }, host, core.clock, AssistantHabits(core.accounts), assistantHistory(), assistantOwners, cardComponents)
     }
 
     // ---- 网页 ----
