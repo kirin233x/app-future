@@ -97,6 +97,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 | `rememberCoroutineScope()` ✓ | `rememberSafeScope()` | 未捕获的异常会让页面停住 |
 | `scope.launch(Dispatchers.IO) { ... }` ✓ | `scope.launch { ... }` | 接口本来就不阻塞；切线程后不能调原生模块和改状态 |
 | 页面里 `graph.apiClient.get(...)` ✓ | `graph.模块.xxxRepository.yyy()` | 页面不管请求细节 |
+| `repo.cancel(id).onSuccess { events.post(..) }` | `session.sameLogin { repo.cancel(id) }.onSuccess { events.post(..) }` | 等结果时可能换了账号，旧账号的结果会发给新账号的页面 |
 | 新的 Repository / UseCase 写进 `AppGraph` ✓ | 写进本模块的 `XxxGraph` | `AppGraph` 只列模块，否则业务越多它越长 |
 | 业务类的构造函数收整个 `AppGraph` ✓ | 用到什么传什么，别的模块传 `XxxApi` | 看构造函数就知道依赖了谁 |
 | 自己写 `loading` / `error` / `list` 三个状态 | 单个对象 `rememberResource { } + StateView`，列表 `Paginator + PagingList` | 已处理重试、空状态、去重 |

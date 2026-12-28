@@ -30,11 +30,11 @@ class MallGraph(private val ctx: ModuleContext, private val messageApi: MessageA
     val addressRepository: AddressRepository by lazy { RemoteAddressRepository(ctx.apiClient) }
     val benefitRepository: BenefitRepository by lazy { RemoteBenefitRepository(ctx.apiClient) }
 
-    val toggleProductFavorite get() = ToggleProductFavoriteUseCase(mallRepository, core.events)
-    val submitReview get() = SubmitReviewUseCase(reviewRepository, core.events)
-    val createOrder get() = CreateOrderUseCase(orderRepository, core.events)
-    val confirmReceipt get() = ConfirmReceiptUseCase(orderRepository, core.events)
-    val cancelOrder get() = CancelOrderUseCase(orderRepository, core.events)
+    val toggleProductFavorite get() = ToggleProductFavoriteUseCase(mallRepository, ctx.session, core.events)
+    val submitReview get() = SubmitReviewUseCase(reviewRepository, ctx.session, core.events)
+    val createOrder get() = CreateOrderUseCase(orderRepository, ctx.session, core.events)
+    val confirmReceipt get() = ConfirmReceiptUseCase(orderRepository, ctx.session, core.events)
+    val cancelOrder get() = CancelOrderUseCase(orderRepository, ctx.session, core.events)
     /** 直接购买一件 */
     fun buyNow(productId: String, spec: String, count: Int): Checkout = BuyNowCheckout(productId, spec, count, mallRepository, orderRepository, createOrder)
     /** 结算购物车里的这几件 */

@@ -15,6 +15,7 @@ import com.carai.app.domain.common.PageDto
 import com.carai.app.domain.contract.Author
 import com.carai.app.domain.order.Order
 import com.carai.app.domain.order.OrderChanged
+import com.carai.app.domain.session.SessionManager
 import kotlinx.serialization.Serializable
 
 /** 商品评价。匿名评价的 [author] 没有 id，名称由服务端处理，不会下发真实用户 */
@@ -49,7 +50,7 @@ class RemoteReviewRepository(private val http: HttpClient, private val isBlocked
         http.post<ApiEnvelope<Order>>("/orders/$orderId/review", jsonBody(request)).unwrap()
 }
 
-class SubmitReviewUseCase(private val repo: ReviewRepository, private val events: EventBus) {
+class SubmitReviewUseCase(private val repo: ReviewRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(order: Order, request: CreateReviewRequest): AppResult<Order> {
         val r = request.copy(content = request.content.trim())
         val error = when {
@@ -60,7 +61,7 @@ class SubmitReviewUseCase(private val repo: ReviewRepository, private val events
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))
-        return repo.submit(order.id, r).onSuccess { events.post(OrderChanged(it)) }
+        return session.sameLogin { repo.submit(order.id, r) }.onSuccess { events.post(OrderChanged(it)) }
     }
 
     companion object {

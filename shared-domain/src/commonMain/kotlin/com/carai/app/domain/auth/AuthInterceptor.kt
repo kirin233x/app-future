@@ -8,11 +8,13 @@ import com.carai.app.core.net.SingleFlight
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.time.AppClock
+import com.carai.app.domain.session.LoginBinding
 import com.carai.app.domain.session.LogoutReason
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.session.SessionTokens
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
 /**
@@ -61,6 +63,7 @@ class TokenRefresher(
 /**
  * 给业务请求注入 `Authorization: Bearer <token>`。令牌快过期时先换新；服务端返回 401 时换新后重发一次，换不了才登出。
  * 一个请求从头到尾只用发起时那次登录的令牌：期间换了登录就不再重发，按 401 返回。
+ * 放在 [SessionManager.sameLogin] 里的请求，取令牌时已经不是那次登录的，不发出去，也按 401 返回。
  *
  * @param accepts 哪些地址可以带令牌：用业务客户端下载 CDN 文件、请求第三方地址时，不能把登录令牌发给对方
  */
@@ -72,7 +75,10 @@ class AuthInterceptor(
 ) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): HttpResponse {
         if (chain.request.headers["Authorization"] != null || !accepts(chain.request.url)) return chain.proceed(chain.request)
-        var session = sessions.current ?: return chain.proceed(chain.request)
+        val now = sessions.current
+        val binding = currentCoroutineContext()[LoginBinding]
+        if (binding != null && binding.loginId != now?.loginId) return HttpResponse(401, emptyMap(), ByteArray(0))
+        var session = now ?: return chain.proceed(chain.request)
         if (session.needsRefresh(clock.nowMillis())) session = renew(session) ?: return chain.proceed(chain.request)
 
         val response = chain.proceed(chain.request.withToken(session.token))

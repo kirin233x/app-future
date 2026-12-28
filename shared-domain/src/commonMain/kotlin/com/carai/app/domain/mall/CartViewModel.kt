@@ -55,9 +55,10 @@ class CartViewModel(private val scope: CoroutineScope, private val cart: CartMan
 
     /**
      * 界面立即变，再存到服务端。连着点加号时，上一次还没存完就只记下新的数量，存完接着存最后的那个；失败时退回服务端的数量。
-     * 离开页面也会存完。
+     * 离开页面也会存完；中途退出或换了账号就停下，剩下的不再提交。
      */
     suspend fun setCount(itemId: String, count: Int): AppResult<Unit> {
+        val loginId = cart.state.value.loginId
         val busy = itemId in local.value.counts
         local.update { it.copy(counts = it.counts + (itemId to count)) }
         if (busy) return AppResult.Success(Unit)
@@ -66,7 +67,7 @@ class CartViewModel(private val scope: CoroutineScope, private val cart: CartMan
             var result: AppResult<Unit>
             do {
                 sent = local.value.counts.getValue(itemId)
-                result = cart.setCount(itemId, sent)
+                result = cart.setCount(itemId, sent, loginId)
             } while (result is AppResult.Success && local.value.counts[itemId] != sent)
             local.update { it.copy(counts = it.counts - itemId) }
             result

@@ -14,6 +14,7 @@ import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.common.PageDto
+import com.carai.app.domain.session.SessionManager
 import kotlinx.serialization.Serializable
 
 /** 作者主页的信息 */
@@ -50,9 +51,9 @@ class RemoteAuthorRepository(private val http: HttpClient) : AuthorRepository {
 }
 
 /** 关注 / 取消关注 */
-class ToggleFollowUseCase(private val repo: AuthorRepository, private val events: EventBus) {
+class ToggleFollowUseCase(private val repo: AuthorRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(profile: AuthorProfile): AppResult<AuthorProfile> =
-        repo.follow(profile.author.id, !profile.followed).onSuccess { events.post(AuthorFollowChanged(it.author.id, it.followed)) }
+        session.sameLogin { repo.follow(profile.author.id, !profile.followed) }.onSuccess { events.post(AuthorFollowChanged(it.author.id, it.followed)) }
 }
 
 /** 社区模块对外接口的实现 */

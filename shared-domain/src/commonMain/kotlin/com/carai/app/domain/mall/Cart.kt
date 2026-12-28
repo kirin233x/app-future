@@ -96,26 +96,24 @@ class CartManager(private val repo: CartRepository, private val session: Session
     suspend fun add(product: Product, spec: String, count: Int): AppResult<Unit> =
         checked(count) { sync { repo.add(AddToCartRequest(product.id, spec, count)) } }
 
-    suspend fun setCount(itemId: String, count: Int): AppResult<Unit> = checked(count) { sync { repo.setCount(itemId, count) } }
+    /** [loginId]：用户看着的是哪次登录的购物车，见 [CartState.loginId]。已经不是那次登录就不提交 */
+    suspend fun setCount(itemId: String, count: Int, loginId: Long?): AppResult<Unit> = checked(count) { sync(loginId) { repo.setCount(itemId, count) } }
 
     suspend fun remove(itemIds: List<String>): AppResult<Unit> = sync { repo.remove(itemIds) }
 
     suspend fun coupons(itemIds: List<String>): AppResult<List<OrderCoupon>> = repo.coupons(itemIds)
 
     suspend fun checkout(request: CheckoutRequest): AppResult<List<Order>> = exclusive { loginId ->
-        repo.checkout(request).onSuccess { orders ->
-            write(loginId) { items -> items?.filterNot { it.id in request.itemIds } }
-            orders.forEach { events.post(OrderChanged(it)) }
-        }
-    }
+        repo.checkout(request).onSuccess { write(loginId) { items -> items?.filterNot { it.id in request.itemIds } } }
+    }.onSuccess { orders -> orders.forEach { events.post(OrderChanged(it)) } }
 
-    private suspend fun sync(call: suspend () -> AppResult<Cart>): AppResult<Unit> =
-        exclusive { loginId -> call().onSuccess { cart -> write(loginId) { cart.items } }.map { } }
+    private suspend fun sync(loginId: Long? = session.loginId, call: suspend () -> AppResult<Cart>): AppResult<Unit> =
+        exclusive(loginId) { id -> call().onSuccess { cart -> write(id) { cart.items } }.map { } }
 
-    /** 排队期间换了登录就不发了，不能把东西加到别人的购物车里 */
-    private suspend fun <T> exclusive(block: suspend (loginId: Long) -> AppResult<T>): AppResult<T> {
-        val loginId = session.loginId ?: return AppResult.Failure(AppError.Unauthorized())
-        return order.withLock { if (session.loginId == loginId) block(loginId) else AppResult.Failure(AppError.Unauthorized()) }
+    /** 排队或请求期间换了登录就算失败，不能把东西加到别人的购物车里 */
+    private suspend fun <T> exclusive(loginId: Long? = session.loginId, block: suspend (loginId: Long) -> AppResult<T>): AppResult<T> {
+        if (loginId == null) return AppResult.Failure(AppError.Unauthorized())
+        return order.withLock { session.sameLogin(loginId) { block(loginId) } }
     }
 
     private fun write(loginId: Long, change: (List<CartItem>?) -> List<CartItem>?) = _state.update { if (it.loginId == loginId) it.copy(items = change(it.items)) else it }

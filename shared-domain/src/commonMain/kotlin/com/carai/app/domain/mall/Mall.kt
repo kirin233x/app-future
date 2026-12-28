@@ -15,6 +15,7 @@ import com.carai.app.core.paging.Page
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.map
 import com.carai.app.domain.common.PageDto
+import com.carai.app.domain.session.SessionManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -93,7 +94,7 @@ class RemoteMallRepository(private val http: HttpClient, private val cache: Cach
     override suspend fun product(id: String) = http.get<ApiEnvelope<Product>>("/products/$id").unwrap()
 }
 
-class ToggleProductFavoriteUseCase(private val repo: MallRepository, private val events: EventBus) {
+class ToggleProductFavoriteUseCase(private val repo: MallRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(product: Product): AppResult<Product> =
-        repo.favorite(product.id, !product.favorited).onSuccess { events.post(ProductFavoriteChanged(it)) }
+        session.sameLogin { repo.favorite(product.id, !product.favorited) }.onSuccess { events.post(ProductFavoriteChanged(it)) }
 }

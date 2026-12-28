@@ -15,6 +15,7 @@ import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Validators
 import com.carai.app.domain.benefit.Coupon
 import com.carai.app.domain.common.PageDto
+import com.carai.app.domain.session.SessionManager
 import kotlinx.serialization.Serializable
 
 /** [id] 是接口取值；服务端新增的状态按 [UNKNOWN] 显示，不影响整个列表 */
@@ -99,25 +100,25 @@ class RemoteOrderRepository(private val http: HttpClient) : OrderRepository {
     override suspend fun shipping(id: String) = http.get<ApiEnvelope<Shipping>>("/orders/$id/shipping").unwrap()
 }
 
-class CreateOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
+class CreateOrderUseCase(private val repo: OrderRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(request: CreateOrderRequest): AppResult<Order> {
         val r = request.recipient.trimmed()
         val error = r.error() ?: i18n("order_invalid_quantity").takeIf { request.count !in 1..MAX_COUNT }
         if (error != null) return AppResult.Failure(AppError.Validation(error))
-        return repo.create(request.copy(recipient = r)).onSuccess { events.post(OrderChanged(it)) }
+        return session.sameLogin { repo.create(request.copy(recipient = r)) }.onSuccess { events.post(OrderChanged(it)) }
     }
 
     companion object { const val MAX_COUNT = 99 }
 }
 
-class CancelOrderUseCase(private val repo: OrderRepository, private val events: EventBus) {
+class CancelOrderUseCase(private val repo: OrderRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(order: Order): AppResult<Order> =
         if (order.status != OrderStatus.UNPAID) AppResult.Failure(AppError.Validation(i18n("order_cancel_unpaid_only")))
-        else repo.cancel(order.id).onSuccess { events.post(OrderChanged(it)) }
+        else session.sameLogin { repo.cancel(order.id) }.onSuccess { events.post(OrderChanged(it)) }
 }
 
-class ConfirmReceiptUseCase(private val repo: OrderRepository, private val events: EventBus) {
+class ConfirmReceiptUseCase(private val repo: OrderRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(order: Order): AppResult<Order> =
         if (order.status != OrderStatus.SHIPPED) AppResult.Failure(AppError.Validation(i18n("order_confirm_shipped_only")))
-        else repo.confirmReceipt(order.id).onSuccess { events.post(OrderChanged(it)) }
+        else session.sameLogin { repo.confirmReceipt(order.id) }.onSuccess { events.post(OrderChanged(it)) }
 }

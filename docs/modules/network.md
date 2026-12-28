@@ -222,6 +222,14 @@ data.settled({ it.status }) { cache.put(..) }                  // 写成功以�
 不要写成「先判断，再赋值」两步：判断完可能被另一条线程插进来，旧数据照样盖掉新的。`change` 里只算新值，不写存储、不发请求。只比较请求的先后，不比较手机时间；接口以后带了可靠的版本号，改成比较版本号。
 `rememberResource`、`Paginator` 自己会取消或丢弃旧结果，不需要它。
 
+## 操作途中换了账号
+令牌保证的是「一个请求」只用一次登录。请求成功后还要**通知别处、接着发下一个请求、断网时排队**的，整件事放进 `session.sameLogin`（业务模块里是 `ctx.session`）：
+```kotlin
+session.sameLogin { repo.cancel(order.id) }.onSuccess { events.post(OrderChanged(it)) }
+```
+期间退出、换账号、重新登录（同一个账号也算）都返回 `AppError.Unauthorized`：还没发的不再发，已经返回的结果作废，后面的 `onSuccess` 不会执行。一串操作由用户一次点击引起、分几次提交的（购物车连点加号），开头取一次 `loginId`，每次都传同一个 `sameLogin(loginId) { … }`，参考 `CartViewModel.setCount`。
+只读的请求不用包：`rememberResource`、`Paginator` 随页面取消，写进全局状态的按上一节核对 `loginId`。
+
 ## 离线
 网络状态、缓存策略、离线写队列见 [cache.md](cache.md)。公共头自动带 `Accept-Language`（[i18n.md](i18n.md)）。
 

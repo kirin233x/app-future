@@ -5,6 +5,7 @@ import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpMethod
 import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.MockHttpEngine
+import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
@@ -161,5 +162,38 @@ class CartTest {
         assertIs<AppResult.Failure>(queued, "排着队的不能加到新账号里")
         graph.logout()
         assertIs<AppResult.Failure>(cart.add(p, "曜石黑", 1))
+    }
+
+    /** 连着点加号，第一次还没返回就换了账号：后面的数量不能再提交，更不能用新账号的身份提交 */
+    @Test
+    fun switchingAccountStopsTheRemainingCountChanges() = test {
+        val vm = graph.mall.cartViewModel(backgroundScope)
+        val id = vm.state.value.items!!.first { it.available }.id
+        val g = CompletableDeferred<Unit>().also { gate = it }
+        var result: AppResult<Unit>? = null
+        launch { result = vm.setCount(id, 2) }
+        vm.setCount(id, 3)
+        graph.sessionManager.login(Session("other", user = User("u2", "别人", "13900000000")))
+        g.complete(Unit)
+        assertIs<AppError.Unauthorized>(result?.errorOrNull())
+        assertEquals(listOf("""{"count":2}"""), requests.filter { it.method == HttpMethod.PUT }.map { it.body!!.decodeToString() })
+        assertFalse(vm.state.value.saving, "不能一直停在保存中")
+        assertNull(cart.state.value.items)
+    }
+
+    /** 结算成功的结果回来时已经是别人登录：不通知，否则新账号的页面会收到旧账号的订单 */
+    @Test
+    fun checkoutResultIsNotAnnouncedToAnotherAccount() = test {
+        cart.refresh()
+        val events = mutableListOf<Any>()
+        backgroundScope.launch { graph.core.events.all.collect { events += it } }
+        val checkout = graph.mall.checkout(items.filter { it.available }.map { it.id })
+        val g = CompletableDeferred<Unit>().also { gate = it }
+        var result: AppResult<*>? = null
+        launch { result = checkout.submit("c1", to, null) }
+        graph.sessionManager.login(Session("other", user = User("u2", "别人", "13900000000")))
+        g.complete(Unit)
+        assertIs<AppError.Unauthorized>(result?.errorOrNull())
+        assertEquals(emptyList(), events)
     }
 }

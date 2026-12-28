@@ -9,6 +9,7 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.util.Ids
+import com.carai.app.domain.session.SessionManager
 import kotlinx.serialization.Serializable
 
 /** 新帖子发布成功，社区列表据此插到最前面 */
@@ -59,7 +60,7 @@ class PostDraftSession(private val drafts: DraftBox, private val given: String, 
 }
 
 /** 发帖：至少有文字或图片 */
-class CreatePostUseCase(private val repo: CommunityRepository, private val events: EventBus) {
+class CreatePostUseCase(private val repo: CommunityRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(draft: PostDraft): AppResult<Post> {
         val error = when {
             draft.isEmpty -> i18n("community_empty_post")
@@ -70,7 +71,7 @@ class CreatePostUseCase(private val repo: CommunityRepository, private val event
         if (error != null) return AppResult.Failure(AppError.Validation(error))
         val request = CreatePostRequest(draft.content.trim(), draft.images, draft.topic)
         // 发出去了但没收到结果时再点一次，不会变成两篇；改过内容就是新的一篇
-        return repo.create(request, Digest.sha256Hex(draft.id.ifEmpty { Ids.uuid() } + AppJson.encodeToString(CreatePostRequest.serializer(), request))).onSuccess { events.post(PostPublished(it)) }
+        return session.sameLogin { repo.create(request, Digest.sha256Hex(draft.id.ifEmpty { Ids.uuid() } + AppJson.encodeToString(CreatePostRequest.serializer(), request))) }.onSuccess { events.post(PostPublished(it)) }
     }
 
     companion object {

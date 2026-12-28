@@ -19,6 +19,7 @@ import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.common.PageDto
 import com.carai.app.domain.contract.Author
+import com.carai.app.domain.session.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -170,23 +171,24 @@ data class PostChanged(val post: Post)
 data class PostDeleted(val id: String)
 
 /** 收藏 / 取消收藏 */
-class ToggleFavoriteUseCase(private val repo: CommunityRepository, private val events: EventBus) {
-    suspend operator fun invoke(post: Post): AppResult<Post> = repo.favorite(post.id, !post.favorited).onSuccess { events.post(PostChanged(it)) }
+class ToggleFavoriteUseCase(private val repo: CommunityRepository, private val session: SessionManager, private val events: EventBus) {
+    suspend operator fun invoke(post: Post): AppResult<Post> = session.sameLogin { repo.favorite(post.id, !post.favorited) }.onSuccess { events.post(PostChanged(it)) }
 }
 
 /** 删除自己的帖子 */
-class DeletePostUseCase(private val repo: CommunityRepository, private val events: EventBus) {
+class DeletePostUseCase(private val repo: CommunityRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(post: Post): AppResult<Unit> =
         if (!post.mine) AppResult.Failure(AppError.Validation(i18n("community_not_my_post")))
-        else repo.delete(post.id).onSuccess { events.post(PostDeleted(post.id)) }
+        else session.sameLogin { repo.delete(post.id) }.onSuccess { events.post(PostDeleted(post.id)) }
 }
 
 /** 点赞 / 取消。断网时先在界面上生效并进入离线队列，联网后提交 */
-class ToggleLikeUseCase(private val repo: CommunityRepository, private val events: EventBus, private val offline: OfflineQueue) {
+class ToggleLikeUseCase(private val repo: CommunityRepository, private val session: SessionManager, private val events: EventBus, private val offline: OfflineQueue) {
     suspend operator fun invoke(post: Post): AppResult<Post> {
         val key = LikeHandler.mergeKey(post.id)
         if (!offline.hasPending(key)) {
-            val r = repo.like(post.id, !post.liked)
+            // 期间换了账号时是 Unauthorized，不会往下走到入队：那是新账号的队列
+            val r = session.sameLogin { repo.like(post.id, !post.liked) }
             if (r is AppResult.Success) events.post(PostChanged(r.value))
             // 只有够不着服务器才入队；服务器明确拒绝时要告诉用户
             if (r !is AppResult.Failure || r.error !is AppError.Network) return r
@@ -200,30 +202,30 @@ class ToggleLikeUseCase(private val repo: CommunityRepository, private val event
 }
 
 /** 发表评论，[replyTo] 不为空时是回复；成功后各处的评论数一起更新 */
-class AddCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
+class AddCommentUseCase(private val repo: CommunityRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(post: Post, content: String, replyTo: Comment? = null): AppResult<Comment> {
         val text = content.trim()
         if (text.isEmpty()) return AppResult.Failure(AppError.Validation(i18n("community_empty_comment")))
         if (text.length > MAX_LENGTH) return AppResult.Failure(AppError.Validation(i18n("common_max_length", MAX_LENGTH)))
-        return repo.addComment(post.id, text, replyTo?.id).onSuccess { events.post(PostChanged(post.copy(comments = post.comments + 1))) }
+        return session.sameLogin { repo.addComment(post.id, text, replyTo?.id) }.onSuccess { events.post(PostChanged(post.copy(comments = post.comments + 1))) }
     }
 
     companion object { const val MAX_LENGTH = 200 }
 }
 
 /** 删除自己的评论 */
-class DeleteCommentUseCase(private val repo: CommunityRepository, private val events: EventBus) {
+class DeleteCommentUseCase(private val repo: CommunityRepository, private val session: SessionManager, private val events: EventBus) {
     suspend operator fun invoke(post: Post, comment: Comment): AppResult<Unit> =
         if (!comment.mine) AppResult.Failure(AppError.Validation(i18n("community_not_my_comment")))
-        else repo.deleteComment(post.id, comment.id).onSuccess { events.post(PostChanged(post.copy(comments = (post.comments - 1).coerceAtLeast(0)))) }
+        else session.sameLogin { repo.deleteComment(post.id, comment.id) }.onSuccess { events.post(PostChanged(post.copy(comments = (post.comments - 1).coerceAtLeast(0)))) }
 }
 
 private fun Post.toggleLike() = copy(liked = !liked, likes = (likes + if (liked) -1 else 1).coerceAtLeast(0))
 
 /** 离线点赞的提交；入队参数是点赞后的帖子 */
-class LikeHandler(private val repo: CommunityRepository, private val events: EventBus) : OfflineHandler<Post>(TYPE, Post.serializer()) {
+class LikeHandler(private val repo: CommunityRepository, private val session: SessionManager, private val events: EventBus) : OfflineHandler<Post>(TYPE, Post.serializer()) {
     override suspend fun execute(payload: Post, task: OfflineTask): AppResult<*> =
-        repo.like(payload.id, payload.liked, task.id).onSuccess { events.post(PostChanged(it)) }
+        session.sameLogin { repo.like(payload.id, payload.liked, task.id) }.onSuccess { events.post(PostChanged(it)) }
 
     override fun onDropped(payload: Post, reason: DropReason, error: AppError?) {
         events.post(PostChanged(payload.toggleLike()))

@@ -1,6 +1,8 @@
 package com.carai.app.domain.session
 
 import com.carai.app.core.json.AppJson
+import com.carai.app.core.result.AppError
+import com.carai.app.core.result.AppResult
 import com.carai.app.core.secure.SecureStore
 import com.carai.app.core.storage.KeyValueStore
 import com.carai.app.core.storage.getObject
@@ -11,6 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 /**
  * 登录态的持久化，只放系统安全存储。写不进去时不存，本次运行照常使用，下次启动要重新登录：令牌不能以明文落盘。
@@ -74,7 +79,7 @@ enum class LogoutReason { USER, EXPIRED, UNAUTHORIZED, ENV_CHANGED }
  * 全局登录态（单一数据源）。
  * - UI 用 `state` 观察：Compose 里 `sessionManager.state.collectAsState()`
  * - 网络层的 AuthInterceptor 读取 [current] 注入 Header，令牌失效时调用 [logout]
- * - 异步操作要写回账号数据时，用 [Session.loginId] 核对还是不是发起时的那次登录
+ * - 异步操作要写回账号数据时，用 [Session.loginId] 核对还是不是发起时的那次登录；请求成功后要通知别处、或接着发下一个请求的，放进 [sameLogin]
  *
  * 页面和原生页面在两条线程上使用它，所以状态都用原子更新，见 [persist]。
  */
@@ -100,6 +105,19 @@ class SessionManager(
 
     /** 现在是第几次登录，没登录为 null。含义见 [Session.loginId] */
     val loginId: Long? get() = _state.value?.loginId
+
+    /**
+     * 一件事从头到尾只用 [loginId] 这一次登录，默认是现在这次（没登录也算一种）。
+     * 期间退出、换了账号或重新登录：没发的请求不再发，发出去的结果作废，都返回 [AppError.Unauthorized]。
+     * ```
+     * session.sameLogin { repo.cancel(id) }.onSuccess { events.post(OrderChanged(it)) }
+     * ```
+     */
+    suspend fun <T> sameLogin(loginId: Long? = this.loginId, block: suspend () -> AppResult<T>): AppResult<T> {
+        if (this.loginId != loginId) return AppResult.Failure(AppError.Unauthorized())
+        val result = withContext(LoginBinding(loginId)) { block() }
+        return if (this.loginId == loginId) result else AppResult.Failure(AppError.Unauthorized())
+    }
 
     private var listeners: List<(Session?) -> Unit> = emptyList()
 
@@ -186,4 +204,9 @@ class SessionManager(
         }
         return s.copy(loginId = newLoginId())
     }
+}
+
+/** 这个协程里的请求只能用 [loginId] 这次登录的身份，由 AuthInterceptor 在取令牌的那一刻核对，见 [SessionManager.sameLogin] */
+internal class LoginBinding(val loginId: Long?) : AbstractCoroutineContextElement(LoginBinding) {
+    companion object : CoroutineContext.Key<LoginBinding>
 }

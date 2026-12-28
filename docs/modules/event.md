@@ -27,5 +27,6 @@ LaunchedEffect(Unit) { graph.core.events.events<PostPublished>().collect { pagin
 
 ## 注意
 - 要不要用事件、跨模块怎么选，见 [模块之间怎么交互](../guide/module-interaction.md)。
+- 请求成功后发的事件，请求要放在 `session.sameLogin { .. }` 里，否则换了账号之后，新账号的页面会收到旧账号的结果，见 [network](network.md#操作途中换了账号)。
 - 没有粘性：订阅之前发出的事件收不到。需要「最新值」用 `StateFlow`。
 - 事件用 data class / object，不要用字符串常量。

@@ -25,13 +25,13 @@ class CommunityGraph(private val ctx: ModuleContext, private val messageApi: Mes
     }
     val authorRepository: AuthorRepository by lazy { RemoteAuthorRepository(ctx.apiClient) }
 
-    val createPost get() = CreatePostUseCase(communityRepository, core.events)
-    val deletePost get() = DeletePostUseCase(communityRepository, core.events)
-    val toggleLike get() = ToggleLikeUseCase(communityRepository, core.events, core.offline)
-    val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, core.events)
-    val addComment get() = AddCommentUseCase(communityRepository, core.events)
-    val deleteComment get() = DeleteCommentUseCase(communityRepository, core.events)
-    val toggleFollow get() = ToggleFollowUseCase(authorRepository, core.events)
+    val createPost get() = CreatePostUseCase(communityRepository, ctx.session, core.events)
+    val deletePost get() = DeletePostUseCase(communityRepository, ctx.session, core.events)
+    val toggleLike get() = ToggleLikeUseCase(communityRepository, ctx.session, core.events, core.offline)
+    val toggleFavorite get() = ToggleFavoriteUseCase(communityRepository, ctx.session, core.events)
+    val addComment get() = AddCommentUseCase(communityRepository, ctx.session, core.events)
+    val deleteComment get() = DeleteCommentUseCase(communityRepository, ctx.session, core.events)
+    val toggleFollow get() = ToggleFollowUseCase(authorRepository, ctx.session, core.events)
 
     fun postDetailViewModel(postId: String, scope: CoroutineScope) = PostDetailViewModel(
         postId, scope, communityRepository, browsingApi, core.events, toggleLike, toggleFavorite, deletePost, addComment, deleteComment,
@@ -45,5 +45,5 @@ class CommunityGraph(private val ctx: ModuleContext, private val messageApi: Mes
         StartupTask("community_drafts", StartupStage.AFTER_PAGE) { ctx.uploadQueue.dropOrphans(PostDraft.GROUP, postDraft("").saved?.group) },
     )
     override val skills get() = listOf(CommunitySkill())
-    override val offlineHandlers get() = listOf(LikeHandler(communityRepository, core.events))
+    override val offlineHandlers get() = listOf(LikeHandler(communityRepository, ctx.session, core.events))
 }
