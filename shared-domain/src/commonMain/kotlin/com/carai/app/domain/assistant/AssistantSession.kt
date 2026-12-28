@@ -15,6 +15,7 @@ import com.carai.app.domain.assistant.understand.SpokenDelay
 import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.DslParser
 import com.carai.app.domain.genui.dsl.UiNode
+import com.carai.app.domain.genui.registry.ComponentRegistry
 import com.carai.app.domain.verify.Approval
 import com.carai.app.domain.verify.Approver
 import kotlinx.coroutines.CancellationException
@@ -66,6 +67,7 @@ class AssistantSession(
     private val host: AssistantHost,
     private val clock: AppClock,
     private val habits: AssistantHabits? = null,
+    private val components: ComponentRegistry = ComponentRegistry.default(),
 ) {
     private val log = Logger("Assistant")
     private val _messages = MutableStateFlow<List<AssistantMessage>>(emptyList())
@@ -276,7 +278,7 @@ class AssistantSession(
                 if (!host.open(reply.page, reply.params)) add { AssistantMessage.Reply(it, "这个页面打不开", failed = true) }
             }
             is AssistantReply.Card -> {
-                val node = DslParser(tools = registry.toToolRegistry(readOnly)).parse(reply.dsl).root
+                val node = DslParser(components, registry.toToolRegistry(readOnly)).parse(reply.dsl).root
                 if (node == null) add { AssistantMessage.Reply(it, reply.text, source = source) }
                 else add { AssistantMessage.Card(it, reply.text, node, DataContext().with(reply.dataKey, reply.data), source) }
             }

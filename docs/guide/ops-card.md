@@ -18,7 +18,7 @@
   "data": {"items": 18}
 }
 ```
-- 组件和属性见 `domain/genui/registry/ComponentRegistry.kt`，和助手卡片是同一套，除了车控面板。写之前可以在「调试面板 → 卡片联调」里试 `ui` 部分。
+- 组件和属性见 `domain/genui/registry/ComponentRegistry.kt`，和助手卡片是同一套，除了车控面板和业务模块自己的组件（如胎压图）。版本 1 有 `Column`、`Row`、`Text`、`Gauge`、`StatusBadge`、`List`、`Chart`、`Button`；版本 2 加了 `Metric`、`Table`、`Timeline`、`ActionGroup`，用到它们时 `version` 写 2。写之前可以在「调试面板 → 卡片联调」里试 `ui` 部分。
 - 引用数据：文本里写 `{{路径}}`，整个属性写 `"$ref:路径"`；列表模板里用 `item.xxx`。
 - 动作只有 `open_link`，只接受 `carai://` 和 `https://`。登录、绑车等条件由目标页面自己检查。
 

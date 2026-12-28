@@ -65,6 +65,8 @@ import com.carai.app.domain.contract.MessageApi
 import com.carai.app.domain.env.ApiHosts
 import com.carai.app.domain.env.AppEnvironments
 import com.carai.app.domain.genui.agent.LlmClient
+import com.carai.app.domain.genui.registry.ComponentRegistry
+import com.carai.app.domain.genui.registry.ModuleCard
 import com.carai.app.domain.genui.agent.LlmConfig
 import com.carai.app.domain.mall.MallGraph
 import com.carai.app.domain.message.MessageGraph
@@ -288,14 +290,20 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
         }
     }
 
+    /** 业务模块的卡片组件，调试面板用它们的示例 */
+    val moduleCards: List<ModuleCard> get() = modules.flatMap { it.cards }
+
+    /** 助手的卡片能用哪些组件。控车由确认卡片负责，不给演示用的控车面板 */
+    val cardComponents: ComponentRegistry by lazy { ComponentRegistry.default().without("VehicleControlPanel") + moduleCards }
+
     /** 模型约 300 KB，第一次用到助手时才解析 */
     val assistantUnderstanding by lazy { LocalUnderstanding(assistant, TinyIntentModel(IntentWeights.bundled())) }
 
     /** 新开一次助手会话，由页面持有 */
     fun assistantSession(): AssistantSession {
         val host = CoreAssistantHost(core, approver)
-        val cloud = CloudAgent(LlmClient(config.llm, llmClient, core.breakers["assistant_cloud", LlmClient.BREAKER]), assistant, core.clock) { f -> core.router.meets(f.requires) }
-        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value && remoteConfig[Flags.CLOUD_ASSISTANT] } }, host, core.clock, AssistantHabits(core.accounts))
+        val cloud = CloudAgent(LlmClient(config.llm, llmClient, core.breakers["assistant_cloud", LlmClient.BREAKER]), assistant, cardComponents, core.clock) { f -> core.router.meets(f.requires) }
+        return AssistantSession(assistant, assistantUnderstanding, { cloud.takeIf { config.llm.isValid && settings.cloudAssistant.value && remoteConfig[Flags.CLOUD_ASSISTANT] } }, host, core.clock, AssistantHabits(core.accounts), cardComponents)
     }
 
     // ---- 网页 ----

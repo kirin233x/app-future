@@ -40,6 +40,8 @@ data class ParserConfig(
     val literalDigits: LiteralDigitPolicy = LiteralDigitPolicy.MASK,
     val maxDepth: Int = 12,
     val maxNodes: Int = 300,
+    /** 一段文字最多多少字，超出的截掉 */
+    val maxText: Int = 2000,
 )
 
 /**
@@ -153,8 +155,9 @@ class DslParser(
             return null
         }
 
-        if (def.name == "List") {
-            children = normalizeList(props, children, nodePath, issues) ?: return null
+        // 只能放固定子节点的容器：空的不显示；绑定了数组时只留一个模板
+        if (def.children is ChildPolicy.Only) {
+            children = normalizeItems(def, props, children, nodePath, issues) ?: return null
         }
         return UiNode(def.name, props, children, action)
     }
@@ -241,6 +244,10 @@ class DslParser(
 
     /** 解析带 {{path}} 的文本，并对模型直接写出的数字做检查 */
     private fun parseText(text: String, path: String, issues: MutableList<ParseIssue>): PropValue {
+        if (text.length > config.maxText) {
+            issues += ParseIssue(path, "文字超过 ${config.maxText} 字，已截断")
+            return parseText(text.take(config.maxText).substringBeforeLast("{{", text.take(config.maxText)), path, issues)
+        }
         val parts = mutableListOf<TemplatePart>()
         var last = 0
         for (m in TEMPLATE.findAll(text)) {
@@ -294,15 +301,15 @@ class DslParser(
         }
     }
 
-    private fun normalizeList(
-        props: Map<String, PropValue>, children: List<UiNode>, path: String, issues: MutableList<ParseIssue>,
+    private fun normalizeItems(
+        def: ComponentDef, props: Map<String, PropValue>, children: List<UiNode>, path: String, issues: MutableList<ParseIssue>,
     ): List<UiNode>? {
         if (children.isEmpty()) {
-            issues += ParseIssue(path, "List 没有 ListItem，已丢弃")
+            issues += ParseIssue(path, "${def.name} 没有可用的子节点，已丢弃")
             return null
         }
         if (props["source"] != null && children.size > 1) {
-            issues += ParseIssue(path, "List 绑定了 source，只使用第一个 ListItem 作为模板")
+            issues += ParseIssue(path, "${def.name} 绑定了 source，只使用第一个子节点作为模板")
             return children.take(1)
         }
         return children

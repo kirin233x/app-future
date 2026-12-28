@@ -32,6 +32,9 @@ sealed interface ChildPolicy {
     data class Only(val types: Set<String>) : ChildPolicy
 }
 
+/** 业务模块自己的卡片组件，登记在 `ModuleGraph.cards`。[example] 是一张示例卡片的 DSL，数据取自 `CardSamples.DATA` */
+class ModuleCard(val def: ComponentDef, val example: String)
+
 enum class ActionPolicy { NONE, OPTIONAL, REQUIRED }
 
 data class ComponentDef(
@@ -57,6 +60,12 @@ class ComponentRegistry(defs: List<ComponentDef>) {
     val all: List<ComponentDef> get() = byName.values.toList()
 
     operator fun get(name: String): ComponentDef? = byName[name]
+
+    /** 加上业务模块的组件 */
+    operator fun plus(cards: List<ModuleCard>): ComponentRegistry {
+        cards.forEach { require(it.def.name !in byName) { "卡片组件重名：${it.def.name}" } }
+        return ComponentRegistry(all + cards.map { it.def })
+    }
 
     /** 去掉某些组件后的注册表 */
     fun without(vararg names: String) = ComponentRegistry(all.filter { it.name !in names })
@@ -176,6 +185,54 @@ class ComponentRegistry(defs: List<ComponentDef>) {
                         PropSpec("unit", PropType.STRING, "数值的单位"),
                         PropSpec("variant", PropType.ENUM, "bar=柱状，比大小；line=折线，看趋势", enumValues = listOf("bar", "line"), default = "bar"),
                     ),
+                ),
+                ComponentDef(
+                    name = "Metric",
+                    description = "一个大数字，用户只问一个数时用它。要画进度用 Gauge。",
+                    props = listOf(
+                        PropSpec("label", PropType.STRING, "指标名称", required = true),
+                        PropSpec("value", PropType.NUMBER, "指标值", required = true),
+                        PropSpec("unit", PropType.STRING, "单位"),
+                        PropSpec("note", PropType.STRING, "下面的一行说明，如和上周比的变化"),
+                    ),
+                ),
+                ComponentDef(
+                    name = "Table",
+                    description = "对比表，最多三列。直接写多个 TableRow；或用 source 绑定数组，只写一个 TableRow 作为模板，用 item.xxx 引用当前元素。",
+                    props = listOf(
+                        PropSpec("title", PropType.STRING, "表格标题"),
+                        PropSpec("a", PropType.STRING, "第一列的表头，如 这周", required = true),
+                        PropSpec("b", PropType.STRING, "第二列的表头"),
+                        PropSpec("c", PropType.STRING, "第三列的表头"),
+                        PropSpec("source", PropType.STRING, "数组数据路径", binding = Binding.REF_ONLY),
+                    ),
+                    children = ChildPolicy.Only(setOf("TableRow")),
+                ),
+                ComponentDef(
+                    name = "TableRow",
+                    description = "对比表的一行，只能放在 Table 里。",
+                    props = listOf(
+                        PropSpec("label", PropType.STRING, "这一行比的是什么", required = true),
+                        PropSpec("a", PropType.STRING, "第一列的内容", required = true),
+                        PropSpec("b", PropType.STRING, "第二列的内容"),
+                        PropSpec("c", PropType.STRING, "第三列的内容"),
+                    ),
+                ),
+                ComponentDef(
+                    name = "Timeline",
+                    description = "时间线，按顺序展示经过，如物流动态、一次操作的过程。",
+                    props = listOf(
+                        PropSpec("title", PropType.STRING, "标题"),
+                        PropSpec("source", PropType.STRING, "数组数据路径", required = true, binding = Binding.REF_ONLY),
+                        PropSpec("text", PropType.STRING, "每一项的内容，如 \"\$ref:item.text\"", required = true, binding = Binding.REF_ONLY),
+                        PropSpec("time", PropType.STRING, "每一项的时间，如 \"\$ref:item.time\"", binding = Binding.REF_ONLY),
+                        PropSpec("state", PropType.STRING, "每一项的状态，取值 done / current / pending，如 \"\$ref:item.state\"", binding = Binding.REF_ONLY),
+                    ),
+                ),
+                ComponentDef(
+                    name = "ActionGroup",
+                    description = "一排按钮，放不下会换行。有两个以上操作时用它。",
+                    children = ChildPolicy.Only(setOf("Button")),
                 ),
                 ComponentDef(
                     name = "Button",

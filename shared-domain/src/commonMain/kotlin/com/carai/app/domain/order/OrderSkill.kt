@@ -103,8 +103,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
         const val DATA_KEY = "order_shipping"
         val CARD = """
             {"type":"Column","children":[
-              {"type":"List","props":{"title":"最近的物流动态","source":"${'$'}ref:$DATA_KEY.events"},"children":[
-                {"type":"ListItem","props":{"title":"${'$'}ref:item.text","subtitle":"${'$'}ref:item.time"}}]},
+              {"type":"Timeline","props":{"title":"最近的物流动态","source":"${'$'}ref:$DATA_KEY.events","text":"${'$'}ref:item.text","time":"${'$'}ref:item.time"}},
               {"type":"Button","props":{"label":"打开我的订单","style":"secondary"},"action":{"tool":"open_page","args":{"page":"我的订单"}}}
             ]}
         """.trimIndent()

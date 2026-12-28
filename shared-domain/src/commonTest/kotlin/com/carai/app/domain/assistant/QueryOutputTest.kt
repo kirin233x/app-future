@@ -1,5 +1,6 @@
 package com.carai.app.domain.assistant
 
+import com.carai.app.domain.genui.binding.Binder
 import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.support.AssistantBench
 import com.carai.app.domain.support.ScriptedLlm
@@ -59,6 +60,21 @@ class QueryOutputTest {
         assertTrue(now > 0 && before > 0 && now != before, text)
         assertEquals(now - before, if ("增加" in text) diff else -diff, 0.05, text)
         assertTrue("\\\"ref\\\":\\\"trip_summary_2\\\"" in b.llm.asked.last(), "要告诉模型引用时用的名字")
+    }
+
+    /** 业务模块登记的组件，模型直接就能用，不用改会话和提示词 */
+    @Test
+    fun moduleCardsReachTheModel() = runTest {
+        val b = AssistantBench(cloud = true).apply { signIn() }
+        b.llm.script += ScriptedLlm.call("vehicle_status")
+        b.llm.script += ScriptedLlm.call("answer", """{"version":1,"blocks":[{"id":"a","type":"card","node":{"type":"TireBoard","props":{"source":"${'$'}ref:vehicle_status_1.tires"}}}]}""")
+        val s = b.graph.assistantSession()
+        s.send("这两段时间有什么不一样")
+        assertTrue("- TireBoard：" in b.llm.asked.first(), "提示词自动带上")
+        assertTrue("- VehicleControlPanel" !in b.llm.asked.first(), "控车面板不给模型")
+        val card = assertIs<MessageBlock.Card>(assertIs<AssistantMessage.Answer>(s.messages.value.last()).blocks.single())
+        assertEquals("TireBoard", card.node.type)
+        assertEquals(4, assertNotNull(Binder.array(card.node.props["source"], card.data)).size)
     }
 
     private companion object {

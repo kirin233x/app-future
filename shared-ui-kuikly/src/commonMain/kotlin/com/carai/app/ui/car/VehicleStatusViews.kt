@@ -121,7 +121,7 @@ internal fun AlertTags(status: VehicleStatus, now: Long, modifier: Modifier = Mo
     AppBottomSheet(tires, onDismiss = { tires = false }, title = i18n("car_tire_pressure"), drag = SheetDrag.ALL) {
         Column(Modifier.fillMaxWidth().padding(horizontal = AppDimens.pagePadding).padding(bottom = AppDimens.space5), Arrangement.spacedBy(AppDimens.space4), Alignment.CenterHorizontally) {
             HintText(i18n("car_bad_tires", status.tires.count { !it.normal }))
-            TireBoard(status)
+            TireBoard(status.tires)
         }
     }
 }
@@ -142,15 +142,15 @@ internal fun TireInfo(status: VehicleStatus, now: Long) {
     if (status.tires.isEmpty() || freshness == Freshness.UNKNOWN) return
     val bad = status.tires.count { !it.normal }
     val summary = if (bad == 0) i18n("car_tires_normal") else i18n("car_bad_tires", bad)
-    AppCard(i18n("car_tire_pressure"), subtitle = if (freshness == Freshness.LIVE) summary else withTime(summary, status, StatusPart.TIRES)) { TireBoard(status) }
+    AppCard(i18n("car_tire_pressure"), subtitle = if (freshness == Freshness.LIVE) summary else withTime(summary, status, StatusPart.TIRES)) { TireBoard(status.tires) }
 }
 
 @Composable
-private fun TireBoard(status: VehicleStatus) {
+internal fun TireBoard(tires: List<TirePressure>) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TireColumn(status.tires.getOrNull(0), status.tires.getOrNull(2), Modifier.weight(1f), Alignment.End)
-        CarTopArt(Modifier.width(92.dp).padding(horizontal = AppDimens.space1), alerts = status.tires.map { !it.normal })
-        TireColumn(status.tires.getOrNull(1), status.tires.getOrNull(3), Modifier.weight(1f), Alignment.Start)
+        TireColumn(tires.getOrNull(0), tires.getOrNull(2), Modifier.weight(1f), Alignment.End)
+        CarTopArt(Modifier.width(92.dp).padding(horizontal = AppDimens.space1), alerts = tires.map { !it.normal })
+        TireColumn(tires.getOrNull(1), tires.getOrNull(3), Modifier.weight(1f), Alignment.Start)
     }
 }
 

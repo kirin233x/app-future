@@ -28,12 +28,13 @@ class OpsCard(val id: String, val root: UiNode, val data: DataContext) {
 
     companion object {
         /** 这个版本认识的格式。加了组件或属性就加 1，后台按它决定给哪些版本下发 */
-        const val VERSION = 1
+        const val VERSION = 2
         const val OPEN_LINK = "open_link"
         private const val MAX_VALUES = 500
         private const val MAX_CHARS = 16_000
         private const val MAX_DEPTH = 20
         private const val MAX_ITEMS = 20
+        private val PER_ITEM = setOf("Chart", "Timeline")
 
         private val components = ComponentRegistry.default().without("VehicleControlPanel")
 
@@ -95,8 +96,8 @@ class OpsCard(val id: String, val root: UiNode, val data: DataContext) {
             }
             node.props.filterKeys { it != "source" }.forEach { (name, value) ->
                 val number = components[node.type]?.prop(name)?.type == PropType.NUMBER
-                // 图表的属性取自每一项，列表的标题取自外层
-                (if (node.type == "Chart") items else listOf(ctx)).forEach { c ->
+                // 图表和时间线的属性取自每一项，列表的标题取自外层
+                (if (node.type in PER_ITEM) items else listOf(ctx)).forEach { c ->
                     if (if (number) Binder.number(value, c) == null else refs(value).any { c.resolve(it) !is JsonPrimitive }) return "${node.type}.$name 引用的数据不存在"
                 }
             }

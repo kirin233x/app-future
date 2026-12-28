@@ -50,9 +50,16 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 写完在「调试面板 → 助手联调」里输入几种说法，看是不是认到自己的功能、参数有没有丢。常见错误：把带参数的说法（「空调低两度」）写进 `examples`，参数会丢；要写进 `patterns` 或 `sayings`。
 
 ### 给助手的卡片加组件
-先看现有组件够不够（`List`、`Gauge`、`Chart`…，见 `domain/genui/registry/ComponentRegistry.kt`）。确实要加：
+先看现有组件够不够（`Metric`、`Table`、`Timeline`、`List`、`Gauge`、`Chart`、`ActionGroup`…，见 `domain/genui/registry/ComponentRegistry.kt`）。
+
+**只有一个业务用得上的**（胎压图、车辆场景…）登记在业务模块，不改公共的组件表：
+1. domain 里写 `ModuleCard(ComponentDef(..), example)`，放进本模块 `XxxGraph.cards`，参考 `vehicle/VehicleSkill.kt`。
+2. ui 里按同一个名字写画法，加进 `runtime/ModuleAssembly.kt` 的 `ModuleViews.cards`，参考 `car/VehicleCardViews.kt`。
+3. 会话和提示词不用改，大模型自动就能用；运营楼层不会跟着多出来。在「调试面板 → 卡片联调」看效果。
+
+**大家都用得上的**加进公共的组件表：
 1. `ComponentRegistry.default()` 登记名称、说明、属性。数值和数据源用 `REF_ONLY`，不让大模型自己写数字。
-2. `ui/genui/render/GenUiRenderer.kt` 的 `RenderNode` 加一个分支，用 uikit 现成的组件画，不要在这里重新画一个。
+2. `ui/genui/render/GenUiRenderer.kt` 的 `RenderNode` 加一个分支（画法写在 `DataCards.kt`），用 uikit 现成的组件画，不要在这里重新画一个。
 3. `DslParserTest` 加用例：正常、缺数据、写错属性。参考 `chartOnlyShowsBoundData`。
 4. `OpsCard.VERSION` 加 1（运营楼层用同一套组件，旧版本要能认出自己不支持）；`domain/genui/CardSamples.kt` 加一张示例（漏了单测会失败），在「调试面板 → 卡片联调」里看浅色和深色的效果。
 5. 提示词由登记表自动生成，不用改。

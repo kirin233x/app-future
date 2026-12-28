@@ -26,16 +26,17 @@ class CardSamplesTest {
     fun answerSampleShowsEveryBlock() {
         val parser = DslParser(tools = AppGraph(CoreGraph.forTest(), AppConfig()).assistant.toToolRegistry())
         val blocks = AnswerProtocol(parser, assertNotNull(CardSamples.data())).finish(CardSamples.ANSWER)
-        assertEquals(listOf("a", "b", "c", "d"), blocks.map { it.id })
+        assertEquals(listOf("a", "b", "c", "d", "e", "f"), blocks.map { it.id })
         assertEquals(emptyList(), blocks.filterIsInstance<MessageBlock.Broken>())
         assertEquals(emptyList(), blocks.filterIsInstance<MessageBlock.Text>().filter { "--" in it.markdown || "\\n" in it.markdown }, "数据都要有，换行没有写错")
     }
 
     @Test
     fun examplesAreValid() {
-        val parser = DslParser(tools = AppGraph(CoreGraph.forTest(), AppConfig()).assistant.toToolRegistry())
+        val g = AppGraph(CoreGraph.forTest(), AppConfig())
+        val parser = DslParser(g.cardComponents, g.assistant.toToolRegistry())
         val data = assertNotNull(CardSamples.data())
-        CardSamples.all.forEach { s ->
+        (CardSamples.all + g.moduleCards.map { CardSample(it.def.name, it.example) }).forEach { s ->
             val r = parser.parse(s.dsl)
             assertNotNull(r.root, s.title)
             assertEquals(emptyList(), r.issues, s.title)

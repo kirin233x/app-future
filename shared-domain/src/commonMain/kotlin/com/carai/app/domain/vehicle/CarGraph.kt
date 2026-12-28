@@ -72,6 +72,8 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
         DrivingReportSkill(drivingReportRepository, TripSummaries(tripRepository, vehicles, core.clock), vehicles), ChargingHistorySkill(chargingHistoryRepository, vehicles, core.clock),
     )
 
+    override val cards get() = vehicleCards
+
     override val webModules get() = listOf(VehicleWebModule(vehicles))
 
     override val startupTasks get() = listOf(

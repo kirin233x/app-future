@@ -28,7 +28,6 @@ import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.gestures.detectTapGestures
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
-import com.tencent.kuikly.compose.foundation.layout.BoxWithConstraints
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.IntrinsicSize
 import com.tencent.kuikly.compose.foundation.layout.Row
@@ -38,7 +37,6 @@ import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
-import com.tencent.kuikly.compose.foundation.lazy.LazyRow
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.foundation.text.selection.LocalTextSelectionColors
 import com.tencent.kuikly.compose.foundation.text.selection.TextSelectionColors
@@ -234,48 +232,13 @@ private fun CodeBlock(code: MdBlock.Code) {
     }
 }
 
-/** 列宽按每列最长的内容估算，放不下就整张表横向滚动，不压缩成一个字一行 */
 @Composable
 private fun TableBlock(table: MdBlock.Table, env: MarkdownEnv) {
-    val scale = AppFonts.caption.value
-    val wanted = remember(table, scale) {
-        table.header.indices.map { c -> ((listOf(table.header[c]) + table.rows.map { it[c] }).maxOf { cell -> widthOf(cell) } * scale + 24).coerceIn(MIN_COLUMN, MAX_COLUMN) }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusBlock)).background(AppColors.subtleBg)) {
-        // 有空余就按比例撑满
-        val stretch = (maxWidth.value / wanted.sum()).coerceAtLeast(1f)
-        val widths = wanted.map { (it * stretch).dp }
-        val rows: @Composable () -> Unit = {
-            Column {
-                TableRow(table.header, table, widths, env, FontWeight.SemiBold)
-                table.rows.forEach { row ->
-                    AppDivider(Modifier.width((wanted.sum() * stretch).dp))
-                    TableRow(row, table, widths, env, null)
-                }
-            }
-        }
-        if (stretch > 1f) rows() else SideScroll(rows)
-    }
+    fun plain(cells: List<List<MdSpan>>) = cells.map { spans -> spans.joinToString("") { it.text } }
+    val (header, rows) = remember(table) { plain(table.header) to table.rows.map(::plain) }
+    val aligns = table.aligns.map { when (it) { MdAlign.START -> TextAlign.Start; MdAlign.CENTER -> TextAlign.Center; MdAlign.END -> TextAlign.End } }
+    DataTable(header, rows, aligns = aligns) { row, c, modifier, align -> Spans(if (row < 0) table.header[c] else table.rows[row][c], env, modifier, AppFonts.caption, if (row < 0) FontWeight.SemiBold else null, align) }
 }
-
-/** Kuikly 没有 horizontalScroll，用只有一项的 LazyRow */
-@Composable
-private fun SideScroll(content: @Composable () -> Unit) = LazyRow(Modifier.fillMaxWidth()) { item { content() } }
-
-@Composable
-private fun TableRow(cells: List<List<MdSpan>>, table: MdBlock.Table, widths: List<Dp>, env: MarkdownEnv, weight: FontWeight?) {
-    Row {
-        cells.forEachIndexed { c, spans ->
-            val align = when (table.aligns[c]) { MdAlign.START -> TextAlign.Start; MdAlign.CENTER -> TextAlign.Center; MdAlign.END -> TextAlign.End }
-            Spans(spans, env, Modifier.width(widths[c]).padding(horizontal = AppDimens.space3, vertical = AppDimens.space2), AppFonts.caption, weight, align)
-        }
-    }
-}
-
-/** 最长一行大约几个汉字宽 */
-private fun widthOf(cell: List<MdSpan>): Float = cell.joinToString("") { it.text }.split('\n').maxOf { line -> line.fold(0f) { w, c -> w + if (c.code < 0x2E80) 0.6f else 1f } }
 
 private const val LINE_HEIGHT = 1.5f
-private const val MIN_COLUMN = 56f
-private const val MAX_COLUMN = 220f
 private val IMAGE_HEIGHT = 200.dp

@@ -47,6 +47,29 @@ class DslParserTest {
         assertNull(chart(""""source":"${'$'}ref:r.days","label":"${'$'}ref:item.d","value":35"""), "模型自己写的数值不画")
     }
 
+    @Test
+    fun tableAndActionsNeedChildren() {
+        fun parse(dsl: String) = parser.parse(dsl).root
+        val row = """{"type":"TableRow","props":{"label":"里程","a":"{{r.km}} km"}}"""
+        val table = assertNotNull(parse("""{"type":"Table","props":{"a":"这周"},"children":[$row,{"type":"Text","props":{"text":"x"}}]}"""))
+        assertEquals(listOf("TableRow"), table.children.map { it.type }, "只留下表格的行")
+        assertEquals(1, assertNotNull(parse("""{"type":"Table","props":{"a":"这周","source":"${'$'}ref:r.rows"},"children":[$row,$row]}""")).children.size, "绑定数组时只留一个模板")
+        assertNull(parse("""{"type":"Table","props":{"a":"这周"},"children":[]}"""), "空表格不显示")
+        assertNull(parse("""{"type":"Table","children":[$row]}"""), "没有表头不显示")
+        assertNull(parse("""{"type":"ActionGroup","children":[{"type":"Button","props":{"label":"没有动作"}}]}"""), "按钮都不能用就整组不显示")
+        assertNull(parse("""{"type":"Metric","props":{"label":"里程","value":128}}"""), "模型自己写的数字不要")
+        assertNull(parse("""{"type":"Timeline","props":{"source":"${'$'}ref:r.rows","text":"写死的"}}"""), "时间线的内容要来自数据")
+        val metric = assertNotNull(parse("""{"type":"Metric","props":{"label":"里程","value":"${'$'}ref:r.none"}}"""))
+        assertNull(Binder.number(metric.props["value"], DataContext()), "没有数据不能变成 0")
+    }
+
+    @Test
+    fun longTextIsCut() {
+        val r = parser.parse("""{"type":"Text","props":{"text":"${"长".repeat(1995)}{{r.name}}后面"}}""")
+        assertTrue(r.issues.any { "截断" in it.message })
+        assertEquals(1995, assertIs<PropValue.Str>(r.root!!.props["text"]).value.length, "不能留下写到一半的引用")
+    }
+
     // ---------- 正常 DSL ----------
 
     @Test

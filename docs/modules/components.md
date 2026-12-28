@@ -195,6 +195,7 @@ if (form.validate()) submit()
 | **公告栏** `NoticeBar` | 放不下自动滚动，多条上下轮播 | `notice_bar` |
 | **时间线** `Timeline` | 物流、维修进度，连线高度跟随内容 | `timeline` |
 | **描述列表** `Descriptions` | 订单信息、参数表，可多列、可复制 | `descriptions` |
+| **数据表** `DataTable` | 对比几个数、列参数，列宽跟着内容，放不下横向滑动 | `data_table` |
 | **富文本** `RichText` | 颜色、链接、图标混排，长文展开收起，跑马灯 | `rich_text` |
 | **Markdown** `MarkdownText` | 标题、列表、表格、代码、链接、图片，长按选字复制，可以边生成边显示 | `markdown` |
 
@@ -254,6 +255,9 @@ Timeline(listOf(TimelineItem("已到店", "10:20", state = TimelineState.CURRENT
 
 // 描述列表
 Descriptions(listOf(DescriptionItem("订单号", no, onCopy = { })))
+
+// 数据表
+DataTable(listOf("", "这周", "上周"), listOf(listOf("里程", "128 km", "140 km")))
 
 // 富文本
 RichText {

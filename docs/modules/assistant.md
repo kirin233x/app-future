@@ -114,7 +114,17 @@ output = QueryOutput(
 
 ## 动态卡片
 
-沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。新增卡片组件：`ComponentRegistry` 登记 + `GenUiRenderer` 渲染，大模型的提示词会自动带上。
+沿用原来的 GenUI 引擎（`domain/genui`）：DSL → `DslParser` 校验 → `RenderNode` 渲染。大模型只能用登记过的组件和功能，写错的部分丢弃，不会执行。能用哪些组件看 `graph.cardComponents`：公共的加上业务模块在 `XxxGraph.cards` 登记的（如爱车的 `TireBoard`），新增步骤见[手册](../guide/ai-cookbook.md)，提示词会自动带上。
+
+| 要显示 | 用 |
+|---|---|
+| 一个数 | `Metric` |
+| 有满量程的数（电量） | `Gauge` |
+| 几天的变化 | `Chart` |
+| 两三份数据对比 | `Table` + `TableRow` |
+| 经过、进度 | `Timeline` |
+| 几条同类的东西 | `List` + `ListItem` |
+| 几个操作 | `ActionGroup` + `Button` |
 
 图表用 `Chart`，和 `List` 一样绑定数组：`{"type":"Chart","props":{"title":"每天里程","source":"$ref:driving_report.days","label":"$ref:item.label","value":"$ref:item.distance_km","unit":" km","variant":"bar"}}`，`variant` 可选 `bar` / `line`。例子见 `DrivingReportSkill`。
 

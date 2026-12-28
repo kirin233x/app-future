@@ -25,7 +25,7 @@ internal fun AnswerSection(graph: AppGraph) {
     val overlay = LocalOverlay.current
     val scope = rememberSafeScope()
     var json by remember { mutableStateOf(CardSamples.ANSWER) }
-    val parser = remember { DslParser(tools = graph.assistant.toToolRegistry()) }
+    val parser = remember { DslParser(graph.cardComponents, graph.assistant.toToolRegistry()) }
     val data = remember { CardSamples.data()!! }
     var playing by remember { mutableStateOf<Job?>(null) }
     var message by remember { mutableStateOf(AssistantMessage.Answer(0, AnswerProtocol(parser, data).finish(json), done = true)) }

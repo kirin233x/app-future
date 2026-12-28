@@ -41,11 +41,10 @@ sealed interface CloudResult {
 class CloudAgent(
     private val llm: LlmClient,
     private val registry: AssistantRegistry,
+    private val components: ComponentRegistry = ComponentRegistry.default(),
     private val clock: AppClock = SystemClock,
     private val allowed: (AssistantFunction) -> Boolean,
 ) {
-    // 控车由确认卡片负责，不给模型用演示里的控车面板
-    private val components = ComponentRegistry.default().without("VehicleControlPanel")
     private val calculator = Calculator(registry)
     private var history: List<JsonElement> = emptyList()
 

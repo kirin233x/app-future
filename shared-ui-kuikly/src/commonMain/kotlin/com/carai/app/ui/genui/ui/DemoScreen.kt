@@ -63,7 +63,7 @@ fun DemoScreen(controller: ChatController, topInset: Float, bottomInset: Float) 
 
     val env = RenderEnv(
         onAction = { action, label -> controller.onAction(action, label) },
-        controlPanel = { command, key -> VehicleControlPanel(controller, command, key) },
+        cards = mapOf("VehicleControlPanel" to { node, _, key -> VehicleControlPanel(controller, node.enumProp("command"), key) }),
     )
 
     Column(Modifier.fillMaxSize().background(Tokens.pageBg)) {
@@ -225,7 +225,7 @@ private fun ChatRow(item: ChatItem, controller: ChatController, env: RenderEnv) 
             Text(item.text, color = Tokens.textSecondary, fontSize = 12.sp)
         }
         is ChatItem.Control -> CardShell {
-            env.controlPanel(item.command, "control-${item.id}")
+            VehicleControlPanel(controller, item.command, "control-${item.id}")
         }
         is ChatItem.Assistant -> AssistantCard(item, controller, env)
     }

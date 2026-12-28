@@ -44,7 +44,7 @@ class OpsCardTest {
         var deep: JsonElement = JsonArray(emptyList())
         repeat(100_000) { deep = JsonArray(listOf(deep)) }
         val bad = mapOf(
-            "不是对象" to parse("[1]"), "没有版本" to parse("""{"id":"a","ui":$text}"""), "版本太新" to card(text, version = "2"), "版本不是数字" to card(text, version = "\"x\""),
+            "不是对象" to parse("[1]"), "没有版本" to parse("""{"id":"a","ui":$text}"""), "版本太新" to card(text, version = "${OpsCard.VERSION + 1}"), "版本不是数字" to card(text, version = "\"x\""),
             "没有 id" to parse("""{"version":1,"ui":$text}"""), "没有界面" to parse("""{"version":1,"id":"a"}"""),
             "不认识的组件" to card("""{"type":"Column","children":[$text,{"type":"Video"}]}"""), "带子节点的未知组件" to card("""{"type":"Tabs","children":[$text]}"""),
             "车控面板" to card("""{"type":"VehicleControlPanel","props":{"command":"unlock"}}"""), "不认识的属性" to card("""{"type":"Text","props":{"text":"a","color":"red"}}"""),
@@ -61,6 +61,22 @@ class OpsCardTest {
             assertNull(result.card, why)
             assertTrue(result.reason.isNotEmpty(), why)
         }
+    }
+
+    /** 业务模块的组件只给助手用，运营楼层不会跟着多出来 */
+    @Test
+    fun moduleCardsAreNotForOps() {
+        val cards = AppGraph(CoreGraph.forTest(), AppConfig()).moduleCards
+        assertTrue(cards.isNotEmpty())
+        cards.forEach { assertNull(parse("""{"version":${OpsCard.VERSION},"id":"a","ui":${it.example},"data":{"sample":${CardSamples.DATA}}}""").card, it.def.name) }
+    }
+
+    /** 时间线每一项都要有内容 */
+    @Test
+    fun timelineItemsAreChecked() {
+        val ui = """{"type":"Timeline","props":{"source":"${'$'}ref:rows","text":"${'$'}ref:item.t"}}"""
+        assertNotNull(card(ui, """{"rows":[{"t":"a"}]}""").card)
+        assertNull(card(ui, """{"rows":[{"t":"a"},{}]}""").card)
     }
 
     /** 两张权限表互不影响：助手的模型没有打开任意链接的能力 */

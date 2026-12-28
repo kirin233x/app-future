@@ -14,6 +14,7 @@ import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.assistant.answer.MessageBlock
 import com.carai.app.domain.assistant.answer.blocks
 import com.carai.app.ui.common.HintText
+import com.carai.app.ui.contract.ModuleViews
 import com.carai.app.ui.genui.render.RenderEnv
 import com.carai.app.ui.genui.render.RenderNode
 import com.carai.app.uikit.components.AppButton
@@ -70,9 +71,8 @@ internal fun ThinkingBubble() = AssistantBubble { LoadingDots(color = AppColors.
 @Composable
 internal fun AnswerBubble(m: AssistantMessage, streaming: Boolean, suggestions: List<String>, onSay: (String) -> Unit, onAct: (FunctionCall, String) -> Unit) {
     val act by rememberUpdatedState(onAct)
-    // 车控面板是旧 GenUI 演示专用的，助手的控车走确认卡片，见 ComponentRegistry.without
     val env = remember {
-        RenderEnv({ action, label -> act(FunctionCall(action.tool, action.args.mapNotNull { (k, v) -> v.asString()?.let { k to it } }.toMap()), label) })
+        RenderEnv({ action, label -> act(FunctionCall(action.tool, action.args.mapNotNull { (k, v) -> v.asString()?.let { k to it } }.toMap()), label) }, ModuleViews.cards)
     }
     val blocks = m.blocks
     Reveal {

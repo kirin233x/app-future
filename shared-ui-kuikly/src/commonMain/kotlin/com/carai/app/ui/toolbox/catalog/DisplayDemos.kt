@@ -64,6 +64,8 @@ internal val displayDemos = DemoGroup("展示", listOf(
         code = "Timeline(listOf(TimelineItem(\"已到店\", \"10:20\", state = TimelineState.CURRENT)))") { TimelineDemo() },
     ComponentDemo("descriptions", "描述列表", "Descriptions", AppIcons.ORDER, "订单信息、参数表，可多列、可复制",
         code = "Descriptions(listOf(DescriptionItem(\"订单号\", no, onCopy = { })))") { DescriptionsDemo() },
+    ComponentDemo("data_table", "数据表", "DataTable", AppIcons.CHART, "对比几个数、列参数，列宽跟着内容，放不下横向滑动",
+        code = "DataTable(listOf(\"\", \"这周\", \"上周\"), listOf(listOf(\"里程\", \"128 km\", \"140 km\")))") { DataTableDemo() },
     ComponentDemo("rich_text", "富文本", "RichText", AppIcons.TEXT, "颜色、链接、图标混排，长文展开收起，跑马灯",
         code = "RichText {\n    text(\"我已阅读并同意\")\n    link(\"《用户协议》\") { }\n}\nExpandableText(content, collapsedLines = 3)") { RichTextDemo() },
     ComponentDemo("markdown", "Markdown", "MarkdownText", AppIcons.TEXT, "标题、列表、表格、代码、链接、图片，长按选字复制，可以边生成边显示",

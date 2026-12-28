@@ -6,8 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.genui.CardSample
 import com.carai.app.domain.genui.CardSamples
 import com.carai.app.domain.genui.dsl.DslParser
+import com.carai.app.ui.contract.ModuleViews
 import com.carai.app.ui.demo.Output
 import com.carai.app.ui.genui.render.RenderEnv
 import com.carai.app.ui.genui.render.RenderNode
@@ -33,16 +35,17 @@ import com.tencent.kuikly.compose.ui.unit.dp
 @Composable
 internal fun CardSection(graph: AppGraph) {
     val overlay = LocalOverlay.current
+    val samples = remember { CardSamples.all + graph.moduleCards.map { CardSample(it.def.name, it.example) } }
     var picked by remember { mutableStateOf(CardSamples.all.first()) }
     var dsl by remember { mutableStateOf(picked.dsl) }
     var json by remember { mutableStateOf(CardSamples.DATA) }
-    val parser = remember { DslParser(tools = graph.assistant.toToolRegistry()) }
+    val parser = remember { DslParser(graph.cardComponents, graph.assistant.toToolRegistry()) }
     val card = remember(dsl) { parser.parse(dsl) }
     val data = remember(json) { CardSamples.data(json) }
-    val env = remember { RenderEnv(onAction = { action, label -> overlay.toast("「$label」会调用 ${action.tool} ${action.args}") }, controlPanel = { _, _ -> }) }
+    val env = remember { RenderEnv(onAction = { action, label -> overlay.toast("「$label」会调用 ${action.tool} ${action.args}") }, cards = ModuleViews.cards) }
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CardSamples.all.forEach { s -> Chip(s.title, selected = s == picked) { picked = s; dsl = s.dsl } }
+        samples.forEach { s -> Chip(s.title, selected = s == picked) { picked = s; dsl = s.dsl } }
     }
     val root = card.root
     if (root != null && data != null) {

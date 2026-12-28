@@ -7,6 +7,7 @@ import com.carai.app.core.offline.OfflineHandler
 import com.carai.app.core.startup.StartupTask
 import com.carai.app.core.web.WebModule
 import com.carai.app.domain.assistant.AssistantSkill
+import com.carai.app.domain.genui.registry.ModuleCard
 import com.carai.app.domain.session.SessionManager
 import com.carai.app.domain.upload.UploadQueue
 import com.carai.app.domain.upload.UploadRepository
@@ -21,6 +22,9 @@ class ModuleContext(val core: CoreGraph, val apiClient: HttpClient, val session:
 abstract class ModuleGraph {
     /** 助手技能 */
     open val skills: List<AssistantSkill> get() = emptyList()
+
+    /** 给助手的卡片组件，界面登记在 ui 的 `ModuleViews.cards`，见 docs/guide/ai-cookbook.md */
+    open val cards: List<ModuleCard> get() = emptyList()
 
     /** 给网页（H5）调用的方法 */
     open val webModules: List<WebModule> get() = emptyList()

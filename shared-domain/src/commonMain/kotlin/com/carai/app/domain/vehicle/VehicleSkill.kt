@@ -16,6 +16,11 @@ import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.assistant.number
 import com.carai.app.domain.assistant.text
 import com.carai.app.domain.assistant.understand.SpokenNumber
+import com.carai.app.domain.genui.registry.Binding
+import com.carai.app.domain.genui.registry.ComponentDef
+import com.carai.app.domain.genui.registry.ModuleCard
+import com.carai.app.domain.genui.registry.PropSpec
+import com.carai.app.domain.genui.registry.PropType
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
@@ -133,7 +138,7 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
         ready()?.let { return it }
         return when (val r = vehicles.refreshStatus()) {
             is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
-            is AppResult.Success -> AssistantReply.Card(summary(r.value, about), DATA_KEY, r.value.toData(), cardOf(r.value))
+            is AppResult.Success -> AssistantReply.Card(summary(r.value, about), DATA_KEY, r.value.toData(), if (about == listOf(StatusTopic.TIRES) && r.value.reportedAt(StatusPart.TIRES) != null && r.value.tires.isNotEmpty()) TIRE_CARD else cardOf(r.value))
         }
     }
 
@@ -237,6 +242,7 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
     private companion object {
         /** 与功能名一致，云端大模型按它引用数据 */
         const val DATA_KEY = "vehicle_status"
+        const val TIRE_CARD = """{"type":"TireBoard","props":{"source":"${'$'}ref:$DATA_KEY.tires"}}"""
         const val MIN_TEMP = 16
         const val MAX_TEMP = 32
         const val MAX_ADJUST = 10.0
@@ -256,4 +262,15 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
 /** 没有等到结果的不能说「失败」：用户可能以为没执行，再说一遍 */
 internal fun commandFailed(command: ControlCommand, error: AppError): AssistantReply = AssistantReply.Failed(
     if (error.isCommandUnknown) "还不确定${i18nZh(command.textId)}有没有成功：${error.userMessage}" else "${i18nZh(command.textId)}失败：${error.userMessage}",
+)
+
+/** 爱车模块给助手的卡片组件，界面在 ui 的 `car/VehicleCardViews.kt` */
+internal val vehicleCards = listOf(
+    ModuleCard(
+        ComponentDef(
+            name = "TireBoard", description = "俯视车身和四个轮胎的胎压，异常的标红。用户问胎压时用它。",
+            props = listOf(PropSpec("source", PropType.STRING, "车况里的胎压列表，如 \"\$ref:vehicle_status_1.tires\"", required = true, binding = Binding.REF_ONLY)),
+        ),
+        example = """{"type":"TireBoard","props":{"source":"${'$'}ref:sample.tires"}}""",
+    ),
 )

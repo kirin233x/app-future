@@ -2,6 +2,7 @@ package com.carai.app.ui.genui.render
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.carai.app.core.log.Logger
 import com.carai.app.domain.genui.binding.Binder
 import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.ActionBinding
@@ -37,14 +38,14 @@ import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.compose.ui.unit.sp
 
-/** 渲染时由宿主提供的能力 */
-class RenderEnv(
-    val onAction: (ActionBinding, label: String) -> Unit,
-    /** 车控面板（业务大组件）由页面提供，不提供就不显示，key 用于保存面板状态 */
-    val controlPanel: @Composable (command: String?, key: String) -> Unit = { _, _ -> },
-)
+/** 画一个业务组件。[key] 用于保存状态 */
+typealias CardRenderer = @Composable (node: UiNode, data: DataContext, key: String) -> Unit
+
+/** 渲染时由宿主提供的能力。[cards] 是业务组件的画法，按组件名；没有的不显示 */
+class RenderEnv(val onAction: (ActionBinding, label: String) -> Unit, val cards: Map<String, CardRenderer> = emptyMap())
 
 private val registry = ComponentRegistry.default()
+private val log = Logger("GenUi")
 
 /** 读取枚举属性（可能是字面量，也可能是 $ref），非法值退回默认值 */
 private fun enumOf(node: UiNode, name: String, ctx: DataContext): String? {
@@ -53,7 +54,7 @@ private fun enumOf(node: UiNode, name: String, ctx: DataContext): String? {
     return v?.takeIf { it in spec.enumValues } ?: spec.default
 }
 
-private fun text(node: UiNode, name: String, ctx: DataContext): String? = Binder.text(node.props[name], ctx)
+internal fun text(node: UiNode, name: String, ctx: DataContext): String? = Binder.text(node.props[name], ctx)
 
 /**
  * 把 UiNode 映射到 Kuikly Compose 组件。样式全部来自 [Tokens]。
@@ -70,8 +71,11 @@ fun RenderNode(node: UiNode, ctx: DataContext, env: RenderEnv, key: String) {
         "ListItem" -> GListItem(node, ctx, env, divider = false)
         "Chart" -> GChart(node, ctx)
         "Button" -> GButton(node, ctx, env)
-        "VehicleControlPanel" -> env.controlPanel(node.enumProp("command"), key)
-        else -> {} // 解析器已过滤，未注册组件不会走到这里
+        "Metric" -> GMetric(node, ctx)
+        "Table" -> GTable(node, ctx)
+        "Timeline" -> GTimeline(node, ctx)
+        "ActionGroup" -> GActionGroup(node, ctx, env)
+        else -> env.cards[node.type]?.invoke(node, ctx, key) ?: log.w("组件 ${node.type} 没有登记画法，不显示")
     }
 }
 
@@ -184,7 +188,7 @@ private fun GList(node: UiNode, ctx: DataContext, env: RenderEnv, key: String) {
                 if (array == null || array.isEmpty()) {
                     Text("暂无数据", color = Tokens.textSecondary, fontSize = Tokens.captionSize, modifier = Modifier.padding(12.dp))
                 } else {
-                    array.forEachIndexed { i, el -> GListItem(template, ctx.withItem(el), env, divider = i > 0) }
+                    array.take(MAX_ROWS).forEachIndexed { i, el -> GListItem(template, ctx.withItem(el), env, divider = i > 0) }
                 }
             } else {
                 node.children.forEachIndexed { i, child -> GListItem(child, ctx, env, divider = i > 0) }
