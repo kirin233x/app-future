@@ -32,8 +32,9 @@ private val tabs = listOf(
 /** 导航 */
 internal val navigationDemos = DemoGroup("导航", listOf(
     ComponentDemo("tabbar", "底部标签栏", "TabBar", AppIcons.LAYERS, "沉浸光感：玻璃胶囊 + 流动光晕，内容从下面透过去；上滑浏览自动收起",
-        code = "TabScaffold(tabs, bottomInset) { key ->\n    val list = rememberLazyListState()\n    TabBarScrollEffect(list)   // 随滚动收起\n    LazyColumn(state = list, contentPadding = PaddingValues(\n        bottom = TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset).dp)) { … }\n}") {
+        code = "TabScaffold(tabs, bottomInset) { key ->\n    val list = rememberLazyListState()\n    TabBarScrollEffect(list)   // 随滚动收起\n    LazyColumn(state = list, contentPadding = PaddingValues(\n        bottom = TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset).dp)) { … }\n}\n// 右侧单独的圆钮：TabScaffold(tabs, bottomInset, action = TabAction(AppIcons.SPARKLE, \"助手\") { … })") {
         DemoSection("悬浮（滚动色块试试）", plain = true) { TabBarStage(tabs) }
+        DemoSection("右侧单独的圆钮（助手、扫码）", plain = true) { TabBarWithAction(tabs.take(4)) }
         DemoSection("三项 / 关闭模糊", plain = true) { TabBarOnly(tabs.take(3), blur = false) }
         DemoSection("平铺变体", plain = true) { TabBarOnly(tabs, TabBarStyle.FLAT) }
     },

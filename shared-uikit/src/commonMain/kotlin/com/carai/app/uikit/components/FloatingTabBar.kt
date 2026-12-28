@@ -3,19 +3,23 @@ package com.carai.app.uikit.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.carai.app.core.platform.HapticType
 import com.carai.app.uikit.icons.AppIcon
+import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.MotionCurve
 import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.a11yClickable
+import com.carai.app.uikit.util.pressable
 import com.carai.app.uikit.util.rememberNativeMotion
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.interaction.MutableInteractionSource
 import com.tencent.kuikly.compose.foundation.interaction.collectIsPressedAsState
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
@@ -25,6 +29,7 @@ import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.offset
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.requiredSize
+import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.widthIn
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
@@ -37,6 +42,7 @@ import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
+import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /** 悬浮胶囊的尺寸 */
@@ -47,6 +53,8 @@ internal object FloatingBar {
     val pad = 5.dp
     val glowWidth = 112.dp
     val glowHeight = 64.dp
+    /** 胶囊和右侧圆钮的间隔 */
+    val actionGap = 10.dp
     /** 收起时整条等比缩小 */
     const val COLLAPSED_SCALE = 0.8f
 }
@@ -66,12 +74,14 @@ internal fun FloatingTabBar(
     state: TabBarState?,
     backdrop: GlassBackdrop?,
     blur: Boolean,
+    action: TabAction?,
     onSelect: (TabItem) -> Unit,
 ) {
     val index = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
     val folded = state?.collapsed == true
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
-        Box(
+        // 胶囊和圆钮一起缩放，收起时间隔才不会变
+        Row(
             Modifier.padding(horizontal = FloatingBar.margin).widthIn(max = FloatingBar.maxWidth).fillMaxWidth().height(FloatingBar.height)
                 .then(rememberNativeMotion(folded)).graphicsLayer {
                     val s = if (folded) FloatingBar.COLLAPSED_SCALE else 1f
@@ -79,12 +89,36 @@ internal fun FloatingTabBar(
                     scaleY = s
                     transformOrigin = TransformOrigin(0.5f, 1f)
                 },
+            horizontalArrangement = Arrangement.spacedBy(FloatingBar.actionGap),
         ) {
-            GlassBackground(Modifier.matchParentSize(), cornerRadius = FloatingBar.height / 2, backdrop = backdrop, blur = blur)
-            Box(Modifier.matchParentSize().clip(Pill)) { TabIndicator(items.size, index) }
-            Row(Modifier.fillMaxSize().padding(horizontal = FloatingBar.pad)) {
-                items.forEachIndexed { i, item -> FloatingTabItem(item, i == index, folded, Modifier.weight(1f).fillMaxHeight(), onSelect) }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                GlassBackground(Modifier.matchParentSize(), cornerRadius = FloatingBar.height / 2, backdrop = backdrop, blur = blur)
+                Box(Modifier.matchParentSize().clip(Pill)) { TabIndicator(items.size, index) }
+                Row(Modifier.fillMaxSize().padding(horizontal = FloatingBar.pad)) {
+                    items.forEachIndexed { i, item -> FloatingTabItem(item, i == index, folded, Modifier.weight(1f).fillMaxHeight(), onSelect) }
+                }
             }
+            if (action != null) TabActionButton(action, FloatingBar.height) {
+                GlassBackground(Modifier.fillMaxSize(), cornerRadius = FloatingBar.height / 2, backdrop = backdrop, blur = blur)
+            }
+        }
+    }
+}
+
+/** [TabAction] 的圆钮，底部和侧边导航共用，[background] 画各自的底 */
+@Composable
+internal fun TabActionButton(action: TabAction, size: Dp, background: @Composable () -> Unit) {
+    Box(
+        action.modifier.size(size).a11y(action.label).pressable(scale = 0.92f) {
+            Kit.core.system.vibrate(HapticType.LIGHT)
+            action.onClick()
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        background()
+        Box {
+            AppIcon(action.icon, size = AppDimens.iconL, tint = AppColors.brand, filled = true)
+            action.badge?.let { TabBadge(it) }
         }
     }
 }

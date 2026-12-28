@@ -13,6 +13,7 @@ import com.carai.app.uikit.components.LargeTitle
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.ScrollTopBar
 import com.carai.app.uikit.components.SubHeader
+import com.carai.app.uikit.components.TabAction
 import com.carai.app.uikit.components.TabBarDefaults
 import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.components.TabBarStyle
@@ -93,6 +94,13 @@ internal fun TabBarStage(items: List<TabItem>) = DemoStage(440.dp) {
 internal fun TabBarOnly(items: List<TabItem>, style: TabBarStyle = TabBarStyle.FLOATING, blur: Boolean = true) {
     var key by remember { mutableStateOf(items.first().key) }
     AppTabBar(items, key, style = style, blur = blur) { key = it.key }
+}
+
+@Composable
+internal fun TabBarWithAction(items: List<TabItem>) {
+    val overlay = LocalOverlay.current
+    var key by remember { mutableStateOf(items.first().key) }
+    AppTabBar(items, key, action = TabAction(AppIcons.SPARKLE, "助手", badge = "") { overlay.toast("打开助手") }) { key = it.key }
 }
 
 @Composable

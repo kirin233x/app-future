@@ -17,7 +17,7 @@
 ## 已经自动处理的
 
 - 折叠、旋转、分屏时**页面不重建**，滚动位置、输入内容、Tab 状态都保留。
-- `TabScaffold`：宽屏自动换侧边导航（`NavRail`）。
+- `TabScaffold`：宽屏自动换侧边导航（`NavRail`），单独的圆钮（`action`）放在最下面，横屏放不下时跟在各项后面。
 - `SplitLayout`：半折叠时沿折痕分栏。
 - `PagingStaggeredGrid`：按宽度加列。
 - 弹窗、底部面板、提示条：宽屏上限宽居中。

@@ -54,6 +54,7 @@ TabScaffold(tabs, bottomInset) { key ->
     LazyColumn(state = list, contentPadding = PaddingValues(
         bottom = TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset).dp)) { … }
 }
+// 右侧单独的圆钮：TabScaffold(tabs, bottomInset, action = TabAction(AppIcons.SPARKLE, "助手") { … })
 
 // 顶部导航栏
 AppTopBar("订单", topInset, actions = listOf(

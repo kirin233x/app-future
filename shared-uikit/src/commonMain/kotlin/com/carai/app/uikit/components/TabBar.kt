@@ -58,6 +58,20 @@ data class TabItem(
     val iconContent: (@Composable (selected: Boolean) -> Unit)? = null,
 )
 
+/**
+ * 和 Tab 隔开的一个圆钮，如助手、扫码：点击是执行动作，不切换 Tab，也没有选中状态。侧边导航时放在最下面。
+ * @param label 不显示，给读屏软件读
+ * @param badge 同 [TabItem.badge]
+ * @param modifier 挂在圆钮上，如引导的锚点
+ */
+class TabAction(
+    val icon: IconData,
+    val label: String,
+    val badge: String? = null,
+    val modifier: Modifier = Modifier,
+    val onClick: () -> Unit,
+)
+
 enum class TabBarStyle {
     /** 沉浸光感：悬浮玻璃胶囊，内容从下面透过去 */
     FLOATING,
@@ -92,6 +106,7 @@ object TabBarDefaults {
  * ```
  * @param state 滚动收起，null 不收起
  * @param blur 关闭后用不透明胶囊
+ * @param action 右侧单独的圆钮，只有 [TabBarStyle.FLOATING] 支持
  */
 @Composable
 fun AppTabBar(
@@ -103,6 +118,7 @@ fun AppTabBar(
     state: TabBarState? = null,
     backdrop: GlassBackdrop? = null,
     blur: Boolean = true,
+    action: TabAction? = null,
     onSelect: (TabItem) -> Unit,
 ) {
     val select: (TabItem) -> Unit = {
@@ -121,7 +137,7 @@ fun AppTabBar(
                     Modifier.fillMaxWidth().height(FloatingBar.height + (bottom + 28f).dp)
                         .background(Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.55f), 1f to bg.copy(alpha = 0.96f))),
                 )
-                FloatingTabBar(items, selectedKey, Modifier.fillMaxWidth().padding(bottom = bottom.dp), state, backdrop, blur, select)
+                FloatingTabBar(items, selectedKey, Modifier.fillMaxWidth().padding(bottom = bottom.dp), state, backdrop, blur, action, select)
             }
         }
     }
@@ -162,7 +178,8 @@ private fun FlatTabBar(items: List<TabItem>, selectedKey: String, bottomInset: F
  * ```
  * 窗口够宽（折叠屏展开、平板）或很矮（手机横屏）时自动换成左侧导航，[adaptive] = false 关闭；内容区不重建，滚动位置和输入都保留。
  * [onSelected] 每次换 Tab 都回调，第一次显示时也会。
- * [requestedKey] 是外部要求切到的 Tab（如 Router.toMain("me")），切换后回调 [onRequestHandled]；不触发 [onTabChanged]，它只表示用户点击。
+ * [action] 是和 Tab 隔开的一个圆钮（助手、扫码），见 [TabAction]。
+ * [requestedKey] 是外部要求切到的 Tab（如 Router.toMain("service")），切换后回调 [onRequestHandled]；不触发 [onTabChanged]，它只表示用户点击。
  */
 @Composable
 fun TabScaffold(
@@ -177,6 +194,7 @@ fun TabScaffold(
     state: TabBarState = rememberTabBarState(),
     blur: Boolean = true,
     adaptive: Boolean = true,
+    action: TabAction? = null,
     content: @Composable (key: String) -> Unit,
 ) {
     val window = LocalWindowInfo.current
@@ -214,8 +232,8 @@ fun TabScaffold(
                 }
             }
         }
-        if (rail) NavRail(items, selected.value, Modifier.align(Alignment.CenterStart), onSelect = select)
-        else AppTabBar(items, selected.value, bottomInset, Modifier.align(Alignment.BottomCenter), style, state = if (style == TabBarStyle.FLOATING) state else null, backdrop = backdrop, blur = blur, onSelect = select)
+        if (rail) NavRail(items, selected.value, Modifier.align(Alignment.CenterStart), bottomInset, action, onSelect = select)
+        else AppTabBar(items, selected.value, bottomInset, Modifier.align(Alignment.BottomCenter), style, state = if (style == TabBarStyle.FLOATING) state else null, backdrop = backdrop, blur = blur, action = action, onSelect = select)
     }
 }
 
