@@ -127,6 +127,12 @@ internal abstract class PageTest {
         perf?.endFrame(main)
     }
 
+    /** 等到 [done]，最多 20 秒真实时间。模拟请求和协程的 delay 用真实时间，[advance] 推进的是虚拟时间：机器越快，固定的时长越不够 */
+    protected fun advanceUntil(done: () -> Boolean) {
+        val deadline = System.nanoTime() + 20_000_000_000
+        while (!done() && System.nanoTime() < deadline) advance(100)
+    }
+
     protected var keyboard = 0
 
     protected fun fields(v: View): List<KRTextFieldView> = listOfNotNull(v as? KRTextFieldView) + if (v is ViewGroup) (0 until v.childCount).flatMap { fields(v.getChildAt(it)) } else emptyList()

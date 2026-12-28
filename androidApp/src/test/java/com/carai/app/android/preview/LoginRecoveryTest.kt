@@ -23,12 +23,12 @@ internal class LoginRecoveryTest : PageTest() {
         fun shown() = screenReaderNodes(root).map { it.label }
         // 页面打开了，第一个请求还没回来时登录失效
         sessions.logout(LogoutReason.UNAUTHORIZED)
-        advance(2_000)
+        advanceUntil { "去登录" in shown() }
         assertTrue("${shown()}", "去登录" in shown())
         assertFalse("重新加载没有用，不该出现：${shown()}", "重新加载" in shown())
 
         sessions.login(Session("again", user = User("u1", "预览用户", "13800138000")))
-        advance(2_000)
+        advanceUntil { shown().any { "13800000000" in it || "138****0000" in it } }
         assertFalse("登录后要自己重新加载：${shown()}", "去登录" in shown())
         assertTrue("${shown()}", shown().any { "138****0000" in it || "13800000000" in it })
         controller.pause().stop().destroy()

@@ -15,16 +15,18 @@ import java.io.File
 
 /** 测试用的系统相册：用真的 SQLite 执行查询条件，排序、分页、按相册筛选写错了都会测出来。共 200 项，每 10 项有 1 个视频，最新的在前 */
 internal class FakeAlbum : ContentProvider() {
-    private val db = SQLiteDatabase.create(null)
+    /** 真的有人读相册时才建 */
+    private val db by lazy { SQLiteDatabase.create(null).also(::fill) }
 
-    override fun onCreate(): Boolean {
+    override fun onCreate() = true
+
+    private fun fill(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE files(_id INTEGER, media_type INTEGER, bucket_id TEXT, bucket_display_name TEXT, duration INTEGER, _size INTEGER, date_added INTEGER)")
-        for (i in 1..COUNT) add(i, video = i % 10 == 7, camera = i % 4 != 0, size = 1_000)
-        add(COUNT + 1, video = false, camera = true, size = 0) // 没下载完的
-        return true
+        for (i in 1..COUNT) add(db, i, video = i % 10 == 7, camera = i % 4 != 0, size = 1_000)
+        add(db, COUNT + 1, video = false, camera = true, size = 0) // 没下载完的
     }
 
-    private fun add(id: Int, video: Boolean, camera: Boolean, size: Int) = db.execSQL(
+    private fun add(db: SQLiteDatabase, id: Int, video: Boolean, camera: Boolean, size: Int) = db.execSQL(
         "INSERT INTO files VALUES(?,?,?,?,?,?,?)",
         arrayOf<Any?>(id, if (video) 3 else 1, if (camera) "11" else "22", if (camera) "Camera" else "Screenshots", if (video) id * 1_000 else null, size, 1_000 + id),
     )

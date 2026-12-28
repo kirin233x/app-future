@@ -20,7 +20,7 @@ internal class MediaPickerPageTest : PageTest() {
         val controller = open("""{"images":2,"videos":1,"total":3}""")
         val root = controller.get().window.decorView
         fun nodes() = screenReaderNodes(root).map { it.label }
-        advance(2_000)
+        advanceUntil { "选择图片" in nodes() }
         assertTrue("${nodes()}", nodes().any { "完成（0/3）" in it })
         fun tapCell(column: Int, row: Int) {
             // 三列，选择圈在每格右上角
@@ -47,9 +47,9 @@ internal class MediaPickerPageTest : PageTest() {
         val app = controller.get().application
         val root = controller.get().window.decorView
         fun nodes() = screenReaderNodes(root).map { it.label }
-        advance(1_000)
+        advanceUntil { shadowOf(controller.get()).lastRequestedPermission != null }
         controller.get().let { it.onRequestPermissionsResult(shadowOf(it).lastRequestedPermission.requestCode, emptyArray(), intArrayOf()) }
-        advance(1_000)
+        advanceUntil { "去设置" in nodes() }
         assertTrue("${nodes()}", nodes().any { "看不到你的相册" in it })
         assertFalse("${nodes()}", nodes().any { "完成" in it })
         FakeAlbum.allow(app, all = false)
@@ -57,7 +57,7 @@ internal class MediaPickerPageTest : PageTest() {
         gesture(root, x, y, x, y, 60)
         advance(300)
         controller.pause().resume()
-        advance(2_000)
+        advanceUntil { nodes().any { "选择更多" in it } }
         assertTrue("${nodes()}", nodes().any { "完成（0/9）" in it })
         assertEquals("只允许一部分时给选择更多的入口", 1, nodes().count { "选择更多" in it })
         controller.pause().stop().destroy()

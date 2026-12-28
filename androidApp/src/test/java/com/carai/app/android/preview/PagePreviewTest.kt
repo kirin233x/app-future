@@ -278,8 +278,9 @@ internal class PagePreviewTest : PageTest() {
         advance(100)
 
         controller = open("car")
-        advance(3_000)
         val root = controller.get().window.decorView
+        advanceUntil { root.shows("切换车辆") }
+        advance(500) // 出现动画
         assertTrue("第一步", root.shows("切换车辆"))
         gesture(root, 300f, 500f, 300f, 500f, 60)
         advance(800)
