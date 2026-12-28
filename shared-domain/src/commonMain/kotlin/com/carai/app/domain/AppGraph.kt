@@ -47,6 +47,7 @@ import com.carai.app.domain.assistant.understand.LocalUnderstanding
 import com.carai.app.domain.assistant.understand.TinyIntentModel
 import com.carai.app.domain.auth.AuthInterceptor
 import com.carai.app.domain.auth.AuthRepository
+import com.carai.app.domain.auth.DeleteAccountUseCase
 import com.carai.app.domain.auth.LoginUseCase
 import com.carai.app.domain.auth.LogoutUseCase
 import com.carai.app.domain.auth.RemoteAuthRepository
@@ -316,6 +317,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     val sendSmsCode get() = SendSmsCodeUseCase(authRepository)
     val login get() = LoginUseCase(authRepository, sessionManager)
     val logout get() = LogoutUseCase(sessionManager)
+    val deleteAccount get() = DeleteAccountUseCase(authRepository, sessionManager, settings, uploads, verifier, core)
 
     private var started = false
     private val telemetry by lazy { Telemetry(core, sessionManager, agreements, env) { HttpCrashUploader(apiClient) } }

@@ -15,6 +15,7 @@ enum class SensitiveAction(val id: String) {
     SHARE_VEHICLE("share_vehicle"),
     UNBIND_VEHICLE("unbind_vehicle"),
     PAY("pay"),
+    DELETE_ACCOUNT("delete_account"),
 }
 
 /** 一次验证。[challenge] 是服务端生成的随机内容，只能用一次；[phone] 是脱敏的手机号 */

@@ -10,6 +10,7 @@ import com.carai.app.core.time.AppClock
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.SessionTokens
 import com.carai.app.domain.session.User
+import com.carai.app.domain.verify.VerifyTicket
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -48,6 +49,8 @@ interface AuthRepository {
     suspend fun profile(): AppResult<User>
     /** 用 refreshToken 换新令牌 */
     suspend fun refresh(refreshToken: String): AppResult<SessionTokens>
+    /** 注销当前账号，服务端核对 [ticket] */
+    suspend fun deleteAccount(ticket: VerifyTicket): AppResult<Unit>
 }
 
 /** 真实后端实现：接口统一返回 `{code, message, data}`，见 [ApiEnvelope] */
@@ -81,10 +84,14 @@ class RemoteAuthRepository(
     override suspend fun profile(): AppResult<User> =
         http.get<ApiEnvelope<User>>(Api.PROFILE).unwrap()
 
+    override suspend fun deleteAccount(ticket: VerifyTicket): AppResult<Unit> =
+        http.post<ApiEnvelope<Boolean>>(Api.DELETE_ACCOUNT, headers = ticket.headers).unwrap().map { }
+
     object Api {
         const val SMS_CODE = "/auth/sms-code"
         const val LOGIN = "/auth/login"
         const val REFRESH = "/auth/refresh"
         const val PROFILE = "/user/profile"
+        const val DELETE_ACCOUNT = "/user/deletion"
     }
 }

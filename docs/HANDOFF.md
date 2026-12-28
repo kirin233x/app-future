@@ -79,10 +79,11 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | App 链接域名 `app.example.com` | `Pages.kt` 的 `LINK_HOST`、`AndroidManifest.xml`、鸿蒙 `module.json5`、iOS Associated Domains（[router](modules/router.md)） |
 | 分享链接的网页 | 帖子 `/post/:id`、商品 `/product/:id` 的分享地址用上面的链接域名，网页端要有对应页面给没装 App 的人看 |
 | 协议正文 | `shared-domain/.../agreement/Agreements` |
+| 注销账号 | 后端提供 `POST /user/deletion`（[business](modules/business.md)）；注销后果的说明（`me_delete_account_*`）要法务和运营确认 |
 | 后端接口 | 全部是 Mock，路径与字段是自拟的，清单见 [business](modules/business.md) |
 | 网页域名规则 | `shared-domain/.../web/AppWeb.kt` 的 `WebSites`，也可用远程配置下发（[web](modules/web.md)） |
 | 网页免登录 | 后端要提供 `POST /auth/web-ticket`（[web](modules/web.md)） |
-| 敏感操作验证 | 后端按 [verify](modules/verify.md) 提供接口并核对签名；目前只有 Mock，业务接口还没有要求凭证 |
+| 敏感操作验证 | 后端按 [verify](modules/verify.md) 提供接口并核对签名；目前只有 Mock；已接入注销账号，其他业务接口还没有要求凭证 |
 | 服务页运营楼层 | 后端按 [ops-card](guide/ops-card.md) 在 `/service/home` 下发 `floor`，并在 `/app/config` 打开实验 `service_floor`；现在是 Mock |
 | 灰度实验 | 后端按 [config](modules/config.md) 的「实验」下发 `experiments`，曝光数据收 `experiment_exposure` |
 | 开屏 / 首页弹窗 | 后端按 [promotion](modules/promotion.md) 提供 `/app/promotions`；现在是 Mock 的示例活动 |
@@ -109,7 +110,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 
 **对照理想 / 蔚来 / 特斯拉 / 小鹏的功能**：做了哪些、哪些没做和原因，见 [competitor-gap](product/competitor-gap.md)。车辆相关接口目前都是 Mock，字段要和后端对齐。
 
-**还没做的业务**：注销账号（应用商店要求有注册就要能注销；改动已写好，涉及登录文件，等负责人确认后合入，注销后果的说明要法务确认）、支付（要先选渠道，再接三端 SDK；入口在 `order/OrderDetailPage.kt`）、服务页的 ETC / 发票 / 数字钥匙。路线见 [car-app-plan](product/car-app-plan.md)。
+**还没做的业务**：支付（要先选渠道，再接三端 SDK；入口在 `order/OrderDetailPage.kt`）、服务页的 ETC / 发票 / 数字钥匙。路线见 [car-app-plan](product/car-app-plan.md)。
 
 ## 6. 代码生成工具
 | 生成什么 | 命令 | 何时跑 |

@@ -71,7 +71,8 @@ class SensitiveVerifier(
 
     private fun keyId(): String? = currentUserId()?.let { store.get(storeKey(it)) }
 
-    private fun forget(user: String) {
+    /** 只删手机上的，不通知服务端 */
+    internal fun forget(user: String) {
         keys.remove(alias(user))
         store.remove(storeKey(user))
         changes.value++

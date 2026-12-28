@@ -162,6 +162,7 @@
 | 反馈 / 上传 | `GET·POST /feedback`、`POST /files`（带 `Idempotency-Key` 时重传只存一份；multipart：`file`、`scene`，`scene` 见 `UploadScene`，网页上传的是 `web`） |
 | 网页登录 | `POST /auth/web-ticket`，要求见 [web](web.md) |
 | 社区 | `GET·POST /posts`（发帖带 `Idempotency-Key`，重复的返回第一次的结果）、`GET /topics/posts?name`（话题下的帖子，新的在前）、`GET /posts/{id}`、`GET·POST /posts/{id}/comments`（`replyToId` 回复某条，返回带 `replyTo`）、`DELETE /posts/{id}/comments/{commentId}`、`PUT /posts/{id}/like` |
+| 注销账号 | `POST /user/deletion`，请求头带 [敏感操作凭证](verify.md)（操作 `delete_account`）。有没处理完的订单等不能注销时返回业务错误，`message` 直接给用户看。成功后 `DeleteAccountUseCase` 清掉本机上这个账号的数据：**新增按账号存在本机的数据时，键里把用户 id 单独作为一段**（`xxx.<id>.yyy`），放在 `KvIds.DEFAULT` / `RECENT` / `SETTINGS`，就会一起清掉 |
 | 个人资料 | `PUT /user/profile`（`nickname` / `avatar`，只传要改的），返回改完的资料；头像先走 `/files`，`scene=avatar` |
 | 积分 | `GET /user/points`（变动明细，新的在前，正数获得、负数使用）；余额在 `GET /user/assets`；签到 `GET /user/check-in`（`{streak, checkedToday, rewards}`，规则和「今天」都由服务端定）、`POST /user/check-in`（返回签完的进度，重复签返回业务错误） |
 | 作者与治理 | `GET /authors/{id}`、`GET /authors/{id}/posts`、`PUT /authors/{id}/follow`、`GET /user/following`、`POST /reports`；屏蔽名单在通知设置里（`/notification/prefs` 的 `blockedSenders`），**信息流、搜索、评论接口也要按它过滤** |

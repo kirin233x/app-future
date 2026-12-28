@@ -7,19 +7,34 @@ import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.errorOrNull
+import com.carai.app.core.result.getOrNull
+import com.carai.app.core.storage.KvIds
 import com.carai.app.core.time.FixedClock
 import com.carai.app.domain.api.MockApi
+import com.carai.app.domain.community.PostDraft
+import com.carai.app.domain.message.MessageSender
 import com.carai.app.domain.session.LogoutReason
+import com.carai.app.domain.session.Session
+import com.carai.app.domain.session.User
+import com.carai.app.domain.contract.ViewedItem
+import com.carai.app.domain.contract.ViewedKind
+import com.carai.app.domain.upload.UploadScene
+import com.carai.app.domain.verify.SensitiveAction
+import com.carai.app.domain.verify.VerifyTicket
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 
 class AuthTest {
+    private fun AppGraph.notificationSettings() = message.notificationSettings
     private val kvFactory = InMemoryKeyValueStoreFactory()
     private val secure = InMemorySecureStore()
     private val clock = FixedClock(Instant.parse("2026-12-10T00:00:00Z"))
@@ -49,6 +64,52 @@ class AuthTest {
     @Test
     fun loginCodeCanBeSent() = runTest {
         assertNull(graph().sendSmsCode("13812345678").errorOrNull())
+    }
+
+    @Test
+    fun deletingTheAccountClearsItsLocalDataOnlyAfterSuccess() = runTest {
+        val g = graph()
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        val uid = g.sessionManager.current!!.user.id
+        g.settings.lastPhone = "13812345678"
+        g.core.drafts.save("post", PostDraft("草稿"), PostDraft.serializer())
+        g.searchHistory("mall").add("脚垫")
+        g.user.browsing.record(ViewedItem(ViewedKind.POST, "p1", "帖子"))
+        g.notificationSettings().block(MessageSender("a1", "某人"))
+        backgroundScope.launch { g.uploads.upload("post-1", "a.jpg", UploadScene.POST) }
+        testScheduler.runCurrent()
+        val other = "draft.${uid}9.post"
+        g.core.kv(KvIds.RECENT).putString(other, "别人的")
+        assertTrue(g.uploads.tasks.value.isNotEmpty())
+
+        assertNotNull(g.deleteAccount(VerifyTicket("")).errorOrNull())
+        assertTrue(g.sessionManager.isLoggedIn && g.core.drafts.load("post", PostDraft.serializer()) != null, "失败时不能清数据")
+
+        val v = g.verifier.start(SensitiveAction.DELETE_ACCOUNT).getOrNull()!!
+        assertNull(g.deleteAccount(g.verifier.bySms(v, MockApi.MOCK_SMS_CODE).getOrNull()!!).errorOrNull())
+        assertFalse(g.sessionManager.isLoggedIn)
+        assertNull(g.settings.lastPhone)
+        assertTrue(g.searchHistory("mall").items.value.isEmpty() && g.core.offline.tasks.value.isEmpty() && g.uploads.tasks.value.isEmpty())
+        val left = listOf(KvIds.DEFAULT, KvIds.RECENT, KvIds.SETTINGS).flatMap { g.core.kv(it).keys() }.filter { uid in it }
+        assertEquals(listOf(other), left, "只留下别的账号的")
+        // 同一个手机号重新注册，看不到以前的数据
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        assertNull(g.core.drafts.load("post", PostDraft.serializer()))
+        assertTrue(g.user.browsing.items.value.isEmpty() && g.notificationSettings().prefs.value.blockedSenders.isEmpty())
+    }
+
+    /** 等服务端结果时换了账号：新账号不能被退出 */
+    @Test
+    fun deletingDoesNotSignOutAnAccountThatSignedInMeanwhile() = runTest {
+        val g = graph()
+        g.login("13812345678", MockApi.MOCK_SMS_CODE)
+        val deleting = async { g.deleteAccount(VerifyTicket("ticket-1")) }
+        testScheduler.runCurrent()
+        g.sessionManager.login(Session("mock-token-2", user = User("u2", "u2")))
+        g.core.drafts.save("post", PostDraft("新账号"), PostDraft.serializer())
+        assertNull(deleting.await().errorOrNull())
+        assertEquals("u2", g.sessionManager.current?.user?.id)
+        assertNotNull(g.core.drafts.load("post", PostDraft.serializer()))
     }
 
     @Test

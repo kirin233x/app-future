@@ -47,7 +47,9 @@ private class VerifyFlow(private val graph: AppGraph, private val overlay: Overl
             }
         }
         val ticket = bySms(verification) ?: return null
-        if (action == SensitiveAction.ENABLE_BIOMETRIC || shouldOffer()) enable(verification)
+        // 账号马上就没了，不用再问要不要开通指纹
+        val offer = action != SensitiveAction.DELETE_ACCOUNT
+        if (action == SensitiveAction.ENABLE_BIOMETRIC || offer && shouldOffer()) enable(verification)
         return ticket
     }
 

@@ -133,6 +133,7 @@ internal class SettingsPage : AppPage() {
                                 }
                             })
                         })
+                        if (session != null) ListItem(i18n("me_delete_account"), icon = AppIcons.DELETE, onClick = { Router.push(Pages.DELETE_ACCOUNT) })
                         ListItem(i18n("me_withdraw_privacy_consent"), icon = AppIcons.SHIELD, onClick = {
                             scope.launch {
                                 if (overlay.confirm(i18n("me_confirm_withdraw"), i18n("me_revoke_privacy_hint"), confirmText = i18n("me_withdraw"), cancelText = i18n("ui_cancel"), destructive = true)) {

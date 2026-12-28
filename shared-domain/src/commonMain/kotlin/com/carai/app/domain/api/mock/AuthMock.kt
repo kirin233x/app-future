@@ -16,6 +16,7 @@ import com.carai.app.domain.auth.RefreshRequest
 import com.carai.app.domain.auth.RefreshResponse
 import com.carai.app.domain.auth.RemoteAuthRepository.Api
 import com.carai.app.domain.session.User
+import com.carai.app.domain.verify.VerifyTicket
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -31,6 +32,9 @@ internal fun MockHttpEngine.installAuth() {
     route(HttpMethod.POST, Api.REFRESH) { req ->
         val token = req.body<RefreshRequest>().refreshToken
         if (!token.startsWith("mock-refresh-")) fail(40101, "登录已过期") else ok(RefreshResponse("mock-token-${Ids.short()}", token, 7_200, 604_800))
+    }
+    route(HttpMethod.POST, Api.DELETE_ACCOUNT) { req ->
+        req.authed { if (req.header(VerifyTicket.HEADER).orEmpty().startsWith("ticket-")) ok(true) else fail(40302, "请先验证身份") }
     }
     route(HttpMethod.GET, Api.PROFILE) { req -> req.authed { ok(User("u_me", "车主")) } }
     route(HttpMethod.GET, "/app/echo") { req ->
