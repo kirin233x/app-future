@@ -16,7 +16,22 @@
 | AI-04 | P1 | 按唯一标识选择和重查操作 | 已修复，待复审 | `DiagnosisEvidenceTest`：`sameMomentDifferentCommands`、`sameMomentDifferentSources`、`orderOfRecordsDoesNotMatter`、`repeatedCommandIsAsked`、`staleReferencesAreRefused`、`referencesAreNotGivenToTheModel`。修复前 4 条失败（选错记录、按时间冒充、多次时默认取最近一次），修复后通过；全部单测 536 条通过。改法：按钮改带会话内的临时编号 `CommandEvidence.ref`，失效就重新问。**遗留**：两种来源仍没有能对上的编号，要后端提供；一次最多列出最近 4 次。提交 `e3d7fdd` |
 | AI-05 | P1 | 保留反向操作的判定证据 | 已修复，待复审 | `DiagnosisEvidenceTest`：`reversalKeepsItsEvidence`（3 到 9 次失败、多次反向操作，含恰好 6 条和超过 6 条）、`cloudGetsTheSameReversal`。修复前都失败（6 条以上抛 `NoSuchElementException`，恰好超出 1 条时问的那次不见了），修复后通过；全部单测 538 条通过。改法：判定时把依据放进 `Diagnosis.against`，截断时优先保留。**遗留**：用车记录最多翻 3 页，再早的不参与判定，卡片会写明没有查全。用车记录没查全时不再说「没有查到失败」（`missingRecordsMeanUncertain`）。提交 `fbf2b5d`、`d015ad4` |
 | AI-06 | P2 | 校验关键业务数据的字段与单位 | 已修复，待复审 | `NumberCheckTest`（12 条）：`valueOfAnotherField`、`rightNumberWrongUnit`、`otherWaysToWriteIt`、`missingValueIsNotFilledIn`、`statesMustMatch`、`acrossTurns`、`calculatedResults`、`money`、`ordinaryAnswersAreFree`、`staleReportsCarryTheirTime`、`nothingWrongIsShownWhileStreaming`（含最终内容和回放）、`cardsAreCheckedToo`。修复前先写的 11 条全部失败，修复后通过；全部单测 551 条通过。改法：每个字段登记名称、单位、上报时间，回答按这些检查，对不上的不显示。**遗留**：按固定写法认，认不出中文数字、绕着说的话和没登记的叫法；算出来的数只核对数值和单位，不核对说的是哪一项；表格只看行名，不看表头。需要真实模型盲测。提交 `231cf75` |
-| AI-07 | P2 | 限制主动提醒去重记录的生命周期 | 已修复，待复审 | `UnlockNoticeTest` 新增 `rememberedFailuresAreBounded`、`manyFailuresInOneWindow`、`rememberedFailuresBelongToOneLogin`、`failuresUnderAnOpenNoticeAreTheSameProblem`、`sameFailuresNeverComeBack`。前 4 条修复前失败，修复后通过；最后一条修复前后都通过，防止清理后重复提醒。原有 8 条（重复回调、超时、成功撤回、24 小时静默等）没有改动，全部通过；全部单测 556 条通过。改法：只记 10 分钟内的、最多 50 条（等于 `CommandLedger.CAPACITY`），换车保留、重新登录清掉；提醒还在时又失败的算同一个问题。**遗留**：清理发生在下一次有控车变化时，之前最多留 50 条在内存里。提交见本表这一行的 git 记录 |
+| AI-07 | P2 | 限制主动提醒去重记录的生命周期 | 已修复，待复审 | `UnlockNoticeTest` 新增 `rememberedFailuresAreBounded`、`manyFailuresInOneWindow`、`rememberedFailuresBelongToOneLogin`、`failuresUnderAnOpenNoticeAreTheSameProblem`、`sameFailuresNeverComeBack`。前 4 条修复前失败，修复后通过；最后一条修复前后都通过，防止清理后重复提醒。原有 8 条（重复回调、超时、成功撤回、24 小时静默等）没有改动，全部通过；全部单测 556 条通过。改法：只记 10 分钟内的、最多 50 条（等于 `CommandLedger.CAPACITY`），换车保留、重新登录清掉；提醒还在时又失败的算同一个问题。**遗留**：清理发生在下一次有控车变化时，之前最多留 50 条在内存里。提交 `74c93fb` |
+
+## 修复后的验证（2026-12-29，代码到 `74c93fb`）
+
+| 检查 | 结果 |
+|---|---|
+| `scripts/verify.sh --host` | 通过：铁律检查；单测 shared-core 327 条、shared-domain 556 条；androidApp 114 条，其中 5 条按开关跳过（修复前就有，没有新增）；Android 打包；鸿蒙 Kotlin 编译 |
+| 截图基线 | 和基线一致，没有更新基线 |
+| iOS | 在 Linux 上对 `74c93fb` 编译 `IosArm64`、`IosSimulatorArm64` 共享代码，通过。整包编译在 CI 最近一次通过的是 `fbf2b5d`（AI-05） |
+| CI | [fbf2b5d](https://github.com/kirin233x/app-future/actions/runs/52426433505) 三个任务全部通过；[74c93fb](https://github.com/kirin233x/app-future/actions/runs/52429244001) 的 Android 和鸿蒙通过，iOS 被取消，没有跑 |
+| 架构检查 | 通过：助手的公共代码不认识具体业务，车门、控车的说法由爱车模块登记（`Claim`）。[原有] `AssistantSession.kt` 512 行，接近上限 |
+| 原有测试 | 没有删除、跳过或放宽。改过两处：`AssistantSessionTest` 的样例查询补上字段登记；`QueryOutputTest` 登记了几个平时没有值的新字段 |
+
+没有验证：鸿蒙 HAP、三端真机、真实模型、真实后端。真实模型盲测之前，正式环境先关 `assistant_cloud_cards_enabled`，关掉后用本地默认卡片，`AssistantFallbackTest` 试过。
+
+**没有宣布冻结，交独立复审。**
 
 ### AI-01 · 本地回答可能随无关问题发往云端
 
