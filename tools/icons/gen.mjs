@@ -1,10 +1,13 @@
 // 由 icons.json 生成 shared-uikit 的 AppIcons.kt。用法见 docs/HANDOFF.md：cd tools/icons && npm i && npm run gen
 import { readFileSync, writeFileSync } from 'node:fs'
 import svgpath from 'svgpath'
+import { thin } from './thin.mjs'
 
 const spec = JSON.parse(readFileSync('icons.json', 'utf8'))
 const OUT = '../../shared-uikit/src/commonMain/kotlin/com/carai/app/uikit/icons/AppIcons.kt'
 const GRID = 24
+/** 线宽。MingCute 原稿是 2，收细到这个值；自绘图标按它描边（AppIcon.kt 里的线宽要一致） */
+const STROKE = 1.5
 
 // 归一化到 24×24，只留 M L C Q Z 绝对坐标：圆弧、相对坐标、简写都在这里展开，运行时解析保持简单
 function normalize(d, box) {
@@ -44,7 +47,8 @@ for (const [group, icons] of Object.entries(spec)) {
     if (src.startsWith('m:')) {
       const line = outline(value + '-line')
       const fill = outline(value + '-fill')
-      args = line === fill ? `"${line}"` : `"${line}", "${fill}"`
+      const slim = normalize(thin(line, (2 - STROKE) / 2), GRID)
+      args = line === fill ? `"${slim}"` : `"${slim}", "${fill}"`
     } else args = `"${normalize(value, 24)}", stroke = true`
     lines.push(`    val ${name} = IconData("${name.toLowerCase()}", ${args})`)
   }

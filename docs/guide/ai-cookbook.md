@@ -73,8 +73,8 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 3. 两个以上业务会用的才放 `shared-uikit/.../uikit/components/`，按[组件规范](component-guidelines.md)写，并在 `ui/toolbox/catalog/` 登记演示、运行 `python3 tools/docs/gen_components.py`。
 
 ### 新图标
-1. 先在 [MingCute](https://www.mingcute.com) 找，在 `tools/icons/icons.json` 对应分类里写 `"名字": "m:图标名"`（不带 `-line` / `-fill`，实心选中态自动带上）。
-2. 没有合适的（多为车控）才自绘：写 `"名字": "d:路径"`，24×24 网格、内容占 3–21、只有描边（线宽 2、圆头圆角由代码画），细节之间至少留 2。
+1. 先在 [MingCute](https://www.mingcute.com) 找，在 `tools/icons/icons.json` 对应分类里写 `"名字": "m:图标名"`（不带 `-line` / `-fill`，实心选中态自动带上，线条会从 2 收细到 1.5）。
+2. 没有合适的（多为车控）才自绘：写 `"名字": "d:路径"`，24×24 网格、内容占 3–21、只有描边（线宽 1.5、圆头圆角由代码画），细节之间至少留 2。
 3. 执行 `cd tools/icons && npm i && npm run gen`，用 `scripts/preview.sh 'component_demo?id=icons'` 看和旁边的图标粗细、大小是否一致。
 
 不能用字符、emoji、图片代替，不能混用别的图标库，也不能照描其他 App 的图标。

@@ -1,5 +1,5 @@
 {
-  "_说明": "图标清单：Kotlin 常量名 → 来源。m:名字 = MingCute（Apache 2.0，线性 + 实心选中态）；d:路径 = 自绘（24×24，描边 2，圆头圆角，没有实心版）。改完运行 npm run gen",
+  "_说明": "图标清单：Kotlin 常量名 → 来源。m:名字 = MingCute（Apache 2.0，线性 + 实心选中态）；d:路径 = 自绘（24×24，描边 1.5，圆头圆角，没有实心版）。改完运行 npm run gen",
   "通用": {
     "BACK": "m:left", "ARROW_RIGHT": "m:right", "ARROW_DOWN": "m:down", "ARROW_UP": "m:up", "CLOSE": "m:close", "SEARCH": "m:search",
     "MORE": "m:more-1", "MORE_VERTICAL": "m:more-2", "MENU": "m:menu", "GRID": "m:grid", "ADD": "m:add", "MINUS": "m:minimize",
