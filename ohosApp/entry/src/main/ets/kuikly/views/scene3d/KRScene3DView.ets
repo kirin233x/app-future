@@ -42,16 +42,16 @@ class SceneHolder {
 }
 
 /** 绝对路径从本地读，其余从安装包读 */
-function resource(path: string): ResourceStr {
-  return path.startsWith('/') ? `file://${path}` : $rawfile(path);
-}
-
 async function readText(path: string): Promise<string> {
   if (path.startsWith('/')) {
     return await fileIo.readText(path);
   }
-  const bytes = await AppGlobal.context!.resourceManager.getRawFileContent(path);
-  return util.TextDecoder.create('utf-8').decodeToString(bytes);
+  try {
+    const bytes = await AppGlobal.context!.resourceManager.getRawFileContent(path);
+    return util.TextDecoder.create('utf-8').decodeToString(bytes);
+  } catch (e) {
+    throw new Error(`安装包里没有 ${path}，先运行 ohosApp/build_shared.sh 再打包。${String(e)}`);
+  }
 }
 
 /** 3D 模型（共享层 Scene3D 的鸿蒙落地）。协议见 docs/modules/scene3d.md，改动需三端同步 */
@@ -161,7 +161,7 @@ export class KRScene3DView extends KuiklyRenderBaseView {
     this.started = true;
     try {
       const manifest = await readText(`${this.model}/model.json`);
-      const loaded = await Scene3DRenderer.load(resource(`${this.model}/model.glb`));
+      const loaded = await Scene3DRenderer.load(`${this.model}/model.glb`);
       if (this.destroyed) {
         loaded.destroy();
         return;
@@ -170,7 +170,8 @@ export class KRScene3DView extends KuiklyRenderBaseView {
       try {
         await this.applyEnvironment();
       } catch (e) {
-        throw new Error(`场景 ${this.environment} 打不开，${String(e)}`);
+        // 没有场景车也能看，不当作失败
+        hilog.error(0x30, 'CarAI', 'scene3d environment failed: %{public}s', String(e));
       }
       // 先摆好姿势和涂装，再告诉界面，避免先闪一下白车
       this.ready = true;
@@ -210,7 +211,7 @@ export class KRScene3DView extends KuiklyRenderBaseView {
     if (dir !== this.environment || this.destroyed) {
       return;
     }
-    await target.setEnvironment(resource(`${dir}/ibl.ktx`), resource(`${dir}/skybox.ktx`), info);
+    await target.setEnvironment(`${dir}/ibl.ktx`, `${dir}/skybox.ktx`, info);
     this.requestFrame();
   }
 

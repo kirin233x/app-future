@@ -2,9 +2,9 @@ import {
   Camera, Color as SceneColor, Environment, EnvironmentBackgroundType, Geometry, Image as SceneImage, Light, LightType,
   MaterialType, MetallicRoughnessMaterial, Node, NodeType, Quaternion, SamplerAddressMode, SamplerFilter, Scene, Vec3, Vec4,
 } from '@kit.ArkGraphics3D';
-import { fileUri } from '@kit.CoreFileKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { OrbitCamera, vec3 } from './OrbitCamera';
+import { SceneFiles } from './SceneFiles';
 
 const TURN_SECONDS = 0.7;
 
@@ -86,8 +86,7 @@ export class Scene3DRenderer {
   private turns: Map<string, Turn> = new Map();
   private painted: Map<string, SceneImage> = new Map();
   private blanks: Map<string, SceneImage | null> = new Map();
-  /** 引擎认的本地地址写法，-1 = 还不知道 */
-  private static localForm: number = -1;
+  private hasSky: boolean = false;
 
   private constructor(scene: Scene, camera: Camera, sun: Light) {
     this.scene = scene;
@@ -97,8 +96,8 @@ export class Scene3DRenderer {
   }
 
   /** 模型打不开时抛异常 */
-  static async load(glb: ResourceStr): Promise<Scene3DRenderer> {
-    const scene = await Scene.load(glb);
+  static async load(glb: string): Promise<Scene3DRenderer> {
+    const scene = await SceneFiles.open(glb, (address: ResourceStr) => Scene.load(address));
     const factory = scene.getResourceFactory();
     const camera = await factory.createCamera({ name: 'view' }, { msaa: true });
     camera.nearPlane = 0.1;
@@ -120,11 +119,18 @@ export class Scene3DRenderer {
     }
   }
 
-  async setEnvironment(ibl: ResourceStr, skybox: ResourceStr, info: EnvironmentInfo): Promise<void> {
-    const factory = this.scene.getResourceFactory();
-    const next = await factory.createEnvironment({ name: 'environment' });
-    next.radianceImage = await factory.createImage({ name: 'ibl', uri: ibl });
-    next.environmentImage = await factory.createImage({ name: 'skybox', uri: skybox });
+  /** 反光图、背景图读不出来时不算失败：车照样显示，靠环境光系数和太阳照亮，背景透明 */
+  async setEnvironment(ibl: string, skybox: string, info: EnvironmentInfo): Promise<void> {
+    const next = await this.scene.getResourceFactory().createEnvironment({ name: 'environment' });
+    const radiance = await this.tryImage('ibl', ibl);
+    const sky = await this.tryImage('skybox', skybox);
+    if (radiance) {
+      next.radianceImage = radiance;
+    }
+    if (sky) {
+      next.environmentImage = sky;
+    }
+    this.hasSky = sky !== null;
     next.irradianceCoefficients = info.sh.map((c: number[]) => vec3(c));
     this.environment = next;
     this.scene.environment = next;
@@ -135,6 +141,19 @@ export class Scene3DRenderer {
     this.applyBackground();
   }
 
+  private image(name: string, path: string): Promise<SceneImage> {
+    return SceneFiles.open(path, (address: ResourceStr) => this.scene.getResourceFactory().createImage({ name: name, uri: address }));
+  }
+
+  private async tryImage(name: string, path: string): Promise<SceneImage | null> {
+    try {
+      return await this.image(name, path);
+    } catch (e) {
+      hilog.error(0x30, 'CarAI', 'scene3d environment failed: %{public}s', String(e));
+      return null;
+    }
+  }
+
   /** skybox / transparent / #RRGGBB，见 SceneStyle */
   setBackground(value: string): void {
     this.background = value;
@@ -142,7 +161,7 @@ export class Scene3DRenderer {
   }
 
   private applyBackground(): void {
-    const sky = this.background === 'skybox';
+    const sky = this.background === 'skybox' && this.hasSky;
     if (this.environment) {
       this.environment.backgroundType = sky ? EnvironmentBackgroundType.BACKGROUND_CUBEMAP : EnvironmentBackgroundType.BACKGROUND_NONE;
     }
@@ -201,33 +220,10 @@ export class Scene3DRenderer {
 
   /** 贴一张本地图片；引擎读不出来时抛异常 */
   async setTexture(material: string, path: string): Promise<void> {
-    const next = await this.loadLocal(material, path);
+    const next = await this.image(material, path);
     this.blank(material);
     this.paint(material, next, { x: 1, y: 1, z: 1, w: 1 });
     this.replace(material, next);
-  }
-
-  /**
-   * 引擎的接口文档没写本地文件用哪种地址，真机上报过 `file://` 读图失败，所以逐个试，成功的记下来以后直接用。
-   * 真机确认是哪一种后（看日志 localUri），这里只留那一种。
-   */
-  private async loadLocal(name: string, path: string): Promise<SceneImage> {
-    const forms: string[] = [path, fileUri.getUriFromPath(path), `file://${path}`];
-    const order: number[] = Scene3DRenderer.localForm >= 0 ? [Scene3DRenderer.localForm] : [0, 1, 2];
-    let reason: string = '';
-    for (const i of order) {
-      try {
-        const picture = await this.scene.getResourceFactory().createImage({ name: name, uri: forms[i] });
-        if (Scene3DRenderer.localForm < 0) {
-          Scene3DRenderer.localForm = i;
-          hilog.info(0x30, 'CarAI', 'scene3d localUri form %{public}d works', i);
-        }
-        return picture;
-      } catch (e) {
-        reason += ` [${i}] ${String(e)}`;
-      }
-    }
-    throw new Error(`本地图片读不出来：${reason}`);
   }
 
   /** 模型自带的白色底图，第一次用时记下来，换回纯色时要用 */
