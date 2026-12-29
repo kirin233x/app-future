@@ -15,7 +15,7 @@
 | AI-03 | P1 | 强制执行查询有效期 | 已修复，待复审 | `AnswerFreshnessTest` 7 条（到期前 1 毫秒、恰好到期、到期后、重新查成功和失败、同一工具两次、计算结果、过期后重试）：修复前全部失败，修复后通过；全部单测 530 条通过。改法：`Conversation` 给每份数据和每个回答记过期时间，到期后不进模型、不能引用、不能计算。**遗留**：有效期从查询时刻算起，车况里不是刚上报的部分另用 `not_live` 说明；屏幕上还没关掉的回答不会自己变灰 |
 | AI-04 | P1 | 按唯一标识选择和重查操作 | 已修复，待复审 | `DiagnosisEvidenceTest`：`sameMomentDifferentCommands`、`sameMomentDifferentSources`、`orderOfRecordsDoesNotMatter`、`repeatedCommandIsAsked`、`staleReferencesAreRefused`、`referencesAreNotGivenToTheModel`。修复前 4 条失败（选错记录、按时间冒充、多次时默认取最近一次），修复后通过；全部单测 536 条通过。改法：按钮改带会话内的临时编号 `CommandEvidence.ref`，失效就重新问。**遗留**：两种来源仍没有能对上的编号，要后端提供；一次最多列出最近 4 次 |
 | AI-05 | P1 | 保留反向操作的判定证据 | 已修复，待复审 | `DiagnosisEvidenceTest`：`reversalKeepsItsEvidence`（3 到 9 次失败、多次反向操作，含恰好 6 条和超过 6 条）、`cloudGetsTheSameReversal`。修复前都失败（6 条以上抛 `NoSuchElementException`，恰好超出 1 条时问的那次不见了），修复后通过；全部单测 538 条通过。改法：判定时把依据放进 `Diagnosis.against`，截断时优先保留。**遗留**：用车记录最多翻 3 页，再早的不参与判定，卡片会写明没有查全 |
-| AI-06 | P2 | 校验关键业务数据的字段与单位 | 待修复 | — |
+| AI-06 | P2 | 校验关键业务数据的字段与单位 | 已修复，待复审 | `NumberCheckTest`（12 条）：`valueOfAnotherField`、`rightNumberWrongUnit`、`otherWaysToWriteIt`、`missingValueIsNotFilledIn`、`statesMustMatch`、`acrossTurns`、`calculatedResults`、`money`、`ordinaryAnswersAreFree`、`staleReportsCarryTheirTime`、`nothingWrongIsShownWhileStreaming`（含最终内容和回放）、`cardsAreCheckedToo`。修复前先写的 11 条全部失败，修复后通过；全部单测 551 条通过。改法：每个字段登记名称、单位、上报时间，回答按这些检查，对不上的不显示。**遗留**：按固定写法认，认不出中文数字、绕着说的话和没登记的叫法；算出来的数只核对数值和单位，不核对说的是哪一项；表格只看行名，不看表头。需要真实模型盲测 |
 | AI-07 | P2 | 限制主动提醒去重记录的生命周期 | 待修复 | — |
 
 ### AI-01 · 本地回答可能随无关问题发往云端

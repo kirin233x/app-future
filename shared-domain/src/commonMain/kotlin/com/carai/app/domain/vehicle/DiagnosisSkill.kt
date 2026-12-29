@@ -1,6 +1,8 @@
 package com.carai.app.domain.vehicle
 
 import com.carai.app.core.i18n.i18nZh
+import com.carai.app.core.json.asString
+import com.carai.app.core.json.path
 import com.carai.app.core.mask.Masker
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.time.AppClock
@@ -9,6 +11,7 @@ import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
+import com.carai.app.domain.assistant.Claim
 import com.carai.app.domain.assistant.FunctionCall
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
@@ -20,6 +23,8 @@ import com.carai.app.domain.assistant.text
 import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -58,6 +63,7 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
                     text("events[].command", "操作"), text("events[].result", "结果"), text("events[].source", "依据来自哪里"), number("events[].minutes_ago", "多少分钟前", "分钟"),
                     text("gaps[]", "没有查全或不确定的地方"),
                 ),
+                claims = RESULT_CLAIMS,
             ),
             explains = { said -> !NOT_CAR.containsMatchIn(said) && (JUST_NOW.containsMatchIn(said) || (CommandTopic.find(said) != null && NOT_DONE.containsMatchIn(said))) },
         ) { diagnose(it) },
@@ -239,6 +245,22 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         private const val LOST = "找不到你选的那一次了，记录可能已经过期。请重新问我一次。"
         private val LATEST_WORDS = Regex("刚才|刚刚|上一?次|最[近后].{0,2}一次")
         private const val KEY = "diagnosis"
+
+        private fun results(commands: Set<ControlCommand>, right: (String) -> Boolean): (JsonObject) -> Boolean {
+            val labels = commands.map { i18nZh(it.textId) }
+            return { data -> (data["events"] as? JsonArray).orEmpty().any { e -> e.path("command").asString() in labels && right(e.path("result").asString().orEmpty()) } }
+        }
+
+        private fun claim(commands: Set<ControlCommand>, vararg subjects: String) = Claim(
+            subjects.toList(),
+            "没有?成功|未成功|不成功" to results(commands) { it != "成功" }, "失败" to results(commands) { it == "失败" }, "成功" to results(commands) { it == "成功" },
+        )
+
+        /** 回答里说哪次操作成功、失败，要查得到 */
+        private val RESULT_CLAIMS = listOf(
+            claim(CommandTopic.UNLOCK.commands, "解锁", "开锁"), claim(CommandTopic.LOCK.commands, "锁车", "上锁"), claim(CommandTopic.AC.commands, "空调"),
+            claim(CommandTopic.WINDOW.commands, "车窗"), claim(CommandTopic.TRUNK.commands, "后备箱", "尾门"), claim(ControlCommand.entries.toSet(), "控车", "操作", "指令"),
+        )
         private const val NEAR = "near"
         private const val MAX_DETAIL = 60
         private val OWNER = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)

@@ -130,7 +130,7 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
         val REPORT_OUTPUT = QueryOutput(
             "近 7 天或近 30 天，含今天", "行车报告", validMinutes = null, access = "授权用车需要「查看记录」权限",
             fields = arrayOf(
-                text("period", "哪段时间"), number("distance_km", "里程", "km"), number("kwh_per_100km", "百公里电耗", "度"), number("duration_hours", "行驶时长", "小时"),
+                text("period", "哪段时间"), number("distance_km", "里程", "km", "开了", "跑了", "行驶了"), number("kwh_per_100km", "百公里电耗", "度", "电耗", "能耗"), number("duration_hours", "行驶时长", "小时"),
                 number("score", "驾驶评分", "分"), number("score_max", "评分满分", "分"),
                 text("days[].label", "哪天或哪几天"), number("days[].distance_km", "里程", "km"), text(QueryOutput.NOTE, "没有数据时的说明"),
             ),
@@ -138,8 +138,8 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
         val TRIPS_OUTPUT = QueryOutput(
             "一天或一周，按手机时区分天；不含已删除的行程，所以可能比行车报告少", "行程记录", validMinutes = null, access = "授权用车需要「查看记录」权限",
             fields = arrayOf(
-                text("range", "哪段时间"), text("from", "第一天"), text("to", "最后一天"), number("trips", "行程次数", "次"), number("distance_km", "里程", "km"),
-                number("energy_kwh", "用电", "度"), number("kwh_per_100km", "百公里电耗", "度"), number("duration_hours", "行驶时长", "小时"),
+                text("range", "哪段时间"), text("from", "第一天"), text("to", "最后一天"), number("trips", "行程次数", "次"), number("distance_km", "里程", "km", "开了", "跑了", "行驶了"),
+                number("energy_kwh", "用电", "度"), number("kwh_per_100km", "百公里电耗", "度", "电耗", "能耗"), number("duration_hours", "行驶时长", "小时"),
                 text("days[].label", "星期"), text("days[].date", "日期"), number("days[].distance_km", "当天里程", "km"), number("days[].trips", "当天次数", "次"),
             ),
         )

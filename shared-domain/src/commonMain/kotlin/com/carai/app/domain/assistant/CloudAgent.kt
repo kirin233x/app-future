@@ -18,8 +18,6 @@ import com.carai.app.domain.assistant.answer.NumberCheck
 import com.carai.app.domain.genui.agent.LlmClient
 import com.carai.app.domain.genui.agent.LlmPartial
 import com.carai.app.domain.genui.agent.LlmTurn
-import com.carai.app.domain.genui.binding.Binder
-import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.DslParser
 import com.carai.app.domain.genui.registry.ComponentRegistry
 import com.carai.app.domain.genui.tools.ToolRegistry
@@ -139,13 +137,13 @@ class CloudAgent(
     /** 一轮回复：`content` 是正文，[AnswerProtocol.TOOL] 的参数是一组块，正文在前 */
     private inner class LiveAnswer(tools: ToolRegistry, question: String, private val textOnly: Boolean) {
         private val data = conversation.data
-        private val numbers = if (data.keys.isNotEmpty()) NumberCheck(question, data) else null
-        private val protocol = AnswerProtocol(DslParser(components, tools), data, numbers)
+        private val facts = NumberCheck(question, data, registry)
+        private val protocol = AnswerProtocol(DslParser(components, tools), data, facts)
 
         fun update(partial: LlmPartial): AnswerDraft {
             // 有的模型不调用工具，把整份协议写在正文里
             if (partial.text.trimStart().startsWith("{")) return protocol.update(partial.text).let { AnswerDraft(allowed(it.blocks), allowed(it.blocks.take(it.done)).size) }
-            val text = text(partial.text)
+            val text = text(facts.ready(partial.text))
             val more = partial.arguments(AnswerProtocol.TOOL)?.takeUnless { textOnly }?.let(protocol::update) ?: return AnswerDraft(text, 0)
             return AnswerDraft(text + more.blocks, text.size + more.done)
         }
@@ -153,13 +151,13 @@ class CloudAgent(
         fun finish(turn: LlmTurn): List<MessageBlock> {
             val tool = turn.toolCalls.firstOrNull { it.name == AnswerProtocol.TOOL }
             if (tool == null && AnswerProtocol.envelope(turn.content)) return allowed(protocol.finish(turn.content))
-            val all = text(turn.content).map { if (numbers?.passes(turn.content) == false) it.copy(unchecked = true) else it } + tool?.let { protocol.finish(it.raw) }.orEmpty()
+            val all = text(turn.content) + tool?.let { protocol.finish(it.raw) }.orEmpty()
             return allowed(all)
         }
 
         private fun allowed(blocks: List<MessageBlock>) = if (textOnly) blocks.filterIsInstance<MessageBlock.Text>() else blocks
 
-        private fun text(content: String) = listOfNotNull(content.trim().take(MAX_TEXT).takeIf { it.isNotEmpty() }?.let { MessageBlock.Text("content", Binder.markdown(it, data)) })
+        private fun text(content: String) = listOfNotNull(content.trim().take(MAX_TEXT).takeIf { it.isNotEmpty() }?.let { protocol.text("content", it) })
     }
 
     /** 查一次，返回给模型看的结果；出错时只有 `error`，没有数据可以引用 */

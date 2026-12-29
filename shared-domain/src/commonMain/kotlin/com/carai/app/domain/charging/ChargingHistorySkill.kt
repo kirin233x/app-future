@@ -35,7 +35,7 @@ class ChargingHistorySkill(private val history: ChargingHistoryRepository, priva
             requires = setOf(LoginRequired, VehicleRequired),
             output = QueryOutput(
                 "一个自然月", "充电记录", validMinutes = null, access = "授权用车需要「查看记录」权限",
-                fields = arrayOf(text("month", "哪个月"), number("times", "充电次数", "次"), number("energy_kwh", "充电量", "度"), number("cost_yuan", "花费", "元"), number("saved_yuan", "比开油车省的钱", "元")),
+                fields = arrayOf(text("month", "哪个月"), number("times", "充电次数", "次"), number("energy_kwh", "充电量", "度"), number("cost_yuan", "花费", "元", "费用", "电费", "花了"), number("saved_yuan", "比开油车省的钱", "元", "省了", "省下", "节省")),
             ),
         ) { summary(it.arg("month") == LAST_MONTH) },
     )

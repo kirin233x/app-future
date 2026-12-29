@@ -22,9 +22,9 @@ import kotlinx.serialization.json.buildJsonObject
  *   {"id": "b", "type": "card", "node": {"type": "Chart", "props": {…}}}]}
  * ```
  * 一块写坏了只影响它自己；版本不认识、超出数量时说明原因，不显示原文。
- * @param numbers 查过数据以后才传，检查正文里的数字是不是查到的
+ * @param facts 检查写的内容和查到的是不是一致；预览、测试格式时不传
  */
-class AnswerProtocol(private val parser: DslParser, private val data: DataContext, private val numbers: NumberCheck? = null) {
+class AnswerProtocol(private val parser: DslParser, private val data: DataContext, private val facts: NumberCheck? = null) {
     private val scanner = BlockScanner()
     private val blocks = ArrayList<MessageBlock>()
     private val ids = HashSet<String>()
@@ -62,9 +62,9 @@ class AnswerProtocol(private val parser: DslParser, private val data: DataContex
             "markdown" -> {
                 val text = json["text"].asString()?.trim().orEmpty()
                 chars += text.length
-                if (text.isEmpty()) broken(id, "没有内容") else if (chars > MAX_CHARS) broken(id, "内容太长") else MessageBlock.Text(id, fill(text), unchecked = numbers?.passes(text) == false)
+                if (text.isEmpty()) broken(id, "没有内容") else if (chars > MAX_CHARS) broken(id, "内容太长") else text(id, text)
             }
-            "card" -> json["node"]?.let { parser.parse(it).root }?.let { MessageBlock.Card(id, it, data) } ?: broken(id, "卡片不完整")
+            "card" -> json["node"]?.let { parser.parse(it).root }?.let { if (facts == null) it else facts.card(it) }?.let { MessageBlock.Card(id, it, data) } ?: broken(id, "卡片不完整")
             else -> broken(id, "不认识的类型 $type")
         }
     }
@@ -98,10 +98,14 @@ class AnswerProtocol(private val parser: DslParser, private val data: DataContex
         val text = runCatching { Json.parseToJsonElement("\"${if (end == null) raw else raw.substring(0, end)}\"").let { (it as JsonPrimitive).content } }.getOrNull() ?: return null
         // 引用写到一半时先不显示
         val ref = text.lastIndexOf("{{").takeIf { it >= 0 && text.indexOf("}}", it) < 0 } ?: text.length
-        return fill(text.substring(0, ref).removeSuffix("{").trim()).takeIf { it.isNotEmpty() }
+        return text.substring(0, ref).removeSuffix("{").let { facts?.ready(it) ?: it }.trim().takeIf { it.isNotEmpty() }?.let { text("", it).markdown }
     }
 
-    private fun fill(text: String) = Binder.markdown(text, data)
+    /** 检查过、填好引用的正文 */
+    fun text(id: String, source: String): MessageBlock.Text {
+        val checked = facts?.check(source)
+        return MessageBlock.Text(id, Binder.markdown(checked?.source ?: source, data), checked?.unchecked == true)
+    }
 
     companion object {
         const val TOOL = "answer"

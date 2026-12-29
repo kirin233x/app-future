@@ -79,6 +79,6 @@ class QueryOutputTest {
 
     private companion object {
         /** 样例数据里没有、但真实情况会有的 */
-        val OPTIONAL = setOf("cause", "gaps[]", "alerts[]", "saved_yuan", "not_live[]", "note")
+        val OPTIONAL = setOf("cause", "gaps[]", "alerts[]", "saved_yuan", "not_live[]", "note", "reported_energy", "reported_mileage", "reported_climate", "reported_tires")
     }
 }

@@ -87,6 +87,8 @@ class Calculator(private val registry: AssistantRegistry) {
 
     companion object {
         const val NAME = "calculate"
+        /** 结果里带单位的数 */
+        val VALUES = setOf("value", "abs")
         private val PATHS = listOf("a", "b", "values")
 
         /** 用到了哪几份数据 */
