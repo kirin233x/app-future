@@ -1,5 +1,6 @@
 package com.carai.app.domain.assistant
 
+import com.carai.app.domain.assistant.fact.FactDefinitions
 import com.carai.app.domain.genui.tools.Risk
 import com.carai.app.domain.genui.tools.ToolDef
 import com.carai.app.domain.genui.tools.ToolParam
@@ -18,6 +19,10 @@ class AssistantRegistry {
 
     val functions: List<AssistantFunction> get() = byName.values.toList()
 
+    /** 各功能登记的数据，核对大模型写的内容时用。又登记了新的功能就重新建 */
+    val facts: FactDefinitions get() = definitions ?: FactDefinitions(functions).also { definitions = it }
+    private var definitions: FactDefinitions? = null
+
     /** 按分组列出全部功能，没有功能的组不出现 */
     val grouped: List<Pair<SkillGroup, List<AssistantFunction>>>
         get() = SkillGroup.entries.map { g -> g to functions.filter { groupOf[it.name] == g } }.filter { it.second.isNotEmpty() }
@@ -30,6 +35,7 @@ class AssistantRegistry {
             require(f.name !in byName) { "功能重名：${f.name}（${skill.id}）" }
             require(f.examples.isNotEmpty()) { "功能 ${f.name} 至少要写一条 examples" }
             byName[f.name] = f
+            definitions = null
             groupOf[f.name] = skill.group
             f.sayings.forEach { (said, args) -> simplify(said).let { if (it !in sayings) sayings[it] = FunctionCall(f.name, args) } }
         }

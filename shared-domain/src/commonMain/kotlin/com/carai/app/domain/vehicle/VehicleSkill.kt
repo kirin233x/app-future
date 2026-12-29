@@ -34,6 +34,7 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /** 助手的车辆功能：查车况、控车 */
 class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppClock) : AssistantSkill {
@@ -50,14 +51,14 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
             output = QueryOutput(
                 "车最近一次上报的情况；没有历史，不能解释以前的失败", "车辆", validMinutes = 5,
                 fields = arrayOf(
-                    number("battery_pct", "电量", "%", reported = "reported_energy"), number("range_km", "续航", "km", "还能开", "还能跑", reported = "reported_energy"),
-                    number("odometer_km", "总里程", "km", reported = "reported_mileage"), number("cabin_celsius", "车内温度", "℃", "车里", "车内", reported = "reported_climate"),
-                    state("doors", "车门"), state("windows", "车窗"), state("trunk", "后备箱"), state("ac", "空调"), text("charging", "充电"),
-                    text("tires[].position", "轮位"), number("tires[].kpa", "胎压", "kPa", reported = "reported_tires"), text("tires[].level", "状态色"), text("alerts[]", "需要留意的情况"),
+                    number("battery_pct", "电量", "%", reported = "reported_energy", observed = "observed.energy"), number("range_km", "续航", "km", "还能开", "还能跑", reported = "reported_energy", observed = "observed.energy"),
+                    number("odometer_km", "总里程", "km", reported = "reported_mileage", observed = "observed.mileage"), number("cabin_celsius", "车内温度", "℃", "车里", "车内", reported = "reported_climate", observed = "observed.climate"),
+                    state("doors", "车门", "observed.doors"), state("windows", "车窗", "observed.doors"), state("trunk", "后备箱", "observed.doors"), state("ac", "空调", "observed.climate"), text("charging", "充电", "observed.energy"),
+                    text("tires[].position", "轮位"), number("tires[].kpa", "胎压", "kPa", reported = "reported_tires", observed = "observed.tires"), text("tires[].level", "状态色"), text("alerts[]", "需要留意的情况"),
                     text("not_live[]", "不是刚上报的，不能当作现在的情况"),
                     text("reported_energy", "电量、续航不是刚上报时的上报时间"), text("reported_mileage", "总里程的"), text("reported_climate", "车内温度的"), text("reported_tires", "胎压的"),
                 ),
-                claims = STATE_CLAIMS,
+                claims = STATE_CLAIMS, scope = emptyList(), doubts = ::doubts,
             ),
         ) { status(StatusTopic.parse(it.arg("about"))) },
         control("vehicle_unlock", ControlCommand.UNLOCK, "解锁车辆", "远程解锁车门", "解锁车辆", "解锁", "开锁", "开车门"),
@@ -162,6 +163,13 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
         return about.joinToString("；") { it.answer(s, now) } + other
     }
 
+    /** 车况里每一项最近可能是什么时候变的：控制过（没有结果的也可能执行了），或爱车页已经拿到更新的 */
+    private fun doubts(): Map<String, Long> = buildMap {
+        fun later(path: String, at: Long) { this[path] = maxOf(this[path] ?: 0, at) }
+        vehicles.status.value?.let { s -> PARTS.forEach { (part, paths) -> s.reportedAt(part)?.let { at -> paths.forEach { later(it, at) } } } }
+        vehicles.traces().filter { it.result != CommandResult.FAILED && it.result != CommandResult.NOT_RECEIVED }.forEach { t -> CONTROLS.firstOrNull { t.command in it.first }?.second?.forEach { later(it, t.at) } }
+    }
+
     /** 不含车架号、位置：这份数据可能会交给云端大模型 */
     private fun VehicleStatus.toData(): JsonObject = buildJsonObject {
         // 没报过的不给，过期的带上时间，大模型才不会当成现在的情况
@@ -196,6 +204,8 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
             }
         }
         putJsonArray("alerts") { alertTexts().forEach { add(it.second) } }
+        // 只给手机判断哪份最新，没有登记成字段
+        putJsonObject("observed") { StatusPart.entries.forEach { p -> reportedAt(p)?.let { put(p.id, it) } } }
         // 数字没法带上时间，单独给
         mapOf("energy" to StatusPart.ENERGY, "mileage" to StatusPart.MILEAGE, "climate" to StatusPart.CLIMATE, "tires" to StatusPart.TIRES).forEach { (name, p) ->
             part(p) { if (it.isNotEmpty()) put("reported_$name", "（${StatusTopic.reportTime(this@toData, p)} 上报）") }
@@ -264,6 +274,15 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
         /** 「（把）（空调 / 温度）（再）（调）低两度」 */
         val ADJUST = listOf("", "空调", "温度", "空调温度", "把空调", "把温度", "把空调温度").flatMap { what -> listOf("", "再", "调", "再调").map { what + it } }
         const val UNKNOWN = "未知"
+        val PARTS = mapOf(
+            StatusPart.ENERGY to listOf("battery_pct", "range_km", "charging"), StatusPart.DOORS to listOf("doors", "windows", "trunk"),
+            StatusPart.CLIMATE to listOf("ac", "cabin_celsius"), StatusPart.TIRES to listOf("tires[].kpa"), StatusPart.MILEAGE to listOf("odometer_km"),
+        )
+        /** 控制什么会改变哪几项 */
+        val CONTROLS = listOf(
+            ControlCommand.LOCK.sameTarget to listOf("doors"), ControlCommand.WINDOW_OPEN.sameTarget to listOf("windows"),
+            ControlCommand.TRUNK_OPEN.sameTarget to listOf("trunk"), ControlCommand.AC_ON.sameTarget to listOf("ac", "cabin_celsius"),
+        )
 
         private const val OPEN = "没有?关|未关|开着|[已经]开|打开了|已经?打开|开了|运行"
         private const val CLOSED = "没有?在?(?:打?开|运行)|未打?开|关好|关着|关上|关了|已经?关|关闭"
@@ -271,13 +290,13 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
         /** 过期的带着时间，不等于这些字，就不能说成现在的状态 */
         private fun says(field: String, vararg values: String): (JsonObject) -> Boolean = { data -> data[field].asString().orEmpty().let { v -> "（" !in v && values.any(v::startsWith) } }
 
-        private fun opens(field: String, vararg subjects: String) = Claim(subjects.toList(), CLOSED to says(field, "已关闭"), OPEN to says(field, "已打开", "运行中"))
+        private fun opens(field: String, vararg subjects: String) = Claim(field, subjects.toList(), CLOSED to says(field, "已关闭"), OPEN to says(field, "已打开", "运行中"))
 
         /** 回答里说到这些状态，要和车况一致 */
         val STATE_CLAIMS = listOf(
-            Claim(listOf("车门", "车"), "没有?(?:上|落)?锁|未上?锁|没锁好" to says("doors", "未上锁"), "锁好|上锁|落锁|锁着|锁上|锁了" to says("doors", "已上锁")),
+            Claim("doors", listOf("车门", "车"), "没有?(?:上|落)?锁|未上?锁|没锁好" to says("doors", "未上锁"), "锁好|上锁|落锁|锁着|锁上|锁了" to says("doors", "已上锁")),
             opens("windows", "车窗", "窗户"), opens("trunk", "后备箱", "尾门"), opens("ac", "空调"),
-            Claim(listOf("充电"), "中" to says("charging", "充电中")), Claim(listOf("正在"), "充电" to says("charging", "充电中")), Claim(listOf("没在", "没有在", "未"), "充电" to says("charging", "未充电")),
+            Claim("charging", listOf("充电"), "中" to says("charging", "充电中")), Claim("charging", listOf("正在"), "充电" to says("charging", "充电中")), Claim("charging", listOf("没在", "没有在", "未"), "充电" to says("charging", "未充电")),
         )
         /** 说「车况正常」之前要看的 */
         val CHECKED = listOf(StatusTopic.BATTERY, StatusTopic.DOORS, StatusTopic.TIRES)

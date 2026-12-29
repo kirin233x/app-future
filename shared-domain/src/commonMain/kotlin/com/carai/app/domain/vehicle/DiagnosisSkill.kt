@@ -252,7 +252,7 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         }
 
         private fun claim(commands: Set<ControlCommand>, vararg subjects: String) = Claim(
-            subjects.toList(),
+            null, subjects.toList(),
             "没有?成功|未成功|不成功" to results(commands) { it != "成功" }, "失败" to results(commands) { it == "失败" }, "成功" to results(commands) { it == "成功" },
         )
 

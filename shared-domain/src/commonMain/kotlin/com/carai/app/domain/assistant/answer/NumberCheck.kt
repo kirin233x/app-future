@@ -1,11 +1,10 @@
 package com.carai.app.domain.assistant.answer
 
 import com.carai.app.core.json.asString
-import com.carai.app.domain.assistant.AssistantRegistry
 import com.carai.app.domain.assistant.DataField
 import com.carai.app.domain.assistant.FieldType
 import com.carai.app.domain.genui.binding.Binder
-import com.carai.app.domain.genui.binding.DataContext
+import com.carai.app.domain.assistant.fact.FactView
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -20,19 +19,23 @@ import kotlinx.serialization.json.JsonPrimitive
  * 对不上的数字换成 `--`，说法换成「没有核实」。讲道理、给建议、假设的句子不改；没查过数据时只管说「你的」「现在」的句子。
  * 其余在数据里找不到的数字只提示用户核对。
  */
-class NumberCheck(question: String, private val data: DataContext, registry: AssistantRegistry) {
+class NumberCheck(question: String, private val view: FactView) {
     /** @param source 改好的原文，引用还没有填。[wrong] 有内容被换掉；[unchecked] 要提示用户核对 */
     class Result(val source: String, val wrong: Boolean, val unchecked: Boolean)
 
-    private class Fact(val field: DataField?, val unit: String, val numbers: List<String>)
+    private class Fact(val path: String, val field: DataField?, val unit: String, val numbers: List<String>)
 
-    private val outputs = registry.functions.mapNotNull { f -> f.output?.let { f.name to it } }.toMap()
-    private val titles = outputs.values.flatMap { it.fields.toList() }.map { it.title }.toSet()
-    private val names = outputs.values.flatMap { it.fields.toList() }.filter { it.named }.flatMap { it.names }.toSet()
-    private val label = Regex(names.sortedByDescending { it.length }.joinToString("|", transform = Regex::escape).ifEmpty { "(?!)" })
-    private val claims = outputs.flatMap { (name, o) -> o.claims.map { name to it } }
-    /** 后面可能跟着要检查的内容，写完这一句才能显示 */
-    private val triggers = names + claims.flatMap { it.second.subjects }
+    private val data get() = view.data
+    private val definitions get() = view.definitions
+    private val names get() = definitions.names
+    private val label get() = definitions.label
+
+    /** 到目前为止的回答用到的数据，见 [FactView.usedAs] */
+    val used: Set<String> get() = usedPaths
+    private val usedPaths = HashSet<String>()
+    /** 引用了、但现在没有的 */
+    val missing: Set<String> get() = missingRefs
+    private val missingRefs = HashSet<String>()
 
     private val asked = numbersIn(question).toSet()
     private val facts = mutableListOf<Fact>()
@@ -41,19 +44,19 @@ class NumberCheck(question: String, private val data: DataContext, registry: Ass
     private val seen = HashMap<String, Result>()
 
     init {
-        data.keys.forEach { ref -> data.resolve(ref)?.let { collect(it, ref, ref) } }
+        view.latest.forEach { (ref, result) -> collect(result, ref) }
     }
 
-    private fun collect(e: JsonElement, path: String, ref: String) {
+    private fun collect(e: JsonElement, path: String) {
         when (e) {
-            is JsonObject -> e.forEach { (k, v) -> collect(v, "$path.$k", ref) }
-            is JsonArray -> { known += "${e.size}"; e.forEachIndexed { i, v -> collect(v, "$path[$i]", ref) } }
+            is JsonObject -> e.forEach { (k, v) -> collect(v, "$path.$k") }
+            is JsonArray -> { known += "${e.size}"; e.forEachIndexed { i, v -> collect(v, "$path[$i]") } }
             is JsonPrimitive -> {
                 val numbers = numbersIn(Binder.format(e))
                 known += numbers
                 val field = fieldOf(path)
-                // 过期的只能引用，引用时会带上时间
-                if (staleOf(path, field) == null) facts += Fact(field, unitOf(path, field), numbers)
+                // 不是现在的只能引用，引用时会带上时间
+                if (view.isCurrent(path, field)) facts += Fact(path, field, unitOf(path, field), numbers)
             }
         }
     }
@@ -80,7 +83,7 @@ class NumberCheck(question: String, private val data: DataContext, registry: Ass
     fun ready(markdown: String): String {
         val last = split(markdown).lastOrNull()?.takeUnless { l -> l.last() == '\n' || (l.last() in END && l.last() != ',' && !l.trimStart().startsWith("|")) } ?: return markdown
         val risky = last.replace(LIST_MARK, "").any { it.isDigit() || it == '{' } || last.trimStart().startsWith("|") ||
-            triggers.any { it in last } || (1..minOf(MAX_NAME, last.length)).any { n -> last.takeLast(n).let { tail -> triggers.any { it.startsWith(tail) } } }
+            definitions.triggers.any { it in last } || (1..minOf(MAX_NAME, last.length)).any { last.takeLast(it) in definitions.prefixes }
         return if (risky) markdown.dropLast(last.length) else markdown
     }
 
@@ -119,12 +122,13 @@ class NumberCheck(question: String, private val data: DataContext, registry: Ass
     private fun reference(m: MatchResult, path: String, item: String?, named: List<String>): String? {
         val full = if (item != null && path.startsWith("$ITEM.")) "$item[0]${path.removePrefix(ITEM)}" else path
         val field = fieldOf(full)
-        if (data.resolve(full) == null) return "{{$path}}"
+        if (data.resolve(full) == null) { missingRefs += full.substringBefore('.'); return "{{$path}}" }
         val unit = unitOf(full, field)
         // 「开了 7 次」：「开了」说的是里程，但后面是次数时不算
-        val called = if (unit in COUNTS) named.filter { it in titles } else named
+        val called = if (unit in COUNTS) named.filter { it in definitions.titles } else named
         if (field?.named == true && called.isNotEmpty() && called.none(field::isCalled)) return null
-        val stale = staleOf(full, field)?.let { "{{$it}}" }.orEmpty()
+        val stale = view.noteOf(full, field)?.let { "{{$it}}" }.orEmpty()
+        usedPaths += view.usedAs(full)
         val written = m.groupValues[UNIT]
         if (unit.isEmpty() || (written.isEmpty() && unit in COUNTS) || unit in kinds(written)) return m.value + stale
         return "{{$path}}${m.groupValues[MARKUP]}${if (unit in TIGHT) "" else " "}$unit$stale"
@@ -137,30 +141,40 @@ class NumberCheck(question: String, private val data: DataContext, registry: Ass
         val counted = units.any { it in COUNTS }
         fun Fact.says() = n in numbers && (units.isEmpty() || unit.isEmpty() || unit in units)
         if (named.isNotEmpty() && !counted && (units.isNotEmpty() || !OTHER_UNIT.containsMatchIn(text.substring(m.range.last + 1))))
-            return m.value.takeIf { facts.any { it.says() && (it.field == null || named.any(it.field::isCalled)) } }
+            return m.value.takeIf { used(facts.firstOrNull { it.says() && (it.field == null || named.any(it.field::isCalled)) }) }
         // 没写名称：金额、说现在的情况，或数是查到的但单位不是它的
-        if (YUAN in units || (units.isNotEmpty() && !counted && (aboutNow || n in known))) return m.value.takeIf { n in asked || facts.any { it.says() } }
+        if (YUAN in units || (units.isNotEmpty() && !counted && (aboutNow || n in known))) return m.value.takeIf { n in asked || used(facts.firstOrNull { it.says() }) }
         return m.value
     }
 
+    private fun used(fact: Fact?): Boolean = fact != null && usedPaths.add(fact.path).let { true }
+
     private fun states(text: String, context: String): String {
         var out = context + text
-        for ((name, claim) in claims) {
+        for ((name, claim) in definitions.claims) {
             val m = claim.find(out) ?: continue
             if (NOT_A_CLAIM.containsMatchIn(out.substring(m.range.last + 1))) continue
             val holds = claim.saidBy(m)
-            if (data.keys.any { it.substringBeforeLast('_') == name && holds(data.resolve(it) as JsonObject) }) continue
+            // 只认最新的那一份：旧的没过期也不能证明现在是这样
+            val proof = view.current(name, claim.path).firstOrNull()
+            if (proof != null && holds(proof.second)) { usedPaths += if (claim.path == null) proof.first else "${proof.first}.${claim.path}"; continue }
             val subject = m.groupValues[1]
             out = out.replaceRange(m.range.first + subject.length, m.range.last + 1, "（没有核实）")
         }
         return out.removePrefix(context)
     }
 
-    /** 数据里的位置对应哪个登记的字段 */
-    private fun fieldOf(path: String): DataField? = path.substringAfter('.', "").replace(INDEX, "[]").let { p -> outputs[path.substringBefore('.').substringBeforeLast('_')]?.fields?.find { it.path == p } }
+    /** 记下卡片里用到的引用；[source] 是列表的数据源 */
+    fun use(text: String, source: String?) = REFS.findAll(text).map { it.groupValues[1] }.forEach { p ->
+        val path = if (source != null && p.startsWith("$ITEM.")) "$source[0]${p.removePrefix(ITEM)}" else p
+        if (data.resolve(path) == null) missingRefs += path.substringBefore('.') else usedPaths += view.usedAs(path)
+    }
 
-    /** 不是刚上报的，返回上报时间在哪里 */
-    fun staleOf(path: String, field: DataField? = fieldOf(path)): String? = field?.reported?.let { "${path.substringBefore('.')}.$it" }?.takeIf { data.resolve(it) != null }
+    /** 数据里的位置对应哪个登记的字段 */
+    private fun fieldOf(path: String): DataField? = definitions.field(path)
+
+    /** 不是现在的，返回时间说明在哪里 */
+    fun staleOf(path: String): String? = view.noteOf(path)
 
     fun unitOf(path: String, field: DataField? = fieldOf(path)): String = field?.unit
         ?: data.resolve(path.substringBefore('.') + ".unit").asString()?.takeIf { path.startsWith("${Calculator.NAME}_") && path.substringAfter('.') in Calculator.VALUES }.orEmpty()
@@ -181,8 +195,8 @@ class NumberCheck(question: String, private val data: DataContext, registry: Ass
         /** 计数和时长：一句话里常常说的是别的事，不按前面的名称检查 */
         val COUNTS = setOf("分钟", "小时", "次", "个", "分")
         val TIGHT = setOf("%", "℃")
+        val REFS = Regex("\\{\\{([^{}]*)\\}\\}")
         val NUMBERS = Regex("\\d+(?:\\.\\d+)?")
-        val INDEX = Regex("\\[\\d+\\]")
         val LIST_MARK = Regex("^\\s*\\d+[.)]\\s")
         val OTHER_UNIT = Regex("^\\s*[天月日点号年周位条万个台种步:：/-]")
         val AFTER = Regex("^\\s*的(.{1,8})")

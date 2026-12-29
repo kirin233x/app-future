@@ -118,8 +118,8 @@ class AssistantSession(
     private var owner = owners.now()
     /** 问过的大模型，里面有对话和查到的数据。关掉云端以后也要能清掉 */
     private var agent: CloudAgent? = null
-    /** 哪个回答是哪句话问出来的，和它用到的数据什么时候过期，重试时用 */
-    private val questions = HashMap<Int, Pair<String, Long?>>()
+    /** 哪个回答是哪句话问出来的，和它用到的数据，重试时用 */
+    private val questions = HashMap<Int, Pair<String, Set<String>>>()
     private val firstLive: Int
 
     init {
@@ -242,12 +242,12 @@ class AssistantSession(
     /** 只补 [id] 这个回答里没显示出来的部分。只会查询，不会执行别的 */
     suspend fun retry(id: Int) = exclusive {
         val m = _messages.value.firstOrNull { it.id == id } as? AssistantMessage.Answer ?: return@exclusive
-        val (question, expiresAt) = questions[id]?.takeIf { m.canRetry } ?: return@exclusive
+        val (question, used) = questions[id]?.takeIf { m.canRetry } ?: return@exclusive
         val agent = cloud()?.also { agent = it } ?: return@exclusive say("现在用不了大模型，请稍后再试").let { }
         readOnly = true
         val at = m.blocks.indexOfFirst { it is MessageBlock.Broken }
-        // 数据过期了就整条重新回答，不能把当时的状态和现在的拼在一起
-        val expired = expiresAt != null && clock.nowMillis() >= expiresAt
+        // 数据过期了、有了新的，就整条重新回答，不能把当时的状态和现在的拼在一起
+        val expired = !agent.usable(used)
         val before = if (expired) emptyList() else m.blocks.take(at)
         val after = if (expired) emptyList() else m.blocks.drop(at + 1)
         val turn = turn
@@ -257,7 +257,7 @@ class AssistantSession(
         try {
             agent.ask(question, turn, readOnly = true, shown = (before + after).takeUnless { expired }) { if (state.accept(it) && state.blocks.isNotEmpty()) update(m.copy(blocks = merged(), done = false)) }
             fixed = state.blocks.isNotEmpty()
-            if (fixed) questions[id] = question to agent.expiresAt
+            if (fixed) questions[id] = question to if (expired) agent.used else used + agent.used
         } finally {
             update(if (fixed) m.copy(blocks = merged() + broken(state)) else m)
         }
@@ -335,13 +335,14 @@ class AssistantSession(
             add { AssistantMessage.Confirm(it, f.title, call, target, clock.nowMillis(), warning = f.warning.orEmpty()) }
             return true
         }
+        val startedAt = clock.nowMillis()
         val reply = try {
             thinking { run(f, call) }
         } catch (e: CancellationException) {
             if (stopped && f.risk != FunctionRisk.QUERY) say("已经停止等待。「${f.title}」可能已经发出，收不回来，结果以页面上的为准。")
             throw e
         }
-        cloud()?.also { agent = it }?.observe(f, reply)
+        cloud()?.also { agent = it }?.observe(f, call, reply, startedAt)
         if (f.risk != FunctionRisk.QUERY) remember((reply as? AssistantReply.Text)?.undo)
         show(reply, source)
         return reply !is AssistantReply.Failed
@@ -405,7 +406,7 @@ class AssistantSession(
             result is CloudResult.Act -> { remove(id); for (c in result.calls) if (!invoke(c, input, AnswerSource.CLOUD)) break }
             result is CloudResult.Failed && state.blocks.isEmpty() -> { log.w("cloud: ${result.message.take(200)}"); remove(id); otherwise() }
             else -> {
-                questions[id] = input to agent.expiresAt
+                questions[id] = input to agent.used
                 val blocks = state.blocks + broken(state)
                 update(AssistantMessage.Answer(id, blocks.ifEmpty { listOf(MessageBlock.Text("empty", "我没想好怎么回答，换个说法试试")) }, done = true))
             }

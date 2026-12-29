@@ -3,6 +3,7 @@ package com.carai.app.domain.support
 import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.HttpResponse
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -11,6 +12,11 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class ScriptedLlm(private val backend: HttpEngine) : HttpEngine {
     val script = ArrayDeque<String>()
+    private var paused: Pair<CompletableDeferred<Unit>, String>? = null
+
+    /** 下一个回答发完剧本里那一段先停住，放行后再发 [rest]：测试生成到一半时发生的事 */
+    fun pause(rest: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { paused = it to rest }
+
     /** 每次请求的正文，检查给了模型什么 */
     val asked = mutableListOf<String>()
 
@@ -23,6 +29,11 @@ class ScriptedLlm(private val backend: HttpEngine) : HttpEngine {
         // 和真实网络一样分段到达，会切断汉字和 JSON
         request.sink?.onHeaders?.invoke(headers)
         reply.toList().chunked(CHUNK).forEach { onChunk(it.toByteArray()) }
+        paused?.let { (gate, rest) ->
+            paused = null
+            gate.await()
+            rest.encodeToByteArray().toList().chunked(CHUNK).forEach { onChunk(it.toByteArray()) }
+        }
         return HttpResponse(200, headers, ByteArray(0))
     }
 

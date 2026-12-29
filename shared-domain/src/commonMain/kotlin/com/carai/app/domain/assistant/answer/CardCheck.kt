@@ -6,6 +6,7 @@ import com.carai.app.domain.genui.dsl.UiNode
 
 /** 卡片按 [NumberCheck] 同一套规则检查：名称、单位、说法要和引用的字段对得上。有一处对不上，整张不显示，返回 null */
 internal fun NumberCheck.card(node: UiNode, item: String? = null): UiNode? {
+    node.props.values.forEach { use(it.source(), item) }
     val source = (node.props["source"] as? PropValue.Ref)?.path ?: item
     val name = NAMES.firstOrNull { node.props[it] is PropValue.Str || node.props[it] is PropValue.Template }
     val about = name?.let { node.props.getValue(it).source() }.orEmpty()

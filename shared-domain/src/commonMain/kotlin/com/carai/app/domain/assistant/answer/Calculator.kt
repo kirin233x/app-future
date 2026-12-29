@@ -91,8 +91,8 @@ class Calculator(private val registry: AssistantRegistry) {
         val VALUES = setOf("value", "abs")
         private val PATHS = listOf("a", "b", "values")
 
-        /** 用到了哪几份数据 */
-        fun refs(args: Map<String, String>): Set<String> = PATHS.mapNotNull { args[it]?.trim()?.removePrefix("\$ref:")?.substringBefore('.') }.toSet()
+        /** 用到了哪些数据 */
+        fun paths(args: Map<String, String>): Set<String> = PATHS.mapNotNull { args[it]?.trim()?.removePrefix("\$ref:") }.toSet()
         private val INDEX = Regex("\\[\\d+\\]")
 
         val tool = ToolDef(

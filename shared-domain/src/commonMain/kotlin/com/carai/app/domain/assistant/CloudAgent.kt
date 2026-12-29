@@ -15,6 +15,7 @@ import com.carai.app.domain.assistant.answer.Calculator
 import com.carai.app.domain.assistant.answer.Conversation
 import com.carai.app.domain.assistant.answer.MessageBlock
 import com.carai.app.domain.assistant.answer.NumberCheck
+import com.carai.app.domain.assistant.fact.FactStore
 import com.carai.app.domain.genui.agent.LlmClient
 import com.carai.app.domain.genui.agent.LlmPartial
 import com.carai.app.domain.genui.agent.LlmTurn
@@ -53,23 +54,32 @@ class CloudAgent(
     private val clock: AppClock = SystemClock,
     /** 可不可以让模型组合卡片，关掉后只要文字 */
     private val cards: () -> Boolean = { true },
+    private val owner: () -> AssistantOwner = { AssistantOwner() },
     private val allowed: (AssistantFunction) -> Boolean,
 ) {
     private val calculator = Calculator(registry)
-    private var conversation = Conversation(clock)
+    private var facts = FactStore(clock, registry.facts, owner)
+    private var conversation = Conversation(facts)
 
-    /** 刚才的回答用到的数据最早什么时候过期，都是历史数据时为 null */
-    val expiresAt: Long? get() = conversation.expiresAt
+    /** 刚才的回答用到了哪些数据，过后用 [usable] 问它还对不对 */
+    var used: Set<String> = emptySet()
+        private set
+
+    /** 用过 [used] 的回答现在还对：数据没过期，也没有更新的 */
+    fun usable(used: Set<String>): Boolean = facts.usable(used)
 
     val composesCards: Boolean get() = cards()
 
-    fun clear() { conversation = Conversation(clock) }
+    fun clear() {
+        facts = FactStore(clock, registry.facts, owner)
+        conversation = Conversation(facts)
+    }
 
     /** 本地已经回答过的查询，记下登记过的字段，用户接着说「只说一句」「和上周比呢」时才接得上。原话和回答不记 */
-    fun observe(function: AssistantFunction, reply: AssistantReply) {
-        val output = function.output ?: return
-        if (reply is AssistantReply.Failed || reply is AssistantReply.Open) return
-        keep(function.name, output, reply, clock.nowMillis())
+    fun observe(function: AssistantFunction, call: FunctionCall, reply: AssistantReply, startedAt: Long) {
+        if (function.output == null || reply is AssistantReply.Open) return
+        // 没查到也要记：以前查到的不能再当作现在的
+        if (keep(function, call, reply, facts.start(), startedAt, owner()) == null) return
         conversation.remember("（在手机上查了「${function.title}」）", "（已经在手机上显示）")
     }
 
@@ -96,21 +106,22 @@ class CloudAgent(
         val offered = JsonArray(tools.toOpenAiTools() + ToolRegistry(listOf(Calculator.tool)).toOpenAiTools() + listOfNotNull(AnswerProtocol.tool.takeUnless { textOnly }))
         val messages = mutableListOf<JsonElement>()
         messages += LlmClient.message("system", (if (brief) PROMPT + BRIEF else if (textOnly) PROMPT else PROMPT + CARDS + components.promptSpec()) + if (readOnly) READ_ONLY else "")
-        messages += conversation.messages
+        messages += conversation.messages(facts.view())
         messages += LlmClient.message("user", if (shown == null) question else "$question\n（上一个回答没有显示完整，已经显示的是：${shown.joinToString("\n") { it.spoken() }}。只补上缺的部分，不要重复）")
         repeat(MAX_ROUNDS) { round ->
             val answer = LiveAnswer(tools, question, textOnly)
-            val turn = when (val r = llm.chat(messages, offered) { events.show(answer.update(it)) }) {
+            val turn = when (val r = llm.chat(messages, offered) { answer.update(it, events) }) {
                 is AppResult.Failure -> return CloudResult.Failed(r.error.message)
                 is AppResult.Success -> r.value
             }
             // 还要查数据时，同时交来的回答一定没有用上这些数据，不要
             val asked = turn.toolCalls.filter { it.name != AnswerProtocol.TOOL }.map { c -> c to FunctionCall(c.name, c.args.mapValues { it.value.asString().orEmpty() }) }
             if (asked.isEmpty()) {
-                val blocks = answer.finish(turn)
-                events.show(AnswerDraft(blocks, blocks.size))
+                // 生成过程中换了账号、车或权限到期：什么都不留
+                val blocks = answer.finish(turn, events) ?: return CloudResult.Failed("账号、车辆或权限变了")
+                used = answer.used
                 events.send(AnswerChange.Finished)
-                conversation.remember(question, blocks.joinToString("\n\n") { it.spoken() })
+                conversation.remember(question, blocks.joinToString("\n\n") { it.spoken() }, used)
                 return CloudResult.Answer
             }
             val actions = asked.map { it.second }.filter { registry[it.name]?.risk != FunctionRisk.QUERY && registry[it.name] != null }
@@ -136,19 +147,49 @@ class CloudAgent(
 
     /** 一轮回复：`content` 是正文，[AnswerProtocol.TOOL] 的参数是一组块，正文在前 */
     private inner class LiveAnswer(tools: ToolRegistry, question: String, private val textOnly: Boolean) {
-        private val data = conversation.data
-        private val facts = NumberCheck(question, data, registry)
-        private val protocol = AnswerProtocol(DslParser(components, tools), data, facts)
+        private val parser = DslParser(components, tools)
+        private val question = question
+        private val first = facts.view()
+        private var view = first
+        private var check = NumberCheck(question, view)
+        private var protocol = AnswerProtocol(parser, view.data, check)
 
-        fun update(partial: LlmPartial): AnswerDraft {
+        val used: Set<String> get() = check.used + check.missing
+
+        /** 生成过程中数据过期、有了新的、情况可能变了：按现在的重新核对，已经显示的也要改 */
+        private fun refresh(events: AnswerEvents) {
+            if (facts.isCurrent(view)) return
+            view = facts.view()
+            check = NumberCheck(question, view)
+            protocol = AnswerProtocol(parser, view.data, check)
+            events.progress("")
+        }
+
+        private val ended: Boolean get() = first.owner.leftFor(view.owner)
+
+        fun update(partial: LlmPartial, events: AnswerEvents) {
+            refresh(events)
+            if (!ended) events.show(draft(partial))
+        }
+
+        private fun draft(partial: LlmPartial): AnswerDraft {
             // 有的模型不调用工具，把整份协议写在正文里
             if (partial.text.trimStart().startsWith("{")) return protocol.update(partial.text).let { AnswerDraft(allowed(it.blocks), allowed(it.blocks.take(it.done)).size) }
-            val text = text(facts.ready(partial.text))
+            val text = text(check.ready(partial.text))
             val more = partial.arguments(AnswerProtocol.TOOL)?.takeUnless { textOnly }?.let(protocol::update) ?: return AnswerDraft(text, 0)
             return AnswerDraft(text + more.blocks, text.size + more.done)
         }
 
-        fun finish(turn: LlmTurn): List<MessageBlock> {
+        /** 交出去之前再核对一次，返回最后的内容；归属变了返回 null */
+        fun finish(turn: LlmTurn, events: AnswerEvents): List<MessageBlock>? {
+            refresh(events)
+            if (ended) return null
+            val blocks = whole(turn)
+            val lost = if (check.missing.any { it in first.data.keys }) listOf(MessageBlock.Broken("expired", "有数据在回答的过程中过期了，没有显示")) else emptyList()
+            return (blocks + lost).also { events.show(AnswerDraft(it, it.size)) }
+        }
+
+        private fun whole(turn: LlmTurn): List<MessageBlock> {
             val tool = turn.toolCalls.firstOrNull { it.name == AnswerProtocol.TOOL }
             if (tool == null && AnswerProtocol.envelope(turn.content)) return allowed(protocol.finish(turn.content))
             val all = text(turn.content) + tool?.let { protocol.finish(it.raw) }.orEmpty()
@@ -165,20 +206,24 @@ class CloudAgent(
         fun error(message: String) = buildJsonObject { put("error", message) }
         val f = registry[call.name] ?: return error("没有这个功能：${call.name}")
         if (f.risk != FunctionRisk.QUERY) return error("用户在问原因，这次只能查询，不能执行「${f.title}」")
-        val output = f.output ?: return error("「${f.title}」的内容只在手机上显示，你看不到。请用户单独说「${f.suggestion}」")
+        if (f.output == null) return error("「${f.title}」的内容只在手机上显示，你看不到。请用户单独说「${f.suggestion}」")
         val safe = registry.sanitize(call) ?: return error("缺少必填参数")
         f.problem(safe)?.let { return error(it) }
         if (!allowed(f)) return error("用户还没有满足使用条件（登录 / 同意协议 / 绑定车辆），请提示用户")
         val at = clock.nowMillis()
-        val reply = f.execute(safe)
+        val (id, by) = facts.start() to owner()
         // 原文可能来自服务端，只说查不到
-        if (reply is AssistantReply.Failed) return error("没有查到，现在的情况无法确认")
-        return keep(f.name, output, reply, at)
+        return keep(f, safe, f.execute(safe), id, at, by) ?: error("没有查到，现在的情况无法确认")
     }
 
-    private fun calculate(args: Map<String, String>): JsonObject = calculator.run(args, conversation.data).let { if ("error" in it) it else conversation.keep(Calculator.NAME, it, conversation.expiryOf(Calculator.refs(args))) }
+    private fun calculate(args: Map<String, String>): JsonObject = calculator.run(args, facts.view().data).let { if ("error" in it) it else Conversation.shown(facts.calculated(Calculator.NAME, it, Calculator.paths(args)), it) }
 
-    private fun keep(name: String, output: QueryOutput, reply: AssistantReply, at: Long) = conversation.keep(name, output.give(reply, DateTimes.formatMillis(at, "M月d日 HH:mm")), output.expiresAt(at))
+    /** 记下这次查询，返回给模型看的样子；没查到时返回 null。[at]、[by] 是发出查询时的时间和归属 */
+    private fun keep(f: AssistantFunction, call: FunctionCall, reply: AssistantReply, id: Int, at: Long, by: AssistantOwner): JsonObject? {
+        val given = if (reply is AssistantReply.Failed) null else f.output?.give(reply, DateTimes.formatMillis(at, "M月d日 HH:mm"))
+        val ref = facts.add(id, f.name, call.args, given, reply.data, at, by)
+        return given?.let { Conversation.shown(ref, it) }
+    }
 
     /** 记进上下文的样子：正文去掉标记，卡片只记类型 */
     private fun MessageBlock.spoken(): String = when (this) {
