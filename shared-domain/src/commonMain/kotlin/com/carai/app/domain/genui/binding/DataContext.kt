@@ -20,9 +20,6 @@ class DataContext(private val roots: Map<String, JsonElement> = emptyMap()) {
 
     fun with(key: String, value: JsonElement): DataContext = DataContext(roots + (key to value))
 
-    /** 只留最近加入的 [count] 份 */
-    fun latest(count: Int): DataContext = if (roots.size <= count) this else DataContext(roots.entries.toList().takeLast(count).associate { it.key to it.value })
-
     fun withItem(item: JsonElement): DataContext = with("item", item)
 
     val keys: Set<String> get() = roots.keys

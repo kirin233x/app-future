@@ -30,7 +30,8 @@ fun flag(path: String, title: String) = DataField(path, title, FieldType.FLAG)
  * 要让大模型知道的结论，由业务代码写成一个字段（如 `note`），里面不能有别人写的文字。
  * @param covers 数据的时间范围和口径，如「近 7 天，含今天」
  * @param source 数据从哪里来
- * @param validMinutes 过多久就不能当作现在的情况；null 表示历史数据，不会变
+ * @param validMinutes 过多久就不能当作现在的情况，到时间大模型就引用不到了，见 `Conversation`。
+ *   null 表示一段时间的历史数据：以后也能引用，但只说明**截至查询时刻**（今天、近 7 天之后还会增加）
  * @param access 除了登录、绑车以外还要什么权限
  * @param fields **只有写在这里的字段才会交给大模型**，车架号、位置、手机号这类不要写
  */
@@ -38,11 +39,14 @@ class QueryOutput(val covers: String, val source: String, val validMinutes: Int?
     private val types = fields.associate { it.path to it.type }
 
     /** 给大模型的说明，接在功能描述后面 */
-    fun describe(): String = "。数据：$covers" + (if (validMinutes != null) "，$validMinutes 分钟内有效" else "") + "。字段：" +
+    fun describe(): String = "。数据：$covers" + (if (validMinutes != null) "，$validMinutes 分钟内有效" else "，截至查询时刻") + "。字段：" +
         fields.joinToString("；") { "${it.path} ${it.title}${if (it.unit.isEmpty()) "" else "（${it.unit}）"}" }
 
     /** 只留登记过、类型对得上的字段。没有的就是没有，不补 0 */
     fun only(data: JsonObject): JsonObject = pick(data, "") as? JsonObject ?: JsonObject(emptyMap())
+
+    /** 在 [queriedAt] 查到的，什么时候起不能再用 */
+    fun expiresAt(queriedAt: Long): Long? = validMinutes?.let { queriedAt + it * 60_000L }
 
     /** 交给大模型的样子：登记过的字段，加上查询时间 */
     fun give(reply: AssistantReply, asOf: String): JsonObject = buildJsonObject {

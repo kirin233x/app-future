@@ -87,6 +87,10 @@ class Calculator(private val registry: AssistantRegistry) {
 
     companion object {
         const val NAME = "calculate"
+        private val PATHS = listOf("a", "b", "values")
+
+        /** 用到了哪几份数据 */
+        fun refs(args: Map<String, String>): Set<String> = PATHS.mapNotNull { args[it]?.trim()?.removePrefix("\$ref:")?.substringBefore('.') }.toSet()
         private val INDEX = Regex("\\[\\d+\\]")
 
         val tool = ToolDef(
