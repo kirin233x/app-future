@@ -5,7 +5,8 @@
 
 | 层 | 测什么 | 位置 | 运行环境 |
 |---|---|---|---|
-| 铁律检查 | 分层、是否绕过底座、三端登记是否齐全、组件有没有演示、Repository 有没有单测、测试数量、版本一致、密钥、正则转义、文档链接、文档里提到的 `graph.xxx` / `core.xxx` / 源文件是否还在、文案有没有写死在页面里 | `tools/check/rules.py` | Python，约 1 秒 |
+| 铁律检查 | 分层、是否绕过底座、三端登记是否齐全、组件有没有演示、Repository 有没有单测、测试数量、版本一致、密钥、正则转义、文档链接、文档里提到的 `graph.xxx` / `core.xxx` / 源文件是否还在、文案有没有写死在页面里 | `tools/check/rules.py` | Python，约 3 秒 |
+| 检查自己的测试 | 故意写错几十处，确认每一处都会被拦下来 | `tools/check/test_rules.py` | Python，约半分钟 |
 | 能力单测 | 门面逻辑、状态机、**原生协议的收发格式** | `shared-core/src/commonTest` | JVM，几秒 |
 | 业务单测 | 登录态、前置条件、Repository、离线、GenUI | `shared-domain/src/commonTest` | JVM，几秒 |
 | Android 宿主测试 | 页面栈、进程恢复、Deep Link、数据库真实 SQL | `androidApp/src/test` | Robolectric，约 1 分钟 |
@@ -48,6 +49,7 @@ scripts/baseline.sh
 ```bash
 scripts/baseline.sh accept car-dark car-light
 ```
+基线是[锁住的](RULES.md)，更新后再执行 `python3 tools/check/lock.py accept "原因"`。
 AI 不能自己更新基线：把对比图给负责人看，得到同意再执行。推送后 GitHub 会再比一次，对比图在那次运行的 `baseline-diff` 里。只有 Android 的画面；iOS、鸿蒙要真机截图，还没有。
 
 ### 推送以后
@@ -70,6 +72,8 @@ python3 tools/release/check.py android
 | 整机断网 | `core.network.update(NetworkType.NONE)`；手动调试用调试面板的模拟断网（只在调试包） |
 
 ## 3. 现有覆盖
+按范围列出主要的，不是全部；每个测试类开头写了它测什么。
+
 | 测试类 | 覆盖 |
 |---|---|
 | `FaultyBackendTest` | 测试设施自检：乱序、超时、错误响应、没有响应、取消都能稳定造出来 |
@@ -101,6 +105,13 @@ python3 tools/release/check.py android
 | `AssistantSessionTest` `IntentModelTest` | 确认与身份验证、参数清洗、云端兜底；本地模型与训练端一致、准确率下限 |
 | `DslParserTest` `ActionAndAgentTest` | GenUI 解析容错、车控风险分级 |
 | `PageStackTest` `KRDatabaseModuleTest` | Android 页面栈与进程恢复；SQL 类型与事务回滚 |
+| `CommandLifecycleTest` `CommandOperationTest` `CommandChannelTest` `OperabilityTest` `UnlockNoticeTest` | 控车指令：受理、成功、失败、结果未知；没弄清楚之前不重发；近场和云端切换；连续解锁失败的提醒 |
+| `DataSyncTest` `StateRaceTest` `OrderedStateTest` `StatusFreshnessTest` | 旧响应晚到、重复推送、两条线程同时改，都不能退回旧数据 |
+| `VehicleAccessTest` `VehicleAbilityTest` `VehicleShareTest` | 车主、家庭成员、授权用户能做什么；不同车型的功能差异 |
+| `LaunchGuardTest` `CircuitBreakerTest` `MemoryPressureTest` `UploadQueueTest` `PageRestoreTest` | 连续启动失败自愈、熔断、内存紧张、上传续传、被系统回收后恢复 |
+| `ProtocolModuleTest`（androidApp）`ProtocolStreamTest` | 用协议文件里的样例调用真实的 Android Module；原生不按协议来时明确失败 |
+| `AssistantFallbackTest` `DiagnosticIntentTest` `AssistantHistoryTest` | 助手关掉某一项后权限和确认不放松；问原因的一轮只能查询；换号换车时清理 |
+| `VisualBaselineTest` `PaletteTest` `AccessibilityTest`（androidApp） | 界面基线、对比度、读屏内容 |
 | `FileLogTest` `StorageManagerTest` | 日志攒批写入、按大小和天数轮转、导出时不再增长；占用分类、只清选中的 |
 | `StartupTest` `AppStartupTest` | 阶段顺序、依赖、失败只影响后继、等隐私同意；蓝牙 / 推送 / 小组件拉起时各自只执行需要的任务 |
 | `AudioVideoTest` `ShareTest` `NativeProtocolTest` | 录音到时限、中断丢弃文件、播放切换；只列可用渠道、没接 SDK 返回不支持；设备密钥和小组件协议 |

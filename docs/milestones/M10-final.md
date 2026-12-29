@@ -162,7 +162,7 @@
 
 ## 9. 没有解决的和遗留风险
 
-- **没有用真实模型验证过**。上线前按 [assistant-data](docs/guide/assistant-data.md) 第 4 节盲测，没过之前建议正式环境关掉 `assistant_cloud_cards_enabled`。
+- **没有用真实模型验证过**。上线前按 [assistant-data](../guide/assistant-data.md) 第 4 节盲测，没过之前建议正式环境关掉 `assistant_cloud_cards_enabled`。
 - 没登记过的叫法、绕着说的话拦不住（「小白今天可以安心停在外面」）；引用对了但把「上周」说成「这周」、把计算结果说成别的项目，也看不出来。
 - 宁可少说：没有数据时，个别讲道理的句子也会被换成「没有核实」。
 - 没有退款接口，退款的说法一律不显示。控车失败的标准原因码仍要后端提供。

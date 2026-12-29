@@ -42,14 +42,14 @@ P0 建议在接入真实生产业务前完成，P1 纳入近期迭代，P2 按�
 
 **处理结果**　属实，已修。`VehicleManager.order` 先固定登录、车辆、指令和参数，`control` 对高风险指令强制检查 `Approval`（只对这一条有效，1 分钟过期）。页面、助手、用车场景共用一套，场景原来也有同样的问题。之后「车辆系统升级」和「用车授权」也改成了同一套。测试 `ControlApprovalTest`。
 
-`SensitiveVerifier` 已评估，这次没接：它要服务端发放并核对一次性凭证，控车接口还没有这个约定。**现在的凭据只证明手机这边是本人，服务端仍要自己鉴权**，接法写在 [verify.md](docs/modules/verify.md)。
+`SensitiveVerifier` 已评估，这次没接：它要服务端发放并核对一次性凭证，控车接口还没有这个约定。**现在的凭据只证明手机这边是本人，服务端仍要自己鉴权**，接法写在 [verify.md](../modules/verify.md)。
 
 - [x] 页面和助手对同一高风险指令执行相同策略。取消、验证失败或凭证过期时均不下发。
 - [x] 确认期间切车、切账号或修改参数，旧确认失效。验证 Fake 收到的 VIN 与用户确认的目标一致。
 
 ## P0-3　安全存储失败后回退到普通 KV
 
-**证据**　[SessionManager.kt L14–45](https://github.com/kirin233x/app-future/blob/95eba6c17a65db34620fd41590fd17d084a269f8/shared-domain/src/commonMain/kotlin/com/carai/app/domain/session/SessionManager.kt#L14-L45) 在安全存储写入失败后调用 `kv.putObject(KEY, session)`，与 [开发规范第 0 节](CLAUDE.md) 的令牌存储约束冲突。读取时优先使用安全存储，还应考虑旧值删除失败的情况。
+**证据**　[SessionManager.kt L14–45](https://github.com/kirin233x/app-future/blob/95eba6c17a65db34620fd41590fd17d084a269f8/shared-domain/src/commonMain/kotlin/com/carai/app/domain/session/SessionManager.kt#L14-L45) 在安全存储写入失败后调用 `kv.putObject(KEY, session)`，与 [开发规范第 0 节](../../CLAUDE.md) 的令牌存储约束冲突。读取时优先使用安全存储，还应考虑旧值删除失败的情况。
 
 **建议**　写入失败时仅保留内存会话，明确告知用户下次可能需要重新登录。区分安全存储不可用、无记录、记录损坏。为旧 KV 迁移和退出清理定义失败处理，避免恢复失效会话。
 
@@ -95,7 +95,7 @@ P0 建议在接入真实生产业务前完成，P1 纳入近期迭代，P2 按�
 
 ## P2-1　业务模块边界主要由脚本约束
 
-**证据**　业务逻辑共用 [shared-domain](shared-domain/build.gradle.kts)，业务页面共用 [shared-ui-kuikly](shared-ui-kuikly/build.gradle.kts)。[模块检查](tools/check/modules.py) 配合 Contract 限制跨业务访问，同一 Gradle 模块内的公开实现仍可被编译器直接引用。
+**证据**　业务逻辑共用 [shared-domain](../../shared-domain/build.gradle.kts)，业务页面共用 [shared-ui-kuikly](../../shared-ui-kuikly/build.gradle.kts)。[模块检查](../../tools/check/modules.py) 配合 Contract 限制跨业务访问，同一 Gradle 模块内的公开实现仍可被编译器直接引用。
 
 **建议**　暂时保留现有模块。先跟踪跨业务改动频率、增量编译时间和团队归属。若出现独立交付需求，选一个业务试拆，验证两套 Kotlin 工具链的维护成本。
 

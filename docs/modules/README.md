@@ -1,6 +1,6 @@
 # 模块接口文档索引
 
-每篇文档的结构都一样：**职责 → 入口 → 对外接口 → 用法示例 → 原生实现 → 测试 → 注意事项**。
+每篇先写**职责**和**入口**，再写对外接口、用法、原生实现、测试；没有的部分就省略。只想查入口看[能力速查](../CAPABILITIES.md)。
 
 | 模块 | 包 / 位置 | 文档 |
 |---|---|---|
@@ -14,6 +14,7 @@
 | 业务（协议 / 车辆 / 社区 / 商城 / 服务） | `domain.*` | [business.md](business.md) |
 | 助手（功能登记、本地意图模型、大模型、动态卡片） | `domain.assistant` + `ui.assistant` | [assistant.md](assistant.md) |
 | 网页能力（JS 方法、域名规则、拦截器） | `core.web` + `domain.web` + `WebContainer` | [web.md](web.md) |
+| **登录态、续期、换账号** | `domain.session` `domain.auth` | [session.md](session.md) |
 | 权限 | `core.permission` | [permission.md](permission.md) |
 | 定位 | `core.location` | [location.md](location.md) |
 | 加解密 / 摘要 | `core.crypto` | [crypto.md](crypto.md) |
@@ -31,7 +32,7 @@
 | 敏感操作验证（指纹签名 / 短信）、设备密钥 | `domain.verify` + `core.deviceKeys` | [verify.md](verify.md) |
 | 开屏广告、首页弹窗 | `domain.promotion` | [promotion.md](promotion.md) |
 | 新功能引导、红点 | `core.badge`、`uikit.components.AppGuide` | [guide.md](guide.md) |
-| 桌面小组件 | `core.homeWidgets` | [widget.md](widget.md) |
+| 桌面小组件 | `core.widget`（`core.homeWidgets`） | [widget.md](widget.md) |
 | 分享面板、分享渠道、海报 | `core.share` + `uikit.components.share` | [share.md](share.md) |
 | 录音与播放 | `core.audio` | [audio.md](audio.md) |
 | 生物识别（指纹 / 面容） | `core.biometric` | [biometric.md](biometric.md) |
@@ -43,9 +44,17 @@
 | 远程配置 / 功能开关 / 版本升级 | `core.config` `core.update` + `domain.config` | [config.md](config.md) |
 | 启动任务编排（阶段、依赖、后台拉起只初始化需要的） | `core.startup` + `domain/AppStartup.kt` | [startup.md](startup.md) |
 | 性能监控 | `core.perf` | [perf.md](perf.md) |
-| 全链路追踪 | `core.tracer` | [trace.md](trace.md) |
+| 全链路追踪 | `core.trace`（`core.tracer`） | [trace.md](trace.md) |
 | 原生桥接协议（全部 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
 | 原生视图（视频 / 内嵌网页） | `uikit.components.media` + 三端宿主 | [native-view.md](native-view.md) |
+| 草稿、最近使用、位置恢复 | `core.recent` | [storage.md](storage.md) |
+| 前后台、内存压力 | `core.lifecycle` | [util.md](util.md) |
+| 表单校验 | `core.form` + `uikit.components.input` | [components.md](components.md)「输入与控件」 |
+| 二维码、条形码 | `core.qrcode` + `uikit.components.graphics` | [components.md](components.md)「媒体与图形」 |
+| 城市数据 | `core.region` + `uikit.components.picker` | [components.md](components.md) 末尾 |
+| 弹窗排队 | `core.overlay` + `uikit.components.overlay` | [components.md](components.md)「浮层怎么用」 |
+| 窗口、折叠屏 | `core.window` + `uikit.window` | [adaptive-layout.md](../guide/adaptive-layout.md) |
+| 平台能力的总接口 | `core.platform` | [ARCHITECTURE.md](../ARCHITECTURE.md) 第 2 节 |
 | 3D 模型（车模展示、涂装、标签） | `core.scene3d` + `uikit.components.media` + 三端宿主 | [scene3d.md](scene3d.md) |
 | 原生页面接口（原生页面调共享逻辑） | `core.bridge.NativeApi` + `domain.host` + `AppHost` | [native-api.md](native-api.md) |
 

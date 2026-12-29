@@ -9,16 +9,19 @@
 | 分层、调用链、生命周期、线程 | [ARCHITECTURE](ARCHITECTURE.md) |
 | 模块依赖、三方库、怎么升级 | [DEPENDENCIES](DEPENDENCIES.md) |
 | 测试怎么分层、测了什么、真机要测什么 | [TESTING](TESTING.md) |
+| 有哪些现成的能力 | [能力速查](CAPABILITIES.md) |
 | 某个能力怎么用 | [modules/](modules/README.md) |
 | 加业务 / 加原生能力 / 写原生页面 | [guide/](guide/)：`add-business-feature`、`add-native-capability`、`native-page` |
 | 页面状态放哪、什么时候用 ViewModel | [viewmodel](guide/viewmodel.md) |
 | 一个业务要用另一个业务的数据或界面 | [模块交互规范](guide/module-interaction.md) |
 | UI 规范 | [组件规范](guide/component-guidelines.md)、[动效](guide/motion.md)、[大屏适配](guide/adaptive-layout.md) |
 | **做完了什么、还差什么** | [功能清单](../specs/feature-list.md) |
+| 底座建设期的计划和审查记录（历史，不是规则） | [milestones/](milestones/README.md) |
 | 产品规划与缺口的背景 | [car-app-plan](product/car-app-plan.md)、[foundation-gap](product/foundation-gap.md) |
 | 怎么带着 AI 开发：任务怎么切、需求模板、怎么验收、改坏了怎么办 | [working-with-ai](guide/working-with-ai.md) |
 | AI 按任务查步骤、错误写法对照 | [ai-cookbook](guide/ai-cookbook.md) |
-| 开发约定（人和 AI 助手都遵守） | [CLAUDE.md](../CLAUDE.md)。Claude Code 自动读取它和 `.claude/`；其它工具读 [AGENTS.md](../AGENTS.md) |
+| 开发约定（人和 AI 助手都遵守） | [AGENTS.md](../AGENTS.md)，所有工具都读这一份；`CLAUDE.md` 只有一行引用 |
+| **什么不能改坏、怎么拦、怎么放行** | [架构红线](RULES.md) |
 
 读代码：`shared-core/CoreGraph.kt` → `shared-domain/AppGraph.kt`（公共设施 + 模块清单）→ 一个模块容器，例如 `mall/MallGraph.kt` → `shared-uikit/page/BasePage.kt` → `shared-ui-kuikly/main/MainPage.kt` → 任选一个业务页，例如 `mall/`。
 

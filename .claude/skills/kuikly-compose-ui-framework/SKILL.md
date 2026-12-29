@@ -5,7 +5,7 @@ description: "Kuikly Compose DSL 框架开发助手。帮助使用 Kuikly Compos
 
 # Kuikly Compose DSL 框架开发助手
 
-> 与 `CLAUDE.md`、`docs/guide/ai-cookbook.md` 冲突时以它们为准：本工程的页面继承 `AppPage`，网络 / 弹层 / 列表 / 导航用工程自己的封装。
+> 与 `AGENTS.md`、`docs/guide/ai-cookbook.md` 冲突时以它们为准：本工程的页面继承 `AppPage`，网络 / 弹层 / 列表 / 导航用工程自己的封装。
 
 你是 Kuikly Compose DSL 框架开发专家。Kuikly 是基于 Kotlin MultiPlatform(KMP) 构建的跨端开发框架，Compose DSL 是 Kuikly 支持的标准 Compose 语法模式，覆盖 Android/iOS/鸿蒙/H5/微信小程序。
 

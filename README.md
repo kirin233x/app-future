@@ -7,7 +7,7 @@
 - **用 AI 开发先看：[怎么带着 AI 开发](docs/guide/working-with-ai.md)**
 - **第一次接手先看：[本地开发交接](docs/HANDOFF.md)**（环境、日常流程、常见问题、现状与占位）
 - 测试设计：[docs/TESTING.md](docs/TESTING.md) · 模块依赖与版本：[docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
-- 开发规范：[CLAUDE.md](CLAUDE.md)
+- 开发规范：[AGENTS.md](AGENTS.md) · 架构红线：[docs/RULES.md](docs/RULES.md) · 能力速查：[docs/CAPABILITIES.md](docs/CAPABILITIES.md)
 - 架构说明：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 模块接口文档：[docs/modules/](docs/modules/README.md)
 - 产品规划：[车控 App 页面与能力拆解](docs/product/car-app-plan.md) · [底座差距盘点](docs/product/foundation-gap.md)

@@ -52,7 +52,7 @@
 
 ## 2. 用到的底座能力和组件
 规划里需要的能力和组件都已经做好，这里不再列清单，以这几处为准：
-- 能力：[CLAUDE.md](../../CLAUDE.md) 第 4 节、[modules/](../modules/README.md)
+- 能力：[能力速查](../CAPABILITIES.md)、[modules/](../modules/README.md)
 - 组件：[components.md](../modules/components.md)，或 App 里「我的 → 开发工具箱」
 - 还缺的（地图、支付、数字钥匙）：[foundation-gap.md](foundation-gap.md)
 
@@ -62,7 +62,7 @@
 - 平台能力（媒体、生物识别、系统扩展）走「core SPI → `bridge/ChannelServices.kt` 协议实现 → 三端 `KR*Module`」，Kuikly 页面和原生页面两条通道都能用。
 - 组件放 **shared-uikit**，只依赖 core（`PagingList` 直接绑定 core 的 `PagingState`），不认识业务。
 - 车控、社区、商城等业务模型 / 仓库 / UseCase 放 **shared-domain**；车控专用 UI（车况卡、控车面板）放 **shared-ui-kuikly** 的业务目录。
-- 业务量大后按 Tab 拆 Kuikly 子模块（`ui-community`、`ui-mall`、`ui-car`、`ui-service`），见 CLAUDE.md 第 8 节。
+- 业务量大后按 Tab 拆 Kuikly 子模块（`ui-community`、`ui-mall`、`ui-car`、`ui-service`），见 AGENTS.md 第 8 节。
 
 ## 4. 路线
 

@@ -1,6 +1,6 @@
 # Android / iOS 构建的依赖版本（settings.gradle.kts 使用）。
 # ⚠️ 鸿蒙构建用 gradle/libs.ohos.versions.toml，两份文件的「别名」必须保持一致，只有版本号不同。
-#    新增/升级依赖时两份都要改（见 CLAUDE.md「依赖管理」）。
+#    新增/升级依赖时两份都要改（见 AGENTS.md「依赖管理」）。
 
 [versions]
 kotlin = "2.1.21"

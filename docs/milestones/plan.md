@@ -118,41 +118,41 @@
 
 | 任务 | 状态 | 起止 SHA / PR | 实现和真实调用方 | 测试命令、结果与证据 | 回滚、阻塞与下一步 |
 |---|---|---|---|---|---|
-| B01 | 待复审 | `e9e5c87` | 盘点环境、CI、基线 | verify --host 通过，无基线失败，[M0](docs/milestones/M0.md) | 助手真机耗时、后端鉴权待外验 |
-| B02 | 待复审 | `2bae778` → `be991e1` | `scripts/perf.sh`，Robolectric 跑真实页面 | 5 次原始值与中位数，[baseline](docs/perf/baseline.md) | 真机冷启动、慢帧、内存待外验；只加脚本，删掉即回滚 |
+| B01 | 待复审 | `e9e5c87` | 盘点环境、CI、基线 | verify --host 通过，无基线失败，[M0](M0.md) | 助手真机耗时、后端鉴权待外验 |
+| B02 | 待复审 | `2bae778` → `be991e1` | `scripts/perf.sh`，Robolectric 跑真实页面 | 5 次原始值与中位数，[baseline](../perf/baseline.md) | 真机冷启动、慢帧、内存待外验；只加脚本，删掉即回滚 |
 | B03 | 待复审 | `e9e5c87` → `2bae778` | `FaultyBackend`，`AccountSwitchTest` 已改用 | `FaultyBackendTest` 4 条，乱序场景连跑 20 次一致 | 只在测试源集，正式包没有 |
-| F18 | 待复审 | `be991e1` → `e7e0c39`，`d87cba3` → `7e37f7a`、`a6c619c` | 协议文件 `shared-core/protocol/` 生成类型、样例、文档并核对三端，**覆盖 20 / 20** | `test_contract.py`、`ProtocolTest`、`ProtocolStreamTest`、`ProtocolModuleTest`，[M1](docs/milestones/M1.md) | 敏感文件：`bridge/`、`rules.py`。iOS、鸿蒙运行待真机。还原提交即回滚，没有改原生协议 |
-| F01 | 待复审 | `c388d4b` → `ef6746e` | `core.tracer`；社区打开帖子详情，所有页面自动记录 | `TracerTest`、`OpenPostTraceTest`，[M1](docs/milestones/M1.md) | 服务端关联待外验；`trace_percent = 0` 关闭 |
-| F09 | 待复审 | `ef6746e` → `37bc0c7` | `PageLoad`，`BasePage` / `StateView` / 分页自动汇报 | `PageLoadTest`，[M1](docs/milestones/M1.md) | 自身开销、原生慢帧和内存待真机 |
-| F02 | 待复审 | `37bc0c7` → `666647f` | `core.launchGuard`，三端 `CrashCatcher` 计数，`SafeHome` | `LaunchGuardTest`、`AppStartupTest`，[M2](docs/milestones/M2.md) | 三端真机杀进程验证待外验 |
-| F03 | 待复审 | `666647f` → `0282e18` | `core.breakers`；助手云端、精选顶部 | `CircuitBreakerTest`、`MallHomeTest`，[M2](docs/milestones/M2.md) | 远程开关可关 |
-| F04 | 待复审 | `0282e18` → `931bf57` | `core.memory`；图片、装饰动画 | `MemoryPressureTest`、`SystemObserverTest`、真实首页测试，[M2](docs/milestones/M2.md) | 真机内存数字待外验 |
-| F13 | 待复审 | `931bf57` → `188262b` | `overlay.showError`，`Resource` 与分页列表 | `FoundationTest`、断网截图，[M2](docs/milestones/M2.md) | 权限弹窗待真机；还原提交即回滚 |
-| F11 | 待复审 | `44d6d7a` → `64ff54e` | `RequestOrder`、`DedupeInterceptor.FRESH`；车况、车库、未读数 | `DataSyncTest`，[M3](docs/milestones/M3.md) | 接口没有可靠版本号，按请求先后判断 |
-| F14 | 待复审 | `64ff54e` → `8a66175` | `core.keptFiles`、开屏图检查、空间不足提示 | `StorageManagerTest`、`PromotionTest`，[M3](docs/milestones/M3.md) | 没有使用方，未建通用资源包；iOS 已在 CI 编译，待真机 |
-| F10 | 待复审 | `346ca05` → `c18ccad` | `graph.uploads`；发帖选图 | `UploadQueueTest`、截图，[M3](docs/milestones/M3.md) | 后台持续传输、后端幂等待外验 |
-| F06 | 待复审 | `c6d0cd0` → `8a9512c` | 曝光规则在 core，社区、精选已接 | `ExposureTest`、真实首页测试，[M4](docs/milestones/M4.md) | 还原提交即回滚 |
-| F05 | 待复审 | `8a9512c` → `a83164e` | `AppImage` 与三端图片加载 | `KRImageAdapterTest`、`ImageStatsTest`，[M4](docs/milestones/M4.md) | iOS 已在 CI 编译，鸿蒙 ArkTS 未编译，内存峰值待外验 |
-| F07 | 待复审 | `a83164e` → `78d5616`，修正 `7151c6f` | `core.imagePrefetch`，社区推荐流 | `ImagePrefetchTest`、真实首页测试，[M4](docs/milestones/M4.md) | 流量字节数拿不到；不传 `cover` 即关闭 |
-| F08 | 待复审 | `78d5616` → `939df4f` | `core.restore`，主 Tab、社区、精选 | `PageRestoreTest`、真实首页测试，[M4](docs/milestones/M4.md) | 三端真机杀进程待外验 |
-| F12 | 待复审 | `939df4f` → `4396690` | `PromptQueue`，所有弹窗、升级、活动 | `PromptQueueTest`、`PromotionTest`，[M5](docs/milestones/M5.md) | 还原提交即回滚 |
-| F17 | 待复审 | `4396690` → `3589456` | `AppGuide` 用在爱车页，`graph.badges` 用在「我的」 | `BadgeTreeTest`、真实首页测试，[M5](docs/milestones/M5.md) | 去掉 `AppGuide` 一行即关闭 |
-| F19 | 待复审 | `3263da2` → `7e71daf` | 底座所有点击、选择、弹窗组件 | `AccessibilityTest`，[M5](docs/milestones/M5.md)、[逐端限制](docs/guide/accessibility.md) | 三端读屏真机待外验 |
-| F15 | 待复审 | `32e8c1a` → `ecd17dc` | `Experiments`，社区推荐流 | `ExperimentsTest`、真实首页测试，[M6](docs/milestones/M6.md) | 服务端不下发即为默认布局 |
-| F16 | 待复审 | `ecd17dc` → `2963ae8` | `OpsCard`，服务页一个楼层 | `OpsCardTest`、真实服务页测试，[M6](docs/milestones/M6.md) | `exp.service_floor` 下发 `off` 即关闭 |
-| Q01 | 待复审 | `2ab79fb` → `23d14bc` | `verify.yml`：Android release、iOS 编译；`tools/release/check.py` | `test_release.py`、CI 运行记录，[M7](docs/milestones/M7.md) | **鸿蒙 HAP 没有做**，要华为 SDK 和签名（用户选择 CI 只做 Android 和 iOS）；真机包待外验 |
-| Q02 | 待复审 | `095d243` → `ad6dae2` | 12 张界面基线，场景与测试对照表 | `scripts/baseline.sh`、`BitmapDiffTest`，[M7](docs/milestones/M7.md) | 首批基线还没有人看过；iOS、鸿蒙没有截图基线 |
-| Q03 | 待复审 | `ad6dae2` → `daed456` | `tools/perf/compare.py`，只提醒不拦截 | `test_compare.py`，[m7](docs/perf/m7.md)、[m8](docs/perf/m8.md) | 真机慢帧、内存待外验 |
-| V01 | 待复审 | `daed456` → `94d1c8a` | `VehicleAbility`；爱车、控车、场景、助手、小组件 | `VehicleAbilityTest`，[M8](docs/milestones/M8.md) | V01–V10 都只有 Mock / Fake 验证，真车和后端待外验 |
-| V02 | 待复审 | `d025241` → `3c91c06` | `Vehicle.blocked`；所有控车入口 | `OperabilityTest`，[M8](docs/milestones/M8.md) | 同上；和 V01、V03、V09 按倒序还原 |
-| V03 | 待复审 | `94d1c8a` → `673510b` | `StatusFreshness`；爱车、助手、网页、小组件、充电通知 | `StatusFreshnessTest`，[M8](docs/milestones/M8.md) | 要后端给每块的上报时间 |
-| V04 | 待复审 | `42e3716` → `2a29261` | `CommandSender`；所有控车 | `CommandLifecycleTest`，[M8](docs/milestones/M8.md) | 要后端按幂等键去重、能查指令结果 |
-| V05 | 待复审 | `2a29261` → `a4b7da2` | `CommandChannel`；正式代码只有云端 | `CommandChannelTest`，[M8](docs/milestones/M8.md) | 近场通道没有接入 |
-| V06 | 待复审 | `a4b7da2` → `9217524` | `Place`；充电站、门店、车辆位置 | `PlaceTest`，[M8](docs/milestones/M8.md) | 坐标落点待真机 |
-| V07 | 待复审 | `9217524` → `decff58` | 选地点页；充电站、发送到车、导航 | `PlaceTest`、截图，[M8](docs/milestones/M8.md) | 要后端提供 `GET /places` |
-| V08 | 待复审 | `decff58` → `16c2ae8` | `StoreTime`；预约、改期 | `BookingTimeTest`，[M8](docs/milestones/M8.md) | 还原提交即回滚；要后端去重 |
-| V09 | 待复审 | `673510b` → `d025241` | `VehicleAccess`；所有控车和车辆设置 | `VehicleAccessTest`，[M8](docs/milestones/M8.md) | 要后端最终鉴权 |
-| V10 | 待复审 | `16c2ae8` → `253faa4` | `VehicleArt`；爱车、控车 | `ImageFallbackTest`、截图，[M8](docs/milestones/M8.md) | 没有资源包，未建下载和版本回退 |
+| F18 | 待复审 | `be991e1` → `e7e0c39`，`d87cba3` → `7e37f7a`、`a6c619c` | 协议文件 `shared-core/protocol/` 生成类型、样例、文档并核对三端，**覆盖 20 / 20** | `test_contract.py`、`ProtocolTest`、`ProtocolStreamTest`、`ProtocolModuleTest`，[M1](M1.md) | 敏感文件：`bridge/`、`rules.py`。iOS、鸿蒙运行待真机。还原提交即回滚，没有改原生协议 |
+| F01 | 待复审 | `c388d4b` → `ef6746e` | `core.tracer`；社区打开帖子详情，所有页面自动记录 | `TracerTest`、`OpenPostTraceTest`，[M1](M1.md) | 服务端关联待外验；`trace_percent = 0` 关闭 |
+| F09 | 待复审 | `ef6746e` → `37bc0c7` | `PageLoad`，`BasePage` / `StateView` / 分页自动汇报 | `PageLoadTest`，[M1](M1.md) | 自身开销、原生慢帧和内存待真机 |
+| F02 | 待复审 | `37bc0c7` → `666647f` | `core.launchGuard`，三端 `CrashCatcher` 计数，`SafeHome` | `LaunchGuardTest`、`AppStartupTest`，[M2](M2.md) | 三端真机杀进程验证待外验 |
+| F03 | 待复审 | `666647f` → `0282e18` | `core.breakers`；助手云端、精选顶部 | `CircuitBreakerTest`、`MallHomeTest`，[M2](M2.md) | 远程开关可关 |
+| F04 | 待复审 | `0282e18` → `931bf57` | `core.memory`；图片、装饰动画 | `MemoryPressureTest`、`SystemObserverTest`、真实首页测试，[M2](M2.md) | 真机内存数字待外验 |
+| F13 | 待复审 | `931bf57` → `188262b` | `overlay.showError`，`Resource` 与分页列表 | `FoundationTest`、断网截图，[M2](M2.md) | 权限弹窗待真机；还原提交即回滚 |
+| F11 | 待复审 | `44d6d7a` → `64ff54e` | `RequestOrder`、`DedupeInterceptor.FRESH`；车况、车库、未读数 | `DataSyncTest`，[M3](M3.md) | 接口没有可靠版本号，按请求先后判断 |
+| F14 | 待复审 | `64ff54e` → `8a66175` | `core.keptFiles`、开屏图检查、空间不足提示 | `StorageManagerTest`、`PromotionTest`，[M3](M3.md) | 没有使用方，未建通用资源包；iOS 已在 CI 编译，待真机 |
+| F10 | 待复审 | `346ca05` → `c18ccad` | `graph.uploads`；发帖选图 | `UploadQueueTest`、截图，[M3](M3.md) | 后台持续传输、后端幂等待外验 |
+| F06 | 待复审 | `c6d0cd0` → `8a9512c` | 曝光规则在 core，社区、精选已接 | `ExposureTest`、真实首页测试，[M4](M4.md) | 还原提交即回滚 |
+| F05 | 待复审 | `8a9512c` → `a83164e` | `AppImage` 与三端图片加载 | `KRImageAdapterTest`、`ImageStatsTest`，[M4](M4.md) | iOS 已在 CI 编译，鸿蒙 ArkTS 未编译，内存峰值待外验 |
+| F07 | 待复审 | `a83164e` → `78d5616`，修正 `7151c6f` | `core.imagePrefetch`，社区推荐流 | `ImagePrefetchTest`、真实首页测试，[M4](M4.md) | 流量字节数拿不到；不传 `cover` 即关闭 |
+| F08 | 待复审 | `78d5616` → `939df4f` | `core.restore`，主 Tab、社区、精选 | `PageRestoreTest`、真实首页测试，[M4](M4.md) | 三端真机杀进程待外验 |
+| F12 | 待复审 | `939df4f` → `4396690` | `PromptQueue`，所有弹窗、升级、活动 | `PromptQueueTest`、`PromotionTest`，[M5](M5.md) | 还原提交即回滚 |
+| F17 | 待复审 | `4396690` → `3589456` | `AppGuide` 用在爱车页，`graph.badges` 用在「我的」 | `BadgeTreeTest`、真实首页测试，[M5](M5.md) | 去掉 `AppGuide` 一行即关闭 |
+| F19 | 待复审 | `3263da2` → `7e71daf` | 底座所有点击、选择、弹窗组件 | `AccessibilityTest`，[M5](M5.md)、[逐端限制](../guide/accessibility.md) | 三端读屏真机待外验 |
+| F15 | 待复审 | `32e8c1a` → `ecd17dc` | `Experiments`，社区推荐流 | `ExperimentsTest`、真实首页测试，[M6](M6.md) | 服务端不下发即为默认布局 |
+| F16 | 待复审 | `ecd17dc` → `2963ae8` | `OpsCard`，服务页一个楼层 | `OpsCardTest`、真实服务页测试，[M6](M6.md) | `exp.service_floor` 下发 `off` 即关闭 |
+| Q01 | 待复审 | `2ab79fb` → `23d14bc` | `verify.yml`：Android release、iOS 编译；`tools/release/check.py` | `test_release.py`、CI 运行记录，[M7](M7.md) | **鸿蒙 HAP 没有做**，要华为 SDK 和签名（用户选择 CI 只做 Android 和 iOS）；真机包待外验 |
+| Q02 | 待复审 | `095d243` → `ad6dae2` | 12 张界面基线，场景与测试对照表 | `scripts/baseline.sh`、`BitmapDiffTest`，[M7](M7.md) | 首批基线还没有人看过；iOS、鸿蒙没有截图基线 |
+| Q03 | 待复审 | `ad6dae2` → `daed456` | `tools/perf/compare.py`，只提醒不拦截 | `test_compare.py`，[m7](../perf/m7.md)、[m8](../perf/m8.md) | 真机慢帧、内存待外验 |
+| V01 | 待复审 | `daed456` → `94d1c8a` | `VehicleAbility`；爱车、控车、场景、助手、小组件 | `VehicleAbilityTest`，[M8](M8.md) | V01–V10 都只有 Mock / Fake 验证，真车和后端待外验 |
+| V02 | 待复审 | `d025241` → `3c91c06` | `Vehicle.blocked`；所有控车入口 | `OperabilityTest`，[M8](M8.md) | 同上；和 V01、V03、V09 按倒序还原 |
+| V03 | 待复审 | `94d1c8a` → `673510b` | `StatusFreshness`；爱车、助手、网页、小组件、充电通知 | `StatusFreshnessTest`，[M8](M8.md) | 要后端给每块的上报时间 |
+| V04 | 待复审 | `42e3716` → `2a29261` | `CommandSender`；所有控车 | `CommandLifecycleTest`，[M8](M8.md) | 要后端按幂等键去重、能查指令结果 |
+| V05 | 待复审 | `2a29261` → `a4b7da2` | `CommandChannel`；正式代码只有云端 | `CommandChannelTest`，[M8](M8.md) | 近场通道没有接入 |
+| V06 | 待复审 | `a4b7da2` → `9217524` | `Place`；充电站、门店、车辆位置 | `PlaceTest`，[M8](M8.md) | 坐标落点待真机 |
+| V07 | 待复审 | `9217524` → `decff58` | 选地点页；充电站、发送到车、导航 | `PlaceTest`、截图，[M8](M8.md) | 要后端提供 `GET /places` |
+| V08 | 待复审 | `decff58` → `16c2ae8` | `StoreTime`；预约、改期 | `BookingTimeTest`，[M8](M8.md) | 还原提交即回滚；要后端去重 |
+| V09 | 待复审 | `673510b` → `d025241` | `VehicleAccess`；所有控车和车辆设置 | `VehicleAccessTest`，[M8](M8.md) | 要后端最终鉴权 |
+| V10 | 待复审 | `16c2ae8` → `253faa4` | `VehicleArt`；爱车、控车 | `ImageFallbackTest`、截图，[M8](M8.md) | 没有资源包，未建下载和版本回退 |
 
 ### 最终复审记录
 

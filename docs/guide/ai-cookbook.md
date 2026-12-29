@@ -1,6 +1,6 @@
 # AI 开发手册：照着做
 
-给 AI 助手看的操作步骤。规则在 [CLAUDE.md](../../CLAUDE.md) 第 0 节，这里是具体做法。路径里的 `...` 是 `src/commonMain/kotlin/com/carai/app`。
+给 AI 助手看的操作步骤。规则在 [AGENTS.md](../../AGENTS.md) 第 0 节，这里是具体做法。路径里的 `...` 是 `src/commonMain/kotlin/com/carai/app`。
 
 ## 1. 按任务找步骤
 
@@ -144,18 +144,15 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 
 编译报 `Unresolved reference` 时，先查这个 API 在 Kuikly 里存不存在，不要换着 import 反复试。
 
-## 4. 敏感文件：改之前先问用户
-这些文件一改就影响整个 App。检查脚本会把改动列出来（以 `tools/check/rules.py` 的 `SENSITIVE` 为准）：
-- 规则与检查：`CLAUDE.md`、`AGENTS.md`、`tools/check/`、`tools/hooks/`、`scripts/verify.sh`、`.claude/settings.json`、`.github/`
-- 构建与版本：`gradle/`、所有 `*.gradle.kts`、`Podfile`、`oh-package.json5`、`shared-umbrella/`
-- 底座内部：core 的 `CoreGraph`、`bridge/` `net/` `router/` `paging/` `storage/` `crypto/` `secure/`；uikit 的 `bridge/` `page/` `router/`；ui 的 `base/` `runtime/`
-- 登录与权限：domain 的 `session/` `auth/` `router/`
-
-业务需求几乎不需要改它们。觉得非改不可时，多半是没找到现成的用法：先回到第 3 节。
+## 4. 锁住的底座：改之前先问用户
+范围、理由和业务可以改的地方，都在 [架构红线](../RULES.md) 第 1、2 节。改了锁住的文件，检查会报「锁住的底座文件有改动」。这时：
+1. 先撤掉改动，回到第 3 节找现成的用法。业务需求几乎不需要改底座。
+2. 确实要改就停下来，说明改什么、为什么、影响谁，等用户同意。
+3. **不能自己执行 `lock.py accept`，不能手改 `base.lock`。**用户同意后由用户执行。
 
 ## 5. 什么时候必须停下来问
 - 需求有两种以上理解，而且做出来不一样
-- 需要改敏感文件、加依赖、删功能或删测试
+- 需要改锁住的文件、加依赖、删功能或删测试
 - 接口文档没有给出字段或错误码
 - 同一个问题改了两次还没好：说明试过什么、各自的报错、你现在的判断，不要继续堆补丁
 - 要改的文件里有用户没提交的改动，且和你的任务冲突

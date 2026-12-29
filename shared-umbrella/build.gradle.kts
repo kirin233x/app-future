@@ -2,7 +2,7 @@
 // - Android：androidApp 依赖本模块（KSP 在这里生成 com.tencent.kuikly.core.android.KuiklyCoreEntry）
 // - iOS：cocoapods 插件生成 shared.podspec，iosApp/Podfile 以 :path => '../shared-umbrella' 引入，产物 shared.framework
 // - 鸿蒙：见 build.ohos.gradle.kts，产物 libshared.so + libshared_api.h
-// 新增 Kuikly 页面子模块时：commonMain 加依赖 + ksp 的 subModules 追加（& 分隔），见 CLAUDE.md。
+// 新增 Kuikly 页面子模块时：commonMain 加依赖 + ksp 的 subModules 追加（& 分隔），见 AGENTS.md。
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
