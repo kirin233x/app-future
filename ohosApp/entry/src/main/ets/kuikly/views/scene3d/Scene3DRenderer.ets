@@ -1,7 +1,9 @@
 import {
   Camera, Color as SceneColor, Environment, EnvironmentBackgroundType, Geometry, Image as SceneImage, Light, LightType,
-  MaterialType, MetallicRoughnessMaterial, Node, NodeType, Quaternion, SamplerAddressMode, SamplerFilter, Scene, Vec3,
+  MaterialType, MetallicRoughnessMaterial, Node, NodeType, Quaternion, SamplerAddressMode, SamplerFilter, Scene, Vec3, Vec4,
 } from '@kit.ArkGraphics3D';
+import { fileUri } from '@kit.CoreFileKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { OrbitCamera, vec3 } from './OrbitCamera';
 
 const TURN_SECONDS = 0.7;
@@ -83,6 +85,9 @@ export class Scene3DRenderer {
   private nodes: Map<string, Node> = new Map();
   private turns: Map<string, Turn> = new Map();
   private painted: Map<string, SceneImage> = new Map();
+  private blanks: Map<string, SceneImage | null> = new Map();
+  /** 引擎认的本地地址写法，-1 = 还不知道 */
+  private static localForm: number = -1;
 
   private constructor(scene: Scene, camera: Camera, sun: Light) {
     this.scene = scene;
@@ -187,31 +192,92 @@ export class Scene3DRenderer {
     return moving;
   }
 
+  /** 整车一个颜色：直接调材质颜色，不用生成图片 */
+  setColor(material: string, color: string): void {
+    const c = linear(color);
+    this.paint(material, this.blank(material), { x: c.r, y: c.g, z: c.b, w: 1 });
+    this.replace(material, null);
+  }
+
+  /** 贴一张本地图片；引擎读不出来时抛异常 */
   async setTexture(material: string, path: string): Promise<void> {
-    const next = await this.scene.getResourceFactory().createImage({ name: material, uri: `file://${path}` });
+    const next = await this.loadLocal(material, path);
+    this.blank(material);
+    this.paint(material, next, { x: 1, y: 1, z: 1, w: 1 });
+    this.replace(material, next);
+  }
+
+  /**
+   * 引擎的接口文档没写本地文件用哪种地址，真机上报过 `file://` 读图失败，所以逐个试，成功的记下来以后直接用。
+   * 真机确认是哪一种后（看日志 localUri），这里只留那一种。
+   */
+  private async loadLocal(name: string, path: string): Promise<SceneImage> {
+    const forms: string[] = [path, fileUri.getUriFromPath(path), `file://${path}`];
+    const order: number[] = Scene3DRenderer.localForm >= 0 ? [Scene3DRenderer.localForm] : [0, 1, 2];
+    let reason: string = '';
+    for (const i of order) {
+      try {
+        const picture = await this.scene.getResourceFactory().createImage({ name: name, uri: forms[i] });
+        if (Scene3DRenderer.localForm < 0) {
+          Scene3DRenderer.localForm = i;
+          hilog.info(0x30, 'CarAI', 'scene3d localUri form %{public}d works', i);
+        }
+        return picture;
+      } catch (e) {
+        reason += ` [${i}] ${String(e)}`;
+      }
+    }
+    throw new Error(`本地图片读不出来：${reason}`);
+  }
+
+  /** 模型自带的白色底图，第一次用时记下来，换回纯色时要用 */
+  private blank(material: string): SceneImage | null {
+    if (!this.blanks.has(material)) {
+      const parts = this.parts(material);
+      this.blanks.set(material, parts.length > 0 ? parts[0].baseColor.image : null);
+    }
+    return this.blanks.get(material) ?? null;
+  }
+
+  private parts(material: string): MetallicRoughnessMaterial[] {
+    const found: MetallicRoughnessMaterial[] = [];
     this.nodes.forEach((node: Node) => {
       if (node.nodeType !== NodeType.GEOMETRY) {
         return;
       }
       for (const part of (node as Geometry).mesh.subMeshes) {
-        if (part.material.name !== material || part.material.materialType !== MaterialType.METALLIC_ROUGHNESS) {
-          continue;
+        if (part.material.name === material && part.material.materialType === MaterialType.METALLIC_ROUGHNESS) {
+          found.push(part.material as MetallicRoughnessMaterial);
         }
-        (part.material as MetallicRoughnessMaterial).baseColor = {
-          image: next,
-          factor: { x: 1, y: 1, z: 1, w: 1 },
-          sampler: {
-            magFilter: SamplerFilter.LINEAR,
-            minFilter: SamplerFilter.LINEAR,
-            mipMapMode: SamplerFilter.LINEAR,
-            addressModeU: SamplerAddressMode.CLAMP_TO_EDGE,
-            addressModeV: SamplerAddressMode.CLAMP_TO_EDGE,
-          },
-        };
       }
     });
+    return found;
+  }
+
+  private paint(material: string, picture: SceneImage | null, factor: Vec4): void {
+    this.parts(material).forEach((part: MetallicRoughnessMaterial) => {
+      part.baseColor = {
+        image: picture,
+        factor: factor,
+        sampler: {
+          magFilter: SamplerFilter.LINEAR,
+          minFilter: SamplerFilter.LINEAR,
+          mipMapMode: SamplerFilter.LINEAR,
+          addressModeU: SamplerAddressMode.CLAMP_TO_EDGE,
+          addressModeV: SamplerAddressMode.CLAMP_TO_EDGE,
+        },
+      };
+    });
+  }
+
+  /** 换上新图之后才能释放旧图 */
+  private replace(material: string, next: SceneImage | null): void {
     this.painted.get(material)?.destroy();
-    this.painted.set(material, next);
+    if (next) {
+      this.painted.set(material, next);
+    } else {
+      this.painted.delete(material);
+    }
   }
 
   look(orbit: OrbitCamera, aspect: number): void {

@@ -2,6 +2,7 @@ import { KRAny, KRRecord, KuiklyRenderBaseView, KuiklyRenderCallback } from '@ku
 import { ComponentContent, FrameCallback } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
 import { fileIo } from '@kit.CoreFileKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Scene } from '@kit.ArkGraphics3D';
 import { AppGlobal } from '../../AppGlobal';
 import { OrbitCamera, SceneCamera, vec3 } from './OrbitCamera';
@@ -166,7 +167,11 @@ export class KRScene3DView extends KuiklyRenderBaseView {
         return;
       }
       this.renderer = loaded;
-      await this.applyEnvironment();
+      try {
+        await this.applyEnvironment();
+      } catch (e) {
+        throw new Error(`场景 ${this.environment} 打不开，${String(e)}`);
+      }
       // 先摆好姿势和涂装，再告诉界面，避免先闪一下白车
       this.ready = true;
       this.applyRotations(false);
@@ -224,16 +229,32 @@ export class KRScene3DView extends KuiklyRenderBaseView {
       let done: SceneTexture | null = null;
       while (this.texture && this.texture !== done && !this.destroyed) {
         done = this.texture;
-        const path = await this.canvas.draw(done);
-        if (!this.destroyed) {
-          await this.renderer?.setTexture(done.material, path);
-          this.requestFrame();
+        if (done.layers.length === 0) {
+          this.renderer?.setColor(done.material, done.color);
+        } else {
+          await this.applyLayers(done);
         }
+        this.requestFrame();
       }
     } catch (e) {
       this.emit('onError', { 'message': `涂装画不出来：${String(e)}` });
     } finally {
       this.painting = false;
+    }
+  }
+
+  /** 图片贴不上时退回底色：车还能看、能控，不能因为一张贴图让整个 3D 画面打不开 */
+  private async applyLayers(texture: SceneTexture): Promise<void> {
+    try {
+      const path = await this.canvas.draw(texture);
+      if (!this.destroyed) {
+        await this.renderer?.setTexture(texture.material, path);
+      }
+    } catch (e) {
+      hilog.error(0x30, 'CarAI', 'scene3d paint failed: %{public}s', String(e));
+      if (!this.destroyed) {
+        this.renderer?.setColor(texture.material, texture.color);
+      }
     }
   }
 
