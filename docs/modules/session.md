@@ -41,4 +41,4 @@ session.sameLogin { repo.cancel(id) }.onSuccess { events.post(OrderChanged(it)) 
 - 全局状态要在登录变化时清空，写法见 `VehicleManager.kt`。
 
 ## 测试
-`AuthTest`、`SessionSecurityTest`、`SessionSwitchTest`、`AccountSwitchTest`、`AccountIsolationTest`、`DeleteAccountTest`。这部分是[锁住的](../RULES.md)，改之前先问。
+`AuthTest`、`SessionSecurityTest`、`SessionSwitchTest`、`AccountSwitchTest`、`AccountIsolationTest`、`DeleteAccountTest`。这部分是[底座](../RULES.md)，改之前先问。

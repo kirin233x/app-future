@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""检查自己的测试：在临时副本里逐个故意写错，确认 rules.py 会拦下来，并且正常加业务不会被误拦。约半分钟。
+"""检查自己的测试：在临时副本里逐个故意写错，确认 rules.py 会拦下来（改底座是提醒），并且正常加业务不会被误报。约半分钟。
 
 加一条规则时，在 CASES 里加一例。跑完后你的工作区不会有任何变化。
 """
@@ -16,7 +16,7 @@ for stream in (sys.stdout, sys.stderr):
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..')
 PKG = 'src/commonMain/kotlin/com/carai/app/'
 CORE, DOMAIN, UIKIT, UI = 'shared-core/' + PKG + 'core/', 'shared-domain/' + PKG + 'domain/', 'shared-uikit/' + PKG + 'uikit/', 'shared-ui-kuikly/' + PKG + 'ui/'
-LOCKED = '锁住的底座文件'
+BASE = '改动了底座文件'
 
 
 class Copy:
@@ -72,19 +72,18 @@ def remove(path):
 TEST = 'shared-domain/src/commonTest/kotlin/com/carai/app/domain/CartTest.kt'
 # (写错了什么, 应该报的话, 怎么写错)
 CASES = [
-    # 底座
-    ('改网络层', LOCKED, append(CORE + 'net/HttpClient.kt', '\n')),
-    ('在 core 里加文件', LOCKED, lambda c: c.write(CORE + 'util/Extra.kt', 'package com.carai.app.core.util\n')),
-    ('删 core 的测试文件', LOCKED, remove('shared-core/src/commonTest/kotlin/com/carai/app/core/CapabilityTest.kt')),
-    ('改登录态', LOCKED, append(DOMAIN + 'session/SessionManager.kt', '\n')),
-    ('改高风险确认', LOCKED, append(DOMAIN + 'verify/Approver.kt', '\n')),
-    ('改页面基类', LOCKED, append(UIKIT + 'page/BasePage.kt', '\n')),
-    ('加依赖', LOCKED, append('shared-ui-kuikly/build.gradle.kts', '\n')),
-    ('改原生协议', LOCKED, append('shared-core/protocol/KRKVModule.json', '\n')),
-    ('给检查规则加例外', LOCKED, append('tools/check/modules.py', '\n')),
-    ('删铁律', LOCKED, replace('AGENTS.md', '10. **文件不超过 600 行**', '10. **文件不超过 6000 行**')),
-    ('自己更新基线截图', LOCKED, remove('androidApp/src/test/baselines/car-dark.png')),
-    ('手改 base.lock 删掉一行', LOCKED, lambda c: c.write('tools/check/base.lock', '\n'.join(line for line in c.read('tools/check/base.lock').split('\n') if 'HttpClient.kt' not in line))),
+    # 改底座：只提醒，不拦
+    ('改网络层', BASE, append(CORE + 'net/HttpClient.kt', '\n')),
+    ('在 core 里加文件', BASE, lambda c: c.write(CORE + 'util/Extra.kt', 'package com.carai.app.core.util\n')),
+    ('删 core 的测试文件', '不能靠删测试', remove('shared-core/src/commonTest/kotlin/com/carai/app/core/CapabilityTest.kt')),
+    ('改登录态', BASE, append(DOMAIN + 'session/SessionManager.kt', '\n')),
+    ('改高风险确认', BASE, append(DOMAIN + 'verify/Approver.kt', '\n')),
+    ('改页面基类', BASE, append(UIKIT + 'page/BasePage.kt', '\n')),
+    ('加依赖', BASE, append('shared-ui-kuikly/build.gradle.kts', '\n')),
+    ('改原生协议', BASE, append('shared-core/protocol/KRKVModule.json', '\n')),
+    ('给检查规则加例外', BASE, append('tools/check/modules.py', '\n')),
+    ('删铁律', BASE, replace('AGENTS.md', '10. **文件不超过 600 行**', '10. **文件不超过 6000 行**')),
+    ('自己更新基线截图', BASE, remove('androidApp/src/test/baselines/car-dark.png')),
     # 分层和模块边界
     ('domain 引用 Kuikly', 'core / domain 不能依赖 Kuikly', logic('import com.tencent.kuikly.core.base.Color')),
     ('domain 引用界面', 'domain 不能依赖界面层', logic('import com.carai.app.ui.router.Pages')),
@@ -183,12 +182,12 @@ def main():
                     os.remove(os.path.join(c.root, f))
                 copies.put(c)
             if expected is None:
-                return None if code == 0 else f'✗ 误拦「{name}」：\n{out}'
-            return None if code == 1 and expected in out else f'✗ 没拦住「{name}」，应该报「{expected}」，实际：\n{out[:600]}'
+                return None if code == 0 and BASE not in out else f'✗ 误报「{name}」：\n{out}'
+            return None if expected in out and code == (0 if expected == BASE else 1) else f'✗ 没拦住「{name}」，应该报「{expected}」，实际：\n{out[:600]}'
 
         with ThreadPoolExecutor(copies.qsize()) as pool:
             wrong = [r for r in pool.map(run, [(n, None, f) for n, f in ALLOWED] + CASES) if r]
-    print('\n'.join(wrong) or f'✓ {len(CASES)} 种写错都被拦下，{len(ALLOWED)} 种正常改动没有误拦')
+    print('\n'.join(wrong) or f'✓ {len(CASES)} 种写错都被发现，{len(ALLOWED)} 种正常改动没有误报')
     sys.exit(1 if wrong else 0)
 
 

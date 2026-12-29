@@ -21,7 +21,7 @@
 | 怎么带着 AI 开发：任务怎么切、需求模板、怎么验收、改坏了怎么办 | [working-with-ai](guide/working-with-ai.md) |
 | AI 按任务查步骤、错误写法对照 | [ai-cookbook](guide/ai-cookbook.md) |
 | 开发约定（人和 AI 助手都遵守） | [AGENTS.md](../AGENTS.md)，所有工具都读这一份；`CLAUDE.md` 只有一行引用 |
-| **什么不能改坏、怎么拦、怎么放行** | [架构红线](RULES.md) |
+| **什么不能改坏、由谁来拦** | [架构红线](RULES.md) |
 
 读代码：`shared-core/CoreGraph.kt` → `shared-domain/AppGraph.kt`（公共设施 + 模块清单）→ 一个模块容器，例如 `mall/MallGraph.kt` → `shared-uikit/page/BasePage.kt` → `shared-ui-kuikly/main/MainPage.kt` → 任选一个业务页，例如 `mall/`。
 

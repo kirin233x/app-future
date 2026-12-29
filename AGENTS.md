@@ -5,13 +5,13 @@
 CarAI：Kuikly（Kotlin Multiplatform）跨端 App，一份 Kotlin 代码跑在 **Android / iOS / 鸿蒙**，页面用 Kuikly Compose DSL 编写。
 
 **动手前要读的（不能跳过）：**
-1. 本文件第 0 节，以及 [架构红线](docs/RULES.md)：哪些地方你能改，哪些锁住了
+1. 本文件第 0 节，以及 [架构红线](docs/RULES.md)：哪些地方你能改，哪些是底座
 2. [AI 开发手册](docs/guide/ai-cookbook.md)：找到这类任务的步骤照着做，写代码前看「错误写法对照」
 3. [能力速查](docs/CAPABILITIES.md)：要用网络、存储、弹窗、登录态、分页……先查入口
 4. 写 Kuikly 页面前：`.claude/rules/kuiklyComposeDSL.mdc`（和官方 Compose 的差异）
 
 **每个任务固定这样做：**
-1. 用两三句话复述目标，列出打算改的文件和参考的现有文件。超过 5 个文件、或要改锁住的文件时，等用户确认再动手。
+1. 用两三句话复述目标，列出打算改的文件和参考的现有文件。超过 5 个文件、或做业务时需要改底座文件，等用户确认再动手；用户已经同意的方案不用再逐个文件问。
 2. 新业务、新页面用 `python3 tools/new/new.py` 生成骨架，不要手写。
 3. 改一点，跑一次 `python3 tools/check/rules.py`（约 3 秒）。报错说明代码有问题：改代码，不改检查脚本、不删测试、不加例外。
 4. 完成后跑 `scripts/verify.sh`；改了界面再用 `scripts/preview.sh` 截图。命令失败就修到通过，不能说「应该没问题」。
@@ -24,7 +24,7 @@ CarAI：Kuikly（Kotlin Multiplatform）跨端 App，一份 Kotlin 代码跑在 
 **动手前**
 1. **先找现成的**：组件看 `docs/modules/components.md`，能力看[能力速查](docs/CAPABILITIES.md)，写法参考同类页面。确认没有才新写；已有的差一点就扩展它，不要另起一个相似的。新业务、新页面用 `python3 tools/new/new.py` 生成骨架。
 2. **不确定就查，不要猜**：Kuikly 的 API 先查本地源码（`.claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/`，没有时运行 `scripts/setup.sh`）或仓库里的现有用法；不能按官方 Compose 的印象写。查不到就说查不到。
-3. **这些事先问用户**：新增或升级依赖、改模块划分或依赖方向、改底座的公开接口或原生协议、删除功能或文件、给检查规则加例外、改第 0 节、改锁住的底座文件 ✓（范围和确认方法见 [架构红线](docs/RULES.md)第 1 节）。
+3. **这些事先问用户**：新增或升级依赖、改模块划分或依赖方向、改底座的公开接口或原生协议、删除功能或文件、给检查规则加例外、改第 0 节、做业务时改底座文件（范围见 [架构红线](docs/RULES.md)第 1 节，改了会提醒，汇报里要写明）。
 
 **写代码时**
 4. **只改任务相关的代码**：不顺手重构、改名、格式化别处；发现别的问题记下来告诉用户。

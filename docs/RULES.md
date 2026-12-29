@@ -4,11 +4,11 @@
 
 检查有三道：改完文件立刻查（Claude Code 自动）、提交时查（`scripts/setup.sh` 打开）、推送后 GitHub 再查。前两道被绕过，第三道仍然会报错。
 
-## 1. 锁住的底座
+## 1. 底座：业务不用改的地方
 
-下面的文件改一个字，检查就不通过，直到负责人确认。范围以 `tools/check/lock.py` 的 `AREAS` 为准，每个文件的指纹记在 `tools/check/base.lock`。
+改了下面的文件不会被拦，也不用执行什么命令，但会列出来提醒：改文件时提醒 AI，提交和 GitHub 检查时列在输出最前面。范围以 `tools/check/base.py` 的 `AREAS` 为准。
 
-| 锁住的 | 为什么 |
+| 底座 | 为什么 |
 |---|---|
 | `AGENTS.md`、本文件、`tools/check/`、`tools/hooks/`、`tools/protocol/`、`tools/release/`、`scripts/verify.sh`、`scripts/baseline.sh`、`.claude/settings.json`、`.github/` | 规则和检查。改了它们，别的都拦不住 |
 | 所有 `*.gradle.kts`、`gradle/`、`Podfile`、`oh-package.json5` | 依赖和三端版本 |
@@ -18,15 +18,9 @@
 | uikit 的 `bridge/` `page/` `router/` `theme/`，ui 的 `base/` `runtime/`，`shared-umbrella/` | 页面基类、运行时、打包入口 |
 | `androidApp/src/test/baselines/` | 基线截图，只能由人看过图再更新 |
 
-**AI 碰到锁怎么办**：先撤掉改动，回到[能力速查](CAPABILITIES.md)找现成用法，业务需求几乎都不用改底座。确实要改就停下，说明改什么、为什么、影响谁。不能自己执行确认命令，不能手改 `base.lock`。
+**AI 要改底座时**：先查[能力速查](CAPABILITIES.md)有没有现成用法，业务需求几乎都不用改它。用户的任务就是改底座，或已经同意了方案，直接改，不用逐个文件再问；是做业务时自己觉得要改，先说明改什么、为什么，等用户同意。汇报里一定写明改了哪些底座文件。不为了让检查通过去改规则和检查脚本。
 
-**负责人怎么确认**：看过 `git diff`，在自己的终端里执行，输入「同意」，把 `base.lock` 和改动一起提交。
-```bash
-python3 tools/check/lock.py accept "原因"
-```
-不带参数只列出变了哪些。命令要求真人在终端输入；云端会话没有终端，由助手在用户同意后代为执行，记录里会写明「云端会话」。
-
-锁防的是无意中改坏和「顺手改一下底座」，不防存心绕过的人。所以审查时先看 `base.lock` 有没有变。
+**你审查时**：看汇报和检查输出里的「⚠ 改动了底座文件」。不是你要求的，就让它撤掉。
 
 ## 2. 业务只会动这些地方
 

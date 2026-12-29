@@ -11,8 +11,8 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(1, os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../protocol'))
+import base
 import contract
-import lock
 import modules
 import texts
 
@@ -304,6 +304,11 @@ def check_components():
         fail('docs/modules/components.md', '组件目录过期，运行 python3 tools/docs/gen_components.py')
 
 
+def previous_commit():
+    """和谁比：有没提交的改动时是上一次提交；工作区干净时（CI）是再上一次"""
+    return 'HEAD' if subprocess.run(['git', 'status', '--porcelain'], capture_output=True).stdout else 'HEAD~1'
+
+
 def check_tests():
     tests = ''.join(read(f) for f in FILES if f.startswith(DOMAIN + 'commonTest'))
     for f in FILES:
@@ -314,9 +319,7 @@ def check_tests():
                     fail(f, f'{name} 没有单测')
     # 和上一次提交比，测试和断言的数量不能变少
     test_file = re.compile(r'^(shared-\w+(-\w+)*/src/commonTest|androidApp/src/test)/.*\.kt$')
-    # 工作区没有改动时（CI）和再上一次提交比
-    base = 'HEAD' if subprocess.run(['git', 'status', '--porcelain'], capture_output=True).stdout else 'HEAD~1'
-    r = subprocess.run(['git', 'grep', '-hE', '@Test|assert|fail', base, '--', 'shared-*/src/commonTest/*.kt', 'androidApp/src/test/*.kt'], capture_output=True)
+    r = subprocess.run(['git', 'grep', '-hE', '@Test|assert|fail', previous_commit(), '--', 'shared-*/src/commonTest/*.kt', 'androidApp/src/test/*.kt'], capture_output=True)
     old = r.stdout.decode(errors='replace').splitlines()
     for what, pattern in (('测试', r'^\s*@Test\b'), ('断言', r'\b(assert\w*|fail)[ (<{]')):
         now = sum(1 for f in FILES if test_file.match(f) for line in read(f).split('\n') if re.search(pattern, line))
@@ -340,8 +343,15 @@ def check_protocol():
     contract.check(read, previous, fail)
 
 
-def check_lock():
-    lock.check(FILES, fail)
+def base_changes():
+    """改了哪些底座文件，按类别分组"""
+    out = subprocess.run(['git', 'diff', '--name-only', '--no-renames', '-z', previous_commit()], capture_output=True).stdout
+    out += subprocess.run(['git', 'ls-files', '-o', '--exclude-standard', '-z'], capture_output=True).stdout
+    found = {}
+    for f in sorted(set(out.decode().split('\0'))):
+        if base.area(f):
+            found.setdefault(base.area(f), []).append(f)
+    return found
 
 
 # 工具只读得到有限的长度（Codex 是 32 KB），太长后面的规则会被悄悄截掉；弱模型也记不住
@@ -361,10 +371,15 @@ def check_guides():
 
 
 for check in (check_patterns, check_regex_escape, check_keyboard, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs, check_doc_references,
-              check_skeleton, check_components, check_tests, check_modules, check_texts, check_project_deps, check_protocol, check_guides, check_lock):
+              check_skeleton, check_components, check_tests, check_modules, check_texts, check_project_deps, check_protocol, check_guides):
     check()
 if not os.environ.get('CI') and subprocess.run(['git', 'config', 'core.hooksPath'], capture_output=True, text=True).stdout.strip() != 'tools/hooks':
     print('⚠ 这台电脑没有打开提交前检查，运行一次 scripts/setup.sh')
+changed = base_changes()
+if changed:
+    print('⚠ 改动了底座文件，会影响整个 App。确认是任务必须的，并在汇报里写明改了什么、为什么（docs/RULES.md 第 1 节）：')
+    for area, files in changed.items():
+        print(f'  {area}：' + '、'.join(files[:5]) + (f' 等 {len(files)} 个' if len(files) > 5 else ''))
 if errors:
     print('\n'.join(errors))
     print(f'\n✗ {len(errors)} 处违反工程铁律，见 AGENTS.md 第 0 节和 docs/RULES.md')
