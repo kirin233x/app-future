@@ -24,8 +24,7 @@
 |---|---|
 | `scripts/verify.sh --host` | 通过：铁律检查；单测 shared-core 327 条、shared-domain 556 条；androidApp 114 条，其中 5 条按开关跳过（修复前就有，没有新增）；Android 打包；鸿蒙 Kotlin 编译 |
 | 截图基线 | 和基线一致，没有更新基线 |
-| iOS | 在 Linux 上对 `74c93fb` 编译 `IosArm64`、`IosSimulatorArm64` 共享代码，通过。整包编译在 CI 最近一次通过的是 `fbf2b5d`（AI-05） |
-| CI | [fbf2b5d](https://github.com/kirin233x/app-future/actions/runs/52426433505) 三个任务全部通过；[74c93fb](https://github.com/kirin233x/app-future/actions/runs/52429244001) 的 Android 和鸿蒙通过，iOS 被取消，没有跑 |
+| CI | [b67926f](https://github.com/kirin233x/app-future/actions/runs/52431597615) 三个任务同一次全部通过：Android 测试、打包、截图比对，鸿蒙 Kotlin 编译，iOS 模拟器整包编译。它和 `74c93fb` 只差文档 |
 | 架构检查 | 通过：助手的公共代码不认识具体业务，车门、控车的说法由爱车模块登记（`Claim`）。[原有] `AssistantSession.kt` 512 行，接近上限 |
 | 原有测试 | 没有删除、跳过或放宽。改过两处：`AssistantSessionTest` 的样例查询补上字段登记；`QueryOutputTest` 登记了几个平时没有值的新字段 |
 
