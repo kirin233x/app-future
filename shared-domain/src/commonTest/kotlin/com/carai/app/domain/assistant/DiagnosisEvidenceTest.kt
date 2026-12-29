@@ -132,4 +132,131 @@ class DiagnosisEvidenceTest {
         b.backend.reply("/commands/", 200, """{"code":0,"data":{"id":"srv","state":"success"}}""")
         assertIs<AppResult.Success<*>>(b.graph.vehicles.checkResult(order))
     }
+
+    // ---- AI-04 指的是哪一次，只认编号，不认时间 ----
+
+    private fun AssistantMessage.Card.lines() = (found["events"] as JsonArray).map { (it as JsonObject)["line"].asString()!! }
+    private fun AssistantMessage.Card.str(key: String) = found[key].asString()
+    /** 「选一下是哪一次」的几个按钮，和列出来的顺序一致 */
+    private val AssistantSession.choices get() = card.buttons("command_diagnose")
+
+    /** 同一毫秒发出的两条不同指令：选哪条，再查、反馈就是哪条 */
+    @Test
+    fun sameMomentDifferentCommands() = runTest {
+        val b = AssistantBench().apply { signIn(); records() }
+        b.send(ControlCommand.UNLOCK, "pending")
+        b.send(ControlCommand.AC_ON, "pending")
+        val s = b.graph.assistantSession()
+        s.act(FunctionCall("command_diagnose"), "控车失败的原因")
+        assertEquals(2, s.choices.size, s.said)
+        val (choices, lines) = s.choices to s.card.lines()
+        for ((i, name) in lines.withIndex().map { (i, l) -> i to l.substringBefore('：') }) {
+            s.act(choices[i], "选")
+            val c = s.card
+            assertEquals(name, c.str("command"), "第 $i 条")
+            val draft = assertIs<AssistantReply.Open>(b.graph.assistant["command_support"]!!.execute(c.buttons("command_support").single())).params.getValue("content")
+            assertTrue(draft.startsWith(name), "第 $i 条：$draft")
+            s.act(c.buttons("command_result").single(), "再查一次结果")
+            assertTrue(name in s.said, "第 $i 条：${s.said}")
+        }
+        assertEquals(2, lines.map { it.substringBefore('：') }.distinct().size)
+    }
+
+    /** 服务端的记录和手机上的时间一样，也不会互相顶替 */
+    @Test
+    fun sameMomentDifferentSources() = runTest {
+        val b = AssistantBench().apply { signIn() }
+        b.send(ControlCommand.UNLOCK, "failed")
+        b.records(b.record("r1", b.clock.nowMillis(), "success", "lock"))
+        val s = b.graph.assistantSession()
+        s.send(ask)
+        assertTrue("在这部手机上" in s.said, s.said)
+        val draft = assertIs<AssistantReply.Open>(b.graph.assistant["command_support"]!!.execute(s.card.buttons("command_support").single())).params.getValue("content")
+        assertTrue(draft.startsWith("解锁：失败"), draft)
+    }
+
+    /** 两条用车记录时间一样：列出来的顺序变了，按钮指的还是原来那条 */
+    @Test
+    fun orderOfRecordsDoesNotMatter() = runTest {
+        val b = AssistantBench().apply { signIn() }
+        val at = b.clock.nowMillis() - 5 * min
+        val (one, two) = b.record("r1", at, "failed") to b.record("r2", at, "success")
+        val stop = b.records(one, two)
+        val s = b.graph.assistantSession()
+        s.send(ask)
+        val (choices, lines) = s.choices to s.card.lines()
+        assertEquals(2, choices.size)
+        stop()
+        b.records(two, b.record("r3", at, "pending"), one)
+        choices.forEachIndexed { i, c ->
+            s.act(c, "选")
+            assertTrue(s.card.str("result")!! in lines[i], "${lines[i]} / ${s.said}")
+        }
+    }
+
+    /** 同一条指令连着做了几次：先问是哪一次；说了「刚才」就是最近一次 */
+    @Test
+    fun repeatedCommandIsAsked() = runTest {
+        val b = AssistantBench().apply { signIn(); records() }
+        b.send(ControlCommand.UNLOCK, "failed")
+        b.clock.advanceMillis(min)
+        b.send(ControlCommand.UNLOCK, "success")
+        b.clock.advanceMillis(min)
+        val s = b.graph.assistantSession()
+        s.send(ask)
+        assertTrue("不止一次" in s.said, s.said)
+        s.act(s.choices[1], "选")
+        assertTrue("2 分钟前" in s.said && "失败" in s.said, s.said)
+        listOf("刚才为什么解锁不了", "最近一次为什么解锁不了").forEach {
+            s.send(it)
+            assertTrue("1 分钟前" in s.said && "成功" in s.said, "$it：${s.said}")
+        }
+    }
+
+    /** 记录没有了、换了登录、编号是编的：要重新问，不会按时间找一条差不多的 */
+    @Test
+    fun staleReferencesAreRefused() = runTest {
+        val b = AssistantBench().apply { signIn(); records() }
+        b.send(ControlCommand.UNLOCK, "failed")
+        val at = b.clock.nowMillis()
+        val s = b.graph.assistantSession()
+        s.send(ask)
+        val old = s.card.buttons("command_support").single()
+        val diagnose = b.graph.assistant["command_diagnose"]!!
+        suspend fun refused(call: FunctionCall, why: String) {
+            for (f in listOf(diagnose, b.graph.assistant["command_support"]!!, b.graph.assistant["command_result"]!!)) {
+                val reply = f.execute(call.copy(name = f.name))
+                assertTrue("重新问" in reply.text, "$why ${f.name}：${reply.text}")
+            }
+        }
+        // 手机上的过了 10 分钟就没有了，服务端恰好有一条同一时间的
+        b.clock.advanceMillis(10 * min)
+        b.records(b.record("r1", at, "success"))
+        refused(old, "过期")
+        refused(FunctionCall("x", old.args.mapValues { (k, v) -> if (k == "about") v else "$at" }), "用时间冒充")
+
+        b.send(ControlCommand.UNLOCK, "failed")
+        val again = b.graph.assistantSession().apply { send("刚才为什么解锁不了") }.card.buttons("command_support").single()
+        b.graph.sessionManager.logout()
+        b.signIn("u1")
+        refused(again, "重新登录")
+    }
+
+    /** 模型看不到编号 */
+    @Test
+    fun referencesAreNotGivenToTheModel() = runTest {
+        val b = AssistantBench(cloud = true).apply { signIn() }
+        b.send(ControlCommand.UNLOCK, "failed")
+        b.clock.advanceMillis(min)
+        b.send(ControlCommand.UNLOCK, "failed")
+        b.records(b.record("record-1", b.clock.nowMillis(), "failed"))
+        val s = b.graph.assistantSession()
+        s.send(ask)
+        val refs = s.choices.map { c -> c.args.filterKeys { it != "about" && it != "range" }.values.single() }
+        b.llm.script += ScriptedLlm.call("command_diagnose", """{"about":"unlock"}""")
+        b.llm.script += ScriptedLlm.say("好的")
+        s.send("总结一下解锁为什么失败")
+        val ids = refs + "record-1" + "srv-" + b.graph.vehicles.traces().map { it.operationId } + b.graph.vehicles.traces().map { it.at.toString() }
+        b.llm.asked.forEach { asked -> ids.forEach { assertFalse(it in asked, it) } }
+    }
 }

@@ -35,18 +35,19 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
     override val group = SkillGroup.VEHICLE
 
     private val about = FunctionParam("about", "问的是哪种操作，不清楚就不填", options = CommandTopic.entries.map { it.id }, find = { CommandTopic.find(it)?.id })
-    private val at = FunctionParam("at", "卡片按钮带的编号，不要自己填", problem = { if (it.toLongOrNull() == null) "没有找到这次操作" else null })
+    private val ref = FunctionParam("ref", "卡片按钮带的编号，不要自己填")
 
     override val functions = listOf(
         AssistantFunction(
             name = "command_diagnose", title = "查控车失败的原因", risk = FunctionRisk.QUERY,
             description = "用户问解锁、锁车、空调、车窗、后备箱为什么没成功或刚才成功没有时用。原因标明不确定的，不能说成确定；超时和没有结果不等于失败，不要猜是信号或车的问题",
-            examples = listOf("为什么我解锁不了", "为什么解锁不了", "刚才失败了吗"),
+            examples = listOf("为什么我解锁不了", "为什么解锁不了", "刚才失败了吗", ASK_LATEST),
             params = listOf(
                 about,
                 FunctionParam("range", "查哪段时间：recent 刚才半小时 / day 近 24 小时 / yesterday 昨天，不填是近 24 小时", options = CommandPeriod.entries.map { it.id }, find = { CommandPeriod.find(it)?.id }),
                 FunctionParam("way", "用什么开的：app 在手机上点 / near 走近车或用钥匙，不清楚就不填", options = listOf("app", NEAR), find = { said -> NEAR.takeIf { NEAR_WORDS.containsMatchIn(said) } }),
-                at,
+                FunctionParam("which", "用户说的是刚才、上次、最近一次时填 latest，不清楚就不填", options = listOf(LATEST), find = { said -> LATEST.takeIf { LATEST_WORDS.containsMatchIn(said) } }),
+                ref,
             ),
             requires = OWNER,
             output = QueryOutput(
@@ -63,8 +64,8 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         AssistantFunction(
             name = "command_result", title = "再查一次结果", risk = FunctionRisk.QUERY,
             description = "再查一次某次控车的结果，不会重新下发。只能放在卡片按钮上",
-            examples = listOf("再查一下刚才的结果"), params = listOf(at), requires = OWNER,
-        ) { call -> recheck(call.arg("at")?.toLong()) },
+            examples = listOf("再查一下刚才的结果"), params = listOf(ref), requires = OWNER,
+        ) { call -> recheck(call.arg("ref")) },
         AssistantFunction(
             name = "command_records", title = "查看用车记录", risk = FunctionRisk.QUERY,
             description = "打开用车记录页。只能放在卡片按钮上",
@@ -73,7 +74,7 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         AssistantFunction(
             name = "command_support", title = "联系支持", risk = FunctionRisk.QUERY,
             description = "把查到的情况整理成反馈草稿，由用户看过后自己提交。只能放在卡片按钮上",
-            examples = listOf("把控车问题反馈给客服"), params = listOf(about, at), requires = OWNER,
+            examples = listOf("把控车问题反馈给客服"), params = listOf(about, ref), requires = OWNER,
         ) { support(it) },
     )
 
@@ -84,13 +85,14 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         )
         val period = CommandPeriod.of(call.arg("range")) ?: CommandPeriod.DAY
         val (from, to) = period.range(clock)
-        val d = when (val r = diagnoser.diagnose(topic?.commands.orEmpty(), from, to, call.arg("at")?.toLong())) {
+        val d = when (val r = diagnoser.diagnose(topic?.commands.orEmpty(), from, to, latest = call.arg("which") == LATEST, ref = call.arg("ref"))) {
             is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
             is AppResult.Success -> r.value
         }
         val what = topic?.title ?: "控车"
         val covered = "查的是 ${time(from)} 到 ${time(minOf(to, d.checkedAt))}（手机所在时区）"
         return when (d.outcome) {
+            DiagnosisOutcome.LOST -> told(LOST, listOf("刚才失败了吗", "打开用车记录"))
             DiagnosisOutcome.NO_PERMISSION -> told("车主没有授权你查看这辆车的用车记录，所以查不到原因。需要的话请车主在授权里打开。")
             DiagnosisOutcome.QUERY_FAILED -> told("用车记录没有查到结果，可能是网络问题，不代表没有记录。稍后再问我一次。", listOf("为什么${what}没成功".takeIf { topic != null } ?: "刚才失败了吗"))
             DiagnosisOutcome.NO_RECORD -> told(
@@ -167,17 +169,17 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         val parts = buildList {
             if (s != null) add("""{"type":"StatusBadge","props":{"level":"${if (s.result == CommandResult.SUCCEEDED) "normal" else "warning"}","text":"{{$KEY.command}}：{{$KEY.result}}"}}""")
             if (d.outcome == DiagnosisOutcome.SEVERAL) d.evidence.forEachIndexed { i, e ->
-                add("""{"type":"Button","props":{"label":"{{$KEY.events[$i].time}} {{$KEY.events[$i].command}} {{$KEY.events[$i].result}}","style":"secondary"},"action":{"tool":"command_diagnose","args":{$aboutArg"range":"${period.id}","at":"${e.at}"}}}""")
+                add("""{"type":"Button","props":{"label":"{{$KEY.events[$i].time}} {{$KEY.events[$i].command}} {{$KEY.events[$i].result}}","style":"secondary"},"action":{"tool":"command_diagnose","args":{$aboutArg"range":"${period.id}","ref":"${e.ref}"}}}""")
             }
             else add("""{"type":"Timeline","props":{"source":"${'$'}ref:$KEY.events","text":"${'$'}ref:item.line","time":"${'$'}ref:item.time","state":"${'$'}ref:item.state"}}""")
             if (s != null && safe(s.detail).isNotEmpty()) add(caption("系统返回的说明（未核实）：{{$KEY.detail}}"))
             repeat(gaps) { add(caption("{{$KEY.gaps[$it]}}")) }
             add(caption("{{$KEY.covered}}"))
             val actions = buildList {
-                if (s?.trace != null && s.result == CommandResult.UNCONFIRMED) add(button("再查一次结果", "command_result", """"at":"${s.at}""""))
+                if (s?.trace != null && s.result == CommandResult.UNCONFIRMED) add(button("再查一次结果", "command_result", """"ref":"${s.ref}""""))
                 add(button("看看车况", "vehicle_status", ""))
                 add(button("用车记录", "command_records", ""))
-                if (s != null && s.result != CommandResult.SUCCEEDED && s.result != CommandResult.RUNNING) add(button("联系支持", "command_support", """$aboutArg"at":"${s.at}""""))
+                if (s != null && s.result != CommandResult.SUCCEEDED && s.result != CommandResult.RUNNING) add(button("联系支持", "command_support", """$aboutArg"ref":"${s.ref}""""))
             }
             add("""{"type":"ActionGroup","children":[${actions.joinToString(",")}]}""")
         }
@@ -188,10 +190,10 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
 
     private fun button(label: String, tool: String, args: String) = """{"type":"Button","props":{"label":"$label","style":"secondary"},"action":{"tool":"$tool","args":{$args}}}"""
 
-    private suspend fun recheck(at: Long?): AssistantReply {
-        val trace = when (val r = diagnoser.recheck(at ?: return AssistantReply.Text("先问我「刚才失败了吗」，再从里面选一次"))) {
+    private suspend fun recheck(ref: String?): AssistantReply {
+        val trace = when (val r = diagnoser.recheck(ref ?: return AssistantReply.Text("先问我「刚才失败了吗」，再从里面选一次"))) {
             is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
-            is AppResult.Success -> r.value ?: return AssistantReply.Text("这次操作的记录已经不在手机里了，可以看用车记录。", listOf("打开用车记录"))
+            is AppResult.Success -> r.value ?: return AssistantReply.Text(LOST, listOf("刚才失败了吗", "打开用车记录"))
         }
         val what = "${time(trace.at)} 的${label(trace.command)}"
         return when (trace.result) {
@@ -203,9 +205,10 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
 
     /** 只带事实，不带车架号、操作人和服务端原文。用户在反馈页看过、改过再提交 */
     private suspend fun support(call: FunctionCall): AssistantReply {
-        val at = call.arg("at")?.toLong()
         val now = clock.nowMillis()
-        val found = at?.let { (diagnoser.diagnose(CommandTopic.of(call.arg("about"))?.commands.orEmpty(), minOf(it, now - DAY_MS), now, it) as? AppResult.Success)?.value?.subject }
+        val found = call.arg("ref")?.let { ref ->
+            (diagnoser.diagnose(CommandTopic.of(call.arg("about"))?.commands.orEmpty(), now, now, ref = ref) as? AppResult.Success)?.value?.subject ?: return AssistantReply.Text(LOST, listOf("刚才失败了吗"))
+        }
         val content = if (found == null) "控车没有成功。\n我是这样操作的："
         else "${label(found.command)}：${word(found.result)}\n时间：${time(found.at)}\n原因：${found.cause?.let(::cause) ?: "没有查到能核实的原因"}\n补充说明："
         return AssistantReply.Open("feedback", "已经填好查到的情况，看过以后由你提交", mapOf("content" to content))
@@ -229,18 +232,22 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
 
     private fun cause(c: CommandCause) = i18nZh(c.textId)
 
-    private companion object {
-        const val KEY = "diagnosis"
-        const val NEAR = "near"
-        const val MAX_DETAIL = 60
-        const val DAY_MS = 24 * 3_600_000L
-        val OWNER = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)
-        val NEAR_WORDS = Regex("走近|靠近|走到|钥匙|蓝牙|感应|贴")
+    companion object {
+        /** 提醒卡片上的「查原因」替用户填的话 */
+        const val ASK_LATEST = "刚才为什么解锁不了"
+        private const val LATEST = "latest"
+        private const val LOST = "找不到你选的那一次了，记录可能已经过期。请重新问我一次。"
+        private val LATEST_WORDS = Regex("刚才|刚刚|上一?次|最[近后].{0,2}一次")
+        private const val KEY = "diagnosis"
+        private const val NEAR = "near"
+        private const val MAX_DETAIL = 60
+        private val OWNER = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)
+        private val NEAR_WORDS = Regex("走近|靠近|走到|钥匙|蓝牙|感应|贴")
         /** 没说是什么操作，但问的是刚做的事 */
-        val JUST_NOW = Regex("^(?:刚才|刚刚|上次|上一次)(?:的?操作|是不是)?(?:失败|成功|没成功|没反应|怎么回事)")
+        private val JUST_NOW = Regex("^(?:刚才|刚刚|上次|上一次)(?:的?操作|是不是)?(?:失败|成功|没成功|没反应|怎么回事)")
         /** 问的是有没有做成。「为什么空调不制冷」问的是车本身，不归这里 */
-        val NOT_DONE = Regex("[解锁开关打][不没]|没(?:有)?(?:反应|成功|打开|关上|锁上|解锁|开|关|锁)|还没|失败|成功|怎么回事|原因")
-        val NOT_CAR = Regex("充电桩|页面|网页|消息|通知|订单|快递|账号|手机锁|屏幕")
+        private val NOT_DONE = Regex("[解锁开关打][不没]|没(?:有)?(?:反应|成功|打开|关上|锁上|解锁|开|关|锁)|还没|失败|成功|怎么回事|原因")
+        private val NOT_CAR = Regex("充电桩|页面|网页|消息|通知|订单|快递|账号|手机锁|屏幕")
     }
 }
 

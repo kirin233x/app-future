@@ -4,11 +4,15 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.time.AppClock
+import com.carai.app.core.util.Ids
 import com.carai.app.domain.session.SessionManager
 
-/** 一条证据。[trace] 不为 null 表示是这部手机发出的，否则来自用车记录 */
+/**
+ * 一条证据。[trace] 不为 null 表示是这部手机发出的，否则来自用车记录。
+ * 要再指这一条就用 [ref]：由 [CommandDiagnoser] 发的临时编号，看不出是什么，换了登录、车、授权就失效。**[at] 只用来显示和筛选**，两条可能一样
+ */
 data class CommandEvidence(
-    val at: Long, val command: ControlCommand?, val result: CommandResult, val cause: CommandCause? = null,
+    val ref: String, val at: Long, val command: ControlCommand?, val result: CommandResult, val cause: CommandCause? = null,
     /** 服务端返回的文字和操作人，不可信，只能原样显示，不能交给大模型 */
     val detail: String = "", val operator: String = "",
     val trace: CommandTrace? = null,
@@ -26,6 +30,8 @@ enum class DiagnosisOutcome {
     /** 有几次，不知道问的是哪一次 */
     SEVERAL,
     NO_RECORD, QUERY_FAILED, NO_PERMISSION,
+    /** 用户选的那一次找不到了，要重新查。不会按时间找一条差不多的代替 */
+    LOST,
 }
 
 /** 没有查全的地方，要告诉用户 */
@@ -60,11 +66,24 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
         return Viewer(login, car.vin, vehicles.accessOf(car))
     }
 
+    /** [CommandEvidence.ref] 指的是哪一条。[key] 是操作或记录的编号，带着来源 */
+    private class Target(val viewer: Viewer, val key: String, val at: Long)
+
+    private val targets = LinkedHashMap<String, Target>()
+
+    /** 同一条一直是同一个编号 */
+    private fun refOf(viewer: Viewer, key: String, at: Long): String {
+        targets.entries.firstOrNull { it.value.key == key && it.value.viewer == viewer }?.let { return it.key }
+        while (targets.size >= MAX_REFS) targets.remove(targets.keys.first())
+        return Ids.uuid().also { targets[it] = Target(viewer, key, at) }
+    }
+
     /**
      * @param commands 问的是哪些指令，空的表示都算
-     * @param at 用户从几次里选的那一次，等于 [CommandEvidence.at]
+     * @param latest 用户明确问的是最近一次；否则这部手机发出过几次时要让他选
+     * @param ref 用户选的那一次，见 [CommandEvidence.ref]
      */
-    suspend fun diagnose(commands: Set<ControlCommand>, from: Long, to: Long, at: Long? = null): AppResult<Diagnosis> {
+    suspend fun diagnose(commands: Set<ControlCommand>, from: Long, to: Long, latest: Boolean = false, ref: String? = null): AppResult<Diagnosis> {
         if (!vehicles.garage.value.loaded) (vehicles.refresh() as? AppResult.Failure)?.let { return it }
         val car = vehicles.garage.value.current ?: return AppResult.Failure(AppError.Validation(i18n("common_no_vehicle")))
         val now = clock.nowMillis()
@@ -73,33 +92,36 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
 
         // 没有看记录的权限时，也不拿手机里的记录代替
         val viewer = viewer() ?: return result(DiagnosisOutcome.NO_PERMISSION)
+        val target = ref?.let { r -> targets[r]?.takeIf { it.viewer == viewer } ?: return result(DiagnosisOutcome.LOST) }
+        val range = minOf(from, target?.at ?: from)..maxOf(to, target?.at ?: to)
         val gaps = mutableSetOf<DiagnosisGap>()
-        val records = records(from, to, gaps)
+        val records = records(range.first, range.last, gaps)
         // 查询期间换了账号、换了车、收回了授权：查到的不能给现在的人看
         val after = viewer()
         if (after != viewer) return if (after == null && session.loginId == viewer.loginId && vehicles.garage.value.current?.vin == viewer.vin) result(DiagnosisOutcome.NO_PERMISSION) else outdated()
 
         val related = commands.flatMap { it.sameTarget }.toSet()
         fun relevant(c: ControlCommand?) = related.isEmpty() || c in related
-        val own = vehicles.traces().filter { it.at in from..to && relevant(it.command) }.map { CommandEvidence(it.at, it.command, it.result, it.cause, it.detail, trace = it) }
+        val own = vehicles.traces().filter { it.at in range && relevant(it.command) }.map { CommandEvidence(refOf(viewer, ownKey(it), it.at), it.at, it.command, it.result, it.cause, it.detail, trace = it) }
         val server = records.filter { relevant(it.command) }.map { r ->
             CommandEvidence(
-                r.createdAtMillis, r.command, r.result(now), detail = r.message.takeIf { r.state == CommandState.FAILED }.orEmpty(), operator = r.operator,
+                refOf(viewer, "record:${r.id}", r.createdAtMillis), r.createdAtMillis, r.command, r.result(now), detail = r.message.takeIf { r.state == CommandState.FAILED }.orEmpty(), operator = r.operator,
                 maybeSame = own.any { it.command == r.command && r.createdAtMillis - it.at in -NEAR_MS..NEAR_MS },
             )
         }
         val all = (own + server).sortedBy { it.at }
         fun asked(e: CommandEvidence) = commands.isEmpty() || e.command in commands
-        val candidates = own.filter(::asked).ifEmpty { server.filter(::asked) }
+        val candidates = own.filter(::asked).ifEmpty { server.filter(::asked) }.sortedBy { it.at }
         val subject = when {
-            at != null -> (own + server).firstOrNull { it.at == at && asked(it) }
-            // 这部手机发出的，问的就是最近那一次；用车记录里可能是别人操作的，有几次就要问清楚
-            own.any(::asked) || candidates.size == 1 -> candidates.maxByOrNull { it.at }
+            target != null -> all.firstOrNull { it.ref == ref }
+                ?: return result(if (DiagnosisGap.RECORDS_FAILED in gaps) DiagnosisOutcome.QUERY_FAILED else DiagnosisOutcome.LOST, gaps = gaps)
+            // 用车记录里可能是别人操作的，说了「刚才」也不知道是不是自己那次
+            candidates.size == 1 || (latest && own.any(::asked)) -> candidates.last()
             else -> null
         }
         val timeline = (if (subject == null) all else all.filter { it.at >= subject.at - AROUND_MS }).takeLast(MAX_EVIDENCE)
         return when {
-            subject == null && candidates.isNotEmpty() -> result(DiagnosisOutcome.SEVERAL, evidence = candidates.sortedByDescending { it.at }.take(MAX_CHOICES), gaps = gaps)
+            subject == null && candidates.isNotEmpty() -> result(DiagnosisOutcome.SEVERAL, evidence = candidates.reversed().take(MAX_CHOICES), gaps = gaps)
             subject == null -> result(if (DiagnosisGap.RECORDS_FAILED in gaps) DiagnosisOutcome.QUERY_FAILED else DiagnosisOutcome.NO_RECORD, gaps = gaps)
             subject.trace != null && server.any { it.maybeSame && it.command == subject.command && it.at - subject.at in -NEAR_MS..NEAR_MS && it.result.contradicts(subject.result) } ->
                 result(DiagnosisOutcome.CONFLICT, subject, timeline, gaps)
@@ -109,13 +131,16 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
         }
     }
 
-    /** 再查一次 [at] 那次操作的结果，不会重新下发。null 表示这部手机没有它的记录了 */
-    suspend fun recheck(at: Long): AppResult<CommandTrace?> {
+    private fun ownKey(trace: CommandTrace) = "phone:${trace.operationId}"
+
+    /** 再查一次 [ref] 那次操作的结果，不会重新下发。null 表示编号失效，或这部手机没有它的记录了 */
+    suspend fun recheck(ref: String): AppResult<CommandTrace?> {
         val viewer = viewer() ?: return vehicles.garage.value.current?.denial(SharePermission.RECORDS, clock.nowMillis())?.let { AppResult.Failure(AppError.Validation(it)) } ?: outdated()
-        val trace = vehicles.traces().firstOrNull { it.at == at } ?: return AppResult.Success(null)
+        val key = targets[ref]?.takeIf { it.viewer == viewer }?.key
+        val trace = vehicles.traces().firstOrNull { ownKey(it) == key } ?: return AppResult.Success(null)
         vehicles.checkResult(trace)
         if (viewer() != viewer) return outdated()
-        return AppResult.Success(vehicles.traces().firstOrNull { it.at == at })
+        return AppResult.Success(vehicles.traces().firstOrNull { ownKey(it) == key })
     }
 
     private fun outdated() = AppResult.Failure(AppError.Validation(i18n("vehicle_confirm_outdated")))
@@ -151,6 +176,7 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
         const val MAX_PAGES = 3
         const val MAX_EVIDENCE = 6
         const val MAX_CHOICES = 4
+        const val MAX_REFS = 100
         const val NEAR_MS = 60_000L
         const val RUNNING_MS = 2 * 60_000L
         /** 时间线从那一次之前多久开始列 */

@@ -8,6 +8,7 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.config.Flags
+import com.carai.app.domain.vehicle.DiagnosisSkill
 import com.carai.app.domain.vehicle.NoticeFeedback
 import com.carai.app.domain.vehicle.UnlockNotice
 import com.carai.app.ui.common.BodyText
@@ -51,7 +52,7 @@ internal fun UnlockNoticeCard(graph: AppGraph, n: UnlockNotice) {
             HintText(i18n("car_notice_evidence", times))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
                 // 只填好问题，由用户自己发出
-                NoticeButton(i18n("car_notice_check"), ButtonVariant.Primary) { Router.push(Pages.ASSISTANT, mapOf("q" to graph.assistant["command_diagnose"]!!.suggestion)) }
+                NoticeButton(i18n("car_notice_check"), ButtonVariant.Primary) { Router.push(Pages.ASSISTANT, mapOf("q" to DiagnosisSkill.ASK_LATEST)) }
                 NoticeButton(i18n("car_notice_solved")) { center.feedback(NoticeFeedback.SOLVED) }
                 NoticeButton(i18n("car_notice_unsolved")) {
                     center.feedback(NoticeFeedback.UNSOLVED)
