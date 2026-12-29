@@ -289,6 +289,17 @@ class DiagnosisEvidenceTest {
         }
     }
 
+    /** 用车记录没查到：不知道之后有没有锁过，不能说没问题 */
+    @Test
+    fun missingRecordsMeanUncertain() = runTest {
+        val b = AssistantBench().apply { signIn() }
+        b.send(ControlCommand.UNLOCK, "success")
+        b.backend.fail("/commands?")
+        val s = b.graph.assistantSession()
+        s.send(ask)
+        assertTrue("无法确认" in s.said && "没有查到失败" !in s.said, s.said)
+    }
+
     /** 手机上成功过，后面的记录很多，云端查也不会出错 */
     @Test
     fun cloudGetsTheSameReversal() = runTest {

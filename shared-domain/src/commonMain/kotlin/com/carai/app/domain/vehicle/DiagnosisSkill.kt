@@ -151,11 +151,11 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         val what = if (s.trace != null) "${agoText(s.at, d)}在这部手机上的「${label(s.command)}」" else "用车记录显示，${agoText(s.at, d)}的「${label(s.command)}」"
         if (d.outcome == DiagnosisOutcome.CONFLICT) return "$what，手机上的结果是${word(s.result)}，但用车记录里时间接近的一次结果相反。不能确定是不是同一次，先看看车门、空调现在的状态。"
         if (d.outcome == DiagnosisOutcome.REVERSED) {
-            val later = d.against ?: return "${what}成功了，之后有没有相反的操作无法确认。现在是什么状态要看最新车况。"
+            val later = d.against!!
             return "${what}成功了，${agoText(later.at, d)}又${label(later.command)}了。现在是什么状态要看最新车况。"
         }
         return when (s.result) {
-            CommandResult.SUCCEEDED -> "${what}是成功的，没有查到失败。如果车没有反应，先看看车况。"
+            CommandResult.SUCCEEDED -> if (d.gaps.isNotEmpty()) "${what}成功了。用车记录没有查全，之后有没有相反的操作无法确认，现在的状态要看最新车况。" else "${what}是成功的，没有查到失败。如果车没有反应，先看看车况。"
             CommandResult.FAILED -> "${what}失败了。" + (s.cause?.let { "原因是${cause(it)}。" } ?: "没有能核实的原因，具体为什么还不能确定。")
             CommandResult.NOT_RECEIVED -> "${what}没有送到服务端，车没有执行。为什么没送到还不能确定。"
             CommandResult.UNCONFIRMED -> "${what}还没有结果，车可能已经执行了，也可能没有。先看看车现在的状态，不要急着重复操作。"
