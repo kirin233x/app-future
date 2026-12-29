@@ -10,7 +10,7 @@ scripts/setup.sh
 
 | 你用的工具 | 怎么读到规则 |
 |---|---|
-| Claude Code（接 DeepSeek 接口） | 自动读 `CLAUDE.md`（它引用 `AGENTS.md`）和 `.claude/`；每次改文件后自动检查，改底座前会先问你，危险的 git 命令会被拒绝 |
+| Claude Code（接 DeepSeek 接口） | 自动读 `CLAUDE.md`（它引用 `AGENTS.md`）和 `.claude/`；每次改文件后自动检查，改了底座会当场提醒它撤掉，危险的 git 命令会被拒绝；平时改文件不会弹窗问你 |
 | Cursor、Codex、opencode 等 | 多数会自动读 `AGENTS.md` |
 | Aider 等不自动读的，或直接在网页里聊 | 每次开头先发：「先读 AGENTS.md，按里面的要求做」 |
 

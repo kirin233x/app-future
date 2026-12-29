@@ -1,6 +1,6 @@
 # 由 tools/check/lock.py 生成，不要手改。每次确认的原因看这个文件的 git 历史
-# 最近一次：2026-12-29 · 云端会话确认 · 整理 AGENTS.md，建立底座锁和新检查（用户要求）
-f9dc411661243847  .claude/settings.json
+# 最近一次：2026-12-29 · 云端会话确认 · 去掉逐次询问的权限规则（用户要求），底座靠提交时的检查拦
+fdb13b8f24aa8ab6  .claude/settings.json
 8f12d17c704c9611  .github/workflows/verify.yml
 ccb4ffc4ef71d8de  AGENTS.md
 336cc4fbf19beaad  CLAUDE.md
