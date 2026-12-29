@@ -47,6 +47,19 @@ data class Diagnosis(
  * 证据只有两种：这部手机这次登录发出的（[VehicleManager.traces]），和服务端的用车记录。车况只有最近一次，不能解释以前，所以不用。
  */
 class CommandDiagnoser(private val vehicles: VehicleManager, private val session: SessionManager, private val clock: AppClock) {
+    /** 哪次登录、看哪辆车、有哪些授权 */
+    private data class Viewer(val loginId: Long, val vin: String, val access: String)
+
+    /**
+     * 现在有权看用车记录的人，没有权限时为 null。每次查询**前后各取一次**，不一样就不能给：
+     * 手机里自己发出的操作也算记录，控车页确认刚下发的结果不走这里。
+     */
+    private fun viewer(): Viewer? {
+        val login = session.current?.loginId ?: return null
+        val car = vehicles.garage.value.current?.takeIf { it.allows(SharePermission.RECORDS, clock.nowMillis()) } ?: return null
+        return Viewer(login, car.vin, vehicles.accessOf(car))
+    }
+
     /**
      * @param commands 问的是哪些指令，空的表示都算
      * @param at 用户从几次里选的那一次，等于 [CommandEvidence.at]
@@ -54,20 +67,17 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
     suspend fun diagnose(commands: Set<ControlCommand>, from: Long, to: Long, at: Long? = null): AppResult<Diagnosis> {
         if (!vehicles.garage.value.loaded) (vehicles.refresh() as? AppResult.Failure)?.let { return it }
         val car = vehicles.garage.value.current ?: return AppResult.Failure(AppError.Validation(i18n("common_no_vehicle")))
-        val login = session.loginId
-        val access = vehicles.accessOf(car)
         val now = clock.nowMillis()
         fun result(outcome: DiagnosisOutcome, subject: CommandEvidence? = null, evidence: List<CommandEvidence> = emptyList(), gaps: Set<DiagnosisGap> = emptySet()) =
             AppResult.Success(Diagnosis(commands, from, to, now, outcome, subject, evidence, gaps, car.denial(SharePermission.CONTROL, now)))
 
         // 没有看记录的权限时，也不拿手机里的记录代替
-        if (!car.allows(SharePermission.RECORDS, now)) return result(DiagnosisOutcome.NO_PERMISSION)
+        val viewer = viewer() ?: return result(DiagnosisOutcome.NO_PERMISSION)
         val gaps = mutableSetOf<DiagnosisGap>()
         val records = records(from, to, gaps)
         // 查询期间换了账号、换了车、收回了授权：查到的不能给现在的人看
-        val current = vehicles.garage.value.current
-        if (session.loginId != login || current?.vin != car.vin) return AppResult.Failure(AppError.Validation(i18n("vehicle_confirm_outdated")))
-        if (vehicles.accessOf(current) != access) return result(DiagnosisOutcome.NO_PERMISSION).takeIf { !current.allows(SharePermission.RECORDS, now) } ?: AppResult.Failure(AppError.Validation(i18n("vehicle_confirm_outdated")))
+        val after = viewer()
+        if (after != viewer) return if (after == null && session.loginId == viewer.loginId && vehicles.garage.value.current?.vin == viewer.vin) result(DiagnosisOutcome.NO_PERMISSION) else outdated()
 
         val related = commands.flatMap { it.sameTarget }.toSet()
         fun relevant(c: ControlCommand?) = related.isEmpty() || c in related
@@ -101,12 +111,14 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
 
     /** 再查一次 [at] 那次操作的结果，不会重新下发。null 表示这部手机没有它的记录了 */
     suspend fun recheck(at: Long): AppResult<CommandTrace?> {
+        val viewer = viewer() ?: return vehicles.garage.value.current?.denial(SharePermission.RECORDS, clock.nowMillis())?.let { AppResult.Failure(AppError.Validation(it)) } ?: outdated()
         val trace = vehicles.traces().firstOrNull { it.at == at } ?: return AppResult.Success(null)
-        val before = session.loginId to vehicles.garage.value.current?.vin
         vehicles.checkResult(trace)
-        if (session.loginId to vehicles.garage.value.current?.vin != before) return AppResult.Failure(AppError.Validation(i18n("vehicle_confirm_outdated")))
+        if (viewer() != viewer) return outdated()
         return AppResult.Success(vehicles.traces().firstOrNull { it.at == at })
     }
+
+    private fun outdated() = AppResult.Failure(AppError.Validation(i18n("vehicle_confirm_outdated")))
 
     /** 新的在前，翻到 [from] 之前为止 */
     private suspend fun records(from: Long, to: Long, gaps: MutableSet<DiagnosisGap>): List<CommandRecord> {

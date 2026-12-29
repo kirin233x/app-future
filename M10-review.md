@@ -11,7 +11,7 @@
 | 编号 | 级别 | 任务 | 状态 | 证据 |
 |---|---|---|---|---|
 | AI-01 | P1 | 限制云端上下文数据 | 已修复，待复审 | `CloudDataTest`：修复前 4 条失败（跨轮、模型自己查、只在手机上显示的、未登记的），修复后全部通过；全部单测 519 条通过。改法：发给云端的只剩登记过的字段（`QueryOutput.give`），没登记的查询只在手机上显示（`AssistantFunction.localOnly`），手机上的原话、回答和错误原文都不记进上下文。**遗留**：用户直接问云端的那句话仍会发出；订单、预约、未读消息不再能由模型汇总 |
-| AI-02 | P1 | 补全控车结果重查权限 | 待修复 | — |
+| AI-02 | P1 | 补全控车结果重查权限 | 已修复，待复审 | `DiagnosisEvidenceTest` 的 `recheckNeedsPermissionBeforeAsking`、`recheckNoticesExpiryByItself`、`lateRecheckIsDropped`（到期、收回、换车、重新登录）：修复前 3 条失败，修复后通过；`ordinaryControlStillChecksItsOwnResult` 证明控车页不受影响。改法：`CommandDiagnoser.viewer` 在查询前后各检查一次登录、车、授权。**遗留**：最终权限仍由服务端决定，没有和真实后端联调 |
 | AI-03 | P1 | 强制执行查询有效期 | 待修复 | — |
 | AI-04 | P1 | 按唯一标识选择和重查操作 | 待修复 | — |
 | AI-05 | P1 | 保留反向操作的判定证据 | 待修复 | — |
