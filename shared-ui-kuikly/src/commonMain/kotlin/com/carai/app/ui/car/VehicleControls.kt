@@ -3,8 +3,10 @@ package com.carai.app.ui.car
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.carai.app.core.i18n.AppLocale
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrElse
@@ -37,19 +39,30 @@ import com.carai.app.ui.common.approve
 import com.carai.app.uikit.components.ActionButton
 import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.LocalOverlay
+import com.carai.app.uikit.components.PageDots
 import com.carai.app.uikit.components.SheetAction
 import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.rememberSafeScope
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
+import com.tencent.kuikly.compose.foundation.layout.height
+import com.tencent.kuikly.compose.foundation.layout.wrapContentHeight
+import com.tencent.kuikly.compose.foundation.pager.HorizontalPager
+import com.tencent.kuikly.compose.foundation.pager.rememberPagerState
+import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
+import com.tencent.kuikly.compose.ui.layout.onSizeChanged
+import com.tencent.kuikly.compose.ui.platform.LocalDensity
 import com.tencent.kuikly.compose.ui.unit.dp
+import com.tencent.kuikly.compose.ui.unit.max
 import kotlinx.coroutines.launch
 
 /**
@@ -75,9 +88,11 @@ private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("ca
 private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen }, StatusPart.DOORS, { i18n("car_trunk") }, listOf("trunk"))
 private val find = ControlSpec(AppIcons.FIND_CAR, { i18n("car_find") }, ControlCommand.FIND)
 
-/** 这辆车能用的按钮：爱车首页的快捷按钮 / 控车页的全部按钮 */
-internal fun quickControls(vehicle: Vehicle) = listOf(lock, ac, window, trunk).filter { vehicle.supports(it.on) }
-internal fun allControls(vehicle: Vehicle) = quickControls(vehicle) + listOf(find).filter { vehicle.supports(it.on) }
+/** 这辆车能用的按钮，常用的排前面。空调有自己的卡片，不在里面。[modes] 哨兵、宠物、露营也做成按钮 */
+internal fun vehicleControls(vehicle: Vehicle, modes: Boolean): List<ControlSpec> =
+    listOf(lock, window, trunk, find).filter { vehicle.supports(it.on) } +
+        VehicleFeature.entries.filter { vehicle.supports(it) && (modes || it.group == FeatureGroup.COMFORT) }
+            .map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }, StatusPart.FEATURES, { f.label }) }
 
 internal val VehicleFeature.icon: IconData
     get() = when (this) {
@@ -100,10 +115,6 @@ internal val ControlCommand.icon: IconData
         ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE -> AppIcons.TRUNK
         else -> AppIcons.FIND_CAR
     }
-
-/** 这款车支持的加热、除霜按钮 */
-internal fun comfortControls(vehicle: Vehicle): List<ControlSpec> =
-    VehicleFeature.entries.filter { it.group == FeatureGroup.COMFORT && vehicle.supports(it) }.map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }, StatusPart.FEATURES, { f.label }) }
 
 /** 这款车支持的模式，每个一行开关；升级系统后才有的也列出来，不能点。现在不能开的写明原因 */
 @Composable
@@ -148,7 +159,7 @@ private fun ControlSpec.live(status: VehicleStatus, now: Long) = part == null ||
 internal fun vehicleCallouts(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long): List<CarCallout> {
     val running = runningCommands(graph, status.vin)
     val toggle = rememberToggle(graph, status, now)
-    return allControls(vehicle).filter { it.spots.isNotEmpty() }.map { spec ->
+    return listOf(lock, ac, window, trunk).filter { vehicle.supports(it.on) }.map { spec ->
         val live = spec.live(status, now)
         val on = live && spec.isOn(status)
         val action = when {
@@ -161,22 +172,46 @@ internal fun vehicleCallouts(graph: AppGraph, vehicle: Vehicle, status: VehicleS
     }
 }
 
+/** 空调的开关，和按钮一样：不确定现在开没开时让用户选 */
+@Composable
+internal fun rememberClimateToggle(graph: AppGraph, status: VehicleStatus, now: Long): () -> Unit {
+    val toggle = rememberToggle(graph, status, now)
+    return { toggle(ac) }
+}
+
+/** 控车按钮，两排四列，多的左滑翻页 */
 @Composable
 internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>, now: Long) {
+    val pages = specs.chunked(COLUMNS * ROWS)
+    if (pages.size <= 1) { ControlGrid(graph, status, specs, now); return }
+    val pager = rememberPagerState { pages.size }
+    // 翻页要有确定的高度：先按一行字估，量到以后按最高的一页（大字号、英文会折成两行）
+    var height by remember(AppFonts.scale, AppLocale.current) { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
+        HorizontalPager(pager, Modifier.fillMaxWidth().height(max(height, GRID_HEIGHT)), beyondViewportPageCount = pages.size - 1, key = { it }, verticalAlignment = Alignment.Top) { page ->
+            Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).onSizeChanged { height = max(height, with(density) { it.height.toDp() }) }) {
+                ControlGrid(graph, status, pages[page], now)
+            }
+        }
+        PageDots(pages.size) { pager.currentPage + pager.currentPageOffsetFraction }
+    }
+}
+
+@Composable
+private fun ControlGrid(graph: AppGraph, status: VehicleStatus, specs: List<ControlSpec>, now: Long) {
     val running = runningCommands(graph, status.vin)
     val toggle = rememberToggle(graph, status, now)
-    // 正好 5 个时排一行，不让第二行只剩一个
-    val columns = if (specs.size == 5) 5 else 4
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        specs.chunked(columns).forEach { row ->
+    Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space4)) {
+        specs.chunked(COLUMNS).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
-                for (i in 0 until columns) {
+                for (i in 0 until COLUMNS) {
                     val spec = row.getOrNull(i)
                     if (spec == null) Box(Modifier.weight(1f)) else {
                         val live = spec.live(status, now)
                         val on = live && spec.isOn(status)
                         val label = if (live) spec.label(status) else spec.name()
-                        // 「已上锁」「空调 24°」本身就说明了状态；只写着「车窗」「座椅加热」的要另外说
+                        // 「已上锁」本身就说明了状态；只写着「车窗」「座椅加热」的要另外说
                         val state = if (spec.part == null || label != spec.name()) null else if (!live) i18n("car_unknown") else if (on) i18n("common_on") else i18n("common_off")
                         ActionButton(
                             spec.icon, label, Modifier.weight(1f), active = on,
@@ -188,6 +223,10 @@ internal fun VehicleControls(graph: AppGraph, status: VehicleStatus, specs: List
         }
     }
 }
+
+private const val COLUMNS = 4
+private const val ROWS = 2
+private val GRID_HEIGHT = 180.dp
 
 /** 不是最新的内容带上时间：「已上锁（3 小时前）」；没报过的是「（未知）」 */
 internal fun withTime(text: String, status: VehicleStatus, part: StatusPart): String {

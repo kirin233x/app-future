@@ -118,6 +118,7 @@ python3 tools/release/check.py android
 | `HomeWidgetsTest`（androidApp） | 小组件没数据时显示提示、有数据时显示共享层给的内容 |
 | `WebFileChooserTest`（androidApp） | 网页选文件：类型过滤、取消后能再点、不收本 App 的私有文件 |
 | `AssistantStreamTest`（androidApp） | 假模型经真实网络层显示在助手页：长文、混排、历史、纯文字回退；划走后不拉回、写完不重建；打印性能数据 |
+| `CarControlsTest`（androidApp） | 爱车页控车：两排、左滑翻页，空调开关和调温面板，解锁失败提醒，图标跟随主题包 |
 | `UnlockNoticeCardTest`（androidApp） | 断网时点两次解锁，车辆控制页出现提醒，点「已解决」收起 |
 | `PagePreviewTest.keyboardDoesNotCoverTheField`（androidApp） | 键盘弹起后输入框露在键盘上方，收起后页面恢复 |
 | `KRAppWebViewTest`（androidApp） | 键盘弹起时网页只让出被挡住的部分 |

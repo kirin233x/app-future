@@ -66,10 +66,9 @@ internal fun rememberCarScene(): CarScene {
 /**
  * 页面上的 3D 车，天空盒背景跟随深浅色。
  * @param open 开着的部件
- * @param onTap 点了画面（拖动不算）
  */
 @Composable
-internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: Float, modifier: Modifier = Modifier, onTap: () -> Unit = {}) {
+internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: Float, modifier: Modifier = Modifier) {
     val model = scene.model
     val shown by animateFloatAsState(if (model == null) 0f else 1f, tween(AppMotion.SLOW))
     Scene3D(
@@ -78,7 +77,7 @@ internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: 
         rotations = remember(model, open) { model?.rotations(open).orEmpty() },
         texture = remember(model) { model?.let { SceneTexture(it.paint.material, it.paint.textureSize, CAR_COLOR) } },
         anchors = model?.anchors.orEmpty(),
-    ) { onTap() }
+    )
 }
 
 /**

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.vehicle.ControlCommand
 import com.carai.app.domain.vehicle.Freshness
 import com.carai.app.domain.vehicle.StatusAlert
 import com.carai.app.domain.vehicle.StatusPart
@@ -17,9 +18,9 @@ import com.carai.app.domain.vehicle.alerts
 import com.carai.app.domain.vehicle.freshness
 import com.carai.app.domain.vehicle.reportedAt
 import com.carai.app.ui.common.HintText
-import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppBottomSheet
 import com.carai.app.uikit.components.AppCard
+import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.ProgressBar
 import com.carai.app.uikit.components.SheetDrag
 import com.carai.app.uikit.components.Statistic
@@ -28,10 +29,10 @@ import com.carai.app.uikit.components.TagSize
 import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
-import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.util.touchTarget
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /** 续航大数字 + 车锁 + 电量 + 电量条 */
 @Composable
@@ -101,18 +103,22 @@ private fun LockTag(status: VehicleStatus, now: Long) {
 }
 
 /**
- * 需要留意的情况，和 [LockTag] 一样的气泡，点了直接看：胎压在面板里看，车窗、后备箱去控制页关。
+ * 需要留意的情况，和 [LockTag] 一样的气泡，点了直接处理：胎压在面板里看，车窗、后备箱确认后关上。
  * 没上锁、电量低已经写在续航旁边，不重复提醒
  */
 @Composable
-internal fun AlertTags(status: VehicleStatus, now: Long, modifier: Modifier = Modifier) {
+internal fun AlertTags(graph: AppGraph, status: VehicleStatus, now: Long, modifier: Modifier = Modifier) {
     var tires by remember { mutableStateOf(false) }
+    val overlay = LocalOverlay.current
+    val scope = rememberSafeScope()
+    val control = rememberVehicleControl(graph)
+    val close: (ControlCommand) -> Unit = { command -> scope.launch { if (overlay.confirm(i18n("car_confirm_command", command.label))) control(command, null) } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(AppDimens.space3), horizontalAlignment = Alignment.End) {
         status.alerts().forEach { alert ->
             when (alert) {
                 StatusAlert.TIRES -> AlertTag(i18n("car_alert_tires"), alert, status, now, AppColors.danger) { tires = true }
-                StatusAlert.WINDOWS -> AlertTag(i18n("car_windows_open"), alert, status, now, AppColors.warning) { Router.push(Pages.VEHICLE_CONTROL) }
-                StatusAlert.TRUNK -> AlertTag(i18n("car_trunk_open"), alert, status, now, AppColors.warning) { Router.push(Pages.VEHICLE_CONTROL) }
+                StatusAlert.WINDOWS -> AlertTag(i18n("car_windows_open"), alert, status, now, AppColors.warning) { close(ControlCommand.WINDOW_CLOSE) }
+                StatusAlert.TRUNK -> AlertTag(i18n("car_trunk_open"), alert, status, now, AppColors.warning) { close(ControlCommand.TRUNK_CLOSE) }
                 StatusAlert.BATTERY, StatusAlert.DOORS -> Unit
             }
         }

@@ -46,7 +46,7 @@ class CarGraph(private val ctx: ModuleContext, private val messageApi: MessageAp
     /** 查控车为什么没成功 */
     private val diagnoser by lazy { CommandDiagnoser(vehicles, ctx.session, core.clock) }
 
-    /** 解锁连续失败的提醒，显示在车辆控制页 */
+    /** 解锁连续失败的提醒，显示在爱车页和车辆控制页 */
     val unlockNotice by lazy { UnlockNoticeCenter(vehicles, ctx.session, core.accounts, core.clock, unlockNoticeAvailable) }
 
     /** 桌面小组件「车况」 */

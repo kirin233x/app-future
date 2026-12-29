@@ -8,6 +8,7 @@ import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
 import com.carai.app.android.view.scene3d.FakeSceneRenderer
 import com.carai.app.android.view.scene3d.KRScene3DView
+import com.carai.app.ui.runtime.AppRuntime
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -16,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /** 爱车页和车辆控制页上的 3D 车，只有渲染是假的 */
 internal class CarStageTest : PageTest() {
@@ -66,7 +68,7 @@ internal class CarStageTest : PageTest() {
 
     /** 车辆名那一行盖在画面上，画面铺到屏幕最上面 */
     @Test
-    fun homeCarFillsTheTopAndTapOpensTheControls() = home {
+    fun homeCarFillsTheTopAndATapStaysOnThePage() = home {
         assertEquals("skybox", scene.backdrop)
         assertEquals(0, box(surface).top)
         assertEquals(root.width, surface.width)
@@ -74,7 +76,7 @@ internal class CarStageTest : PageTest() {
         val y = middle()
         gesture(root, 196f, y, 196f, y, 60)
         advance(500)
-        assertEquals("vehicle_control", shadowOf(activity).nextStartedActivity?.getStringExtra(PageStack.EXTRA_PAGE))
+        assertEquals(emptyList<String>(), startedPages())
     }
 
     /** 手指放在车上，横着竖着滑都是转车，页面不动 */
@@ -93,7 +95,7 @@ internal class CarStageTest : PageTest() {
 
     private fun startedPages() = generateSequence { shadowOf(activity).nextStartedActivity }.map { it.getStringExtra(PageStack.EXTRA_PAGE) }.toList()
 
-    /** Kuikly 把触摸同时发给界面和下面的原生视图，点头像不能再算点了车 */
+    /** Kuikly 把触摸同时发给界面和下面的原生视图，点头像只打开「我的」 */
     @Test
     fun tappingTheAvatarOpensOnlyOnePage() = home {
         tap(checkNotNull(labels(root).find { it.startsWith("我的,") }))
@@ -108,6 +110,29 @@ internal class CarStageTest : PageTest() {
         advance(800)
         assertTrue(screenReaderNodes(root).any { "1 个轮胎异常" in it.label })
         assertEquals(emptyList<String>(), startedPages())
+    }
+
+    /** 点画面上的「车窗已开」先确认再关，不跳到别的页 */
+    @Test
+    @Config(shadows = [NoFingerprint::class])
+    fun tappingTheWindowAlertClosesTheWindow() = home {
+        fun open() = AppRuntime.graph.vehicles.status.value?.windowsOpen
+        tap("未开启, 车窗")
+        tapConfirm()
+        advanceUntil { open() == true }
+        advance(3_000)
+        tap("车窗已开")
+        advance(800)
+        assertEquals("没有确认就关了", true, open())
+        tapConfirm()
+        advanceUntil { open() == false }
+        assertEquals(false, open())
+        assertEquals(emptyList<String>(), startedPages())
+    }
+
+    private fun tapConfirm() {
+        advanceUntil { labels(root).any { it.startsWith("确定") } }
+        tap(labels(root).first { it.startsWith("确定") })
     }
 
     /** 车横着、竖着、从上往下看，都不会被上面的文字和下面的卡片挡住 */

@@ -44,7 +44,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
- * 圆形操作按钮（控车：锁车 / 车窗 / 空调 / 寻车）：图标 + 文字，[active] 时实底反白，图标始终用线性，[loading] 显示转圈并禁止重复点击。
+ * 圆形操作按钮（控车：锁车 / 车窗 / 空调 / 寻车）：图标 + 文字，图标用主题色，[active] 时实底反白，图标始终用线性，[loading] 显示转圈并禁止重复点击。
  * [label] 里没有写明开没开时要传 [state]，否则读屏只听得到名称，听不出高亮。
  */
 @Composable
@@ -60,7 +60,7 @@ fun ActionButton(
     onClick: () -> Unit,
 ) {
     val bg by animateColorAsState(if (active) AppColors.brand else AppColors.subtleBg, tween(AppMotion.NORMAL))
-    val fg by animateColorAsState(if (active) AppColors.textOnBrand else AppColors.textPrimary, tween(AppMotion.NORMAL))
+    val fg by animateColorAsState(if (active) AppColors.textOnBrand else AppColors.brand, tween(AppMotion.NORMAL))
     Column(
         modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
         horizontalAlignment = Alignment.CenterHorizontally,

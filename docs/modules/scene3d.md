@@ -6,7 +6,7 @@
 
 | 页面 | 内容 |
 |---|---|
-| 爱车页（`VehicleDashboard`） | 车辆名、续航、电量、异常提醒盖在画面上；点车进车辆控制页 |
+| 爱车页（`VehicleDashboard`） | 车辆名、续航、电量、异常提醒盖在画面上；控车按钮、空调、位置在下面的卡片里 |
 | 车辆控制页（`VehicleControlPage`） | 竖线把控车文字连到各个部件，点文字就控车 |
 | 工具箱「3D 车模」（`CarModelDemoPage`） | 开关车门（模拟）、涂装、换场景 |
 
@@ -100,7 +100,7 @@ scene.pick(x, y)                                     // 拖图片松手时查落
 ## 测试
 
 - 镜头、贴图合成：`androidApp` 的 `OrbitCameraTest`、`SceneCanvasTest`。
-- 爱车页和车辆控制页（画面上滑动只转车、卡片上滑动只滚页面、滚动时不出帧、滑远再回来不重新加载、点画面上的按钮不会同时点到车、每个角度都不被挡住、控车文字不重叠不压车、点文字控车、高风险先确认）：`CarStageTest`。
+- 爱车页和车辆控制页（画面上滑动只转车、卡片上滑动只滚页面、滚动时不出帧、滑远再回来不重新加载、点车不跳转、每个角度都不被挡住、控车文字不重叠不压车、点文字控车、高风险先确认）：`CarStageTest`。
 - 工具箱的演示页（开关门、拖图片、换场景、不动时不出帧、设备不支持）：`CarModelPageTest`。
 - 清单、涂装、撤销：`shared-domain` 的 `LiveryTest`、`LiveryEditorTest`。
 - 真实画面：`tools/car-model/render.mjs` 在电脑上用 iOS 同一份渲染核心出图，写法见 [车模规范](../guide/car-model-spec.md) 第 7 节。

@@ -6,7 +6,7 @@ import com.carai.app.core.i18n.i18n
 /**
  * 不是每款车都有的功能。车辆接口的 [Vehicle.features] 给出支持哪些，[VehicleStatus.active] 给出哪些开着；
  * 不支持的不显示、助手会说明、也下发不了。新功能在这里加一项（连同两条 [ControlCommand]），
- * 控车页、助手、用车场景就都能用。
+ * 爱车页、控车页、助手、用车场景就都能用。
  * @param id 接口里的名字
  */
 enum class VehicleFeature(
@@ -34,7 +34,7 @@ enum class VehicleFeature(
     }
 }
 
-/** 控车页里排在哪：[COMFORT] 是一排按钮，[MODE] 是带说明的开关 */
+/** 控车界面里排在哪：爱车页都是按钮；车辆控制页的 [COMFORT] 是按钮，[MODE] 是带说明的开关 */
 enum class FeatureGroup { COMFORT, MODE }
 
 fun VehicleStatus.isOn(feature: VehicleFeature): Boolean = feature.id in active
