@@ -24,9 +24,14 @@ function normalize(d, box) {
   })
   return out.join('')
 }
-const paths = svg => [...svg.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map(m => m[1]).filter(d => d !== 'M0 0h24v24H0z').join(' ')
-const phosphor = (style, name) =>
-  paths(readFileSync(`node_modules/@phosphor-icons/core/assets/${style}/${name}${style === 'fill' ? '-fill' : ''}.svg`, 'utf8'))
+const mingcute = JSON.parse(readFileSync('node_modules/@iconify-json/mingcute/icons.json', 'utf8')).icons
+// 运行时只会单色、非零环绕填充：带透明度、渐变、描边或 evenodd 的图形会画错，直接报错换一个
+function outline(name) {
+  const body = mingcute[name]?.body
+  if (!body) throw new Error('MingCute 没有 ' + name)
+  if (/opacity|gradient|stroke|evenodd|transform|<(?!path|\/?g\b)/i.test(body)) throw new Error('不支持的图形 ' + name)
+  return normalize([...body.matchAll(/\sd="([^"]+)"/g)].map(m => m[1]).join(' '), 24)
+}
 
 const lines = []
 const groups = []
@@ -36,9 +41,11 @@ for (const [group, icons] of Object.entries(spec)) {
   for (const [name, src] of Object.entries(icons)) {
     const value = src.slice(2)
     let args
-    if (src.startsWith('p:')) args = `"${normalize(phosphor('regular', value), 256)}", "${normalize(phosphor('fill', value), 256)}"`
-    else if (src.startsWith('t:')) args = `"${normalize(paths(readFileSync(`node_modules/@tabler/icons/icons/outline/${value}.svg`, 'utf8')), 24)}", stroke = true`
-    else args = `"${normalize(value, 24)}", stroke = true`
+    if (src.startsWith('m:')) {
+      const line = outline(value + '-line')
+      const fill = outline(value + '-fill')
+      args = line === fill ? `"${line}"` : `"${line}", "${fill}"`
+    } else args = `"${normalize(value, 24)}", stroke = true`
     lines.push(`    val ${name} = IconData("${name.toLowerCase()}", ${args})`)
   }
   groups.push(`        "${group}" to listOf(${Object.keys(icons).join(', ')}),`)
@@ -48,7 +55,7 @@ writeFileSync(OUT, `package com.carai.app.uikit.icons
 
 /*
  * 自动生成，不要手改：改 tools/icons/icons.json 后运行 cd tools/icons && npm run gen。
- * 图形来自 Phosphor Icons（MIT）与 Tabler Icons（MIT），少量车控图标自绘；许可见 tools/icons/LICENSES.md。
+ * 图形来自 MingCute Icon（Apache 2.0），车控图标自绘；许可见 tools/icons/LICENSES.md。
  */
 
 /** 全部图标（24×24 网格，视觉大小统一）。用法：\`AppIcon(AppIcons.LOCK, size = 24.dp)\`，选中态 \`filled = true\` */

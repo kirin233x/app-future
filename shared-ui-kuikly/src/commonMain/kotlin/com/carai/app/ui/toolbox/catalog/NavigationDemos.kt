@@ -31,7 +31,7 @@ private val tabs = listOf(
 
 /** 导航 */
 internal val navigationDemos = DemoGroup("导航", listOf(
-    ComponentDemo("tabbar", "底部标签栏", "TabBar", AppIcons.LAYERS, "沉浸光感：玻璃胶囊 + 流动光晕，内容从下面透过去；上滑浏览自动收起",
+    ComponentDemo("tabbar", "底部标签栏", "TabBar", AppIcons.LAYERS, "玻璃胶囊，内容从下面透过去；彩色主题包带流动光晕；上滑浏览自动收起",
         code = "TabScaffold(tabs, bottomInset) { key ->\n    val list = rememberLazyListState()\n    TabBarScrollEffect(list)   // 随滚动收起\n    LazyColumn(state = list, contentPadding = PaddingValues(\n        bottom = TabBarDefaults.contentBottom(TabBarStyle.FLOATING, bottomInset).dp)) { … }\n}\n// 右侧单独的圆钮：TabScaffold(tabs, bottomInset, action = TabAction(AppIcons.SPARKLE, \"助手\") { … })") {
         DemoSection("悬浮（滚动色块试试）", plain = true) { TabBarStage(tabs) }
         DemoSection("右侧单独的圆钮（助手、扫码）", plain = true) { TabBarWithAction(tabs.take(4)) }
@@ -54,7 +54,7 @@ internal val navigationDemos = DemoGroup("导航", listOf(
     ComponentDemo("tree", "树形视图", "TreeView", AppIcons.FOLDER, "多级展开，箭头旋转、高度过渡",
         code = "TreeView(nodes, expanded, { expanded = it }, selected) { selected = it.key }") { TreeDemo() },
     ComponentDemo("subheader", "子标题", "SubHeader", AppIcons.FILE, "列表分组的小标题，可带操作或折叠箭头", code = "SubHeader(\"最近使用\", action = \"清空\") { clear() }") { SubHeaderDemo() },
-    ComponentDemo("grid", "宫格", "EntryGrid", AppIcons.GRID, "图标入口，支持角标、多彩底色与分页",
+    ComponentDemo("grid", "宫格", "EntryGrid", AppIcons.GRID, "图标入口（中性圆底），支持角标、彩色图标与分页",
         code = "PagedEntryGrid(entries, rows = 2) { openLink(it.key) }") { EntryGridDemo() },
     ComponentDemo("backtop", "返回顶部", "BackTop", AppIcons.TO_TOP, "滚动一段后弹出", code = "BackTop(list, Modifier.align(Alignment.BottomEnd).padding(16.dp))") { BackTopDemo() },
 ))

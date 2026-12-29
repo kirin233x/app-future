@@ -58,7 +58,7 @@ internal val displayDemos = DemoGroup("展示", listOf(
         code = "CountdownText(order.expireAt, pattern = \"剩余 mm:ss\") { reload() }\nCountdownBlocks(activity.endAt)\nTextClock(pattern = \"HH:mm:ss\")") { TimeDemo() },
     ComponentDemo("price", "价格", "PriceText", AppIcons.WALLET, "大小字基线对齐，可带积分和划线价",
         code = "PriceText(129_900, originalCents = 159_900)") { PriceDemo() },
-    ComponentDemo("notice_bar", "公告栏", "NoticeBar", AppIcons.HORN, "放不下自动滚动，多条上下轮播",
+    ComponentDemo("notice_bar", "公告栏", "NoticeBar", AppIcons.NOTICE, "放不下自动滚动，多条上下轮播",
         code = "NoticeBar(\"车辆今晚 02:00 进行升级\", onClose = { })\nNoticeCarousel(notices) { index -> open(index) }") { NoticeDemo() },
     ComponentDemo("timeline", "时间线", "Timeline", AppIcons.ROUTE, "物流、维修进度，连线高度跟随内容",
         code = "Timeline(listOf(TimelineItem(\"已到店\", \"10:20\", state = TimelineState.CURRENT)))") { TimelineDemo() },

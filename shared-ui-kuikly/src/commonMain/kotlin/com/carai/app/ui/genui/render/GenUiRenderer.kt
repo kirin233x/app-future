@@ -12,6 +12,7 @@ import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.graphics.BarChart
 import com.carai.app.uikit.components.graphics.ChartSeries
 import com.carai.app.uikit.components.graphics.LineChart
+import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
@@ -262,7 +263,7 @@ fun DemoButton(
     }
     val fg = when {
         !enabled -> Tokens.textSecondary
-        primary || danger -> Color.White
+        primary || danger -> AppColors.on(bg)
         else -> Tokens.brand
     }
     Box(

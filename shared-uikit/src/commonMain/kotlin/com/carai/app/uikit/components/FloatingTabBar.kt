@@ -37,6 +37,7 @@ import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.graphics.SolidColor
 import com.tencent.kuikly.compose.ui.graphics.TransformOrigin
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.semantics.Role
@@ -123,27 +124,37 @@ internal fun TabActionButton(action: TabAction, size: Dp, background: @Composabl
     }
 }
 
-/** 选中项的滑块与两束光（底边往上透的光晕、顶边一线流光），作为一个整体平移；外层把它裁在胶囊内 */
+/** 选中项的滑块与两束光（底边往上透的光晕、顶边一线流光），作为一个整体平移；外层把它裁在胶囊内。黑白外观只留滑块 */
 @Composable
 private fun TabIndicator(count: Int, index: Int) {
     val dark = AppColors.isDark
     val brand = AppColors.brand
+    val glow = !AppColors.current.monochrome
     Box(
         Modifier.padding(horizontal = FloatingBar.pad).fillMaxWidth(1f / count).fillMaxHeight()
             .then(rememberNativeMotion(index, SlideCurve)).graphicsLayer { translationX = size.width * index },
     ) {
-        SoftGlow(
+        if (glow) SoftGlow(
             brand,
             Modifier.align(Alignment.BottomCenter).offset(y = FloatingBar.glowHeight * 4 / 9).requiredSize(FloatingBar.glowWidth, FloatingBar.glowHeight),
             strength = if (dark) 0.6f else 0.4f,
         )
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(brand.copy(alpha = 0f), brand.copy(alpha = if (dark) 0.9f else 0.55f), brand.copy(alpha = 0f)))))
+        if (glow) Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(brand.copy(alpha = 0f), brand.copy(alpha = if (dark) 0.9f else 0.55f), brand.copy(alpha = 0f)))))
         Box(
             Modifier.fillMaxSize().padding(vertical = FloatingBar.pad)
-                .background(Brush.verticalGradient(listOf(brand.copy(alpha = if (dark) 0.30f else 0.15f), brand.copy(alpha = if (dark) 0.14f else 0.07f))), Pill)
+                .background(tabSliderBrush(), Pill)
                 .border(0.5.dp, if (dark) Color(0x2EFFFFFF) else Color(0x99FFFFFF), Pill),
         )
     }
+}
+
+/** 选中滑块的底：彩色主题上深下浅，黑白外观用均匀的浅灰。底部胶囊和侧边导航共用 */
+@Composable
+internal fun tabSliderBrush(): Brush {
+    val brand = AppColors.brand
+    val dark = AppColors.isDark
+    return if (AppColors.current.monochrome) SolidColor(brand.copy(alpha = if (dark) 0.16f else 0.08f))
+    else Brush.verticalGradient(listOf(brand.copy(alpha = if (dark) 0.30f else 0.15f), brand.copy(alpha = if (dark) 0.14f else 0.07f)))
 }
 
 private val SlideCurve = MotionCurve(380, 0.3f, 1.15f, 0.4f, 1f)

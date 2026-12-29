@@ -81,7 +81,7 @@ private fun MeContent(graph: AppGraph, topInset: Float, bottomInset: Float) {
     LaunchedEffect(session?.loginId) { graph.messageApi.refreshUnread() }
     val list = rememberLazyListState()
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        Box(Modifier.fillMaxWidth().height(260.dp).background(Brush.verticalGradient(listOf(AppColors.brandSoft, AppColors.pageBg))))
+        Box(Modifier.fillMaxWidth().height(260.dp).background(Brush.verticalGradient(listOf(AppColors.cardBg, AppColors.pageBg))))
         Column(Modifier.fillMaxSize()) {
             // 返回按钮固定在顶部，不跟着列表滚走
             Row(Modifier.fillMaxWidth().padding(top = topInset.dp).height(AppDimens.topBarHeight).padding(horizontal = AppDimens.space1), verticalAlignment = Alignment.CenterVertically) {

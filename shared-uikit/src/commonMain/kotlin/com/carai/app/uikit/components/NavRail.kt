@@ -23,7 +23,6 @@ import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
-import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
@@ -59,8 +58,6 @@ fun NavRail(items: List<TabItem>, selectedKey: String, modifier: Modifier = Modi
 
 @Composable
 private fun RailItems(items: List<TabItem>, selectedKey: String, index: Int, onSelect: (TabItem) -> Unit) {
-    val brand = AppColors.brand
-    val dark = AppColors.isDark
     Box {
         Box(
             Modifier.width(TabBarDefaults.railWidth).height(ItemHeight).then(rememberNativeMotion(index, MotionCurve.Bouncy))
@@ -69,7 +66,7 @@ private fun RailItems(items: List<TabItem>, selectedKey: String, index: Int, onS
         ) {
             Box(
                 Modifier.padding(horizontal = 10.dp, vertical = 3.dp).fillMaxWidth().fillMaxHeight()
-                    .background(Brush.verticalGradient(listOf(brand.copy(alpha = if (dark) 0.30f else 0.14f), brand.copy(alpha = if (dark) 0.16f else 0.07f))), RoundedCornerShape(18.dp)),
+                    .background(tabSliderBrush(), RoundedCornerShape(18.dp)),
             )
         }
         Column { items.forEach { RailItem(it, it.key == selectedKey, onSelect) } }

@@ -171,7 +171,7 @@ internal val actionSheetDemo = ComponentDemo(
         )
     }
     DemoSection("组件形式") { DemoButtons("自己控制显隐" to { show = true }) }
-    ActionSheet(show, listOf(SheetAction("导航到车辆", icon = AppIcons.NAVIGATE), SheetAction("鸣笛闪灯", icon = AppIcons.HORN)), { show = false })
+    ActionSheet(show, listOf(SheetAction("导航到车辆", icon = AppIcons.NAVIGATE), SheetAction("鸣笛闪灯", icon = AppIcons.FIND_CAR)), { show = false })
 }
 
 internal val popoverDemo = ComponentDemo(

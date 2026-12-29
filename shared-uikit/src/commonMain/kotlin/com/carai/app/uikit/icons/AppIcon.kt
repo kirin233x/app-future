@@ -17,7 +17,7 @@ import com.tencent.kuikly.compose.ui.unit.Dp
 /**
  * 一个矢量图标：24×24 网格，路径只含绝对坐标的 M / L / C / Q / Z（由 tools/icons 归一化）。
  * @param filled 实心版本（选中态）；null 表示没有，用线性版本代替
- * @param stroke true = 描边绘制（1.5 线宽）；false = 路径本身就是轮廓，直接填充
+ * @param stroke true = 描边绘制（线宽 2，和通用图标一样粗）；false = 路径本身就是轮廓，直接填充
  */
 @Immutable
 class IconData(val name: String, private val regular: String, private val filled: String? = null, val stroke: Boolean = false) {
@@ -61,7 +61,7 @@ fun AppIcon(icon: IconData, modifier: Modifier = Modifier, size: Dp = AppDimens.
                 'Z' -> path.close()
             }
         }
-        if (icon.stroke) drawPath(path, tint, style = Stroke(width = 1.5f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (icon.stroke) drawPath(path, tint, style = Stroke(width = 2f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
         else drawPath(path, tint)
     }
 }

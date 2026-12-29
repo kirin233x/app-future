@@ -1,6 +1,7 @@
 package com.carai.app.android.preview
 
 import com.carai.app.uikit.theme.AppPalette
+import com.carai.app.uikit.theme.AppSkins
 import com.carai.app.uikit.theme.DarkPalette
 import com.carai.app.uikit.theme.LightPalette
 import com.tencent.kuikly.compose.ui.graphics.Color
@@ -16,6 +17,15 @@ internal class PaletteTest {
             texts(p).flatMap { (text, fg) -> backgrounds(p).map { (bg, color) -> "$name $text/$bg" to contrast(fg, color) } }
         }.filter { it.second < 4.5 }
         assertEquals("", low.joinToString("\n") { (where, ratio) -> "$where ${"%.2f".format(ratio)}" })
+    }
+
+    /** 主按钮上的字：每个主题包都要看得清。彩色主题包的深色品牌色更亮，按大字标准 3:1 */
+    @Test
+    fun primaryButtonIsReadableInEverySkin() {
+        val low = AppSkins.all.flatMap { skin ->
+            listOf(false to 4.5, true to 3.0).map { (dark, min) -> skin.palette(dark).let { Triple("${skin.id} 深色=$dark", contrast(it.textOnBrand, it.brand), min) } }
+        }.filter { (_, ratio, min) -> ratio < min }
+        assertEquals("", low.joinToString("\n") { (where, ratio, _) -> "$where ${"%.2f".format(ratio)}" })
     }
 
     private fun texts(p: AppPalette) = listOf("标题" to p.textPrimary, "正文" to p.textBody, "次要" to p.textSecondary)

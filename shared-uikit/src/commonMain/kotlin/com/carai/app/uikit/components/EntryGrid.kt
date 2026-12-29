@@ -10,6 +10,7 @@ import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.border
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
@@ -21,11 +22,10 @@ import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.pager.HorizontalPager
 import com.tencent.kuikly.compose.foundation.pager.rememberPagerState
-import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
+import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
-import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.style.TextAlign
@@ -37,7 +37,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
  * 宫格入口的一项。
  * @param icon 图标（AppIcons.X）；有 [imageUrl] 时优先显示图片
  * @param badge null 不显示；"" 小红点；其他文字（如 "新"、"3"）
- * @param tint 图标与底色的主色，null 用品牌色
+ * @param tint 图标颜色，null 用品牌色
  */
 data class EntryItem(
     val key: String,
@@ -98,13 +98,11 @@ private val BadgeOverflow = 6.dp
 @Composable
 private fun EntryCell(item: EntryItem, iconSize: Dp, onClick: () -> Unit) {
     val tint = item.tint ?: AppColors.brand
-    val dark = AppColors.isDark
     Column(Modifier.fillMaxWidth().throttleClick(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             Box(
-                Modifier.size(iconSize).clip(RoundedCornerShape(iconSize / 3))
-                    // 上深下浅的同色渐变，比纯色块更有体积感
-                    .background(Brush.verticalGradient(listOf(tint.copy(alpha = if (dark) 0.28f else 0.14f), tint.copy(alpha = if (dark) 0.14f else 0.06f)))),
+                // 和控车按钮同一种底：中性圆 + 细边，颜色只在图标上
+                Modifier.size(iconSize).clip(CircleShape).background(AppColors.subtleBg).border(0.5.dp, AppColors.divider, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (item.imageUrl != null) AppImage(item.imageUrl, Modifier.size(iconSize))

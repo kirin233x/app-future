@@ -56,9 +56,8 @@ internal fun EnergySummary(status: VehicleStatus, now: Long) {
     val low = status.batteryPercent <= 20
     val energy = when {
         !hasEnergy -> AppColors.textSecondary
-        charging -> AppColors.success
-        low -> AppColors.danger
-        else -> AppColors.brand
+        low && !charging -> AppColors.danger
+        else -> AppColors.success
     }
     Row(verticalAlignment = Alignment.Bottom) {
         Statistic(i18n("car_range"), status.rangeKm.takeIf { hasEnergy }, Modifier.weight(1f), unit = "km", size = AppFonts.display * 1.6f)

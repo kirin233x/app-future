@@ -60,7 +60,7 @@ fun Tag(
     val font = if (size == TagSize.LARGE) AppFonts.caption else AppFonts.tiny
     val iconSize = if (size == TagSize.LARGE) 14.dp else 12.dp
     val shape = RoundedCornerShape(if (pill) height / 2 else if (size == TagSize.SMALL) 4.dp else 6.dp)
-    val fg = if (style == TagStyle.SOLID) AppColors.textOnBrand else color
+    val fg = if (style == TagStyle.SOLID) AppColors.on(color) else color
     val surface = when (style) {
         TagStyle.SOFT -> Modifier.background(color.copy(alpha = if (AppColors.isDark) 0.2f else 0.1f))
         TagStyle.SOLID -> Modifier.background(color)

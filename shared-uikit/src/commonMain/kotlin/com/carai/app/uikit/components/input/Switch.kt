@@ -55,7 +55,7 @@ fun AppSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mo
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
-            Modifier.offset { IntOffset((3.dp + 18.dp * p).roundToPx(), 0) }.size(22.dp).clip(CircleShape).background(Color.White),
+            Modifier.offset { IntOffset((3.dp + 18.dp * p).roundToPx(), 0) }.size(22.dp).clip(CircleShape).background(lerp(Color.White, AppColors.textOnBrand, p)),
             contentAlignment = Alignment.Center,
         ) {
             if (loading) CircularProgressIndicator(Modifier.size(14.dp), color = AppColors.brand, strokeWidth = 1.5.dp)

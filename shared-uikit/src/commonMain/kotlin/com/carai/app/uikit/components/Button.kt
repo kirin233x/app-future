@@ -32,6 +32,7 @@ import com.tencent.kuikly.compose.ui.draw.alpha
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.graphics.lerp
+import com.tencent.kuikly.compose.ui.graphics.luminance
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 import com.tencent.kuikly.compose.ui.unit.Dp
@@ -62,15 +63,16 @@ internal fun ButtonVariant.colors(): ButtonColors = when (this) {
     ButtonVariant.Secondary -> ButtonColors(AppColors.brandSoft, AppColors.brand, null)
     ButtonVariant.Outline -> ButtonColors(Color.Transparent, AppColors.textPrimary, AppColors.track)
     ButtonVariant.Text -> ButtonColors(Color.Transparent, AppColors.brand, null)
-    ButtonVariant.Danger -> ButtonColors(AppColors.danger, AppColors.textOnBrand, null)
+    ButtonVariant.Danger -> ButtonColors(AppColors.danger, AppColors.on(AppColors.danger), null)
 }
 
-/** 按下时的底色：实底压暗，透明底浮出一层淡灰 */
+/** 按下时的底色：实底压暗（黑底压不暗，改成提亮），透明底浮出一层淡灰 */
 @Composable
 internal fun pressedColor(bg: Color, pressed: Boolean): Color {
     val target = when {
         !pressed -> bg
         bg.alpha == 0f -> AppColors.subtleBg
+        bg.luminance() < 0.05f -> lerp(bg, Color.White, 0.18f)
         else -> lerp(bg, Color.Black, 0.1f)
     }
     val c by animateColorAsState(target, tween(AppMotion.FAST))

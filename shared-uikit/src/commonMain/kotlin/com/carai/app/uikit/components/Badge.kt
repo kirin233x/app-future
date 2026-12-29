@@ -48,7 +48,7 @@ fun Badge(text: String, modifier: Modifier = Modifier, color: Color = AppColors.
         frame.a11y(if (count) i18n("ui_unread", text) else null).height(BadgeHeight).widthIn(min = BadgeHeight).clip(shape).background(color).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, if (count) Modifier.clearAndSetSemantics { } else Modifier, color = AppColors.textOnBrand, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, if (count) Modifier.clearAndSetSemantics { } else Modifier, color = AppColors.on(color), fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 

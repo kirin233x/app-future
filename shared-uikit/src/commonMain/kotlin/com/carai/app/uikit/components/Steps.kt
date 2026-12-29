@@ -94,7 +94,7 @@ private fun StepNode(index: Int, status: StepStatus) {
     Box(Modifier.size(NodeSize).background(bg, CircleShape), contentAlignment = Alignment.Center) {
         when (status) {
             StepStatus.DONE -> AppIcon(AppIcons.CHECK, size = 14.dp, tint = brand)
-            StepStatus.ERROR -> AppIcon(AppIcons.CLOSE, size = 14.dp, tint = AppColors.textOnBrand)
+            StepStatus.ERROR -> AppIcon(AppIcons.CLOSE, size = 14.dp, tint = AppColors.on(color))
             else -> Text(
                 "${index + 1}",
                 style = TextStyle(fontSize = AppFonts.caption, color = if (status == StepStatus.CURRENT) AppColors.textOnBrand else AppColors.textSecondary, fontWeight = FontWeight.SemiBold),

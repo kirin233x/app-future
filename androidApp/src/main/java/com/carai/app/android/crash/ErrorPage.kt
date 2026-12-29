@@ -26,13 +26,13 @@ internal class ErrorPage(private val activity: Activity, stack: String?, onRetry
     // 共享层没启动成功时也要能显示，所以不能依赖 AppRuntime
     private val dark = runCatching { AppRuntime.graph.core.theme.isDark.value }.getOrDefault(false)
     private val zh = AppLocale.current != AppLanguage.EN
-    private val textPrimary = if (dark) 0xFFF2F3F5.toInt() else 0xFF1A1D23.toInt()
-    private val textSecondary = if (dark) 0xFF9AA0AB.toInt() else 0xFF6B717B.toInt()
-    private val subtle = if (dark) 0xFF242830.toInt() else 0xFFEDEFF3.toInt()
-    private val brand = if (dark) 0xFF4D82FF.toInt() else 0xFF2F6BFF.toInt()
+    private val textPrimary = if (dark) 0xFFF2F2F4.toInt() else 0xFF18181A.toInt()
+    private val textSecondary = if (dark) 0xFF9B9BA0.toInt() else 0xFF6B6B70.toInt()
+    private val subtle = if (dark) 0xFF252527.toInt() else 0xFFEFEFF1.toInt()
+    private val brand = if (dark) 0xFFF2F2F4.toInt() else 0xFF18181A.toInt()
 
     init {
-        setBackgroundColor(if (dark) 0xFF0F1115.toInt() else 0xFFFFFFFF.toInt())
+        setBackgroundColor(if (dark) 0xFF0E0E0F.toInt() else 0xFFFFFFFF.toInt())
         isClickable = true // 挡住下面坏掉的页面
         val column = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -51,7 +51,7 @@ internal class ErrorPage(private val activity: Activity, stack: String?, onRetry
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = px(16) },
             )
         }
-        column.addView(button(tr("重试", "Try again"), brand, 0xFFFFFFFF.toInt(), onRetry), row(top = 24))
+        column.addView(button(tr("重试", "Try again"), brand, if (dark) 0xFF18181A.toInt() else 0xFFFFFFFF.toInt(), onRetry), row(top = 24))
         if (stack != null) {
             column.addView(button(tr("复制堆栈", "Copy stack trace"), subtle, textPrimary) { copy(stack) }, row(top = 12))
             column.addView(button(tr("关闭", "Dismiss"), subtle, textPrimary, onDismiss), row(top = 12))

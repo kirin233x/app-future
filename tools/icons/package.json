@@ -2,6 +2,11 @@
   "name": "carai-icons",
   "private": true,
   "type": "module",
-  "scripts": { "gen": "node gen.mjs" },
-  "devDependencies": { "@phosphor-icons/core": "2.1.1", "@tabler/icons": "3.61.0", "svgpath": "2.6.0" }
+  "scripts": {
+    "gen": "node gen.mjs"
+  },
+  "devDependencies": {
+    "@iconify-json/mingcute": "1.2.10",
+    "svgpath": "2.6.0"
+  }
 }

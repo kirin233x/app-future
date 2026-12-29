@@ -99,7 +99,7 @@ fun CountdownBlocks(endAtMillis: Long, modifier: Modifier = Modifier, color: Col
 private fun TimeBlock(text: String, color: Color) {
     Box(Modifier.height(22.dp).widthIn(min = 24.dp).clip(RoundedCornerShape(5.dp)).background(color).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
         // 深色模式下传入的底色可能很浅，字改用深色
-        Text(text, color = if (color.luminance() > 0.6f) AppColors.pageBg else AppColors.textOnBrand, fontSize = AppFonts.caption, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, color = if (color.luminance() > 0.6f) AppColors.pageBg else AppColors.on(color), fontSize = AppFonts.caption, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 

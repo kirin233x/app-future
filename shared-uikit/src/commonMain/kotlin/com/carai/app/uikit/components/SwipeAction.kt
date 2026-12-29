@@ -104,8 +104,8 @@ fun SwipeAction(
                     Modifier.width(ActionWidth).fillMaxHeight().background(a.color).throttleClick { group.close(); a.onClick() },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    if (a.icon != null) AppIcon(a.icon, Modifier.padding(bottom = 2.dp), tint = AppColors.textOnBrand)
-                    Text(a.text, color = AppColors.textOnBrand, fontSize = AppFonts.caption, maxLines = 1)
+                    if (a.icon != null) AppIcon(a.icon, Modifier.padding(bottom = 2.dp), tint = AppColors.on(a.color))
+                    Text(a.text, color = AppColors.on(a.color), fontSize = AppFonts.caption, maxLines = 1)
                 }
             }
         }

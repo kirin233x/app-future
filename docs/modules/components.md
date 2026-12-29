@@ -10,7 +10,7 @@
 ## 设计基础
 | 组件 | 说明 | 演示 id |
 |---|---|---|
-| **图标** `Icon` | 统一 24 网格的矢量图标，线性 + 实心两套 | `icons` |
+| **图标** `Icon` | 统一 24 网格的矢量图标：圆角粗线 + 实心选中态（自绘的车控图标只有线性） | `icons` |
 | **颜色** `Color` | 语义色，深浅色自动切换 | `colors` |
 | **字号** `Typography` | 五档字号 | `typography` |
 
@@ -31,7 +31,7 @@ TextStyle(fontSize = AppFonts.body)
 ## 导航
 | 组件 | 说明 | 演示 id |
 |---|---|---|
-| **底部标签栏** `TabBar` | 沉浸光感：玻璃胶囊 + 流动光晕，内容从下面透过去；上滑浏览自动收起 | `tabbar` |
+| **底部标签栏** `TabBar` | 玻璃胶囊，内容从下面透过去；彩色主题包带流动光晕；上滑浏览自动收起 | `tabbar` |
 | **顶部导航栏** `TopBar` | 标题居中不压按钮，支持副标题、多操作、滚动渐显与编辑态 | `topbar` |
 | **标签页** `Tabs` | 下划线 / 胶囊两种样式，指示器跟随翻页进度 | `tabs` |
 | **侧边栏与锚点** `SideBar` | 左侧分类或吸顶 Tab，与内容双向联动 | `sidebar` |
@@ -41,7 +41,7 @@ TextStyle(fontSize = AppFonts.body)
 | **字母索引** `IndexBar` | 按住滑动跟手选择，弹出字母气泡 | `indexbar` |
 | **树形视图** `TreeView` | 多级展开，箭头旋转、高度过渡 | `tree` |
 | **子标题** `SubHeader` | 列表分组的小标题，可带操作或折叠箭头 | `subheader` |
-| **宫格** `EntryGrid` | 图标入口，支持角标、多彩底色与分页 | `grid` |
+| **宫格** `EntryGrid` | 图标入口（中性圆底），支持角标、彩色图标与分页 | `grid` |
 | **返回顶部** `BackTop` | 滚动一段后弹出 | `backtop` |
 
 <details><summary>示例代码</summary>

@@ -73,7 +73,7 @@ private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) i18n("car_locked"
 private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) i18n("car_climate_at", Formats.temperature(it.acTargetCelsius)) else i18n("car_climate") }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn }, StatusPart.CLIMATE, { i18n("car_climate") }, listOf("cabin"))
 private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("car_windows_open") else i18n("car_windows") }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen }, StatusPart.DOORS, { i18n("car_windows") }, listOf("window_l", "window_r"))
 private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen }, StatusPart.DOORS, { i18n("car_trunk") }, listOf("trunk"))
-private val find = ControlSpec(AppIcons.HORN, { i18n("car_find") }, ControlCommand.FIND)
+private val find = ControlSpec(AppIcons.FIND_CAR, { i18n("car_find") }, ControlCommand.FIND)
 
 /** 这辆车能用的按钮：爱车首页的快捷按钮 / 控车页的全部按钮 */
 internal fun quickControls(vehicle: Vehicle) = listOf(lock, ac, window, trunk).filter { vehicle.supports(it.on) }
@@ -83,7 +83,7 @@ internal val VehicleFeature.icon: IconData
     get() = when (this) {
         VehicleFeature.SEAT_HEAT -> AppIcons.SEAT
         VehicleFeature.WHEEL_HEAT -> AppIcons.STEERING
-        VehicleFeature.DEFROST -> AppIcons.HEAT
+        VehicleFeature.DEFROST -> AppIcons.DEFROST
         VehicleFeature.BATTERY_PREHEAT -> AppIcons.BATTERY_CHARGING
         VehicleFeature.SENTRY -> AppIcons.SHIELD
         VehicleFeature.PET_MODE -> AppIcons.PET
@@ -98,7 +98,7 @@ internal val ControlCommand.icon: IconData
         ControlCommand.AC_ON, ControlCommand.AC_OFF -> AppIcons.AC
         ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE -> AppIcons.WINDOW
         ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE -> AppIcons.TRUNK
-        else -> AppIcons.HORN
+        else -> AppIcons.FIND_CAR
     }
 
 /** 这款车支持的加热、除霜按钮 */

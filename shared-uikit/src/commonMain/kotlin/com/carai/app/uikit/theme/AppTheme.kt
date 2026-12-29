@@ -33,6 +33,7 @@ data class AppPalette(
     val textBody: Color,
     /** 说明、时间等。在页面、卡片、浮层底色上对比度都不低于 4.5:1（`PaletteTest`） */
     val textSecondary: Color,
+    /** 品牌色上的文字。危险色、标签色等其他底色上的文字用 [AppColors.on] */
     val textOnBrand: Color,
     val brand: Color,
     val brandSoft: Color,
@@ -49,26 +50,30 @@ data class AppPalette(
     val textHint: Color,
     /** 控件轨道：开关关闭态、滑块未选段、描边按钮的边框 */
     val track: Color,
-)
+) {
+    /** 黑白外观：发光、彩色渐变这类装饰用黑白画出来像污渍，要去掉 */
+    val monochrome: Boolean get() = brand == textPrimary
+}
 
+/** 默认外观是黑白灰：品牌色就是正文的黑（深色下是白），彩色只留给状态（成功 / 警告 / 危险）和图表 */
 val LightPalette = AppPalette(
     isDark = false,
-    pageBg = Color(0xFFF3F5F9), cardBg = Color.White, subtleBg = Color(0xFFF6F7FA), divider = Color(0xFFEDEFF3),
-    textPrimary = Color(0xFF1A1D23), textBody = Color(0xFF3A3F47), textSecondary = Color(0xFF686E79), textOnBrand = Color.White,
-    brand = Color(0xFF2F6BFF), brandSoft = Color(0xFFEAF0FF), disabled = Color(0xFFB8C2D6),
+    pageBg = Color(0xFFF5F5F6), cardBg = Color.White, subtleBg = Color(0xFFF6F6F7), divider = Color(0xFFEBEBED),
+    textPrimary = Color(0xFF18181A), textBody = Color(0xFF3A3A3D), textSecondary = Color(0xFF6B6B70), textOnBrand = Color.White,
+    brand = Color(0xFF18181A), brandSoft = Color(0xFFEFEFF1), disabled = Color(0xFFC2C2C7),
     success = Color(0xFF1FA35C), warning = Color(0xFFE08600), danger = Color(0xFFE5484D), mask = Color(0x80000000),
-    floatBg = Color.White, inverseBg = Color(0xF5202329),
-    textHint = Color(0xFFA9AFBA), track = Color(0xFFDCE0E8),
+    floatBg = Color.White, inverseBg = Color(0xF5232325),
+    textHint = Color(0xFFABABB0), track = Color(0xFFDEDEE1),
 )
 
 val DarkPalette = AppPalette(
     isDark = true,
-    pageBg = Color(0xFF0F1115), cardBg = Color(0xFF1A1D23), subtleBg = Color(0xFF242830), divider = Color(0xFF2C3038),
-    textPrimary = Color(0xFFF2F3F5), textBody = Color(0xFFD0D3D9), textSecondary = Color(0xFF969BA5), textOnBrand = Color.White,
-    brand = Color(0xFF4D82FF), brandSoft = Color(0xFF1E2A47), disabled = Color(0xFF4A5060),
+    pageBg = Color(0xFF0E0E0F), cardBg = Color(0xFF1A1A1C), subtleBg = Color(0xFF252527), divider = Color(0xFF2F2F32),
+    textPrimary = Color(0xFFF2F2F4), textBody = Color(0xFFD1D1D4), textSecondary = Color(0xFF9B9BA0), textOnBrand = Color(0xFF18181A),
+    brand = Color(0xFFF2F2F4), brandSoft = Color(0xFF303033), disabled = Color(0xFF4E4E52),
     success = Color(0xFF2FBF71), warning = Color(0xFFF0A020), danger = Color(0xFFF0605F), mask = Color(0xA0000000),
-    floatBg = Color(0xFF2A2F38), inverseBg = Color(0xFA3A404B),
-    textHint = Color(0xFF666D7A), track = Color(0xFF3D434F),
+    floatBg = Color(0xFF2B2B2E), inverseBg = Color(0xFA3E3E42),
+    textHint = Color(0xFF6A6A6F), track = Color(0xFF424246),
 )
 
 val LocalAppPalette = staticCompositionLocalOf { LightPalette }
@@ -99,6 +104,11 @@ object AppColors {
     val inverseBg: Color @Composable @ReadOnlyComposable get() = current.inverseBg
     val textHint: Color @Composable @ReadOnlyComposable get() = current.textHint
     val track: Color @Composable @ReadOnlyComposable get() = current.track
+
+    /** 放在实底色块上的文字和图标颜色：品牌色用 [textOnBrand]（深色黑白外观下是黑字），红、绿、橙等彩色底一律白字 */
+    @Composable
+    @ReadOnlyComposable
+    fun on(fill: Color): Color = if (fill == current.brand) current.textOnBrand else Color.White
 }
 
 /**
@@ -120,7 +130,7 @@ object AppDimens {
     val iconXL = 48.dp
     val touchTarget = 44.dp
     val radiusSheet = 24.dp
-    val radiusCard = 16.dp
+    val radiusCard = 20.dp
     val radiusBlock = 12.dp
     val radiusSmall = 8.dp
     val pagePadding = 16.dp

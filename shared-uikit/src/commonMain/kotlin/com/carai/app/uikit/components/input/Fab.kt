@@ -59,7 +59,7 @@ fun AppFab(
     text: String? = null,
     expanded: Boolean = true,
     color: Color = AppColors.brand,
-    contentColor: Color = AppColors.textOnBrand,
+    contentColor: Color = AppColors.on(color),
     onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }

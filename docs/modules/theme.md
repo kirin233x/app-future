@@ -11,7 +11,7 @@
 | `mode: StateFlow<ThemeMode>` | `SYSTEM` / `LIGHT` / `DARK`（持久化在 `KvIds.SETTINGS`） |
 | `isDark: StateFlow<Boolean>` | 最终是否深色 |
 | `setMode(mode)` | 切换 |
-| `skin: StateFlow<String>` / `setSkin(id)` | 主题包：`default` 默认蓝、`night` 极夜蓝、`lava` 熔岩橙、`teal` 松石绿（色值在 uikit `AppSkins`） |
+| `skin: StateFlow<String>` / `setSkin(id)` | 主题包：`default` 极简黑白（默认）、`blue` 经典蓝、`night` 极夜蓝、`lava` 熔岩橙、`teal` 松石绿（色值在 uikit `AppSkins`） |
 | `fontSize: StateFlow<FontSizeMode>` / `setFontSize(mode)` | 跟随系统 / 小 0.9 / 标准 1 / 大 1.15 / 特大 1.3 |
 | `reduceMotion: StateFlow<Boolean>` / `setReduceMotion(on)` | 减弱动效：系统设置或 App 内开关任一打开；UI 用 `AppMotion.reduced` |
 | `fontScale: StateFlow<Float>` | 最终倍率，限制在 0.85–1.3：系统字号能调到 2 倍以上，固定高度的控件放不下 |
@@ -37,6 +37,12 @@ Box(Modifier.background(AppColors.cardBg)) {
 val mode by graph.core.theme.mode.collectAsState()
 ThemeMode.entries.forEach { m -> AppButton(m.label, secondary = m != mode) { graph.core.theme.setMode(m) } }
 ```
+
+## 默认外观：极简黑白
+- 黑、白、灰为主，品牌色等于正文色（浅色下近黑，深色下近白）。**彩色只表达含义**：绿 = 正常 / 电量，橙 = 提醒，红 = 危险 / 价格；图表用 `ChartColors`。装饰不用彩色。
+- 实底色块上的文字用 `AppColors.on(底色)`，不要写 `textOnBrand` 或白色：深色黑白外观的主按钮是白底黑字，而红色按钮仍是白字。
+- 发光、彩色渐变只在彩色主题包出现，用 `AppColors.current.monochrome` 判断（底部 Tab 就是这样做的）。
+- 图标放在中性圆底里（`EntryGrid`、`ActionButton` 已经画好），颜色只加在图标上；`ActionButton` 选中时整圆变实底、图标反白。
 
 ## 新增颜色
 `AppPalette` 加字段 → `LightPalette` / `DarkPalette` 各填一个值 → `AppColors` 加 getter。页面里不要写死颜色值。

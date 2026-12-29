@@ -89,8 +89,8 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets) {
     }
 
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-        // 顶部氛围色：随主题包变化，向下淡入页面底色
-        Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.brandSoft, AppColors.pageBg))))
+        // 顶部比页面亮一档，向下淡入页面底色
+        Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.cardBg, AppColors.pageBg))))
         // 有车时顶部由 VehicleDashboard 排：3D 画面要铺到状态栏下面
         val vehicleShown = session != null && garage.loaded && current != null
         Column(Modifier.fillMaxSize().padding(top = if (vehicleShown) 0.dp else insets.top.dp)) {

@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.ui.genui.chat.ChatController
 import com.carai.app.ui.genui.chat.ChatItem
+import com.carai.app.uikit.theme.AppColors
 import com.carai.app.ui.genui.render.DemoButton
 import com.carai.app.ui.genui.render.RenderEnv
 import com.carai.app.ui.genui.render.RenderNode
@@ -41,7 +42,6 @@ import com.tencent.kuikly.compose.material3.CircularProgressIndicator
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
-import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
@@ -146,7 +146,7 @@ private fun Header(controller: ChatController, topInset: Float, settingsOpen: Bo
             Modifier.clip(RoundedCornerShape(16.dp)).background(if (settingsOpen) Tokens.brand else Tokens.brandSoft)
                 .clickable(role = Role.Button, onClick = onToggle).padding(horizontal = 14.dp, vertical = 7.dp)
         ) {
-            Text("设置", color = if (settingsOpen) Color.White else Tokens.brand, fontSize = 14.sp)
+            Text("设置", color = if (settingsOpen) AppColors.textOnBrand else Tokens.brand, fontSize = 14.sp)
         }
     }
 }
@@ -198,7 +198,7 @@ private fun <T> Segment(options: List<Pair<String, T>>, selected: T, onSelect: (
                 Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) Tokens.brand else Tokens.subtleBg)
                     .clickable(role = Role.Button) { onSelect(value) }.padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                Text(label, color = if (on) Color.White else Tokens.textBody, fontSize = 13.sp)
+                Text(label, color = if (on) AppColors.textOnBrand else Tokens.textBody, fontSize = 13.sp)
             }
         }
     }
@@ -211,7 +211,7 @@ private fun ChatRow(item: ChatItem, controller: ChatController, env: RenderEnv) 
             Box(Modifier.weight(1f))
             Box(
                 Modifier.clip(RoundedCornerShape(16.dp)).background(Tokens.userBubble).padding(horizontal = 14.dp, vertical = 10.dp)
-            ) { Text(item.text, color = Color.White, fontSize = Tokens.bodySize) }
+            ) { Text(item.text, color = AppColors.textOnBrand, fontSize = Tokens.bodySize) }
         }
         is ChatItem.Loading -> Row(
             Modifier.clip(RoundedCornerShape(16.dp)).background(Tokens.cardBg).padding(horizontal = 14.dp, vertical = 12.dp),

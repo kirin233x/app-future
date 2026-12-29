@@ -17,7 +17,7 @@ import com.carai.app.domain.mall.Product
 internal fun MockHttpEngine.installMall(reviews: MockReviews): List<Product> {
     fun categories() = listOf(
         MallCategory("interior", mockText("车内用品", "Interior"), "seat"), MallCategory("charge", mockText("充电装备", "Charging"), "charge"),
-        MallCategory("camp", mockText("露营", "Camping"), "heat"), MallCategory("care", mockText("养护", "Care"), "wrench"),
+        MallCategory("camp", mockText("露营", "Camping"), "camp"), MallCategory("care", mockText("养护", "Care"), "wrench"),
         MallCategory("digital", mockText("数码", "Digital"), "camera"), MallCategory("life", mockText("生活", "Lifestyle"), "heart"),
         MallCategory("tire", mockText("轮胎", "Tires"), "tire"), MallCategory("points", mockText("积分兑换", "Rewards"), "star"),
     )

@@ -193,7 +193,7 @@ internal fun NoticeDemo() {
     }
     DemoSection("多条轮播", plain = true) {
         val notices = listOf("本周六自驾活动开始报名", "新版座舱主题上线", "充电满 100 度送 10 元优惠券")
-        NoticeCarousel(notices, color = AppColors.brand, icon = AppIcons.HORN) { overlay.toast(notices[it]) }
+        NoticeCarousel(notices, color = AppColors.brand, icon = AppIcons.NOTICE) { overlay.toast(notices[it]) }
     }
 }
 

@@ -29,7 +29,7 @@ import com.tencent.kuikly.compose.ui.unit.sp
 
 /** 设计基础：图标、颜色、字号 */
 internal val foundationDemos = DemoGroup("设计基础", listOf(
-    ComponentDemo("icons", "图标", "Icon", AppIcons.SPARKLE, "统一 24 网格的矢量图标，线性 + 实心两套",
+    ComponentDemo("icons", "图标", "Icon", AppIcons.SPARKLE, "统一 24 网格的矢量图标：圆角粗线 + 实心选中态（自绘的车控图标只有线性）",
         code = "AppIcon(AppIcons.LOCK, size = AppDimens.iconL, tint = AppColors.brand, filled = selected)") {
         AppIcons.groups.forEach { (group, icons) -> DemoSection(group) { IconGrid(icons) } }
     },

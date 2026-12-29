@@ -2,6 +2,7 @@ package com.carai.app.ui.genui.render
 
 import androidx.compose.runtime.Composable
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.unit.TextUnit
@@ -33,7 +34,7 @@ object Tokens {
 
     val userBubble: Color @Composable get() = AppColors.brand
 
-    val radiusCard = 16.dp
+    val radiusCard = AppDimens.radiusCard
     val radiusBlock = 12.dp
     val radiusSmall = 8.dp
     val gap = 10.dp
