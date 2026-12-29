@@ -14,7 +14,7 @@
 | AI-02 | P1 | 补全控车结果重查权限 | 已修复，待复审 | `DiagnosisEvidenceTest` 的 `recheckNeedsPermissionBeforeAsking`、`recheckNoticesExpiryByItself`、`lateRecheckIsDropped`（到期、收回、换车、重新登录）：修复前 3 条失败，修复后通过；`ordinaryControlStillChecksItsOwnResult` 证明控车页不受影响。改法：`CommandDiagnoser.viewer` 在查询前后各检查一次登录、车、授权。**遗留**：最终权限仍由服务端决定，没有和真实后端联调 |
 | AI-03 | P1 | 强制执行查询有效期 | 已修复，待复审 | `AnswerFreshnessTest` 7 条（到期前 1 毫秒、恰好到期、到期后、重新查成功和失败、同一工具两次、计算结果、过期后重试）：修复前全部失败，修复后通过；全部单测 530 条通过。改法：`Conversation` 给每份数据和每个回答记过期时间，到期后不进模型、不能引用、不能计算。**遗留**：有效期从查询时刻算起，车况里不是刚上报的部分另用 `not_live` 说明；屏幕上还没关掉的回答不会自己变灰 |
 | AI-04 | P1 | 按唯一标识选择和重查操作 | 已修复，待复审 | `DiagnosisEvidenceTest`：`sameMomentDifferentCommands`、`sameMomentDifferentSources`、`orderOfRecordsDoesNotMatter`、`repeatedCommandIsAsked`、`staleReferencesAreRefused`、`referencesAreNotGivenToTheModel`。修复前 4 条失败（选错记录、按时间冒充、多次时默认取最近一次），修复后通过；全部单测 536 条通过。改法：按钮改带会话内的临时编号 `CommandEvidence.ref`，失效就重新问。**遗留**：两种来源仍没有能对上的编号，要后端提供；一次最多列出最近 4 次 |
-| AI-05 | P1 | 保留反向操作的判定证据 | 待修复 | — |
+| AI-05 | P1 | 保留反向操作的判定证据 | 已修复，待复审 | `DiagnosisEvidenceTest`：`reversalKeepsItsEvidence`（3 到 9 次失败、多次反向操作，含恰好 6 条和超过 6 条）、`cloudGetsTheSameReversal`。修复前都失败（6 条以上抛 `NoSuchElementException`，恰好超出 1 条时问的那次不见了），修复后通过；全部单测 538 条通过。改法：判定时把依据放进 `Diagnosis.against`，截断时优先保留。**遗留**：用车记录最多翻 3 页，再早的不参与判定，卡片会写明没有查全 |
 | AI-06 | P2 | 校验关键业务数据的字段与单位 | 待修复 | — |
 | AI-07 | P2 | 限制主动提醒去重记录的生命周期 | 待修复 | — |
 

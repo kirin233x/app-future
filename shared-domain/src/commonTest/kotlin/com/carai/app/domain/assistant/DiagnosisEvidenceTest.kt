@@ -259,4 +259,49 @@ class DiagnosisEvidenceTest {
         val ids = refs + "record-1" + "srv-" + b.graph.vehicles.traces().map { it.operationId } + b.graph.vehicles.traces().map { it.at.toString() }
         b.llm.asked.forEach { asked -> ids.forEach { assertFalse(it in asked, it) } }
     }
+
+    // ---- AI-05 判定用的那条依据要留着 ----
+
+    /** 解锁成功 → 锁车成功 → 又失败了好几次，问的是第一次 */
+    @Test
+    fun reversalKeepsItsEvidence() = runTest {
+        for ((failures, locks) in listOf(3 to 1, 4 to 1, 5 to 1, 6 to 1, 9 to 1, 6 to 3)) {
+            val name = "$failures 次失败，$locks 次锁车"
+            val b = AssistantBench().apply { signIn() }
+            val start = b.clock.nowMillis()
+            // 先选中第一次解锁
+            val stop = b.records(b.record("u0", start, "success"), b.record("u1", start - min, "failed"))
+            val s = b.graph.assistantSession()
+            s.send(ask)
+            val first = s.choices[0]
+            stop()
+            val list = listOf(b.record("u0", start, "success")) + (1..locks).map { b.record("l$it", start + it * min, "success", "lock") } + (1..failures).map { b.record("f$it", start + (10 + it) * min, "failed") }
+            b.records(*list.reversed().toTypedArray())
+            b.clock.advanceMillis(30 * min)
+            s.act(first, "选")
+            assertTrue("30 分钟前" in s.said && "成功了" in s.said, "$name：${s.said}")
+            assertTrue("${30 - locks} 分钟前又上锁了" in s.said, "$name：要用最后一次锁车的时间：${s.said}")
+            val events = (s.card.found["events"] as JsonArray).map { it as JsonObject }
+            assertTrue(events.size <= 6, name)
+            assertTrue(events.any { it["command"].asString() == "解锁" && it["result"].asString() == "成功" }, "$name：问的那次要在时间线上")
+            assertTrue(events.any { it["command"].asString() == "上锁" && it["minutes_ago"].asString() == "${30 - locks}" }, "$name：判定依据要在时间线上")
+            assertEquals(events.map { it["minutes_ago"].asString()!!.toInt() }.sortedDescending(), events.map { it["minutes_ago"].asString()!!.toInt() }, name)
+        }
+    }
+
+    /** 手机上成功过，后面的记录很多，云端查也不会出错 */
+    @Test
+    fun cloudGetsTheSameReversal() = runTest {
+        val b = AssistantBench(cloud = true).apply { signIn() }
+        b.send(ControlCommand.UNLOCK, "success")
+        val start = b.clock.nowMillis()
+        b.records(*((1..7).map { b.record("f$it", start + (1000L * it) + min, "failed") }.reversed() + b.record("l1", start + 30_000, "success", "lock")).toTypedArray())
+        b.clock.advanceMillis(5 * min)
+        b.llm.script += ScriptedLlm.call("command_diagnose", """{"about":"unlock"}""")
+        b.llm.script += ScriptedLlm.say("{{command_diagnose_1.note}}")
+        val s = b.graph.assistantSession()
+        s.send("总结一下解锁为什么失败")
+        assertTrue("又上锁了" in s.messages.value.last().toString(), s.messages.value.last().toString())
+        assertEquals(1, b.controls)
+    }
 }

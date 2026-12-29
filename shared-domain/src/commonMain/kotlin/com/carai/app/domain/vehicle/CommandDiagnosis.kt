@@ -46,6 +46,8 @@ data class Diagnosis(
     val subject: CommandEvidence? = null, val evidence: List<CommandEvidence> = emptyList(), val gaps: Set<DiagnosisGap> = emptySet(),
     /** 现在能不能控车的授权问题。只说明现在，不能当成当时失败的原因 */
     val deniedNow: String? = null,
+    /** 判定所依据的另一条：[DiagnosisOutcome.REVERSED] 是最后那次相反的操作，[DiagnosisOutcome.CONFLICT] 是结果相反的那条记录。一定在 [evidence] 里 */
+    val against: CommandEvidence? = null,
 )
 
 /**
@@ -87,8 +89,8 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
         if (!vehicles.garage.value.loaded) (vehicles.refresh() as? AppResult.Failure)?.let { return it }
         val car = vehicles.garage.value.current ?: return AppResult.Failure(AppError.Validation(i18n("common_no_vehicle")))
         val now = clock.nowMillis()
-        fun result(outcome: DiagnosisOutcome, subject: CommandEvidence? = null, evidence: List<CommandEvidence> = emptyList(), gaps: Set<DiagnosisGap> = emptySet()) =
-            AppResult.Success(Diagnosis(commands, from, to, now, outcome, subject, evidence, gaps, car.denial(SharePermission.CONTROL, now)))
+        fun result(outcome: DiagnosisOutcome, subject: CommandEvidence? = null, evidence: List<CommandEvidence> = emptyList(), gaps: Set<DiagnosisGap> = emptySet(), against: CommandEvidence? = null) =
+            AppResult.Success(Diagnosis(commands, from, to, now, outcome, subject, evidence, gaps, car.denial(SharePermission.CONTROL, now), against))
 
         // 没有看记录的权限时，也不拿手机里的记录代替
         val viewer = viewer() ?: return result(DiagnosisOutcome.NO_PERMISSION)
@@ -119,16 +121,19 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
             candidates.size == 1 || (latest && own.any(::asked)) -> candidates.last()
             else -> null
         }
-        val timeline = (if (subject == null) all else all.filter { it.at >= subject.at - AROUND_MS }).takeLast(MAX_EVIDENCE)
-        return when {
-            subject == null && candidates.isNotEmpty() -> result(DiagnosisOutcome.SEVERAL, evidence = candidates.reversed().take(MAX_CHOICES), gaps = gaps)
-            subject == null -> result(if (DiagnosisGap.RECORDS_FAILED in gaps) DiagnosisOutcome.QUERY_FAILED else DiagnosisOutcome.NO_RECORD, gaps = gaps)
-            subject.trace != null && server.any { it.maybeSame && it.command == subject.command && it.at - subject.at in -NEAR_MS..NEAR_MS && it.result.contradicts(subject.result) } ->
-                result(DiagnosisOutcome.CONFLICT, subject, timeline, gaps)
-            subject.result == CommandResult.SUCCEEDED && all.any { it.at > subject.at && it.command != subject.command && it.result == CommandResult.SUCCEEDED && it.command in subject.command?.sameTarget.orEmpty() } ->
-                result(DiagnosisOutcome.REVERSED, subject, timeline, gaps)
-            else -> result(DiagnosisOutcome.FOUND, subject, timeline, gaps)
-        }
+        if (subject == null) return if (candidates.isNotEmpty()) result(DiagnosisOutcome.SEVERAL, evidence = candidates.reversed().take(MAX_CHOICES), gaps = gaps)
+            else result(if (DiagnosisGap.RECORDS_FAILED in gaps) DiagnosisOutcome.QUERY_FAILED else DiagnosisOutcome.NO_RECORD, gaps = gaps)
+
+        val conflict = if (subject.trace == null) null else server.firstOrNull { it.maybeSame && it.command == subject.command && it.at - subject.at in -NEAR_MS..NEAR_MS && it.result.contradicts(subject.result) }
+        val reversal = if (subject.result != CommandResult.SUCCEEDED) null else all.lastOrNull { it.at > subject.at && it.command != subject.command && it.result == CommandResult.SUCCEEDED && it.command in subject.command?.sameTarget.orEmpty() }
+        val against = conflict ?: reversal
+        // 列不下时先保证问的那次和判定依据都在，再放最近的
+        val must = listOfNotNull(subject, against)
+        val rest = all.filter { it.at >= subject.at - AROUND_MS && it !in must }.takeLast(MAX_EVIDENCE - must.size)
+        return result(
+            if (conflict != null) DiagnosisOutcome.CONFLICT else if (reversal != null) DiagnosisOutcome.REVERSED else DiagnosisOutcome.FOUND,
+            subject, all.filter { it in must || it in rest }, gaps, against,
+        )
     }
 
     private fun ownKey(trace: CommandTrace) = "phone:${trace.operationId}"

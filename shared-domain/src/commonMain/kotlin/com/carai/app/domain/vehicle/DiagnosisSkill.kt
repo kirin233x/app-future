@@ -151,7 +151,7 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         val what = if (s.trace != null) "${agoText(s.at, d)}在这部手机上的「${label(s.command)}」" else "用车记录显示，${agoText(s.at, d)}的「${label(s.command)}」"
         if (d.outcome == DiagnosisOutcome.CONFLICT) return "$what，手机上的结果是${word(s.result)}，但用车记录里时间接近的一次结果相反。不能确定是不是同一次，先看看车门、空调现在的状态。"
         if (d.outcome == DiagnosisOutcome.REVERSED) {
-            val later = d.evidence.last { it.at > s.at && it.command != s.command && it.result == CommandResult.SUCCEEDED }
+            val later = d.against ?: return "${what}成功了，之后有没有相反的操作无法确认。现在是什么状态要看最新车况。"
             return "${what}成功了，${agoText(later.at, d)}又${label(later.command)}了。现在是什么状态要看最新车况。"
         }
         return when (s.result) {
