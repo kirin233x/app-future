@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""工程铁律检查：CLAUDE.md 第 0 节里能自动判断的部分。几秒跑完，有违规时退出码为 1。
+"""工程铁律检查：AGENTS.md 第 0 节和 docs/RULES.md 里能自动判断的部分。几秒跑完，有违规时退出码为 1。
 
 用法：python3 tools/check/rules.py
 确实需要例外时加进对应规则的 allow，并写明原因；AI 助手不能自己加例外，要先问。
@@ -12,6 +12,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(1, os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../protocol'))
 import contract
+import lock
 import modules
 import texts
 
@@ -83,6 +84,10 @@ PATTERNS = [
     # 唯一的入口：CoreGraph.forTest 组装替身；AppGraph 只在 useMockApi 时用假接口，正式包由 tools/release/check.py 拦住
     (MAIN, r'(?<!class )\b(Fake[A-Z]\w*|InMemory\w+)\(|\bCoreGraph\.forTest\b', '测试替身不能用在正式代码里：平台能力没接上时会假装成功', ('core/CoreGraph.kt', 'core/storage/InMemoryKeyValueStore.kt')),
     (MAIN, r'(?<!class )\bMockHttpEngine\(', '假接口只能由 AppGraph 按 useMockApi 打开', ('core/CoreGraph.kt', 'domain/AppGraph.kt')),
+    ((DOMAIN, UIKIT, UI), r'getOrNull\(\)!!', '失败时会崩溃，用 onSuccess { } 或 ?: return', ('commonTest', 'jvmTest')),
+    ((DOMAIN + 'commonMain/', UI), r'catch \(\w+: (Throwable|Exception)\)', '会把协程取消也吞掉，用 appCatching { }', ('domain/assistant/AssistantSession.kt', 'domain/genui/dsl/DslParser.kt')),
+    ((DOMAIN + 'commonMain/', UI), r'@(file:)?Suppress\(', '不压编译警告，按警告改代码', ()),
+    ((DOMAIN + 'commonMain/', UI), r'\bCoroutineScope\(|\bSupervisorJob\(', '不自己造协程作用域，离开页面后没人取消：页面用 rememberSafeScope，业务用传进来的 scope', ('ui/runtime/AppRuntime.kt',)),
     (SHARED + ('androidApp/src/',), r'@(Ignore|Disabled)\b', '不能跳过测试', ()),
 ]
 
@@ -92,19 +97,6 @@ NO_OWN_DEMO = {'ErrorView', 'PagingStaggeredGrid', 'TrendText', 'PageIndicator',
                'PickerSheet', 'WheelRow'}
 # 由 AuthTest（登录流程）和 CarAppTest（VehicleManager）间接覆盖
 INDIRECTLY_TESTED = {'UserRepository', 'VehicleRepository'}
-
-# 改动影响全局的文件：不拦截，但每次改动都会列出来，要用户确认过（docs/guide/ai-cookbook.md 第 4 节）
-SENSITIVE = [
-    ('CLAUDE.md', 'AGENTS.md', '.claude/settings.json', 'tools/check/', 'tools/hooks/', 'scripts/verify.sh', '.github/'),
-    ('gradle/', 'settings.', 'build.', 'gradle.properties', 'iosApp/Podfile', 'ohosApp/entry/oh-package.json5'),
-    (CORE + 'commonMain/kotlin/com/carai/app/core/' + d for d in ('CoreGraph.kt', 'bridge/', 'net/', 'router/', 'paging/', 'storage/', 'crypto/', 'secure/')),
-    (DOMAIN + 'commonMain/kotlin/com/carai/app/domain/' + d for d in ('session/', 'auth/', 'router/')),
-    (UIKIT + 'commonMain/kotlin/com/carai/app/uikit/' + d for d in ('bridge/', 'page/', 'router/')),
-    (UI + 'commonMain/kotlin/com/carai/app/ui/' + d for d in ('base/', 'runtime/')),
-    ('shared-umbrella/',),
-]
-SENSITIVE = tuple(p for group in SENSITIVE for p in group)
-
 
 def check_patterns():
     for f in FILES:
@@ -192,7 +184,7 @@ def check_pages():
                 fail(f, f'@Page({m[1]}) 要用 Pages 里的常量')
 
 
-# 工程模块只能依赖下层。新的业务模块（CLAUDE.md 第 8 节）按 shared-ui-kuikly 的规则，不能依赖另一个业务模块
+# 工程模块只能依赖下层。新的业务模块（AGENTS.md 第 8 节）按 shared-ui-kuikly 的规则，不能依赖另一个业务模块
 PROJECT_DEPS = {
     'shared-core': set(),
     'shared-domain': {'shared-core'},
@@ -211,7 +203,7 @@ def check_project_deps():
         for i, line in lines(f):
             for dep in re.findall(r'project\("?:?([\w-]+)', line):
                 if dep not in allowed:
-                    fail(f'{f}:{i}', f'{m[1]} 不能依赖 {dep}，依赖方向见 CLAUDE.md 第 1 节')
+                    fail(f'{f}:{i}', f'{m[1]} 不能依赖 {dep}，依赖方向见 AGENTS.md 第 1 节')
 
 
 def check_versions():
@@ -282,7 +274,7 @@ def check_doc_references():
     core |= {m for f in FILES if f.startswith(UIKIT) and f.endswith('.kt') for m in re.findall(r'\bfun CoreGraph\.(\w+)', read(f))}
     names = {os.path.basename(f) for f in FILES}
     for f in FILES:
-        if not f.endswith('.md') or f.startswith(('.claude/skills/kuikly', 'intent-model/', 'tools/')):
+        if not f.endswith('.md') or f.startswith(('.claude/skills/kuikly', 'intent-model/', 'tools/', 'docs/milestones/')):  # 历史记录不随代码更新
             continue
         for i, line in enumerate(read(f).split('\n'), 1):
             wrong = [f'graph.{a}' for a in re.findall(r'\bgraph\.([a-z]\w*)', line) if a not in app | DOC_EXAMPLES]
@@ -320,15 +312,17 @@ def check_tests():
                 name = name[0] or name[1]
                 if name not in INDIRECTLY_TESTED and name[0].lower() + name[1:] not in tests:
                     fail(f, f'{name} 没有单测')
-    # 和上一次提交比，测试数量不能变少
+    # 和上一次提交比，测试和断言的数量不能变少
     test_file = re.compile(r'^(shared-\w+(-\w+)*/src/commonTest|androidApp/src/test)/.*\.kt$')
-    now = sum(len(re.findall(r'^\s*@Test\b', read(f), re.M)) for f in FILES if test_file.match(f))
     # 工作区没有改动时（CI）和再上一次提交比
     base = 'HEAD' if subprocess.run(['git', 'status', '--porcelain'], capture_output=True).stdout else 'HEAD~1'
-    r = subprocess.run(['git', 'grep', '-hE', r'^\s*@Test\b', base, '--', 'shared-*/src/commonTest/*', 'androidApp/src/test/*'], capture_output=True, text=True)
-    before = len(r.stdout.splitlines())
-    if now < before:
-        fail('测试', f'从 {before} 条变成 {now} 条。不能靠删测试换取通过；确实要删，先得到用户同意')
+    r = subprocess.run(['git', 'grep', '-hE', '@Test|assert|fail', base, '--', 'shared-*/src/commonTest/*.kt', 'androidApp/src/test/*.kt'], capture_output=True)
+    old = r.stdout.decode(errors='replace').splitlines()
+    for what, pattern in (('测试', r'^\s*@Test\b'), ('断言', r'\b(assert\w*|fail)[ (<{]')):
+        now = sum(1 for f in FILES if test_file.match(f) for line in read(f).split('\n') if re.search(pattern, line))
+        before = sum(1 for line in old if re.search(pattern, line))
+        if now < before:
+            fail('测试', f'{what}从 {before} 条变成 {now} 条。不能靠删测试、放宽断言换取通过；确实要删，先得到用户同意')
 
 
 def check_modules():
@@ -346,19 +340,33 @@ def check_protocol():
     contract.check(read, previous, fail)
 
 
-def sensitive_changes():
-    out = subprocess.run(['git', 'status', '--porcelain', '-z', '--no-renames', '-uall'], capture_output=True, text=True).stdout
-    return sorted(e[3:] for e in out.split('\0') if e[3:].startswith(SENSITIVE))
+def check_lock():
+    lock.check(FILES, fail)
+
+
+# 工具只读得到有限的长度（Codex 是 32 KB），太长后面的规则会被悄悄截掉；弱模型也记不住
+AGENTS_LIMIT = 28 * 1024
+
+
+def check_guides():
+    if read('CLAUDE.md').strip() != '@AGENTS.md':
+        fail('CLAUDE.md', '只能有一行 @AGENTS.md，规则写在 AGENTS.md，不要写两份')
+    size = len(read('AGENTS.md').encode())
+    if size > AGENTS_LIMIT:
+        fail('AGENTS.md', f'{size} 字节，超过 {AGENTS_LIMIT}：细节移到 docs/，这里只留链接')
+    index = read('docs/modules/README.md')
+    for package in sorted({f.split('/app/core/')[1].split('/')[0] for f in FILES if f.startswith(CORE + 'commonMain/') and f.split('/app/core/')[-1].count('/')}):
+        if not re.search(rf'`core\.{package}\b', index):
+            fail('docs/modules/README.md', f'没有写 core.{package} 的文档在哪')
 
 
 for check in (check_patterns, check_regex_escape, check_keyboard, check_size, check_native_modules, check_pages, check_versions, check_secrets, check_docs, check_doc_references,
-              check_skeleton, check_components, check_tests, check_modules, check_texts, check_project_deps, check_protocol):
+              check_skeleton, check_components, check_tests, check_modules, check_texts, check_project_deps, check_protocol, check_guides, check_lock):
     check()
-sensitive = sensitive_changes()
-if sensitive:
-    print('⚠ 改动了影响全局的文件，需要用户确认过：\n  ' + '\n  '.join(sensitive))
+if not os.environ.get('CI') and subprocess.run(['git', 'config', 'core.hooksPath'], capture_output=True, text=True).stdout.strip() != 'tools/hooks':
+    print('⚠ 这台电脑没有打开提交前检查，运行一次 scripts/setup.sh')
 if errors:
     print('\n'.join(errors))
-    print(f'\n✗ {len(errors)} 处违反工程铁律，见 CLAUDE.md 第 0 节')
+    print(f'\n✗ {len(errors)} 处违反工程铁律，见 AGENTS.md 第 0 节和 docs/RULES.md')
     sys.exit(1)
 print('✓ 工程铁律检查通过')

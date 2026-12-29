@@ -5,6 +5,7 @@
 set -eo pipefail
 cd "$(dirname "$0")/.."
 python3 tools/check/rules.py
+python3 tools/check/test_rules.py
 python3 tools/protocol/test_contract.py
 python3 tools/release/test_release.py
 python3 tools/perf/test_compare.py

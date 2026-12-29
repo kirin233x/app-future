@@ -19,7 +19,26 @@
       "Edit(gradle/**)",
       "Edit(**/*.gradle.kts)",
       "Edit(iosApp/Podfile)",
-      "Edit(ohosApp/entry/oh-package.json5)"
+      "Edit(ohosApp/entry/oh-package.json5)",
+      "Edit(docs/RULES.md)",
+      "Edit(.claude/settings.json)",
+      "Edit(tools/protocol/**)",
+      "Edit(tools/release/**)",
+      "Edit(scripts/baseline.sh)",
+      "Edit(shared-core/src/**)",
+      "Edit(shared-core/protocol/**)",
+      "Edit(shared-umbrella/**)",
+      "Edit(shared-domain/src/commonMain/kotlin/com/carai/app/domain/session/**)",
+      "Edit(shared-domain/src/commonMain/kotlin/com/carai/app/domain/auth/**)",
+      "Edit(shared-domain/src/commonMain/kotlin/com/carai/app/domain/router/**)",
+      "Edit(shared-domain/src/commonMain/kotlin/com/carai/app/domain/verify/**)",
+      "Edit(shared-domain/src/commonMain/kotlin/com/carai/app/domain/assistant/**)",
+      "Edit(shared-uikit/src/commonMain/kotlin/com/carai/app/uikit/bridge/**)",
+      "Edit(shared-uikit/src/commonMain/kotlin/com/carai/app/uikit/page/**)",
+      "Edit(shared-uikit/src/commonMain/kotlin/com/carai/app/uikit/router/**)",
+      "Edit(shared-uikit/src/commonMain/kotlin/com/carai/app/uikit/theme/**)",
+      "Edit(shared-ui-kuikly/src/commonMain/kotlin/com/carai/app/ui/base/**)",
+      "Bash(*tools/check/lock.py accept*)"
     ]
   },
   "skillOverrides": {
