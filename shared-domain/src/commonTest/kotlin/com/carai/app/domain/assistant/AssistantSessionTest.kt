@@ -55,8 +55,8 @@ class AssistantSessionTest {
             override val functions = listOf(
                 fn("light_on", FunctionRisk.LOW, "开灯") { AssistantReply.Text("灯开了") },
                 fn("unlock", FunctionRisk.HIGH, "开锁", setOf(LoginRequired)) { AssistantReply.Text("已解锁") },
-                fn("info", FunctionRisk.QUERY, "看信息") {
-                    AssistantReply.Card("信息", "info", JsonObject(mapOf()), """{"type":"Text","props":{"text":"{{info.x}}"}}""")
+                fn("info", FunctionRisk.QUERY, "看信息", output = QueryOutput("测试", "测试", null, text("x", "内容"))) {
+                    AssistantReply.Card("信息", "info", JsonObject(mapOf("x" to JsonPrimitive("甲"))), """{"type":"Text","props":{"text":"{{info.x}}"}}""")
                 },
                 fn("mute", FunctionRisk.LOW, "屏蔽", params = listOf(FunctionParam("category", "类型", required = true))) { AssistantReply.Text("好") },
                 fn("dim", FunctionRisk.LOW, "调亮度", params = listOf(FunctionParam("level", "亮度", problem = { v -> "亮度最高 10".takeIf { v.toInt() > 10 } }))) { AssistantReply.Text("好") },
@@ -71,8 +71,8 @@ class AssistantSessionTest {
 
     private fun fn(
         name: String, risk: FunctionRisk, example: String, requires: Set<RouteRequirement> = emptySet(),
-        params: List<FunctionParam> = emptyList(), immediate: Boolean = false, run: suspend () -> AssistantReply,
-    ) = AssistantFunction(name, name, name, risk, listOf(example), params, requires, immediate = immediate) { ran += it; run() }
+        params: List<FunctionParam> = emptyList(), immediate: Boolean = false, output: QueryOutput? = null, run: suspend () -> AssistantReply,
+    ) = AssistantFunction(name, name, name, risk, listOf(example), params, requires, immediate = immediate, output = output) { ran += it; run() }
 
     private val host = object : AssistantHost {
         override fun ensure(requires: Set<RouteRequirement>) = requires.isEmpty() || allowed
@@ -404,7 +404,7 @@ class AssistantSessionTest {
 
     @Test
     fun cloudQueriesThenAnswersWithCard() = runTest {
-        val s = session(cloud(call("info"), answer("""{"id":"a","type":"card","node":{"type":"Text","props":{"text":"值 {{info_1.text}}"}}}""")))
+        val s = session(cloud(call("info"), answer("""{"id":"a","type":"card","node":{"type":"Text","props":{"text":"值 {{info_1.x}}"}}}""")))
         s.send("随便问问")
         assertIs<MessageBlock.Card>(assertIs<AssistantMessage.Answer>(s.last).blocks.single())
         assertEquals("info", ran.single().name)

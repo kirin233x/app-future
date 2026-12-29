@@ -33,7 +33,7 @@ class CouponSkill(private val benefits: BenefitRepository, private val clock: Ap
 
     private suspend fun usable(): AssistantReply = when (val r = benefits.coupons(CouponStatus.USABLE, null, MAX)) {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
-        is AppResult.Success -> if (r.value.items.isEmpty()) AssistantReply.Text("现在没有可用的优惠券") else reply(r.value.items, more = r.value.nextKey != null)
+        is AppResult.Success -> if (r.value.items.isEmpty()) AssistantReply.Text("现在没有可用的优惠券", data = buildJsonObject { putJsonArray("items") {} }) else reply(r.value.items, more = r.value.nextKey != null)
     }
 
     private fun reply(list: List<Coupon>, more: Boolean): AssistantReply {

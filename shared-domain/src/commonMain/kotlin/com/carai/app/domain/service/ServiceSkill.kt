@@ -38,7 +38,7 @@ class ServiceSkill(private val repo: ServiceRepository, private val places: Plac
             ),
             output = QueryOutput(
                 "离现在的位置最近的几个，查询的时刻", "充电站", validMinutes = 5,
-                fields = arrayOf(text("stations[].name", "名称"), text("stations[].distance", "距离"), text("stations[].price", "每度电价格"), number("stations[].free", "空闲桩", "个"), number("stations[].total", "全部桩", "个"), text("stations[].speed", "快充或慢充"), text("stations[].level", "状态色")),
+                fields = arrayOf(text("stations[].name", "名称"), text("stations[].distance", "距离"), text("stations[].price", "每度电价格"), number("stations[].free", "空闲桩", "个"), number("stations[].total", "全部桩", "个"), text("stations[].speed", "快充或慢充"), text("stations[].level", "状态色"), text(QueryOutput.NOTE, "位置和条件的说明")),
             ),
         ) { charging(StationWish.parse(it.arg("wish")), elsewhere = it.arg("place") != null) },
         AssistantFunction(
@@ -84,12 +84,14 @@ class ServiceSkill(private val repo: ServiceRepository, private val places: Plac
             is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
             is AppResult.Success -> r.value
         }
-        if (all.isEmpty()) return AssistantReply.Text("附近没有找到充电站")
+        if (all.isEmpty()) return noted("附近没有找到充电站")
         val matched = filter.apply(all, lat, lng)
         val kind = (if (filter.freeOnly) "有空闲桩的" else "") + if (filter.fastOnly) "快充站" else "充电站"
-        if (matched.isEmpty()) return AssistantReply.Text("附近没有$kind，要看看全部充电站吗？", listOf("附近有充电站吗"))
+        if (matched.isEmpty()) return noted("附近没有$kind，要看看全部充电站吗？", listOf("附近有充电站吗"))
         val list = matched.take(MAX_STATIONS)
         val data = buildJsonObject {
+            if (located is AppResult.Failure) put(QueryOutput.NOTE, "没有取到现在的位置，这是默认位置附近的，距离仅供参考")
+            else if (elsewhere) put(QueryOutput.NOTE, "只能按现在的位置找，不是用户说的地点附近")
             putJsonArray("stations") {
                 list.forEach { (s, distance) ->
                     addJsonObject {
@@ -110,6 +112,8 @@ class ServiceSkill(private val repo: ServiceRepository, private val places: Plac
         }
         return AssistantReply.Card(text, "charging_search", data, card(filter))
     }
+
+    private fun noted(text: String, suggestions: List<String> = emptyList()) = AssistantReply.Text(text, suggestions, data = buildJsonObject { put(QueryOutput.NOTE, text) })
 
     private companion object {
         val PLACE = Regex("公司|单位|家附近|我家|高速")

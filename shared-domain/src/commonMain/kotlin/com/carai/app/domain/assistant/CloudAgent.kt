@@ -33,7 +33,7 @@ import kotlinx.serialization.json.put
 sealed interface CloudResult {
     /** 回答完了，内容已经通过事件交出去 */
     data object Answer : CloudResult
-    /** 模型想执行有副作用的功能：交还给会话，走和本地识别同一套校验与确认 */
+    /** 模型想执行有副作用的功能，或想看只在手机上显示的内容：交还给会话，走和本地识别同一套校验与确认 */
     data class Act(val calls: List<FunctionCall>) : CloudResult
     data class Failed(val message: String) : CloudResult
 }
@@ -43,6 +43,8 @@ sealed interface CloudResult {
  *
  * 安全边界：
  * - 只有 [FunctionRisk.QUERY] 的功能会在这里直接执行，其余一律返回 [CloudResult.Act]；
+ * - 发给云端的只有：用户问云端的话、模型自己的回答、查询结果里登记过的字段（[QueryOutput.give]）。
+ *   在手机上问的原话和回答、[AssistantFunction.localOnly] 的内容、出错的原文都不发；
  * - 需要前置条件的查询由 [allowed] 判断，不满足时告诉模型「需要先登录」，不会弹页面；
  * - 卡片只能用登记过的组件和功能，数字必须引用查询结果（[DslParser] 保证）。
  */
@@ -62,11 +64,12 @@ class CloudAgent(
 
     fun clear() { conversation = Conversation() }
 
-    /** 本地已经回答过的查询也记下来，用户接着说「只说一句」「和上周比呢」时才接得上 */
-    fun observe(question: String, function: AssistantFunction, reply: AssistantReply) {
-        if (function.risk != FunctionRisk.QUERY || reply is AssistantReply.Failed || reply is AssistantReply.Open) return
-        conversation.keep(function.name, given(function, reply))
-        conversation.remember(question, reply.text)
+    /** 本地已经回答过的查询，记下登记过的字段，用户接着说「只说一句」「和上周比呢」时才接得上。原话和回答不记 */
+    fun observe(function: AssistantFunction, reply: AssistantReply) {
+        val output = function.output ?: return
+        if (reply is AssistantReply.Failed || reply is AssistantReply.Open) return
+        conversation.keep(function.name, output.give(reply, asOf()))
+        conversation.remember("（在手机上查了「${function.title}」）", "（已经在手机上显示）")
     }
 
     /**
@@ -94,7 +97,7 @@ class CloudAgent(
         messages += LlmClient.message("system", (if (brief) PROMPT + BRIEF else if (textOnly) PROMPT else PROMPT + CARDS + components.promptSpec()) + if (readOnly) READ_ONLY else "")
         messages += conversation.messages
         messages += LlmClient.message("user", if (shown == null) question else "$question\n（上一个回答没有显示完整，已经显示的是：${shown.joinToString("\n") { it.spoken() }}。只补上缺的部分，不要重复）")
-        repeat(MAX_ROUNDS) {
+        repeat(MAX_ROUNDS) { round ->
             val answer = LiveAnswer(tools, question, textOnly)
             val turn = when (val r = llm.chat(messages, offered) { events.show(answer.update(it)) }) {
                 is AppResult.Failure -> return CloudResult.Failed(r.error.message)
@@ -113,6 +116,11 @@ class CloudAgent(
             if (actions.isNotEmpty() && !readOnly) {
                 conversation.remember(question, "已交给客户端执行：" + actions.joinToString { it.name })
                 return CloudResult.Act(actions)
+            }
+            // 想看的都只能在手机上显示：直接显示出来，内容不回传
+            if (round == 0 && shown == null && asked.all { registry[it.second.name]?.localOnly == true }) {
+                conversation.remember(question, "已经在手机上显示：" + asked.mapNotNull { registry[it.second.name]?.title }.joinToString("、"))
+                return CloudResult.Act(asked.map { it.second })
             }
             events.progress(asked.mapNotNull { registry[it.second.name]?.title }.distinct().joinToString("、").let { if (it.isEmpty()) "" else "正在查询$it" })
             messages += turn.message
@@ -156,16 +164,19 @@ class CloudAgent(
         fun error(message: String) = buildJsonObject { put("error", message) }
         val f = registry[call.name] ?: return error("没有这个功能：${call.name}")
         if (f.risk != FunctionRisk.QUERY) return error("用户在问原因，这次只能查询，不能执行「${f.title}」")
+        val output = f.output ?: return error("「${f.title}」的内容只在手机上显示，你看不到。请用户单独说「${f.suggestion}」")
         val safe = registry.sanitize(call) ?: return error("缺少必填参数")
+        f.problem(safe)?.let { return error(it) }
         if (!allowed(f)) return error("用户还没有满足使用条件（登录 / 同意协议 / 绑定车辆），请提示用户")
         val reply = f.execute(safe)
-        if (reply is AssistantReply.Failed) return error(reply.text)
-        return conversation.keep(f.name, given(f, reply))
+        // 原文可能来自服务端，只说查不到
+        if (reply is AssistantReply.Failed) return error("没有查到，现在的情况无法确认")
+        return conversation.keep(f.name, output.give(reply, asOf()))
     }
 
     private fun calculate(args: Map<String, String>): JsonObject = calculator.run(args, conversation.data).let { if ("error" in it) it else conversation.keep(Calculator.NAME, it) }
 
-    private fun given(f: AssistantFunction, reply: AssistantReply) = QueryOutput.give(f.output, reply, DateTimes.formatMillis(clock.nowMillis(), "M月d日 HH:mm"))
+    private fun asOf() = DateTimes.formatMillis(clock.nowMillis(), "M月d日 HH:mm")
 
     /** 记进上下文的样子：正文去掉标记，卡片只记类型 */
     private fun MessageBlock.spoken(): String = when (this) {

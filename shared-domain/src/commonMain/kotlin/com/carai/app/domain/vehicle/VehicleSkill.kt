@@ -50,6 +50,7 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
                     number("battery_pct", "电量", "%"), number("range_km", "续航", "km"), number("odometer_km", "总里程", "km"), number("cabin_celsius", "车内温度", "℃"),
                     text("doors", "车门"), text("windows", "车窗"), text("trunk", "后备箱"), text("ac", "空调"), text("charging", "充电"),
                     text("tires[].position", "轮位"), number("tires[].kpa", "胎压", "kPa"), text("tires[].level", "状态色"), text("alerts[]", "需要留意的情况"),
+                    text("not_live[]", "不是刚上报的，不能当作现在的情况"),
                 ),
             ),
         ) { status(StatusTopic.parse(it.arg("about"))) },
@@ -189,6 +190,8 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
             }
         }
         putJsonArray("alerts") { alertTexts().forEach { add(it.second) } }
+        // 数字没法带上时间，单独说明
+        putJsonArray("not_live") { StatusTopic.entries.filter { freshness(it.part, clock.nowMillis()) != Freshness.LIVE }.forEach { add(it.answer(this@toData, clock.nowMillis())) } }
     }
 
     /** 过期的也提醒，写明时间 */

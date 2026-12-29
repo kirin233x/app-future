@@ -47,7 +47,7 @@ class ChargingHistorySkill(private val history: ChargingHistoryRepository, priva
             is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
             is AppResult.Success -> {
                 val m = r.value
-                if (m.records.isEmpty()) return AssistantReply.Text("${name}没有充电记录", listOf(OPEN))
+                if (m.records.isEmpty()) return AssistantReply.Text("${name}没有充电记录", listOf(OPEN), data = buildJsonObject { put("month", name); put("times", 0) })
                 val saved = m.savedCents?.takeIf { it > 0 }?.let { "，比开油车大约省 ${Formats.price(it)}" }.orEmpty()
                 AssistantReply.Text("${name}充了 ${m.records.size} 次，共 ${Formats.number(m.energyKwh, 1)} 度电，花了 ${Formats.price(m.costCents)}$saved", listOf(OPEN), data = buildJsonObject {
                     put("month", name)

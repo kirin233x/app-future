@@ -91,7 +91,7 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
             said == null || WEEK.matches(said) -> ReportPeriod.WEEK
             MONTH.matches(said) -> ReportPeriod.MONTH
             else -> TripRange.entries.firstOrNull { it.title == said || it == TripRange.LAST_WEEK && LAST_WEEK.matches(said) }?.let { return distance(it) }
-                ?: return AssistantReply.Text("只能查今天、昨天、上周、近 7 天和近 30 天的行车情况", listOf("这周开了多少公里", "这个月开了多少公里"))
+                ?: return noted("只能查今天、昨天、上周、近 7 天和近 30 天的行车情况", listOf("这周开了多少公里", "这个月开了多少公里"))
         }
         return when (val r = vehicles.currentFor(SharePermission.RECORDS).flatMap { reports.report(it.vin, period) }) {
             is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
@@ -100,10 +100,13 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
     }
 
     private fun reply(r: DrivingReport, period: ReportPeriod): AssistantReply {
-        val consumption = r.consumption ?: return AssistantReply.Text("${i18nZh(period.textId)}没有行驶记录")
+        val consumption = r.consumption ?: return noted("${i18nZh(period.textId)}没有行驶记录")
         val text = "${i18nZh(period.textId)}开了 ${Formats.number(r.distanceKm, 1)} 公里，百公里 ${Formats.number(consumption, 1)} 度电"
         return AssistantReply.Card(text, DATA_KEY, r.toData(consumption, period), card(period))
     }
+
+    /** 没有数据时的说明，大模型也要知道 */
+    private fun noted(text: String, suggestions: List<String> = emptyList()) = AssistantReply.Text(text, suggestions, data = buildJsonObject { put(QueryOutput.NOTE, text) })
 
     private fun DrivingReport.toData(consumption: Double, period: ReportPeriod): JsonObject = buildJsonObject {
         put("period", i18nZh(period.textId))
@@ -129,7 +132,7 @@ class DrivingReportSkill(private val reports: DrivingReportRepository, private v
             fields = arrayOf(
                 text("period", "哪段时间"), number("distance_km", "里程", "km"), number("kwh_per_100km", "百公里电耗", "度"), number("duration_hours", "行驶时长", "小时"),
                 number("score", "驾驶评分", "分"), number("score_max", "评分满分", "分"),
-                text("days[].label", "哪天或哪几天"), number("days[].distance_km", "里程", "km"),
+                text("days[].label", "哪天或哪几天"), number("days[].distance_km", "里程", "km"), text(QueryOutput.NOTE, "没有数据时的说明"),
             ),
         )
         val TRIPS_OUTPUT = QueryOutput(

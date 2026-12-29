@@ -58,7 +58,7 @@ data class FunctionCall(
  * @param warning 高风险功能的确认卡片上给用户看的提醒，写清楚执行后会怎样
  * @param target 高风险功能这次要操作的对象（如哪辆车、什么指令），出确认卡片时固定下来，确认期间变了就作废；取不到时说明原因，不出卡片。
  *   控车用 `vehicles.order(command)`，执行时带上 [FunctionCall.approval]。不写就是这次调用本身
- * @param output 查询给出哪些数据，大模型据此引用和组合。只有 [FunctionRisk.QUERY] 能写；不写的，大模型只拿到一句话的回答
+ * @param output 查询给出哪些数据，大模型据此引用和组合。只有 [FunctionRisk.QUERY] 能写；**不写的只在手机上显示**，内容不会发给云端，见 [localOnly]
  * @param explains 用户问原因、问结果时，这句话归不归这个查询回答。本地先问它，再听小模型的；参数用 [FunctionParam.find] 取
  * @param requires 前置条件（登录 / 协议 / 绑车），不满足时先引导用户完成
  */
@@ -89,6 +89,9 @@ class AssistantFunction(
         require(openers.isEmpty() || params.any { it.required }) { "功能 $name 没有必填参数，openers 直接写在 examples 里" }
         sentences.forEach { s -> require(s.params.all { n -> params.any { it.name == n } }) { "功能 $name 的句式里有没登记的参数" } }
     }
+
+    /** 查到的内容只在手机上显示：大模型可以要求显示它，但拿不到内容 */
+    val localOnly: Boolean get() = risk == FunctionRisk.QUERY && output == null
 
     /** 「能做什么」列表里点一下替用户说的话。有 [openers] 的先反问，不能照着示例里的取值直接改用户的设置 */
     val suggestion: String get() = openers.firstOrNull() ?: examples.first()
@@ -124,7 +127,7 @@ interface AssistantSkill {
 sealed interface AssistantReply {
     val text: String
 
-    /** 结构化的结果，字段登记在 [AssistantFunction.output]。大模型用它重新组织回答 */
+    /** 结构化的结果，字段登记在 [AssistantFunction.output]。大模型只能拿到登记过的字段，拿不到 [text] */
     val data: JsonObject? get() = null
 
     /**

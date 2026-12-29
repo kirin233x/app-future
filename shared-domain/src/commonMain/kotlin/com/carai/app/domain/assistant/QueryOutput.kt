@@ -1,5 +1,6 @@
 package com.carai.app.domain.assistant
 
+import com.carai.app.core.mask.Masker
 import com.carai.app.domain.genui.binding.Binder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -8,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 enum class FieldType(val title: String) { NUMBER("数字"), TEXT("文字"), FLAG("是或否") }
 
@@ -23,7 +25,9 @@ fun text(path: String, title: String) = DataField(path, title, FieldType.TEXT)
 fun flag(path: String, title: String) = DataField(path, title, FieldType.FLAG)
 
 /**
- * 一个查询能给出什么数据。大模型按它引用和组合，所以要写真实情况：
+ * 一个查询能给出什么数据。大模型按它引用和组合，所以要写真实情况。
+ * **给云端的只有这里登记的字段**：默认卡片上的那句话、出错的原文、没登记的字段都只在手机上显示。
+ * 要让大模型知道的结论，由业务代码写成一个字段（如 `note`），里面不能有别人写的文字。
  * @param covers 数据的时间范围和口径，如「近 7 天，含今天」
  * @param source 数据从哪里来
  * @param validMinutes 过多久就不能当作现在的情况；null 表示历史数据，不会变
@@ -40,29 +44,30 @@ class QueryOutput(val covers: String, val source: String, val validMinutes: Int?
     /** 只留登记过、类型对得上的字段。没有的就是没有，不补 0 */
     fun only(data: JsonObject): JsonObject = pick(data, "") as? JsonObject ?: JsonObject(emptyMap())
 
+    /** 交给大模型的样子：登记过的字段，加上查询时间 */
+    fun give(reply: AssistantReply, asOf: String): JsonObject = buildJsonObject {
+        val given = reply.data?.let(::only).orEmpty()
+        given.forEach { (k, v) -> put(k, v) }
+        if (given.isEmpty()) put(NOTE, "没有查到数据")
+        put(AS_OF, asOf)
+    }
+
+    /** 登记过的文字也可能是别人写的（物流动态里有快递员的电话），电话、车架号照样脱敏 */
     private fun pick(e: JsonElement, path: String): JsonElement? = when (e) {
         is JsonNull -> null
         is JsonObject -> JsonObject(e.mapNotNull { (k, v) -> pick(v, if (path.isEmpty()) k else "$path.$k")?.let { k to it } }.toMap()).takeIf { it.isNotEmpty() || path.isEmpty() }
         is JsonArray -> JsonArray(e.mapNotNull { pick(it, "$path[]") }).takeIf { a -> a.isNotEmpty() || types.keys.any { it.startsWith("$path[]") } }
-        is JsonPrimitive -> e.takeIf {
-            when (types[path]) {
-                FieldType.NUMBER -> !e.isString && Binder.asNumber(e) != null
-                FieldType.TEXT -> e.isString
-                FieldType.FLAG -> e.booleanOrNull != null
-                null -> false
-            }
+        is JsonPrimitive -> when (types[path]) {
+            FieldType.NUMBER -> e.takeIf { !e.isString && Binder.asNumber(e) != null }
+            FieldType.TEXT -> if (e.isString) JsonPrimitive(Masker.maskText(e.content)) else null
+            FieldType.FLAG -> e.takeIf { e.booleanOrNull != null }
+            null -> null
         }
     }
 
     companion object {
         const val AS_OF = "as_of"
-        const val TEXT = "text"
-
-        /** 查询结果交给大模型的样子：登记过的字段，加上一句话的回答和查询时间。没有登记 [output] 的只有后两样 */
-        fun give(output: QueryOutput?, reply: AssistantReply, asOf: String): JsonObject = buildJsonObject {
-            reply.data?.let { output?.only(it) }?.forEach { (k, v) -> put(k, v) }
-            put(TEXT, JsonPrimitive(reply.text))
-            put(AS_OF, JsonPrimitive(asOf))
-        }
+        /** 业务代码写的说明，登记成字段才会给大模型 */
+        const val NOTE = "note"
     }
 }

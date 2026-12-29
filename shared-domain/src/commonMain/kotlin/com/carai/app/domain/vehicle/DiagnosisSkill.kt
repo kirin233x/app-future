@@ -28,7 +28,7 @@ import kotlinx.serialization.json.putJsonArray
 
 /**
  * 解释控车为什么没成功。事实全部来自 [CommandDiagnoser]，这里只组织语言，全程只查询。
- * 一句话的回答和登记的字段会交给大模型，所以里面没有车架号、操作人、具体时刻和服务端返回的原文，那些只显示在本地卡片上。
+ * 登记的字段（结论写在 `note`）会交给大模型，所以里面没有车架号、操作人、具体时刻和服务端返回的原文，那些只显示在本地卡片上。
  */
 class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock: AppClock) : AssistantSkill {
     override val id = "command_diagnosis"
@@ -52,7 +52,7 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
             output = QueryOutput(
                 "所问时间段里，这部手机这次登录发出的控车和服务端的用车记录；没有车端日志，也没有走近车、用钥匙开锁的记录", "车辆", validMinutes = 5, access = "查看用车记录",
                 fields = arrayOf(
-                    text("command", "什么操作"), text("result", "做成了没有"), number("minutes_ago", "多少分钟前", "分钟"),
+                    text(QueryOutput.NOTE, "结论"), text("command", "什么操作"), text("result", "做成了没有"), number("minutes_ago", "多少分钟前", "分钟"),
                     flag("cause_known", "原因是否已核实"), text("cause", "已核实的原因"),
                     text("events[].command", "操作"), text("events[].result", "结果"), text("events[].source", "依据来自哪里"), number("events[].minutes_ago", "多少分钟前", "分钟"),
                     text("gaps[]", "没有查全或不确定的地方"),
@@ -79,7 +79,7 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
 
     private suspend fun diagnose(call: FunctionCall): AssistantReply {
         val topic = CommandTopic.of(call.arg("about"))
-        if (call.arg("way") == NEAR) return AssistantReply.Text(
+        if (call.arg("way") == NEAR) return told(
             "走近车自动解锁和用钥匙开锁不经过 App，手机里没有这类记录，查不到原因。可以试试在 App 里点解锁；还是不行的话，把情况反馈给我们。", listOf("看看车况", "把控车问题反馈给客服"),
         )
         val period = CommandPeriod.of(call.arg("range")) ?: CommandPeriod.DAY
@@ -91,15 +91,18 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         val what = topic?.title ?: "控车"
         val covered = "查的是 ${time(from)} 到 ${time(minOf(to, d.checkedAt))}（手机所在时区）"
         return when (d.outcome) {
-            DiagnosisOutcome.NO_PERMISSION -> AssistantReply.Text("车主没有授权你查看这辆车的用车记录，所以查不到原因。需要的话请车主在授权里打开。")
-            DiagnosisOutcome.QUERY_FAILED -> AssistantReply.Text("用车记录没有查到结果，可能是网络问题，不代表没有记录。稍后再问我一次。", listOf("为什么${what}没成功".takeIf { topic != null } ?: "刚才失败了吗"))
-            DiagnosisOutcome.NO_RECORD -> AssistantReply.Text(
+            DiagnosisOutcome.NO_PERMISSION -> told("车主没有授权你查看这辆车的用车记录，所以查不到原因。需要的话请车主在授权里打开。")
+            DiagnosisOutcome.QUERY_FAILED -> told("用车记录没有查到结果，可能是网络问题，不代表没有记录。稍后再问我一次。", listOf("为什么${what}没成功".takeIf { topic != null } ?: "刚才失败了吗"))
+            DiagnosisOutcome.NO_RECORD -> told(
                 "${period.title}没有查到在 App 里${what}的记录。你是在 App 里点的，还是走近车、用钥匙开的？$covered。",
                 listOf("昨天${what}为什么没成功", "走近车为什么打不开").take(if (topic == CommandTopic.UNLOCK) 2 else 1),
             )
             else -> card(d, topic, period, covered)
         }
     }
+
+    /** 没有查到记录，只有一句结论 */
+    private fun told(text: String, suggestions: List<String> = emptyList()) = AssistantReply.Text(text, suggestions, data = buildJsonObject { put(QueryOutput.NOTE, text) })
 
     private fun card(d: Diagnosis, topic: CommandTopic?, period: CommandPeriod, covered: String): AssistantReply {
         val summary = summary(d)
@@ -110,6 +113,7 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
             if (d.evidence.any { it.maybeSame }) add("标了「可能是同一次」的，只是时间接近，没有编号能对上")
         }
         val data = buildJsonObject {
+            put(QueryOutput.NOTE, summary)
             d.subject?.let { s ->
                 put("command", label(s.command))
                 put("result", word(s.result))

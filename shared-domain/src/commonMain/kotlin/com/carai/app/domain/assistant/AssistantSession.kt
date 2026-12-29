@@ -338,7 +338,7 @@ class AssistantSession(
             if (stopped && f.risk != FunctionRisk.QUERY) say("已经停止等待。「${f.title}」可能已经发出，收不回来，结果以页面上的为准。")
             throw e
         }
-        cloud()?.also { agent = it }?.observe(said, f, reply)
+        cloud()?.also { agent = it }?.observe(f, reply)
         if (f.risk != FunctionRisk.QUERY) remember((reply as? AssistantReply.Text)?.undo)
         show(reply, source)
         return reply !is AssistantReply.Failed

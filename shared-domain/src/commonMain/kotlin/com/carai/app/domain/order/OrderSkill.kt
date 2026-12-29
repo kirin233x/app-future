@@ -38,7 +38,7 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
             description = "查询正在配送的商城订单的最新物流动态，例如快递到哪了",
             examples = listOf("快递到哪了", "查物流", "查快递", "查一下快递", "物流信息"),
             requires = setOf(LoginRequired),
-            output = QueryOutput("最近一笔正在配送的订单，新的动态在前", "物流", validMinutes = 30, text("order", "商品"), flag("more_shipping_orders", "还有没有别的在配送"), text("events[].text", "动态"), text("events[].time", "时间")),
+            output = QueryOutput("最近一笔正在配送的订单，新的动态在前", "物流", validMinutes = 30, text("order", "商品"), flag("more_shipping_orders", "还有没有别的在配送"), text("events[].text", "动态"), text("events[].time", "时间"), text(QueryOutput.NOTE, "没有数据时的说明")),
         ) { shipping() },
     )
 
@@ -48,14 +48,15 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
             is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
             is AppResult.Success -> r.value.items
         }
-        val order = page.firstOrNull() ?: return AssistantReply.Text("没有正在配送的订单", listOf("打开我的订单"))
+        val order = page.firstOrNull() ?: return "没有正在配送的订单".let { AssistantReply.Text(it, listOf("打开我的订单"), data = buildJsonObject { put(QueryOutput.NOTE, it) }) }
         val events = when (val r = orders.shipping(order.id)) {
             is AppResult.Failure -> return AssistantReply.Failed(r.error.userMessage)
             is AppResult.Success -> r.value.events
         }
         val more = if (page.size > 1) "。还有别的订单也在配送，可以到我的订单里看" else ""
         val text = "「${order.title}」：${events.firstOrNull()?.text ?: "刚发货，还没有物流动态"}$more"
-        return if (events.size < 2) AssistantReply.Text(text, listOf("打开我的订单")) else AssistantReply.Card(text, DATA_KEY, order.shippingData(events, page.size > 1), CARD)
+        val data = order.shippingData(events, page.size > 1)
+        return if (events.size < 2) AssistantReply.Text(text, listOf("打开我的订单"), data = data) else AssistantReply.Card(text, DATA_KEY, data, CARD)
     }
 
     /** 云端大模型只看得到这里的数据，不含运单号和收件人 */
