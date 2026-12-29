@@ -80,12 +80,14 @@
 
 由客户端决定，模型不能降低：
 
-- 默认：自由表达，事实按上面的规则核对。没有单独的「普通问答」等级，因为没说到业务状态时本来就不改。
-- **严格**（`QueryOutput(strict = true)`）：这一轮查过、或这句话引用了高风险数据时，模型的文字不显示，只显示它选的事实、推测块和登记过的操作；它什么都没引用时，显示客户端写的结论。
+- **默认**：自由表达，事实按上面的规则核对。没有单独的「普通问答」等级，因为没说到业务状态时本来就不改。
+- **严格**（`QueryOutput(strict = true)`）：这一轮查过，或手头有数据、问的又是它时，模型的文字不显示，只显示它选的事实、推测块和登记过的操作；它什么都没引用时，显示客户端写的结论。
 
 ## 3. 公共接口变化
 
-都是 `shared-domain` 助手内的新增参数，有默认值，旧写法不用改：`QueryOutput(strict, scope, doubts)`、`DataField(say, level, levelPath, observed)`、`Claim(words, path)`。`shared-core`、`shared-uikit`、宿主、构建脚本都不动。
+都在 `shared-domain` 的助手里。新增参数都有默认值，旧写法不用改：`QueryOutput(scope, doubts, strict)`、`DataField(observed, say, level, levelPath)`、`CloudAgent(owner)`、`AssistantRegistry.facts`。`Claim` 改了写法（第一个参数是 `path`，另加 `roots`、`implied`、`words`、`instead`），仓库里的都已迁移。`shared-core`、`shared-uikit`、宿主、构建脚本都没有动。
+
+**给云端的数据多了一项**：`order_latest` 以前只在手机上显示，现在把最近一笔订单的**状态和金额**交给大模型，否则订单的说法没有数据可以核对。商品名、收件人、运单号仍然不给。
 
 ## 4. 风险和退路
 
@@ -98,18 +100,70 @@
 |---|---|---|---|
 | 1 | 架构分析、性能基线 | 完成 | 本文；基线见第 6 节 |
 | 2 | AI-08 最新状态、AI-10 生命周期 | 完成 | `LatestFactsTest` 11 条：修复前 8 条失败，修复后通过；shared-domain 单测 567 条通过 |
-| 3 | AI-11 事实协议 | 未开始 | — |
-| 4 | 迁移车况、控车结果、诊断、订单，AI-09 | 未开始 | — |
-| 5 | 非车辆业务接入验证 | 未开始 | — |
-| 6 | A01–A25 和回归 | 未开始 | — |
-| 7 | 三端构建、性能对照、架构检查 | 未开始 | — |
+| 3 | AI-11 事实协议 | 完成 | `FactBlocks`、`FactDefinitions`；`TrustedFactsTest` |
+| 4 | 迁移车况、控车结果、诊断、订单，AI-09 | 完成 | `VehicleSkill`、`DiagnosisSkill`、`OrderSkill`；`TrustedFactsTest` |
+| 5 | 非车辆业务接入验证 | 完成 | `BusinessFactsTest`：假想的保险业务只写 Skill |
+| 6 | A01–A25 和回归 | 完成 | 见第 7 节；原有 556 条 domain 测试一条没改，全部通过 |
+| 7 | 三端构建、性能对照、架构检查 | 完成 | 见第 6、8 节 |
 
 ## 6. 性能
 
-固定输入，JVM，5 次取中位数，只用来前后比较。
+固定输入，JVM，只用来前后比较。同一台机器上两个版本轮流各跑两次。
 
 | 场景 | 基线 `174e4d9` | 改完 |
 |---|---|---|
-| 1 万字正文，8 字一段，从请求到写完（domain） | 260 ms | — |
-| 20 块混排，每块引用数据（domain） | 12 ms | — |
-| 长文在助手页显示的指令总数（`AssistantStreamTest`） | 23146 | — |
+| 1 万字正文，8 字一段，从请求到写完（domain，5 次取中位数） | 258、272 ms | 298、317 ms，**慢约 15%**，平均每段多 0.03 ms |
+| 20 块混排，每块引用数据（domain，5 次取中位数） | 14、14 ms | 15、16 ms |
+| 长文在助手页的指令总数（`AssistantStreamTest`） | 23073、23129 | 23065、22978 |
+| 长文 Kuikly 线程每帧，中位数 | 125、119 us | 121、123 us |
+| 长文内存 | 190、192 MB | 191、192 MB |
+| 短答、混排的指令总数 | 317、335；1491、1482 | 322、317；1562、1529 |
+
+登记的索引只建一次（约 0.7 ms），整行核对过的不重复核对。真机没有测。首字耗时取决于模型，这次没有增加请求。
+
+## 7. 验收场景
+
+模型的输出都是写死的：证明的是**不管模型说什么，客户端显示得对不对**，不是真实模型的水平。
+
+| 编号 | 测试 |
+|---|---|
+| A01 A02 A03 | `TrustedFactsTest.statementsAgainstTheData`、`NumberCheckTest.valueOfAnotherField` |
+| A04 | `TrustedFactsTest.nothingIsConfirmedWithoutData`（40 多种说法）、`shortAnswersCountToo` |
+| A05 | `TrustedFactsTest.unknownResultStaysUnknown` |
+| A06 | `TrustedFactsTest.partialDataProvesOnlyWhatItHas` |
+| A07 A08 A14 | `LatestFactsTest.onlyTheNewestIsCurrent`、`reportTimeDecides` |
+| A09 A10 | `LatestFactsTest.expiresWhileAnswering`、`newStatusArrivesWhileAnswering`；`TrustedFactsTest.nothingFalseFlashesWhileStreaming` |
+| A11 A12 A13 | `LatestFactsTest.ownerChangesWhileAnswering`、`accessExpiresWhileAnswering`；`AssistantHistoryTest.changesOfOwnerClearEverything` |
+| A15 | `LatestFactsTest.calculationsFollowTheirInputs` |
+| A16 A18 | `TrustedFactsTest.severityComesFromTheBusiness`、`misleadingCardTitles` |
+| A17 A21 | `TrustedFactsTest.factsInEveryForm` |
+| A19 | `TrustedFactsTest.generalKnowledgeIsUntouched`（约 30 种说法） |
+| A20 | `BusinessFactsTest` |
+| A22 | `AssistantFallbackTest.withoutCloud` |
+| A23 | `TrustedFactsTest.diagnosisNeverControls` |
+| A24 | `AssistantHistoryTest.historyIsReadOnlyAndNeverRunsAnything` |
+| A25 | `TrustedFactsTest.expiredFactsDoNotComeBack` |
+
+## 8. 工程验证（`98f3242`）
+
+| 检查 | 结果 |
+|---|---|
+| `scripts/verify.sh --host` | 通过：shared-core 327、shared-domain 586、androidApp 114（其中 5 条是原来就按开关跳过的） |
+| iOS 共享代码交叉编译（Linux） | 通过 |
+| 截图基线 `scripts/baseline.sh` | 和基线一致，界面代码没有改 |
+| 三端 CI | 同一次运行里 Android、iOS、鸿蒙 Kotlin 都通过：[98f3242](https://github.com/kirin233x/app-future/actions/runs/52440409999) |
+
+架构检查：通过。
+
+- 核心（`assistant/fact`、`assistant/answer`、`CloudAgent`）只引用 `assistant` 和 `genui`，不引用任何业务模块，也没有引用 Kuikly；车辆、订单的说法、句子、颜色都在各自的 Skill 里。
+- 查到的事实只有 `FactStore` 一份，`Conversation` 只记说过的话。
+- 删掉一个业务，只要删它自己的 Skill 和组装处的一行。
+- [原有] `AssistantSession.kt` 513 行，接近 600 行上限。
+
+## 9. 没有解决的和遗留风险
+
+- **没有用真实模型验证过**。上线前按 [assistant-data](docs/guide/assistant-data.md) 第 4 节盲测，没过之前建议正式环境关掉 `assistant_cloud_cards_enabled`。
+- 没登记过的叫法、绕着说的话拦不住（「小白今天可以安心停在外面」）；引用对了但把「上周」说成「这周」、把计算结果说成别的项目，也看不出来。
+- 宁可少说：没有数据时，个别讲道理的句子也会被换成「没有核实」。
+- 没有退款接口，退款的说法一律不显示。控车失败的标准原因码仍要后端提供。
+- 没有在真机上测过。
