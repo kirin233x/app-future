@@ -60,7 +60,7 @@ output = QueryOutput(
 
 - 数据放在 `AssistantReply.data`（`Card` 本来就有，`Text` 传 `data = ..`）。数字就给数字，单位写在登记里，不要拼成「12 公里」这样的文字，否则不能比较。
 - **只有登记过、类型对得上的字段才会交给大模型**。车架号、位置、手机号、运单号不要登记。没有的数据就不给，不能填 0。
-- **没有登记的查询只在手机上显示**（未读消息、屏蔽名单、订单…）：大模型可以要求显示它，但拿不到内容；和别的查询一起问时，会请用户单独问这一项。
+- **没有登记的查询只在手机上显示**（未读消息、屏蔽名单…）：大模型可以要求显示它，但拿不到内容；和别的查询一起问时，会请用户单独问这一项。
 - 默认卡片上的那句话不会给大模型。没有数据、数据不完整这类说明要让它知道，写成 `note` 字段（`QueryOutput.NOTE`），里面不能有别人写的文字。`QueryOutputTest` 会用真实业务代码检查登记的和返回的是否一致。
 - `validMinutes` 会真的执行：从查询的时刻算起，到时间后这份数据和用过它的回答都不再给大模型，引用显示「--」，也不能计算，由它算出来的结果一起过期。需要现在的情况时模型得重新查，查不到就说无法确认。屏幕上和历史里当时的回答不变。写 `null` 的是一段时间的历史数据，以后也能引用，但只说明截至查询时刻（`AnswerFreshnessTest`）。
 - **同一样东西查过几次，只有最新的算现在的**（`fact/FactStore`）。同一个功能、同样的 `scope`、同一次登录和同一辆车算同一样东西；先比采样时间（字段的 `observed`），没有就比发出查询的先后。最近一次没查到、没返回这一项，或 `doubts` 说之后可能变过（刚控制过车门），就没有「现在」的值。旧的仍能引用，客户端会带上「（12月27日 08:00 的情况）」；查的范围不同（这周和上周）互不影响（`LatestFactsTest`）。
@@ -135,15 +135,56 @@ output = QueryOutput(
 | `续航 {{…range_km}}%`、没写单位 | 单位由代码按登记的写 |
 | 引用的数不是刚上报的 | 由代码带上上报时间；自己写成现在的数字不显示 |
 | 自己写「电量 85%」，但查到的电量不是 85% | 显示「--」；金额同样必须是查到的金额 |
-| 自己写「车门没锁」「解锁成功了」，和查到的不一样或没查过 | 换成「没有核实」 |
-| 卡片上的名称、文字对不上 | 这张卡片不显示，用户可以重试 |
+| 自己写「车门没锁」「解锁成功了」「支付成功」，和**最新的**数据不一样、没查过，或认不出是什么意思 | 换成「没有核实」 |
+| 「锁着呢」「是的」回答「车门锁了吗」 | 同上，按用户问的那件事核对 |
+| 「一切正常」「放心走吧」，但车况里有要留意的 | 换成「有 2 项需要留意」 |
+| 「电量百分之八十五」 | 中文数字没法比对，换成「没有核实」 |
+| 「已经帮你……好了」 | 换成「这次没有替你执行操作」：回答问题时什么都没执行 |
+| 卡片上的名称、标题、文字对不上 | 这张卡片不显示，用户可以重试 |
+| 卡片的颜色和业务登记的不一样 | 按登记的 `level` 改过来 |
 | 其他在数据和用户的话里都找不到的数字 | 照常显示，下面提示「部分数字不是查询得到的，请核对」 |
 
-讲道理、给建议、假设的句子（「一般」「低于」「如果」）不改；没查过数据时只检查说「你的」「现在」的句子。
+讲道理、给建议、假设的句子（「一般」「低于 20% 时」「如果」）不改。**没查过数据时一样检查**，只是没有数据能证明，所以「电量 68%。」不显示，「电量低于 20% 建议充电」照常显示。
 
-登记字段时要配合：数字写清 `title` 和 `unit`，回答里还有别的叫法就写进 `also`（「花费」也叫「电费」）；状态用 `state(..)`；可能不是刚上报的写 `reported`；会被说成事实的状态写 `Claim`，例子见 `VehicleSkill` 的 `STATE_CLAIMS`。
+### 事实、推测和高风险的回答
 
-这是按固定写法认的，认不出中文数字（「百分之八十五」）、绕着说的话和没登记过的叫法，算出来的数也不核对说的是哪一项。上线前仍要用真实模型盲测。
+`answer` 工具除了正文和卡片，还有两种块；显示时还是正文块或卡片块，界面和历史不用改：
+
+```json
+{"id":"a","type":"fact","ref":"vehicle_status_2.doors","presentation":"sentence"}
+{"id":"b","type":"inference","text":"可能是地库信号不好","basis":["command_diagnose_1.result"]}
+{"id":"c","type":"card","node":{"type":"StatusBadge","props":{"fact":"$ref:vehicle_status_2.doors"}}}
+```
+
+- **事实**：模型只说引用哪个字段、怎么展示（`sentence` / `inline` / `metric` / `badge`），名称、值、单位、时间、句子、颜色由客户端按登记的写，如「当前车门未上锁。」。没有这个字段时只有这一块不显示，登记过但没查到的说「没有查到」。卡片属性里写 `fact` 也一样，模型另外写的标题、颜色不要。
+- **推测**：客户端标明「可能的原因（AI 推测，没有核实）」并列出依据；没写依据、依据都失效了就不显示。
+- **高风险**（`QueryOutput(strict = true)`：控车结果、订单）：这一轮查过，或手头有数据、问的又是它时，**模型自己写的话都不显示**，只留它引用的事实、推测和登记过的操作；一个都没引用就显示查到的结论。同一条回答里说别的业务的句子照常。由客户端决定，模型不能关掉。
+
+### 新业务怎么接
+
+只写自己的 `XxxSkill`，不用改 `AssistantSession`、`CloudAgent`、`NumberCheck`、`AnswerProtocol` 和 `fact/`，`BusinessFactsTest` 用一个假想的保险业务证明这一点：
+
+```kotlin
+output = QueryOutput(
+    "现在的保单", "保险", validMinutes = 10,
+    number("days_left", "保险剩余天数", "天", level = { if ((it.content.toDoubleOrNull() ?: 0.0) < 30) "danger" else "normal" }),
+    state("policy", "保单", observed = "at", level = { if (it.content == "生效中") "normal" else "danger" }),
+    claims = listOf(Claim("policy", listOf("保单", "保险"), "失效|过期" to { it["policy"].asString() == "已失效" }, "有效|生效" to { it["policy"].asString() == "生效中" }, roots = "生效|有效|过期|失效")),
+)
+```
+
+| 要写什么 | 作用 |
+|---|---|
+| `title`、`unit`、`also` | 数字按它核对和显示；「花费」也叫「电费」写进 `also`，新单位自动认得 |
+| `state(..)` | 车门、保单这类状态 |
+| `say` | 客户端写的完整句子，不写就是「名称 值」 |
+| `level` / `levelPath` | 严重程度，决定颜色 |
+| `observed` / `reported` | 采样时间在哪；不是刚上报时显示的说明在哪 |
+| `scope`、`doubts` | 哪些参数决定查的是哪份数据；什么操作会让旧数据不可信，例子见 `VehicleSkill` |
+| `Claim` | 会被说成事实的说法。`roots` 写几个关键字（锁、开、关）就能拦住；`says` 只用来**放行**写对了的，漏写只会少显示一句，不会放过错的 |
+| `strict` | 说错了会影响人身或财产的 |
+
+**还拦不住的**：没登记过的叫法、绕着说的话、引用对了但把「上周」说成「这周」，算出来的数也不核对说的是哪一项。上线前仍要用真实模型盲测。
 
 ## 生成、停止、断流和历史
 
@@ -235,4 +276,4 @@ output = QueryOutput(
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`CommandDiagnosisTest`（解锁诊断的每种证据、撤权、换号、恶意文字）、`AssistantFallbackTest`（各开关的组合关掉以后还能用、规则不放松）、`UnlockNoticeTest`（连续失败提醒的边界、撤回、重启、跨车和跨账号）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CloudDataTest`（发给云端的只有登记过的字段）、`AnswerFreshnessTest`（过期的数据不能再用）、`NumberCheckTest`（数字、单位、状态和字段对得上）、`DiagnosisEvidenceTest`（查看记录的权限、指的是哪一次、判定依据）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。从网络到界面的完整过程、长文和性能在 androidApp 的 `AssistantStreamTest`。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`CommandDiagnosisTest`（解锁诊断的每种证据、撤权、换号、恶意文字）、`AssistantFallbackTest`（各开关的组合关掉以后还能用、规则不放松）、`UnlockNoticeTest`（连续失败提醒的边界、撤回、重启、跨车和跨账号）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CloudDataTest`（发给云端的只有登记过的字段）、`AnswerFreshnessTest`（过期的数据不能再用）、`NumberCheckTest`（数字、单位、状态和字段对得上）、`LatestFactsTest`（几份数据只认最新的、回答过程中过期）、`TrustedFactsTest`（没有证据不能说成事实、事实和推测块、颜色、高风险）、`BusinessFactsTest`（非车辆业务只写 Skill 就能接入）、`DiagnosisEvidenceTest`（查看记录的权限、指的是哪一次、判定依据）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。从网络到界面的完整过程、长文和性能在 androidApp 的 `AssistantStreamTest`。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。

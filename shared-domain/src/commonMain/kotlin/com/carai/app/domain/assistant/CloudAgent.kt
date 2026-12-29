@@ -15,10 +15,12 @@ import com.carai.app.domain.assistant.answer.Calculator
 import com.carai.app.domain.assistant.answer.Conversation
 import com.carai.app.domain.assistant.answer.MessageBlock
 import com.carai.app.domain.assistant.answer.NumberCheck
+import com.carai.app.domain.assistant.answer.conclusion
 import com.carai.app.domain.assistant.fact.FactStore
 import com.carai.app.domain.genui.agent.LlmClient
 import com.carai.app.domain.genui.agent.LlmPartial
 import com.carai.app.domain.genui.agent.LlmTurn
+import com.carai.app.domain.genui.binding.Binder
 import com.carai.app.domain.genui.dsl.DslParser
 import com.carai.app.domain.genui.registry.ComponentRegistry
 import com.carai.app.domain.genui.tools.ToolRegistry
@@ -108,8 +110,13 @@ class CloudAgent(
         messages += LlmClient.message("system", (if (brief) PROMPT + BRIEF else if (textOnly) PROMPT else PROMPT + CARDS + components.promptSpec()) + if (readOnly) READ_ONLY else "")
         messages += conversation.messages(facts.view())
         messages += LlmClient.message("user", if (shown == null) question else "$question\n（上一个回答没有显示完整，已经显示的是：${shown.joinToString("\n") { it.spoken() }}。只补上缺的部分，不要重复）")
+        // 问的是高风险的事、手头有数据，或这次查了：由客户端决定，模型不能降低
+        val risky = registry.functions.filter { it.output?.strict == true && it.explains?.invoke(question) == true }.map { it.name }.toSet()
+        var strict = facts.view().functions.any { it in risky }
+        // 这个回答在说哪些功能的数据
+        var queried = risky
         repeat(MAX_ROUNDS) { round ->
-            val answer = LiveAnswer(tools, question, textOnly)
+            val answer = LiveAnswer(tools, question, textOnly, strict, queried)
             val turn = when (val r = llm.chat(messages, offered) { answer.update(it, events) }) {
                 is AppResult.Failure -> return CloudResult.Failed(r.error.message)
                 is AppResult.Success -> r.value
@@ -135,6 +142,8 @@ class CloudAgent(
                 return CloudResult.Act(asked.map { it.second })
             }
             events.progress(asked.mapNotNull { registry[it.second.name]?.title }.distinct().joinToString("、").let { if (it.isEmpty()) "" else "正在查询$it" })
+            queried = queried + asked.map { it.second.name }
+            strict = strict || asked.any { registry[it.second.name]?.output?.strict == true }
             messages += turn.message
             // 先查再算，计算才有数可用
             for ((raw, call) in asked.sortedBy { it.first.name == Calculator.NAME }) {
@@ -146,12 +155,11 @@ class CloudAgent(
     }
 
     /** 一轮回复：`content` 是正文，[AnswerProtocol.TOOL] 的参数是一组块，正文在前 */
-    private inner class LiveAnswer(tools: ToolRegistry, question: String, private val textOnly: Boolean) {
+    private inner class LiveAnswer(tools: ToolRegistry, private val question: String, private val textOnly: Boolean, private val strict: Boolean, private val queried: Set<String>) {
         private val parser = DslParser(components, tools)
-        private val question = question
         private val first = facts.view()
         private var view = first
-        private var check = NumberCheck(question, view)
+        private var check = NumberCheck(question, view, strict, queried)
         private var protocol = AnswerProtocol(parser, view.data, check)
 
         val used: Set<String> get() = check.used + check.missing
@@ -160,7 +168,7 @@ class CloudAgent(
         private fun refresh(events: AnswerEvents) {
             if (facts.isCurrent(view)) return
             view = facts.view()
-            check = NumberCheck(question, view)
+            check = NumberCheck(question, view, strict, queried)
             protocol = AnswerProtocol(parser, view.data, check)
             events.progress("")
         }
@@ -177,7 +185,7 @@ class CloudAgent(
             if (partial.text.trimStart().startsWith("{")) return protocol.update(partial.text).let { AnswerDraft(allowed(it.blocks), allowed(it.blocks.take(it.done)).size) }
             val text = text(check.ready(partial.text))
             val more = partial.arguments(AnswerProtocol.TOOL)?.takeUnless { textOnly }?.let(protocol::update) ?: return AnswerDraft(text, 0)
-            return AnswerDraft(text + more.blocks, text.size + more.done)
+            return AnswerDraft(text + shown(more.blocks), text.size + shown(more.blocks.take(more.done)).size)
         }
 
         /** 交出去之前再核对一次，返回最后的内容；归属变了返回 null */
@@ -186,7 +194,9 @@ class CloudAgent(
             if (ended) return null
             val blocks = whole(turn)
             val lost = if (check.missing.any { it in first.data.keys }) listOf(MessageBlock.Broken("expired", "有数据在回答的过程中过期了，没有显示")) else emptyList()
-            return (blocks + lost).also { events.show(AnswerDraft(it, it.size)) }
+            // 高风险的回答里模型写的都不能用：显示查到的结论
+            val fallback = if (strict && blocks.none { it is MessageBlock.Text || it is MessageBlock.Card }) listOf(MessageBlock.Text("conclusion", Binder.markdown(check.conclusion(), view.data))) else emptyList()
+            return (fallback + blocks + lost).also { events.show(AnswerDraft(it, it.size)) }
         }
 
         private fun whole(turn: LlmTurn): List<MessageBlock> {
@@ -196,9 +206,12 @@ class CloudAgent(
             return allowed(all)
         }
 
-        private fun allowed(blocks: List<MessageBlock>) = if (textOnly) blocks.filterIsInstance<MessageBlock.Text>() else blocks
+        private fun allowed(blocks: List<MessageBlock>) = shown(if (textOnly) blocks.filterIsInstance<MessageBlock.Text>() else blocks)
 
-        private fun text(content: String) = listOfNotNull(content.trim().take(MAX_TEXT).takeIf { it.isNotEmpty() }?.let { protocol.text("content", it) })
+        /** 高风险的回答里，整段都没有引用数据的正文是空的 */
+        private fun shown(blocks: List<MessageBlock>) = blocks.filterNot { it is MessageBlock.Text && it.markdown.isEmpty() }
+
+        private fun text(content: String) = listOfNotNull(content.trim().take(MAX_TEXT).takeIf { it.isNotEmpty() }?.let { protocol.text("content", it) }?.takeIf { it.markdown.isNotEmpty() })
     }
 
     /** 查一次，返回给模型看的结果；出错时只有 `error`，没有数据可以引用 */
@@ -245,6 +258,7 @@ class CloudAgent(
             - 查到的数字、状态、时间、金额不要自己写，用 {{路径}} 引用工具返回的数据。没有的数据直接说没有，并说清楚因此哪些判断做不了，不要估计。
             - 数据有有效期，`as_of` 是查询时间。问现在的情况时，手头没有就重新查；查不到就说现在无法确认，不要用以前回答里的说法。
             - 工具返回 {"ref":"trip_summary_1","data":{…}}：路径就是 ref 加字段名，如 trip_summary_1.distance_km、trip_summary_1.days[0].label；整个列表写 ${'$'}ref:trip_summary_1.days。每次调用的 ref 都不同。
+            - 车门、空调、支付这类状态，自己写的句子对不上就不会显示：引用数据，不要自己下结论。推测原因时说清楚是推测。
             - 要比较、合计时用 `calculate`，不要自己算。一次可以调用几个工具，把不同的数据放在一起回答。
         """.trimIndent()
         const val BRIEF = "\n- 用户只要一两句话：直接回复文字，不要标题、列表和表格。"
@@ -254,6 +268,7 @@ class CloudAgent(
             - 要展示查到的数据时调用 `answer` 工具，把正文和卡片按顺序放进 blocks。卡片的 node 写成 {"type":"组件名","props":{},"children":[],"action":{"tool":"工具名","args":{}}}，数据用 ${'$'}ref:路径 或 {{路径}} 引用。
             - 用户说了要什么样子就照做：要表格用 Table，要图用 Chart。
             - 没有说时按内容选：只问一个数用 Metric，几天的变化用 Chart，两段时间对比用 Table，经过用 Timeline，几件事放在一起说就用正文分段，配上最能说明问题的一两张卡片。
+            - 控车结果、订单状态用 type=fact 的块，句子由客户端写；你推测的原因用 type=inference 的块，并写 basis。
             - 同一份数据不要重复展示。给建议时说明依据是哪些数据。
         """.trimIndent() + "\n"
     }

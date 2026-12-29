@@ -9,6 +9,7 @@ import com.carai.app.domain.genui.binding.DataContext
 import com.carai.app.domain.genui.dsl.DslParser
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -19,9 +20,13 @@ import kotlinx.serialization.json.buildJsonObject
  * ```
  * {"version": 1, "blocks": [
  *   {"id": "a", "type": "markdown", "text": "这周开了 {{trip_summary_1.distance_km}} 公里"},
- *   {"id": "b", "type": "card", "node": {"type": "Chart", "props": {…}}}]}
+ *   {"id": "b", "type": "card", "node": {"type": "Chart", "props": {…}}},
+ *   {"id": "c", "type": "fact", "ref": "vehicle_status_2.doors", "presentation": "sentence"},
+ *   {"id": "d", "type": "inference", "text": "可能是信号不好", "basis": ["command_diagnose_3.result"]}]}
  * ```
+ * 事实和推测见 [factBlock]、[inference]，显示时还是正文块或卡片块。
  * 一块写坏了只影响它自己；版本不认识、超出数量时说明原因，不显示原文。
+ * 新增块的类型不用加版本，旧 App 会当作不认识的块；改了已有写法的意思才加。
  * @param facts 检查写的内容和查到的是不是一致；预览、测试格式时不传
  */
 class AnswerProtocol(private val parser: DslParser, private val data: DataContext, private val facts: NumberCheck? = null) {
@@ -29,6 +34,8 @@ class AnswerProtocol(private val parser: DslParser, private val data: DataContex
     private val blocks = ArrayList<MessageBlock>()
     private val ids = HashSet<String>()
     private var chars = 0
+    /** 前面几块说过哪些功能的数据 */
+    private var about = emptySet<String>()
 
     /** [arguments] 是工具参数到目前为止的全文。返回现在能显示的块，最后一块可能还没写完 */
     fun update(arguments: String): AnswerDraft {
@@ -64,10 +71,18 @@ class AnswerProtocol(private val parser: DslParser, private val data: DataContex
                 chars += text.length
                 if (text.isEmpty()) broken(id, "没有内容") else if (chars > MAX_CHARS) broken(id, "内容太长") else text(id, text)
             }
-            "card" -> json["node"]?.let { parser.parse(it).root }?.let { if (facts == null) it else facts.card(it) }?.let { MessageBlock.Card(id, it, data) } ?: broken(id, "卡片不完整")
+            "card" -> json["node"]?.let { card(id, facts?.expand(it) ?: it) } ?: broken(id, "卡片不完整")
+            "fact" -> facts?.factBlock(json)?.let { (text, node) -> node?.let { card(id, it) } ?: text?.let { plain(id, it) } } ?: broken(id, "没有这个数据")
+            "inference" -> facts?.inference(json)?.let { plain(id, it) } ?: broken(id, "推测没有依据")
             else -> broken(id, "不认识的类型 $type")
         }
     }
+
+    private fun card(id: String, node: JsonElement): MessageBlock.Card? =
+        parser.parse(node).root?.let { n -> if (facts == null) n else facts.card(n, about)?.also { about = about + functions(it) } }?.let { MessageBlock.Card(id, it, data) }
+
+    /** 客户端写好的，只要填引用 */
+    private fun plain(id: String, source: String) = MessageBlock.Text(id, Binder.markdown(source, data)).also { about = about + NumberCheck.functions(source) }
 
     private fun broken(id: String, reason: String): MessageBlock {
         GenUiLog.w("AnswerProtocol", "块 $id 不能显示：$reason")
@@ -103,7 +118,8 @@ class AnswerProtocol(private val parser: DslParser, private val data: DataContex
 
     /** 检查过、填好引用的正文 */
     fun text(id: String, source: String): MessageBlock.Text {
-        val checked = facts?.check(source)
+        val checked = facts?.check(source, about = about)
+        if (checked != null) about = about + checked.about
         return MessageBlock.Text(id, Binder.markdown(checked?.source ?: source, data), checked?.unchecked == true)
     }
 
@@ -135,8 +151,11 @@ class AnswerProtocol(private val parser: DslParser, private val data: DataContex
 "version":{"type":"integer","enum":[$VERSION]},
 "blocks":{"type":"array","maxItems":$MAX_BLOCKS,"items":{"type":"object","required":["id","type"],"properties":{
 "id":{"type":"string","description":"这条回答里不重复"},
-"type":{"type":"string","enum":["markdown","card"]},
-"text":{"type":"string","description":"type=markdown 时的正文，查到的数据用 {{数据路径}} 引用"},
-"node":{"type":"object","description":"type=card 时的组件树：{type, props, children, action}"}}}}}}}"""
+"type":{"type":"string","enum":["markdown","card","fact","inference"],"description":"markdown=正文；card=卡片；fact=一个查到的事实，句子由客户端写；inference=你的推测，会标明没有核实"},
+"text":{"type":"string","description":"type=markdown 时的正文，查到的数据用 {{数据路径}} 引用；type=inference 时的推测"},
+"ref":{"type":"string","description":"type=fact 时的数据路径，如 vehicle_status_2.doors"},
+"presentation":{"type":"string","enum":["sentence","inline","metric","badge"]},
+"basis":{"type":"array","items":{"type":"string"},"description":"type=inference 时依据的数据路径，必填"},
+"node":{"type":"object","description":"type=card 时的组件树：{type, props, children, action}。只展示一个数据时 props 写 {fact: 路径}，名称、单位、颜色由客户端填"}}}}}}}"""
     }
 }

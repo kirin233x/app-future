@@ -1,18 +1,22 @@
 package com.carai.app.domain.order
 
 import com.carai.app.core.i18n.i18nZh
+import com.carai.app.core.json.asString
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.time.DateTimes
 import com.carai.app.domain.assistant.AssistantFunction
 import com.carai.app.domain.assistant.AssistantReply
 import com.carai.app.domain.assistant.AssistantSkill
+import com.carai.app.domain.assistant.Claim
 import com.carai.app.domain.assistant.FunctionParam
 import com.carai.app.domain.assistant.FunctionRisk
 import com.carai.app.domain.assistant.QueryOutput
 import com.carai.app.domain.assistant.SkillGroup
 import com.carai.app.domain.assistant.flag
+import com.carai.app.domain.assistant.number
 import com.carai.app.domain.assistant.text
 import com.carai.app.domain.router.LoginRequired
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -25,9 +29,17 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
     override val functions = listOf(
         AssistantFunction(
             name = "order_latest", title = "查最近的订单", risk = FunctionRisk.QUERY,
-            description = "查询最近一笔商城订单的商品和状态，例如发货了没有；说了状态就列出那个状态的订单。不能按时间查",
+            description = "查询最近一笔商城订单的状态和金额，例如付款了没有、发货了没有；说了状态就查那个状态的订单。不能按时间查，查不到退款进度",
             examples = listOf("我的订单到哪了", "查订单"),
             requires = setOf(LoginRequired),
+            // 商品名只显示在手机上
+            output = QueryOutput(
+                "最近一笔商城订单，或某个状态的订单", "商城", validMinutes = 5, strict = true, claims = CLAIMS,
+                fields = arrayOf(
+                    text("status", "订单状态", level = { if (it.content == i18nZh(OrderStatus.UNPAID.textId) || it.content == i18nZh(OrderStatus.UNKNOWN.textId)) "warning" else "normal" }),
+                    number("amount_yuan", "订单金额", "元", "实付", "支付金额", "付款金额"), text(QueryOutput.NOTE, "说明", say = "%s"),
+                ),
+            ),
             params = listOf(FunctionParam("status", "只问某个状态时填：${STATUS_WORDS.keys.joinToString(" / ") { i18nZh(it.textId) }}；没说就不填", isAnswer = { statusOf(it) != null }, find = { s -> STATUS_WORDS.keys.map { i18nZh(it.textId) }.find { it in s } })),
             patterns = listOf("{status}的订单", "{status}订单").flatMap { o ->
                 listOf("", "我", "我的", "查", "查看", "看看", "有哪些", "有没有", "我有没有", "有几个", "还有几个").flatMap { listOf(it + o, "$it${o}有哪些", "$it${o}有几个", "$it${o}吗") } + "有${o}吗"
@@ -73,10 +85,11 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
         is AppResult.Success -> {
             val items = r.value.items
             val open = if (status == OrderStatus.CANCELLED) "打开我的订单" else "打开${i18nZh(status.textId)}订单"
-            if (items.isEmpty()) AssistantReply.Text("没有${i18nZh(status.textId)}的订单", listOf("打开我的订单"))
+            if (items.isEmpty()) "没有${i18nZh(status.textId)}的订单".let { AssistantReply.Text(it, listOf("打开我的订单"), data = note(it)) }
             else AssistantReply.Text(
                 (if (r.value.nextKey == null) "${i18nZh(status.textId)}的订单有 ${items.size} 个：" else "${i18nZh(status.textId)}的订单，最近 ${items.size} 个是：") + items.joinToString("、") { "「${it.title}」× ${it.count}" },
                 listOfNotNull("查物流".takeIf { status == OrderStatus.SHIPPED }, open),
+                data = note("${i18nZh(status.textId)}的订单有 ${items.size}${if (r.value.nextKey == null) "" else " 个以上，最近 ${items.size}"} 个"),
             )
         }
     }
@@ -87,12 +100,34 @@ class OrderSkill(private val orders: OrderRepository) : AssistantSkill {
     private suspend fun latest(): AssistantReply = when (val r = orders.list(null, null, 1)) {
         is AppResult.Failure -> AssistantReply.Failed(r.error.userMessage)
         is AppResult.Success -> r.value.items.firstOrNull()
-            ?.let { AssistantReply.Text("最近一笔订单「${it.title}」× ${it.count}：${i18nZh(it.status.textId)}", listOfNotNull("查物流".takeIf { _ -> it.status == OrderStatus.SHIPPED }, "打开我的订单")) }
-            ?: AssistantReply.Text("还没有订单", listOf("打开精选商城"))
+            ?.let { AssistantReply.Text("最近一笔订单「${it.title}」× ${it.count}：${i18nZh(it.status.textId)}", listOfNotNull("查物流".takeIf { _ -> it.status == OrderStatus.SHIPPED }, "打开我的订单"), data = it.statusData()) }
+            ?: AssistantReply.Text("还没有订单", listOf("打开精选商城"), data = note("还没有订单"))
+    }
+
+    private fun note(text: String) = buildJsonObject { put(QueryOutput.NOTE, text) }
+
+    private fun Order.statusData() = buildJsonObject {
+        put("status", i18nZh(status.textId))
+        put("amount_yuan", totalCents / 100.0)
     }
 
     private companion object {
         const val SHOWN = 4
+
+        /** 最近一笔订单是不是这几个状态 */
+        private fun among(vararg statuses: OrderStatus): (JsonObject) -> Boolean = { d -> d["status"].asString() in statuses.map { i18nZh(it.textId) } }
+
+        /** 付款、发货、收货按订单状态核对；退款进度订单里没有，说了都不能算 */
+        val CLAIMS = listOf(
+            Claim(
+                "status", listOf("支付", "付款", "扣款", "下单"), "未完成|没有?(?:成功|完成)|未成功" to among(OrderStatus.UNPAID), "成功|完成" to among(OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DONE),
+                roots = "成功|失败|完成|到账|了|过",
+            ),
+            Claim("status", listOf("还没", "没有", "没", "未", "待"), "付款|支付|付钱" to among(OrderStatus.UNPAID), "发货" to among(OrderStatus.PAID, OrderStatus.UNPAID), "收货|签收" to among(OrderStatus.SHIPPED)),
+            Claim("status", listOf("已经", "已"), "付款|支付" to among(OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DONE), "发货" to among(OrderStatus.SHIPPED, OrderStatus.DONE), "收货|签收" to among(OrderStatus.DONE), "取消" to among(OrderStatus.CANCELLED), roots = "退款|退货|到账"),
+            Claim("status", listOf("订单", "交易", "发货", "收货", "签收"), "已经?取消" to among(OrderStatus.CANCELLED), "已经?完成" to among(OrderStatus.DONE), roots = "成功|失败|完成|取消|关闭|生效|了|异常"),
+            Claim("status", listOf("退款", "退货"), roots = "成功|失败|完成|到账|通过|处理|退回|了|中"),
+        )
         val STATUS_WORDS = mapOf(
             OrderStatus.UNPAID to listOf("没付款", "未付款", "没付钱", "待支付", "未支付", "还没付款"),
             OrderStatus.PAID to listOf("没发货", "未发货", "还没发货"),

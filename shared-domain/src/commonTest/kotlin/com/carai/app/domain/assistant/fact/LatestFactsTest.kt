@@ -199,6 +199,21 @@ class LatestFactsTest {
         }
     }
 
+    /** 授权是时间到了自己失效的，没有任何通知：写到一半也要停，之后也引用不到 */
+    @Test
+    fun accessExpiresWhileAnswering() = runTest(UnconfinedTestDispatcher()) {
+        val b = AssistantBench(cloud = true)
+        b.backend.reply("GET /vehicles", 200, """{"code":0,"data":[{"vin":"LGUEST00000000001","name":"朋友的车","model":"M","role":"guest","ownerName":"王","features":["lock"],"accessUntilMillis":${b.clock.nowMillis() + 2 * min},"permissions":["control","records"]}]}""", times = 1)
+        b.signIn()
+        val s = b.graph.assistantSession()
+        b.car(68); s.query(b)
+        val before = s.answers.size
+        s.interrupted(b, "电量 {{vehicle_status_1.battery_pct}}%。", "车门{{vehicle_status_1.doors}}。") { b.clock.advanceMillis(2 * min) }
+        assertTrue(s.answers.drop(before).none { "68" in it.toString() || "已上锁" in it.toString() }, "${s.messages.value}")
+        s.say(b, "电量 {{vehicle_status_1.battery_pct}}%", "今天适合洗车吗朋友")
+        assertFalse("68" in s.text || "68%" in b.sent, s.text)
+    }
+
     /** 只有用了过期数据的那个回答失效，别的回答还在上下文里 */
     @Test
     fun onlyDependentAnswersExpire() = runTest {

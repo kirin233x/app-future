@@ -2,6 +2,7 @@ package com.carai.app.domain.vehicle
 
 import com.carai.app.core.i18n.i18nZh
 import com.carai.app.core.json.asString
+import com.carai.app.core.json.path
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.time.AppClock
@@ -28,10 +29,13 @@ import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.verify.Approval
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -51,10 +55,10 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
             output = QueryOutput(
                 "车最近一次上报的情况；没有历史，不能解释以前的失败", "车辆", validMinutes = 5,
                 fields = arrayOf(
-                    number("battery_pct", "电量", "%", reported = "reported_energy", observed = "observed.energy"), number("range_km", "续航", "km", "还能开", "还能跑", reported = "reported_energy", observed = "observed.energy"),
+                    number("battery_pct", "电量", "%", reported = "reported_energy", observed = "observed.energy", level = { if ((it.doubleOrNull ?: 100.0) < LOW_BATTERY) "warning" else "normal" }), number("range_km", "续航", "km", "还能开", "还能跑", reported = "reported_energy", observed = "observed.energy"),
                     number("odometer_km", "总里程", "km", reported = "reported_mileage", observed = "observed.mileage"), number("cabin_celsius", "车内温度", "℃", "车里", "车内", reported = "reported_climate", observed = "observed.climate"),
-                    state("doors", "车门", "observed.doors"), state("windows", "车窗", "observed.doors"), state("trunk", "后备箱", "observed.doors"), state("ac", "空调", "observed.climate"), text("charging", "充电", "observed.energy"),
-                    text("tires[].position", "轮位"), number("tires[].kpa", "胎压", "kPa", reported = "reported_tires", observed = "observed.tires"), text("tires[].level", "状态色"), text("alerts[]", "需要留意的情况"),
+                    state("doors", "车门", "observed.doors", levels("已上锁")), state("windows", "车窗", "observed.doors", levels("已关闭")), state("trunk", "后备箱", "observed.doors", levels("已关闭")), state("ac", "空调", "observed.climate"), text("charging", "充电", "observed.energy"),
+                    text("tires[].position", "轮位"), number("tires[].kpa", "胎压", "kPa", reported = "reported_tires", observed = "observed.tires", levelPath = "tires[].level"), text("tires[].level", "状态色"), text("alerts[]", "需要留意的情况", say = "%s", level = { "warning" }),
                     text("not_live[]", "不是刚上报的，不能当作现在的情况"),
                     text("reported_energy", "电量、续航不是刚上报时的上报时间"), text("reported_mileage", "总里程的"), text("reported_climate", "车内温度的"), text("reported_tires", "胎压的"),
                 ),
@@ -284,20 +288,47 @@ class VehicleSkill(private val vehicles: VehicleManager, private val clock: AppC
             ControlCommand.TRUNK_OPEN.sameTarget to listOf("trunk"), ControlCommand.AC_ON.sameTarget to listOf("ac", "cabin_celsius"),
         )
 
+        /** 车门、车窗、后备箱：只有 [safe] 是正常的，没报过也要提醒 */
+        private fun levels(safe: String): (JsonPrimitive) -> String = { if (it.content.startsWith(safe)) "normal" else "warning" }
+
         private const val OPEN = "没有?关|未关|开着|[已经]开|打开了|已经?打开|开了|运行"
         private const val CLOSED = "没有?在?(?:打?开|运行)|未打?开|关好|关着|关上|关了|已经?关|关闭"
 
         /** 过期的带着时间，不等于这些字，就不能说成现在的状态 */
         private fun says(field: String, vararg values: String): (JsonObject) -> Boolean = { data -> data[field].asString().orEmpty().let { v -> "（" !in v && values.any(v::startsWith) } }
 
-        private fun opens(field: String, vararg subjects: String) = Claim(field, subjects.toList(), CLOSED to says(field, "已关闭"), OPEN to says(field, "已打开", "运行中"))
+        private fun opens(field: String, vararg subjects: String) = Claim(field, subjects.toList(), CLOSED to says(field, "已关闭"), OPEN to says(field, "已打开", "运行中"), roots = "(?<!不)开|关(?!不)|敞|运行|启动|停")
+
+        private val unlocked = says("doors", "未上锁")
+        private val locked = says("doors", "已上锁")
+        private fun low(d: JsonObject) = (d["battery_pct"] as? JsonPrimitive)?.doubleOrNull?.let { it < LOW_BATTERY }
+        private fun JsonObject.list(key: String) = (this[key] as? JsonArray).orEmpty()
+        private fun tires(d: JsonObject) = d.list("tires").map { it.path("level").asString() == "normal" }
 
         /** 回答里说到这些状态，要和车况一致 */
         val STATE_CLAIMS = listOf(
-            Claim("doors", listOf("车门", "车"), "没有?(?:上|落)?锁|未上?锁|没锁好" to says("doors", "未上锁"), "锁好|上锁|落锁|锁着|锁上|锁了" to says("doors", "已上锁")),
-            opens("windows", "车窗", "窗户"), opens("trunk", "后备箱", "尾门"), opens("ac", "空调"),
-            Claim("charging", listOf("充电"), "中" to says("charging", "充电中")), Claim("charging", listOf("正在"), "充电" to says("charging", "充电中")), Claim("charging", listOf("没在", "没有在", "未"), "充电" to says("charging", "未充电")),
+            Claim("doors", listOf("车门", "门锁", "中控锁", "(?<![洗停开汽换用骑火锁停行])车"), "没有?(?:上|落)?锁|未上?锁|没锁好|不安全|已.{0,2}[解开]锁|[解开]锁了" to unlocked, "锁好|上锁|落锁|锁着|锁上|(?<![解开])锁了" to locked, roots = "锁", words = listOf("车")),
+            Claim("doors", listOf("已经", "已"), "[解开]锁" to unlocked, "上锁|锁好|落锁" to locked),
+            Claim("doors", listOf("车门", "门锁"), "安全" to locked, roots = "(?<!不)开|关(?!不)|敞|安全|正常"),
+            opens("windows", "车窗", "窗户", "天窗"), opens("trunk", "后备箱", "尾门"), opens("ac", "空调"),
+            Claim("charging", listOf("充电"), "中" to says("charging", "充电中"), roots = "完成|满|停|断|结束"),
+            Claim("charging", listOf("没在", "没有在", "没有", "没", "未"), "充电(?![桩站费量口记])" to says("charging", "未充电")),
+            Claim("charging", listOf("正在", "(?<![没有正不现存])在"), "充电(?![桩站费量口记])" to says("charging", "充电中"), words = listOf("在")),
+            Claim(
+                "battery_pct", listOf("电量", "续航", "电池"), "不足|不够|[偏较很过]低|快没|见底" to { low(it) == true }, "充足|充裕|够用|足够|很?足|[偏较很]高" to { low(it) == false },
+                roots = "足|够|低(?![于温压速])|没电|耗尽|满|亏",
+            ),
+            Claim("tires[].kpa", listOf("胎压", "轮胎"), "没有?(?:发现)?异常|无异常|正常|没问题|良好" to { d -> tires(d).let { it.isNotEmpty() && it.all { ok -> ok } } }, "异常|不足|[偏过较]低|[偏过较]高" to { d -> tires(d).any { !it } }, roots = "异常|正常(?![情范值])|低|高|漏|问题"),
+            Claim(
+                null, listOf("车况", "车辆", "车子", "爱车", "整车", "全车", "这辆车", "[你您我]的车"), "没有?(?:发现)?(?:任何)?(?:异常|问题)|无异常|正常(?![情范值行])|良好|安全(?![系带气性状距检提驾行起隐风])|健康|完好|放心" to ::fine,
+                roots = "正常(?![情范值行])|良好|没问题|安全(?![系带气性状距检提驾行起隐风])|健康|完好|异常|故障",
+                implied = "(?:一切|都|全部|整体|完全|很|非常|目前|现在)(?:正常|安全|良好|没问题)|可以放心|放心(?:开|走|离|出|驾|用|吧)|没有?(?:任何|什么|发现)?(?:异常|问题)", words = listOf("的车", "正常", "安全", "良好", "放心", "没有", "没问题", "没什么", "没发现"),
+                instead = { d -> d.list("alerts").size.let { n -> if (n > 0) "有 $n 项需要留意" else if (d.list("not_live").isNotEmpty()) "（有的数据不是最新的，不能确定）" else null } },
+            ),
         )
+
+        /** 全部是刚上报的，也没有要留意的 */
+        private fun fine(d: JsonObject) = d.list("alerts").isEmpty() && d.list("not_live").isEmpty()
         /** 说「车况正常」之前要看的 */
         val CHECKED = listOf(StatusTopic.BATTERY, StatusTopic.DOORS, StatusTopic.TIRES)
         const val MAX_ALERTS = 3

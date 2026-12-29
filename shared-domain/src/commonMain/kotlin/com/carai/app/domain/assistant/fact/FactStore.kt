@@ -110,7 +110,7 @@ class FactView internal constructor(
 
     /** [function] 现在的数据，新的在前。[field] 不是最新的那份不算 */
     fun current(function: String, field: String?): List<Pair<String, JsonObject>> =
-        live.asReversed().filter { r -> r.function == function && (if (field == null) !isPast(r.ref) else past[r.ref]?.containsKey(field) != true) }.map { it.ref to it.result!! }
+        live.asReversed().filter { r -> r.function == function && (if (field == null) r.ref !in past else past[r.ref]?.containsKey(field) != true && definitions.field("${r.ref}.$field")?.reported?.let { r.result?.get(it) } == null) }.map { it.ref to it.result!! }
 
     private fun pastOf(r: FactStore.Record): Map<String, Long> {
         if (r.inputs.isNotEmpty()) {

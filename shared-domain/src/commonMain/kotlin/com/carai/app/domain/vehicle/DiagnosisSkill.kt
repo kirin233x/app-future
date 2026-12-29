@@ -58,12 +58,12 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
             output = QueryOutput(
                 "所问时间段里，这部手机这次登录发出的控车和服务端的用车记录；没有车端日志，也没有走近车、用钥匙开锁的记录", "车辆", validMinutes = 5, access = "查看用车记录",
                 fields = arrayOf(
-                    text(QueryOutput.NOTE, "结论"), text("command", "什么操作"), text("result", "做成了没有"), number("minutes_ago", "多少分钟前", "分钟"),
+                    text(QueryOutput.NOTE, "结论", say = "%s"), text("command", "操作"), text("result", "结果", level = { if (it.content == "成功") "normal" else "warning" }), number("minutes_ago", "多少分钟前", "分钟"),
                     flag("cause_known", "原因是否已核实"), text("cause", "已核实的原因"),
                     text("events[].command", "操作"), text("events[].result", "结果"), text("events[].source", "依据来自哪里"), number("events[].minutes_ago", "多少分钟前", "分钟"),
-                    text("gaps[]", "没有查全或不确定的地方"),
+                    text("gaps[]", "没有查全或不确定的地方", say = "%s"),
                 ),
-                claims = RESULT_CLAIMS,
+                claims = RESULT_CLAIMS, strict = true,
             ),
             explains = { said -> !NOT_CAR.containsMatchIn(said) && (JUST_NOW.containsMatchIn(said) || (CommandTopic.find(said) != null && NOT_DONE.containsMatchIn(said))) },
         ) { diagnose(it) },
@@ -254,12 +254,15 @@ class DiagnosisSkill(private val diagnoser: CommandDiagnoser, private val clock:
         private fun claim(commands: Set<ControlCommand>, vararg subjects: String) = Claim(
             null, subjects.toList(),
             "没有?成功|未成功|不成功" to results(commands) { it != "成功" }, "失败" to results(commands) { it == "失败" }, "成功" to results(commands) { it == "成功" },
+            roots = "成功|失败|完成|生效|执行|超时|好了|没反应",
         )
 
         /** 回答里说哪次操作成功、失败，要查得到 */
         private val RESULT_CLAIMS = listOf(
             claim(CommandTopic.UNLOCK.commands, "解锁", "开锁"), claim(CommandTopic.LOCK.commands, "锁车", "上锁"), claim(CommandTopic.AC.commands, "空调"),
             claim(CommandTopic.WINDOW.commands, "车窗"), claim(CommandTopic.TRUNK.commands, "后备箱", "尾门"), claim(ControlCommand.entries.toSet(), "控车", "操作", "指令"),
+            // 说了结果以后再说原因：核实过的才行
+            Claim("cause", emptyList(), roots = "", implied = "(?:原因|问题)(?:就|应该)?(?:是|在于|出在)|(?:是)?(?:因为|由于)|导致|所致|造成", words = listOf("原因", "因为", "由于", "导致", "所致", "造成", "问题")),
         )
         private const val NEAR = "near"
         private const val MAX_DETAIL = 60

@@ -20,4 +20,4 @@ fun VehicleStatus.alerts(): List<StatusAlert> = StatusAlert.entries.filter { ale
     }
 }
 
-private const val LOW_BATTERY = 20
+internal const val LOW_BATTERY = 20
