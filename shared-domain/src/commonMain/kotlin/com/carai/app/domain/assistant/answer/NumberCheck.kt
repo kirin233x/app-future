@@ -113,7 +113,7 @@ class NumberCheck(private val question: String, internal val view: FactView, int
         val supposed = SUPPOSED.containsMatchIn(text)
         val about = HashSet<String>()
         // 「| Model 3 | 606 km |」说的是别的车
-        val others = columns.isNotEmpty() && text.trim().trim('|').substringBefore('|').trim(' ', '*', '_').let { it.isNotEmpty() && !it[0].isDigit() && !OWN.containsMatchIn(it) && it !in names }
+        val others = columns.isNotEmpty() && text.trim().trim('|').substringBefore('|').trim(' ', '*', '_').let { it.isNotEmpty() && !it[0].isDigit() && !OWN.containsMatchIn(it) && it !in names && definitions.subjects.none { s -> s in it } }
         var wrong = false
         var unchecked = false
         var from = 0
@@ -266,14 +266,14 @@ class NumberCheck(private val question: String, internal val view: FactView, int
         private val LIST_MARK = Regex("^\\s*\\d+[.)]\\s")
         private val OTHER_UNIT = Regex("^\\s*[天月日点号年周位条万个台种步:：/-]")
         private val AFTER = Regex("^\\s*的(.{1,8})")
-        private val NOW = Regex("你的|您的|我的车|这辆车|爱车|现在|当前|目前|此刻|刚才|刚刚|剩|还有|已经|已")
+        private val NOW = Regex("你的|您的|我的|现在|当前|目前|此刻|刚才|刚刚|剩|还有|已经|已")
         private val SUPPOSED = Regex("如果|要是|假如|假设|万一|[？?]\\s*$")
         private val GENERAL = Regex("一般|通常|往往|标准|理想|比如|例如|建议|推荐|最好|低于|高于|不足|超过|充到|每|(?<!不)可能|会")
         private val LIMIT_AFTER = Regex("^\\s*(?:以上|以下|以内|左右)?[^，。]{0,2}(?:时|就|才|会|比较|再)")
         private val NORMAL_AFTER = Regex("^[^，。]{0,4}(?:合适|舒服|理想|是(?:正常|标准|推荐))")
         private val ACTED = Regex("(?:已经?|刚刚?|刚才)(?:帮|为|替|给)[你您](?!查|找|看|整理|总结|列|算|对比|分析|准备|说明|标|搜)[^，。；！？\\n|]*|(?:帮|为|替|给)[你您](?!查|找|看|整理|总结|列|算|对比|分析|准备|说明|标|搜)[^，。；！？\\n|]{0,12}?(?:好了|成功了?|完成了?|开了|关了|锁了|上了)")
-        /** 表格里说的是自己的车、现在 */
-        private val OWN = Regex("车况|你|您|我|当前|现在|今|目前|剩|本车|爱车")
+        /** 表格里说的是用户自己、现在 */
+        private val OWN = Regex("你|您|我|当前|现在|今|目前|剩")
         private val RULER = Regex("\\|?[\\s:|-]*-[\\s:|-]*")
         private const val SENTENCE_END = "。！？!?\n"
 

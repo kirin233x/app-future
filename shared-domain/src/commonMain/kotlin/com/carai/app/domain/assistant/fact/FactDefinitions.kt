@@ -21,9 +21,12 @@ class FactDefinitions(functions: List<AssistantFunction>) {
     /** 引用，或自己写的数字；后面跟着加粗标记和单位。业务登记的新单位自动加上 */
     val token: Regex = Regex("(?:\\{\\{([^{}]*)\\}\\}|(?:([¥￥])\\s?)?(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?))([*_`]*)(?:\\s*(%|％|km(?![/a-zA-Z])|公里|千米|kWh|千瓦时|度|℃|°C|摄氏度|kPa|千帕|bar|元|块|分钟|小时|次|个|分" + named.map { it.unit }.filter { it.isNotEmpty() && it !in UNITS }.distinct().joinToString("") { "|" + Regex.escape(it) } + "))?")
 
+    /** 登记过的说法说的是什么：车况、保单 */
+    val subjects: Set<String> = claims.flatMap { it.second.subjects }.toSet()
+
     val label: Regex by lazy { Regex(names.sortedByDescending { it.length }.joinToString("|", transform = Regex::escape).ifEmpty { "(?!)" }) }
     /** 正文里出现这些，这一句就可能要改，写完才能显示 */
-    val triggers: Set<String> = names + claims.flatMap { it.second.subjects + it.second.words } + ACTED
+    val triggers: Set<String> = names + subjects + claims.flatMap { it.second.words } + ACTED
     /** [triggers] 的每个开头：「电」后面可能是「电量」 */
     val prefixes: Set<String> = triggers.flatMap { t -> (1..t.length).map(t::take) }.toSet()
 
