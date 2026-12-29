@@ -196,4 +196,80 @@ class UnlockNoticeTest {
         assertNull(b.center.notice.value)
         assertEquals(1, b.center.stats.wrong)
     }
+
+    // ---- AI-07 记住处理过的几次：不会一直变多，也不会因为清理又提醒一遍 ----
+
+    /** 一批一批地独立失败，每批都提醒一次；记住的只有最近 10 分钟的 */
+    @Test
+    fun rememberedFailuresAreBounded() = runTest {
+        val b = bench()
+        repeat(30) { round ->
+            repeat(2) { tap(b, "failed"); pass(b, min) }
+            assertNotNull(b.center.notice.value, "第 $round 批")
+            b.center.feedback(NoticeFeedback.UNSOLVED)
+            assertTrue(b.center.remembered <= 10, "第 $round 批后记着 ${b.center.remembered} 次")
+            pass(b, 2 * min)
+        }
+        assertEquals(listOf(30, 30), b.center.stats.let { listOf(it.eligible, it.shown) }, "一批只算一次")
+        pass(b, 11 * min)
+        tap(b, "success")
+        assertEquals(0, b.center.remembered, "过了时间的都清掉")
+    }
+
+    /** 十分钟里失败得特别多，也不会超过账本的条数 */
+    @Test
+    fun manyFailuresInOneWindow() = runTest {
+        val b = bench()
+        tap(b, "failed"); tap(b, "failed")
+        b.center.close()
+        repeat(140) { tap(b, "failed"); pass(b, 1_000) }
+        assertTrue(b.center.remembered <= 50, "记着 ${b.center.remembered} 次")
+        assertNull(b.center.notice.value)
+        assertEquals(1, b.center.stats.shown)
+        assertEquals(71, b.center.stats.eligible, "清理以后也没有把同一次算两遍")
+    }
+
+    /** 提醒以后，在窗口的每个时刻切走再切回来、重复查结果，都不会再出一张 */
+    @Test
+    fun sameFailuresNeverComeBack() = runTest {
+        val b = bench()
+        val first = b.graph.vehicles.garage.value.current!!.vin
+        b.graph.vehicles.bind("LCARA100000000009"); b.graph.vehicles.select(first); runCurrent()
+        repeat(2) { tap(b, "failed") }
+        b.center.feedback(NoticeFeedback.UNSOLVED)
+        for (step in listOf(5 * min, 5 * min - 1, 1L, 1L, 1L)) {
+            pass(b, step)
+            b.graph.vehicles.select("LCARA100000000009"); runCurrent()
+            b.graph.vehicles.select(first); runCurrent()
+            b.graph.vehicles.traces().forEach { b.graph.vehicles.checkResult(it) }; runCurrent()
+            assertNull(b.center.notice.value)
+        }
+        assertEquals(1, b.center.stats.eligible)
+    }
+
+    /** 提醒还在的时候又失败了，是同一个问题：说过「没解决」以后，再失败一次不够提醒，两次才算新的 */
+    @Test
+    fun failuresUnderAnOpenNoticeAreTheSameProblem() = runTest {
+        val b = bench()
+        repeat(3) { tap(b, "failed"); pass(b, min) }
+        b.center.feedback(NoticeFeedback.UNSOLVED)
+        tap(b, "failed")
+        assertNull(b.center.notice.value, "只有一次新的失败")
+        tap(b, "failed")
+        assertNotNull(b.center.notice.value)
+        pass(b, min)
+        tap(b, "success")
+        assertNull(b.center.notice.value, "成功了照样撤掉")
+        assertEquals(1, b.center.stats.laterSuccess)
+    }
+
+    /** 换了账号，上一个人的不留着 */
+    @Test
+    fun rememberedFailuresBelongToOneLogin() = runTest {
+        val b = bench()
+        repeat(2) { tap(b, "failed") }
+        assertEquals(2, b.center.remembered)
+        b.graph.sessionManager.logout(); b.signIn("u2"); runCurrent()
+        assertEquals(0, b.center.remembered)
+    }
 }

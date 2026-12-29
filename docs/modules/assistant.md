@@ -172,7 +172,7 @@ output = QueryOutput(
 
 `graph.car.unlockNotice`（`UnlockNoticeCenter`），在车辆控制页显示一张卡片。用户在同一页打开开关才会提醒，每个账号分开记。
 
-- **触发**：10 分钟内在这部手机上解锁明确失败两次、之后没有成功。阈值在 `UnlockNoticeRule`。没有结果的、合并的点击、别人的操作、别的车都不算；同一次失败只用一次。
+- **触发**：10 分钟内在这部手机上解锁明确失败两次、之后没有成功。阈值在 `UnlockNoticeRule`。没有结果的、合并的点击、别人的操作、别的车都不算。同一次失败只用一次，提醒还在时又失败的也算同一个问题；用过的只记 10 分钟内的，换车再换回来不会重新提醒。
 - **撤掉**：解锁成功、过了 10 分钟、关开关、换车、退出登录、授权没了，都马上撤。点关闭或「提醒有误」后，这辆车一天内不再提醒；用户自己问助手不受影响。
 - **不做的**：不轮询、不联网、不控车。「查原因」只是打开助手并填好问题，由用户发出。
 - **计数**只在手机上（调试面板能看），不上报。「后来解锁成功」和用户点的「已解决」分开记，不能当成提醒的功劳。
@@ -233,4 +233,4 @@ output = QueryOutput(
 
 ## 测试
 
-`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`CommandDiagnosisTest`（解锁诊断的每种证据、撤权、换号、恶意文字）、`AssistantFallbackTest`（各开关的组合关掉以后还能用、规则不放松）、`UnlockNoticeTest`（连续失败提醒的边界、撤回、重启、跨车和跨账号）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。从网络到界面的完整过程、长文和性能在 androidApp 的 `AssistantStreamTest`。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。
+`IntentModelTest`（Kotlin 推理与训练端逐句一致、每个意图都有功能、准确率下限）、`AnswerEventsTest`（乱序、重复、断流）、`AssistantHistoryTest`（停止、重试、历史、换号清理）、`CommandDiagnosisTest`（解锁诊断的每种证据、撤权、换号、恶意文字）、`AssistantFallbackTest`（各开关的组合关掉以后还能用、规则不放松）、`UnlockNoticeTest`（连续失败提醒的边界、撤回、重启、跨车和跨账号）、`PresentationTest`（同一份数据的几种展示、三个模块混排、没有云端）、`QueryOutputTest`（登记的字段和实际返回一致、两次查询互不覆盖）、`CloudDataTest`（发给云端的只有登记过的字段）、`AnswerFreshnessTest`（过期的数据不能再用）、`NumberCheckTest`（数字、单位、状态和字段对得上）、`DiagnosisEvidenceTest`（查看记录的权限、指的是哪一次、判定依据）、`CalculatorTest`、`AnswerProtocolTest`（块的格式、损坏、任意断开）、`AssistantSessionTest`（确认、过期、身份验证、参数清洗、多步指令、云端兜底）、`DiagnosticIntentTest`（问原因时不控车；用 `support/AssistantBench` 搭真实的业务图，记下每一次写请求）。从网络到界面的完整过程、长文和性能在 androidApp 的 `AssistantStreamTest`。现有行为、能用的数据和性能测量方法见 [assistant-data](../guide/assistant-data.md)。云端的单测都用剧本代替模型，只证明协议和边界；**真实模型还没有验证过**，方法见 [assistant-data](../guide/assistant-data.md) 第 4 节。

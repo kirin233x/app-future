@@ -96,6 +96,7 @@ python3 tools/release/check.py android
 | `ControlApprovalTest` | 高风险控车、场景、安装车辆系统、授权用车：没有凭据不发出；确认期间换车、重新登录、改内容、过期、取消都不发出；助手同一套规则 |
 | `WebBridgeTest` `WebTest` | 网页方法的权限、凭证、事件、限频；域名规则、登录票据 |
 | `MessageTest` | 消息、免打扰、屏蔽、偏好同步；反馈、发帖 |
+| `CloudDataTest` `AnswerFreshnessTest` `NumberCheckTest` `DiagnosisEvidenceTest` | 助手说的是不是真的：发给云端的只有登记过的字段、过期的数据不能用、数字和状态对得上、控车结果按编号指认并检查权限 |
 | `AssistantSessionTest` `IntentModelTest` | 确认与身份验证、参数清洗、云端兜底；本地模型与训练端一致、准确率下限 |
 | `DslParserTest` `ActionAndAgentTest` | GenUI 解析容错、车控风险分级 |
 | `PageStackTest` `KRDatabaseModuleTest` | Android 页面栈与进程恢复；SQL 类型与事务回滚 |

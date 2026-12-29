@@ -121,7 +121,7 @@ internal class CommandLedger(private val kv: KeyValueStore, private val clock: A
 
     companion object {
         private const val KEY = "vehicle.operations"
-        private const val CAPACITY = 50
+        const val CAPACITY = 50
         const val KEEP_MS = 10 * 60_000L
         private const val UNSETTLED_KEEP_MS = 24 * 3_600_000L
     }

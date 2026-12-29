@@ -56,8 +56,13 @@ class UnlockNoticeCenter(
     private data class Owner(val userId: String, val loginId: Long, val vin: String, val access: String)
 
     private var owner: Owner? = null
-    /** 已经提醒过、或者决定不提醒的那几次，不会再用来触发 */
-    private var handled = setOf<String>()
+    /**
+     * 已经提醒过、或者决定不提醒的那几次（编号 → 时间），不会再用来触发。换车不清，切回来才不会再提醒一遍；重新登录才清。
+     * 超出 [UnlockNoticeRule.WINDOW_MS] 的不会再被数到，最多留账本能装下的条数，更早的账本里也没有了
+     */
+    private var handled = mapOf<String, Long>()
+    private var handledFor: Long? = null
+    internal val remembered: Int get() = handled.size
     /** 最近一次提醒里最后那次失败的时间，等着看后来有没有成功 */
     private var waitingSuccessAfter: Long? = null
 
@@ -106,10 +111,12 @@ class UnlockNoticeCenter(
         val next = current(now)
         if (next != owner) {
             if (next?.userId != owner?.userId) _enabled.value = store(next?.userId ?: session.current?.user?.id).getBoolean(ENABLED, false)
+            if (next != null && next.loginId != handledFor) { handled = emptyMap(); handledFor = next.loginId }
             owner = next
             waitingSuccessAfter = null
             _notice.value = null
         }
+        handled = handled.filterValues { it >= now - UnlockNoticeRule.WINDOW_MS }
         // 没有打开就什么都不看，也不计数
         if (!on || next == null || !_enabled.value) { _notice.value = null; return }
 
@@ -121,11 +128,12 @@ class UnlockNoticeCenter(
             _notice.value = null
         }
         _notice.value?.takeIf { now > it.expiresAt }?.let { _notice.value = null }
-        if (_notice.value != null) return
-
         val failures = unlocks.filter { it.result == CommandResult.FAILED && it.at > succeeded && it.at in now - UnlockNoticeRule.WINDOW_MS..now && it.operationId !in handled }.sortedBy { it.at }
-        if (failures.size < UnlockNoticeRule.FAILURES) return
-        handled = handled + failures.map { it.operationId }
+        // 提醒还在时又失败的，是同一个问题，不留着凑下一张
+        val open = _notice.value != null
+        if (!open && failures.size < UnlockNoticeRule.FAILURES) return
+        handled = (handled + failures.map { it.operationId to it.at }).entries.toList().takeLast(CommandLedger.CAPACITY).associate { it.key to it.value }
+        if (open) return
         val silent = now < mine().getLong(silentKey(next.vin), 0)
         count { it.copy(eligible = it.eligible + 1, suppressed = it.suppressed + if (silent) 1 else 0, shown = it.shown + if (silent) 0 else 1) }
         if (silent) return
