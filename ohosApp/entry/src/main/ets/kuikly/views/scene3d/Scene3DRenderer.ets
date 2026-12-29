@@ -97,7 +97,7 @@ export class Scene3DRenderer {
 
   /** 模型打不开时抛异常 */
   static async load(glb: string): Promise<Scene3DRenderer> {
-    const scene = await SceneFiles.open(glb, (address: ResourceStr) => Scene.load(address));
+    const scene = await SceneFiles.open(glb, (address: ResourceStr) => Scene3DRenderer.loadScene(address));
     const factory = scene.getResourceFactory();
     const camera = await factory.createCamera({ name: 'view' }, { msaa: true });
     camera.nearPlane = 0.1;
@@ -107,6 +107,29 @@ export class Scene3DRenderer {
     // 只在有变化时出帧
     scene.renderFrame({ alwaysRender: false });
     return new Scene3DRenderer(scene, camera, sun);
+  }
+
+  /** 地址读不到时引擎不报错，而是给一个空场景（画面上只有背景、没有车），所以要看里面有没有东西 */
+  private static async loadScene(address: ResourceStr): Promise<Scene> {
+    const scene = await Scene.load(address);
+    const count = Scene3DRenderer.countGeometry(scene.root);
+    if (count === 0) {
+      scene.destroy();
+      throw new Error('加载出来是空的');
+    }
+    hilog.info(0x30, 'CarAI', 'scene3d model loaded: %{public}d parts', count);
+    return scene;
+  }
+
+  private static countGeometry(node: Node | null): number {
+    if (!node) {
+      return 0;
+    }
+    let count = node.nodeType === NodeType.GEOMETRY ? 1 : 0;
+    for (let i = 0; i < node.children.count(); i++) {
+      count += Scene3DRenderer.countGeometry(node.children.get(i));
+    }
+    return count;
   }
 
   private collect(node: Node | null): void {

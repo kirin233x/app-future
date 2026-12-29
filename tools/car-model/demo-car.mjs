@@ -170,7 +170,8 @@ const project = (face, v) => {
 const doc = new Document()
 doc.createBuffer()
 const root = doc.createNode('car')
-doc.createScene('car').addChild(root)
+// 要声明默认场景，没声明时引擎可以什么都不画（glTF 规范）
+doc.getRoot().setDefaultScene(doc.createScene('car').addChild(root))
 const clearcoat = doc.createExtension(KHRMaterialsClearcoat)
 const unlit = doc.createExtension(KHRMaterialsUnlit)
 

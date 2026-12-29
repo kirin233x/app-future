@@ -24,8 +24,9 @@ export class SceneFiles {
       async (): Promise<ResourceStr> => fileUri.getUriFromPath(path),
       async (): Promise<ResourceStr> => `file://${path}`,
     ] : [
-      async (): Promise<ResourceStr> => $rawfile(path),
+      // 真机上确认能用的是这一种；$rawfile 读图会失败，读模型会得到空场景
       async (): Promise<ResourceStr> => `OhosRawFile://${path}`,
+      async (): Promise<ResourceStr> => $rawfile(path),
       async (): Promise<ResourceStr> => await SceneFiles.copy(path),
       async (): Promise<ResourceStr> => `file://${await SceneFiles.copy(path)}`,
     ];
