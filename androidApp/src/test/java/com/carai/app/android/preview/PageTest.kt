@@ -7,6 +7,8 @@ import android.graphics.drawable.Drawable
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.graphics.Rect
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -172,6 +174,17 @@ internal abstract class PageTest {
         send(MotionEvent.ACTION_DOWN, x1, y1)
         if (x1 != x2 || y1 != y2) for (i in 1..steps) send(MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
         if (release) send(MotionEvent.ACTION_UP, x2, y2)
+    }
+
+    /** 看得见、能点的：续航旁边的「已上锁」只是文字，翻页组件裁掉的那一页看不见，都不算 */
+    protected fun buttons(v: View, part: String): List<View> =
+        listOfNotNull(v.takeIf { part in it.contentDescription?.toString().orEmpty() && it.getGlobalVisibleRect(Rect()) && AccessibilityNodeInfo.obtain().also(it::onInitializeAccessibilityNodeInfo).isClickable }) +
+            ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { buttons(g.getChildAt(it), part) } }.orEmpty())
+
+    protected fun center(root: View, v: View): Pair<Float, Float> {
+        val d = root.resources.displayMetrics.density
+        val (x, y) = IntArray(2).also(v::getLocationInWindow)
+        return (x + v.width / 2) / d to (y + v.height / 2) / d
     }
 
     /** 名称是 [label] 的元素中心（dp） */

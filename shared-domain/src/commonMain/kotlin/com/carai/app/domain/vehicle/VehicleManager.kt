@@ -30,7 +30,7 @@ data class ControlOrder(val loginId: Long?, val vin: String, val command: Contro
 
 /**
  * 车辆的全局状态（单一数据源）：车库、当前车、当前车车况、执行中的指令。
- * 爱车 Tab、控车页、服务预约、路由前置条件都读这里；退出或重新登录时自动清空。
+ * 爱车 Tab、服务预约、路由前置条件都读这里；退出或重新登录时自动清空。
  *
  * 全部数据放在一个 [State] 里原子地换，重新登录就整个换掉。每个异步操作开始时记下是第几次登录，
  * 写结果时和 [State.login] 对不上就丢弃；同一次登录里，先发出、后返回的结果由 [OrderedState] 丢弃：车况按车架号区分，车库是 [GARAGE]。

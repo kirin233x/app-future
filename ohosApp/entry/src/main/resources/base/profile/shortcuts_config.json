@@ -10,7 +10,7 @@
           "moduleName": "entry",
           "abilityName": "EntryAbility",
           "parameters": {
-            "link": "carai://vehicle_control"
+            "link": "carai://home?tab=car"
           }
         }
       ]

@@ -121,7 +121,7 @@ class DiagnosisEvidenceTest {
         }
     }
 
-    /** 控车页自己确认刚发出的结果，不需要查看记录的权限 */
+    /** 控车按钮自己确认刚发出的结果，不需要查看记录的权限 */
     @Test
     fun ordinaryControlStillChecksItsOwnResult() = runTest {
         val b = guest(listOf("control"))

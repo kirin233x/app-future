@@ -7,7 +7,7 @@ import com.carai.app.core.platform.AppShortcut
 internal object DesktopShortcuts {
     /** 长按 App 图标出现的菜单 */
     val menu get() = listOf(
-        AppShortcut("control", i18n("router_remote_control"), "carai://${Pages.VEHICLE_CONTROL}"),
+        AppShortcut("control", i18n("router_remote_control"), "carai://${Pages.HOME}?tab=car"),
         AppShortcut("scenes", i18n("common_scenes"), "carai://${Pages.SCENES}"),
         AppShortcut("charging", i18n("common_chargers_nearby"), "carai://${Pages.CHARGING_STATIONS}"),
     )

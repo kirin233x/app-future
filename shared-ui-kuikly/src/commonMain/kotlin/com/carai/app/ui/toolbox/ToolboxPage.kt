@@ -55,7 +55,7 @@ private val capabilities = listOf(
 private val routes = listOf(
     page("路由与 Deep Link", "push / replace / backTo / toMain / 外部链接", AppIcons.ROUTE, Pages.DEMO_ROUTER),
     page("前置条件：登录", "先登录再打开个人资料", AppIcons.USER, Pages.PROFILE),
-    Entry("前置条件：多级", "登录 → 控车协议 → 绑车 → 控车", AppIcons.CAR) { Router.openUrl("carai://${Pages.VEHICLE_CONTROL}") },
+    Entry("前置条件：多级", "登录 → 控车协议 → 绑车 → 充电设置", AppIcons.CAR) { Router.push(Pages.CHARGE_SETTINGS) },
     Entry("原生页面 + 共享逻辑", "native/profile", AppIcons.CODE) { Router.push(Pages.NATIVE_PROFILE, mapOf("from" to "toolbox")) },
 )
 

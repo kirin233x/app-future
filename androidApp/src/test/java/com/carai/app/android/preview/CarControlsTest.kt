@@ -2,12 +2,11 @@ package com.carai.app.android.preview
 
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Rect
 import android.view.View
-import android.view.ViewGroup
-import android.view.accessibility.AccessibilityNodeInfo
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
+import com.carai.app.core.startup.LaunchGuard
+import com.carai.app.core.startup.LaunchMode
 import com.carai.app.ui.runtime.AppRuntime
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,8 +26,6 @@ internal class CarControlsTest : PageTest() {
     @After
     fun restore() {
         graph.core.theme.setSkin("default")
-        graph.core.network.simulateOffline(false)
-        graph.car.unlockNotice.setEnabled(false)
     }
 
     private fun home(skin: String = "default", check: () -> Unit) {
@@ -46,18 +43,8 @@ internal class CarControlsTest : PageTest() {
 
     private fun labels() = screenReaderNodes(root).map { it.label }
 
-    /** 看得见、能点的：续航旁边的「已上锁」只是文字，翻页组件裁掉的那一页看不见，都不算 */
-    private fun buttons(part: String, v: View = root): List<View> =
-        listOfNotNull(v.takeIf { part in it.contentDescription?.toString().orEmpty() && it.getGlobalVisibleRect(Rect()) && AccessibilityNodeInfo.obtain().also(it::onInitializeAccessibilityNodeInfo).isClickable }) +
-            ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { buttons(part, g.getChildAt(it)) } }.orEmpty())
-
-    private fun center(v: View): Pair<Float, Float> {
-        val d = root.resources.displayMetrics.density
-        val (x, y) = IntArray(2).also(v::getLocationInWindow)
-        return (x + v.width / 2) / d to (y + v.height / 2) / d
-    }
-
-    private fun at(part: String) = center(checkNotNull(buttons(part).lastOrNull()) { "没有能点的「$part」：${labels()}" })
+    private fun buttons(part: String) = buttons(root, part)
+    private fun at(part: String) = center(root, checkNotNull(buttons(part).lastOrNull()) { "没有能点的「$part」：${labels()}" })
     private fun tap(part: String) {
         advanceUntil { buttons(part).isNotEmpty() }
         val (x, y) = at(part)
@@ -83,24 +70,53 @@ internal class CarControlsTest : PageTest() {
         advanceUntil { graph.vehicles.status.value?.acOn == !before }
         assertEquals(!before, graph.vehicles.status.value?.acOn)
         advance(1_000)
+        tap(if (before) "打开空调" else "关闭空调")
+        advanceUntil { graph.vehicles.status.value?.acOn == before }
+        assertEquals("再点一次没有反过来", before, graph.vehicles.status.value?.acOn)
+        advance(1_000)
         tap("车内")
         assertTrue("没有弹出调温面板：${labels()}", labels().any { "升高温度" in it })
         tap("升高温度")
         assertTrue("${labels()}", labels().any { "24.5°C" in it })
     }
 
+    /** 哨兵关掉后不再录像，要先确认；打开不用 */
     @Test
-    fun unlockFailuresShowTheNoticeHere() = home {
-        graph.car.unlockNotice.setEnabled(true)
-        graph.core.network.simulateOffline(true)
-        repeat(2) { n ->
-            tap("已上锁")
-            tap("确定")
-            advanceUntil { graph.vehicles.traces().count { it.detail.isNotEmpty() || it.cause != null } > n }
-            advance(3_000)
+    fun turningOffSentryAsksFirst() = home {
+        fun on() = "sentry" in graph.vehicles.status.value?.active.orEmpty()
+        val y = at("座椅加热").second
+        gesture(root, 340f, y, 60f, y, 300)
+        advance(1_200)
+        if (!on()) { tap("哨兵模式"); advanceUntil { on() }; advance(1_000) }
+        tap("哨兵模式")
+        advance(1_500)
+        assertTrue("没有确认：${labels()}", labels().any { "确认" in it && "哨兵" in it })
+        assertTrue("没有确认就关了", on())
+        tap("确定")
+        advanceUntil { !on() }
+        assertTrue("确认后没有关", !on())
+    }
+
+    /** 连续崩溃后的最小首页不加载爱车页，控车放在面板里 */
+    @Test
+    fun safeModeStillControlsTheCar() {
+        val guard = graph.core.launchGuard
+        prepare()
+        guard.simulate(LaunchGuard.UNSAFE + 1)
+        guard.begin()
+        try {
+            assertEquals(LaunchMode.SAFE, guard.mode.value)
+            val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, "home")).setup()
+            activity = controller.get()
+            tap("车辆控制")
+            advanceUntil { buttons("座椅加热").isNotEmpty() }
+            assertTrue("面板里没有控车按钮：${labels()}", buttons("车窗").isNotEmpty() && buttons("座椅加热").isNotEmpty())
+            assertTrue("面板里没有空调：${labels()}", buttons("升高温度").isNotEmpty())
+            controller.pause().stop().destroy()
+            advance(100)
+        } finally {
+            guard.exitSafeMode()
         }
-        advanceUntil { labels().any { "解锁失败了 2 次" in it } }
-        assertTrue("${labels()}", labels().any { "解锁失败了 2 次" in it })
     }
 
     /** 没开着的按钮，图标跟着主题包变色 */

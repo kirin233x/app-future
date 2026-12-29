@@ -44,7 +44,7 @@ internal class AccessibilityTest : PageTest() {
     @Test
     fun controlButtonsTellTheirState() {
         prepare()
-        val controller = open("vehicle_control")
+        val controller = open("home", """{"tab":"car"}""")
         val root = controller.get().window.decorView
         advance(2_600)
         fun seat() = screenReaderNodes(root).first { "座椅加热" in it.label && it.role == "Button" }

@@ -68,6 +68,7 @@ graph.core.router.addInterceptor { req, _ ->   // 例：功能下线
     if (req.page == "old_feature") RouteDecision.Reject("offline", "该功能已下线") else RouteDecision.Proceed
 }
 ```
+页面删掉、但外面还有旧链接时，用 `Redirect` 改到新的地方，例子见 `AppRoutes` 里的 `vehicle_control`（已并入爱车页）。
 
 ### 已内置前置条件（`domain/router/RouteRules.kt`）
 | 条件 | 判断 | 引导页 |

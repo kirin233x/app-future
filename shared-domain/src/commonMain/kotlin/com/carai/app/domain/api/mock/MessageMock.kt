@@ -18,7 +18,7 @@ internal fun MockHttpEngine.installMessage(clock: AppClock) {
     val wang = MessageSender("u1", "老王爱露营")
     val lin = MessageSender("u2", "小林的蓝车")
     val seeds = listOf(
-        AppMessage("", MessageType.VEHICLE_ALERT.id, "右后轮胎压偏低", "当前 212 kPa，建议尽快补气或到店检查。", link = "carai://vehicle_control"),
+        AppMessage("", MessageType.VEHICLE_ALERT.id, "右后轮胎压偏低", "当前 212 kPa，建议尽快补气或到店检查。", link = "carai://home?tab=car"),
         AppMessage("", MessageType.COMMENT.id, "老王爱露营 评论了你", "这个营地在哪？求定位！", wang, "carai://post_detail?id=recommend-0"),
         AppMessage("", MessageType.VEHICLE_REMINDER.id, "充电完成", "电量已到 90%，可以拔枪了。", link = "carai://home?tab=car"),
         AppMessage("", MessageType.LIKE.id, "小林的蓝车 赞了你的帖子", "周末自驾去山里露营，一箱电来回完全够用。", lin, "carai://post_detail?id=recommend-0"),

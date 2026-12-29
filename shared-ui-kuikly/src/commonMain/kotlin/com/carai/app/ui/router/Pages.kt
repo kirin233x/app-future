@@ -2,7 +2,9 @@ package com.carai.app.ui.router
 
 import com.carai.app.core.router.AppRouter
 import com.carai.app.core.router.LaunchMode
+import com.carai.app.core.router.RouteDecision
 import com.carai.app.core.router.RouteMeta
+import com.carai.app.core.router.RouteRequest
 import com.carai.app.core.router.RouteTransition
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.router.AgreementRequired
@@ -42,7 +44,6 @@ object Pages {
     const val SOFTWARE_UPDATE = "software_update"  // 车辆系统升级
     const val SENTRY_EVENTS = "sentry_events"
     const val SENTRY_EVENT = "sentry_event"    // id；删除后交回 true
-    const val VEHICLE_CONTROL = "vehicle_control"
     const val CHARGE_SETTINGS = "charge_settings"
     const val CONTROL_RECORDS = "control_records"
     const val GARAGE = "garage"
@@ -107,6 +108,9 @@ object AppRoutes {
     /** App 链接域名（占位）。替换时三端系统配置一起改，见 docs/modules/router.md「接入域名」 */
     private const val LINK_HOST = "app.example.com"
 
+    /** 原来的车辆控制页。已经装在桌面上的快捷方式、推送里的旧链接还在用，打开爱车页 */
+    private const val OLD_CONTROL = "vehicle_control"
+
     /** 分享出去的地址，装了 App 的人点开直接到对应页面。[path] 要能对上下面某个 RouteMeta 的 links */
     fun shareUrl(path: String): String = "https://$LINK_HOST$path"
 
@@ -116,6 +120,9 @@ object AppRoutes {
         router.webPage = Pages.WEB
         // 首个 Kuikly 页面创建后才注册 @Page，之前无法判断
         router.pageExists = { !BridgeManager.isDidInit() || BridgeManager.isPageExist(it) }
+        router.addInterceptor { request, _ ->
+            if (request.page == OLD_CONTROL) RouteDecision.Redirect(RouteRequest(Pages.HOME, mapOf("tab" to "car"))) else RouteDecision.Proceed
+        }
         router.register(
             // 主页自己有 PrivacyGate，不需要全局的隐私协议条件
             RouteMeta(Pages.HOME, "首页", skipGlobalRequirements = true, exported = true, links = listOf("/", "/home")),
@@ -149,7 +156,7 @@ object AppRoutes {
             RouteMeta(Pages.SOFTWARE_UPDATE, "系统升级", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.SENTRY_EVENTS, "哨兵记录", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
             RouteMeta(Pages.SENTRY_EVENT, "记录详情", exported = true, requires = setOf(LoginRequired, VehicleRequired)),
-            RouteMeta(Pages.VEHICLE_CONTROL, "车辆控制", exported = true, requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
+            RouteMeta(OLD_CONTROL, "车辆控制（已并入爱车页）", exported = true),
             RouteMeta(Pages.CHARGE_SETTINGS, "充电设置", requires = setOf(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)),
             RouteMeta(Pages.CONTROL_RECORDS, "控车记录", requires = setOf(LoginRequired, VehicleRequired)),
             // 「有人把车授权给你」的通知要能点开

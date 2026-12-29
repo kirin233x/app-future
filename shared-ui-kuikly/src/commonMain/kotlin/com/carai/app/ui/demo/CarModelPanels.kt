@@ -81,7 +81,7 @@ private val patterns = listOf(
     Sticker("棋盘格", CarPatterns.CHECKER, 1f),
 )
 
-/** 车上的开关文字，和控制页同一个组件 */
+/** 车上的开关文字 */
 internal fun carPartCallouts(open: Set<String>, busy: Set<String>, onToggle: (String) -> Unit): List<CarCallout> =
     partNames.map { (id, name) -> CarCallout(listOf(id), if (id in open) "${name}开着" else name, if (id in open) "关闭" else "打开", id in busy) { onToggle(id) } }
 

@@ -14,6 +14,7 @@ import com.carai.app.android.NativeDemoActivity
 import com.carai.app.android.R
 import com.carai.app.android.host.PageStack
 import com.carai.app.android.preview.ShadowMMKV
+import com.carai.app.core.router.LinkSource
 import com.carai.app.core.router.RouteTransition
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.domain.session.Session
@@ -145,6 +146,14 @@ class PageStackTest {
         assertStack(Pages.HOME)
         assertTrue(router.toMain("me")); settle()
         assertStack(Pages.HOME, Pages.ME)
+    }
+
+    /** 车辆控制页并入了爱车页，桌面快捷方式和推送里的旧链接还在用 */
+    @Test
+    fun oldControlLinksOpenTheCarTab() {
+        launch(); push(Pages.SETTINGS)
+        assertTrue(router.openUrl("carai://vehicle_control", LinkSource.PUSH)); settle()
+        assertStack(Pages.HOME)
     }
 
     @Test

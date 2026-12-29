@@ -60,7 +60,7 @@ class CommandDiagnoser(private val vehicles: VehicleManager, private val session
 
     /**
      * 现在有权看用车记录的人，没有权限时为 null。每次查询**前后各取一次**，不一样就不能给：
-     * 手机里自己发出的操作也算记录，控车页确认刚下发的结果不走这里。
+     * 手机里自己发出的操作也算记录，控车按钮确认刚下发的结果不走这里。
      */
     private fun viewer(): Viewer? {
         val login = session.current?.loginId ?: return null

@@ -22,7 +22,7 @@ internal class NoFingerprint {
     fun canAuthenticate(@Suppress("UNUSED_PARAMETER") authenticators: Int): Int = BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
 }
 
-/** 从点按钮开始走一遍：断网时两次解锁都没发出去 → 车辆控制页出现提醒 → 点「已解决」收起 */
+/** 从点按钮开始走一遍：断网时两次解锁都没发出去 → 爱车页出现提醒 → 点「已解决」收起 */
 @Config(shadows = [NoFingerprint::class])
 internal class UnlockNoticeCardTest : PageTest() {
     private val graph get() = AppRuntime.graph
@@ -36,12 +36,12 @@ internal class UnlockNoticeCardTest : PageTest() {
     @Test
     fun twoFailuresShowOneCard() {
         prepare()
-        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, Pages.VEHICLE_CONTROL)).setup()
+        val controller = Robolectric.buildActivity(KuiklyRenderActivity::class.java, Intent().putExtra(PageStack.EXTRA_PAGE, Pages.HOME).putExtra(PageStack.EXTRA_PARAMS, """{"tab":"car"}""")).setup()
         val root = controller.get().window.decorView
         fun labels() = screenReaderNodes(root).map { it.label }
-        fun tap(match: (String) -> Boolean) {
-            advanceUntil { screenReaderNodes(root).any { it.clickable && match(it.label) } }
-            val (x, y) = position(root, screenReaderNodes(root).last { it.clickable && match(it.label) }.label)
+        fun tap(part: String) {
+            advanceUntil { buttons(root, part).isNotEmpty() }
+            val (x, y) = center(root, buttons(root, part).last())
             gesture(root, x, y, x, y, 60)
             advance(600)
         }
@@ -52,8 +52,8 @@ internal class UnlockNoticeCardTest : PageTest() {
         val before = graph.car.unlockNotice.stats.shown
         for (n in 1..2) {
             assertTrue("${n - 1} 次失败不提醒", labels().none { "解锁失败了" in it })
-            tap { "已上锁" in it }
-            tap { it.startsWith("确定") }
+            tap("已上锁")
+            tap("确定")
             advanceUntil { graph.vehicles.traces().count { it.detail.isNotEmpty() || it.cause != null } >= n }
             advance(3_000)
         }
@@ -61,7 +61,7 @@ internal class UnlockNoticeCardTest : PageTest() {
         assertTrue("${labels()}", labels().any { "手机当时连不上网络" in it })
         save(root, "unlock_notice")
         assertEquals(before + 1, graph.car.unlockNotice.stats.shown)
-        tap { it.startsWith("已解决") }
+        tap("已解决")
         assertTrue(labels().none { "解锁失败了" in it })
         controller.pause().stop().destroy()
         advance(100)

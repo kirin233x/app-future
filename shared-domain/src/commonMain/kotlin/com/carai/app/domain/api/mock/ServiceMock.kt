@@ -37,7 +37,7 @@ internal fun MockHttpEngine.installService(clock: AppClock) {
                     ServiceEntry("maintenance", mockText("维保预约", "Maintenance"), "wrench", link = "carai://booking?type=maintenance"),
                     ServiceEntry("test_drive", mockText("预约试驾", "Test drive"), "steering", badge = mockText("新", "New"), link = "carai://booking?type=test_drive"),
                     ServiceEntry("bookings", mockText("我的预约", "My bookings"), "calendar", link = "carai://bookings"),
-                    ServiceEntry("control", mockText("车辆控制", "Controls"), "lock", link = "carai://vehicle_control"),
+                    ServiceEntry("control", mockText("车辆控制", "Controls"), "lock", link = "carai://home?tab=car"),
                     ServiceEntry("ai", mockText("AI 助手", "AI Assistant"), "sparkle", link = "carai://assistant"),
                     ServiceEntry("etc", mockText("ETC 办理", "ETC"), "road"),
                 )),

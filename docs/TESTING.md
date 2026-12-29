@@ -118,8 +118,8 @@ python3 tools/release/check.py android
 | `HomeWidgetsTest`（androidApp） | 小组件没数据时显示提示、有数据时显示共享层给的内容 |
 | `WebFileChooserTest`（androidApp） | 网页选文件：类型过滤、取消后能再点、不收本 App 的私有文件 |
 | `AssistantStreamTest`（androidApp） | 假模型经真实网络层显示在助手页：长文、混排、历史、纯文字回退；划走后不拉回、写完不重建；打印性能数据 |
-| `CarControlsTest`（androidApp） | 爱车页控车：两排、左滑翻页，空调开关和调温面板，解锁失败提醒，图标跟随主题包 |
-| `UnlockNoticeCardTest`（androidApp） | 断网时点两次解锁，车辆控制页出现提醒，点「已解决」收起 |
+| `CarControlsTest`（androidApp） | 爱车页控车：两排、左滑翻页，空调开关和调温面板，安全模式的控车面板，图标跟随主题包 |
+| `UnlockNoticeCardTest`（androidApp） | 断网时点两次解锁，爱车页出现提醒，点「已解决」收起 |
 | `PagePreviewTest.keyboardDoesNotCoverTheField`（androidApp） | 键盘弹起后输入框露在键盘上方，收起后页面恢复 |
 | `KRAppWebViewTest`（androidApp） | 键盘弹起时网页只让出被挡住的部分 |
 | `AlbumReaderTest`、`MediaPickerPageTest`（androidApp） | 读相册的分页、筛选、压缩、超大视频，不能读别的应用的内容；选满后不能再选，没有权限时引导去设置，回来自动刷新 |
@@ -159,7 +159,7 @@ python3 tools/release/check.py android
 |---|---|
 | 启动 | 首次启动 → 隐私协议 → 主页；四个 Tab 快速连点不卡不崩；圆钮打开助手，头像打开「我的」 |
 | 登录 | 验证码 `123456` 登录 → 杀进程重开仍是登录态；卸载重装 → 未登录（iOS 重点看） |
-| 控车 | 未登录点控车 → 依次引导登录、同意协议、绑车 → 回到控车页并能下发；解锁要先确认再按指纹，取消不下发；助手出了「解锁车辆」确认卡片后去切换车辆，再点确认 → 提示已作废 |
+| 控车 | 未登录点控车 → 依次引导登录、同意协议、绑车 → 回到爱车页再点一次能下发；解锁要先确认再按指纹，取消不下发；助手出了「解锁车辆」确认卡片后去切换车辆，再点确认 → 提示已作废 |
 | 车辆升级、授权 | 系统升级：下载 → 立即安装 / 预约安装 / 打开夜间自动升级，都先确认再按指纹，取消后状态不变；关闭自动升级不用验证。授权给别人：手机号不对时先提示、不弹指纹；确认框里的手机号、权限、期限和填的一致 |
 | 返回 | 系统返回手势 / 返回键 → 逐级返回，动画方向正确；鸿蒙侧滑 |
 | 网络 | 演示页 GET / 上传 / 下载有进度；飞行模式打开社区 → 显示缓存和离线提示 |

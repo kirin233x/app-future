@@ -98,7 +98,7 @@ private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatu
         header = { Box(Modifier.padding(top = insets.top.dp)) { header() } },
         scene = { area -> CarStage(car, status.openParts(now), yaw = 50f, distance = 6.6f, modifier = Modifier.fillMaxSize().centerCarBelow(area.top)) },
         overlay = { area ->
-            FadeOnScroll(area, Modifier.fillMaxWidth(), pinned = true) {
+            FadeOnScroll(area, Modifier.fillMaxWidth()) {
                 val sides = if (area.split) PaddingValues(start = 24.dp, end = 24.dp) else readablePadding()
                 Column(Modifier.fillMaxWidth().padding(sides).padding(top = area.header + AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
                     EnergySummary(status, now)
@@ -144,7 +144,7 @@ private fun dashboardCards(graph: AppGraph, vehicle: Vehicle, status: VehicleSta
         card("controls") {
             Reveal(index = 1, group = entry) {
                 AppCard(i18n("car_quick_controls"), action = i18n("car_control_history"), onAction = { Router.push(Pages.CONTROL_RECORDS) }) {
-                    VehicleControls(graph, status, vehicleControls(vehicle, modes = true), now)
+                    VehicleControls(graph, status, vehicleControls(vehicle), now)
                     if (status.driving && status.freshness(StatusPart.MOTION, now) == Freshness.LIVE) HintText(i18n("car_driving_hint"))
                 }
             }

@@ -17,7 +17,7 @@ import com.carai.app.ui.router.Pages
 /** 需要认识页面的助手功能。能用「打开 xxx」到达的页面加在这里，第一个名字用来展示，其余是别名 */
 internal object AssistantSkills {
     private val pages = listOf(
-        PageTarget(Pages.HOME, "爱车", "首页", "我的车", params = mapOf("tab" to "car")),
+        PageTarget(Pages.HOME, "爱车", "首页", "我的车", "车辆控制", "控车", "远程控车", "车控", params = mapOf("tab" to "car")),
         PageTarget(Pages.HOME, "社区", "论坛", "帖子", params = mapOf("tab" to "community")),
         PageTarget(Pages.HOME, "精选商城", "商城", "精选", "商店", params = mapOf("tab" to "mall")),
         PageTarget(Pages.HOME, "服务", "服务页", params = mapOf("tab" to "service")),
@@ -40,7 +40,6 @@ internal object AssistantSkills {
         PageTarget(Pages.TRIPS, "行程记录", "我的行程", "行程", "行驶记录", "出行记录"),
         PageTarget(Pages.SOFTWARE_UPDATE, "系统升级", "车机升级", "车辆升级", "车辆系统升级", tasks = listOf("升级车机系统", "给车升级", "车机有新版本吗")),
         PageTarget(Pages.SENTRY_EVENTS, "哨兵记录", "哨兵录像", "异常记录"),
-        PageTarget(Pages.VEHICLE_CONTROL, "车辆控制", "控车", "远程控车", "车控"),
         PageTarget(Pages.CHARGE_SETTINGS, "充电设置", "预约充电", "充电上限"),
         PageTarget(Pages.CONTROL_RECORDS, "控车记录", "操作记录", "开锁记录", "解锁记录"),
         PageTarget(Pages.BROWSING, "浏览记录", "浏览历史", "看过的帖子", "看过的商品"),

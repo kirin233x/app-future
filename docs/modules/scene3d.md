@@ -2,15 +2,14 @@
 
 **职责**：在页面里显示一个可以转动的 3D 模型，换贴图、开合部件、换背景、点按识别、在模型上放标签。引擎：Android / iOS 用 Filament，鸿蒙用系统的 ArkGraphics 3D，三端共用同一份模型。
 
-用在三处，都是同一台示例车模（`CAR_MODEL`），上线前要换：
+用在两处，都是同一台示例车模（`CAR_MODEL`），上线前要换：
 
 | 页面 | 内容 |
 |---|---|
 | 爱车页（`VehicleDashboard`） | 车辆名、续航、电量、异常提醒盖在画面上；控车按钮、空调、位置在下面的卡片里 |
-| 车辆控制页（`VehicleControlPage`） | 竖线把控车文字连到各个部件，点文字就控车 |
 | 工具箱「3D 车模」（`CarModelDemoPage`） | 开关车门（模拟）、涂装、换场景 |
 
-前两个页面共用 `CarStagePage`：画面从屏幕最上面铺下来；手指在画面上转车、缩放，在卡片上滚动页面；顶栏一开始全透明，往上滑才慢慢有底色；宽屏时画面固定在左边。
+爱车页的排法在 `CarStagePage`：画面从屏幕最上面铺下来；手指在画面上转车、缩放，在卡片上滚动页面；顶栏一开始全透明，往上滑才慢慢有底色；宽屏时画面固定在左边。
 
 模型和场景怎么做，见 [车模规范](../guide/car-model-spec.md)。
 
@@ -61,7 +60,7 @@ scene.pick(x, y)                                     // 拖图片松手时查落
 - 盖在画面上的文字放进 `FadeOnScroll`，往上滑时淡出，不和顶栏叠在一起。
 - 天空盒要和页面融为一体：浅色用 `env/bright`（背景就是浅色页面的底色），深色用 `env/night`，边缘再叠一层到 `AppColors.pageBg` 的渐变，`CarStage` 已经按深浅色选好。背景上要放文字，不能有灯箱和明显的地平线：`environments.mjs` 里用 `sky` 单独画背景，不影响车漆上的反光。
 - 车上的文字用 `CarCallouts`（`ui/car/CarStage.kt`）：竖线从部件拉到车顶上方，文字排成一行、互相让开，不压在车身上。不要直接把标签放在部件的位置。
-- 控车文字和按钮是同一套 `ControlSpec`（`spots` 写它指向哪个标签点），一样要确认和验证（见 [verify.md](verify.md)）。车动不动只看车况：`status.openParts(now)` 变了才改 `rotations`，不能点了就直接播动画。现在只有后备箱会动；车况和指令里**没有单个车门**，要先和后端定。
+- 车动不动只看车况：`status.openParts(now)` 变了才改 `rotations`，不能点了就直接播动画。现在只有后备箱会动；车况和指令里**没有单个车门**，要先和后端定。
 
 ## KRScene3DView 协议
 
@@ -100,8 +99,8 @@ scene.pick(x, y)                                     // 拖图片松手时查落
 ## 测试
 
 - 镜头、贴图合成：`androidApp` 的 `OrbitCameraTest`、`SceneCanvasTest`。
-- 爱车页和车辆控制页（画面上滑动只转车、卡片上滑动只滚页面、滚动时不出帧、滑远再回来不重新加载、点车不跳转、每个角度都不被挡住、控车文字不重叠不压车、点文字控车、高风险先确认）：`CarStageTest`。
-- 工具箱的演示页（开关门、拖图片、换场景、不动时不出帧、设备不支持）：`CarModelPageTest`。
+- 爱车页（画面上滑动只转车、卡片上滑动只滚页面、滚动时不出帧、滑远再回来不重新加载、点车不跳转、每个角度都不被挡住、控车先确认）：`CarStageTest`。
+- 工具箱的演示页（开关门、标签不重叠不压部件、拖图片、换场景、不动时不出帧、设备不支持）：`CarModelPageTest`。
 - 清单、涂装、撤销：`shared-domain` 的 `LiveryTest`、`LiveryEditorTest`。
 - 真实画面：`tools/car-model/render.mjs` 在电脑上用 iOS 同一份渲染核心出图，写法见 [车模规范](../guide/car-model-spec.md) 第 7 节。
 

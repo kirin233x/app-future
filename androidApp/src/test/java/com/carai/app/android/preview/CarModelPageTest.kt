@@ -1,6 +1,7 @@
 package com.carai.app.android.preview
 
 import android.content.Intent
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import com.carai.app.android.KuiklyRenderActivity
@@ -18,6 +19,7 @@ import org.robolectric.Robolectric
 internal class CarModelPageTest : PageTest() {
     private val original = KRScene3DView.createRenderer
     private lateinit var scene: FakeSceneRenderer
+    private lateinit var surface: View
     private lateinit var root: View
 
     @After
@@ -44,7 +46,7 @@ internal class CarModelPageTest : PageTest() {
     }
 
     private fun openWithScene(done: () -> Unit) {
-        KRScene3DView.createRenderer = { surface, _ -> FakeSceneRenderer(surface).also { scene = it } }
+        KRScene3DView.createRenderer = { s, _ -> surface = s; FakeSceneRenderer(s).also { scene = it } }
         open { advanceUntil { "左车门, 打开" in descriptions() }; advance(700); done() }
         assertTrue(scene.destroyed)
     }
@@ -62,6 +64,22 @@ internal class CarModelPageTest : PageTest() {
         advanceUntil { "左车门, 打开" in descriptions() }
         assertEquals(0f, scene.turned["door_l"])
     }
+
+    /** 标签排在部件的上方，互相不重叠，也不出画面 */
+    @Test
+    fun labelsSitAboveThePartsWithoutOverlapping() = openWithScene {
+        val labels = views().filter { it.contentDescription?.endsWith(", 打开") == true }.map(::box).sortedBy { it.left }
+        assertTrue("标签太少：${descriptions()}", labels.size >= 2)
+        labels.zipWithNext { a, b -> assertTrue("文字重叠 $a $b", a.right < b.left) }
+        val stage = box(surface)
+        // 引擎盖是这几个标签里指得最高的
+        val hood = stage.top + checkNotNull(scene.project(floatArrayOf(0f, 0.78f, 1.75f)))[1]
+        labels.forEach { assertTrue("文字压在部件上：$it，引擎盖 $hood", it.bottom < hood) }
+        labels.forEach { assertTrue("超出画面：$it 不在 $stage 里", stage.contains(it)) }
+    }
+
+    private fun views(v: View = root): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { views(g.getChildAt(it)) } }.orEmpty())
+    private fun box(v: View) = IntArray(2).also(v::getLocationInWindow).let { (x, y) -> Rect(x, y, x + v.width, y + v.height) }
 
     @Test
     fun openingADoorKeepsTheAngleTheUserTurnedTo() = openWithScene {

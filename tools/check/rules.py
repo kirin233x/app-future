@@ -63,7 +63,7 @@ PATTERNS = [
     (SHARED, r'^\s*(internal |public )?expect\s', '平台能力走 SPI + KR*Module，不用 expect / actual', ('uikit/bridge/KuiklyThread.kt',)),
     # 插画、GenUI 的样式表、组件演示本来就需要固定颜色
     ((UI,), r'\bColor\(0x', '颜色用 AppColors，否则深色和主题包会失效',
-     ('ui/car/CarArt.kt', 'ui/car/VehicleControlPage.kt', 'ui/genui/', 'ui/toolbox/', 'ui/demo/')),
+     ('ui/car/CarArt.kt', 'ui/genui/', 'ui/toolbox/', 'ui/demo/')),
     ((UI,), r'\brememberCoroutineScope\b', '用 rememberSafeScope，未捕获异常不会让页面停住', ()),
     ((UI,), r'\bvehicleRepository\b', '车辆数据只从 graph.vehicles 取', ()),
     ((UI,), r'\bapiClient\b|\bHttpClient\(|\bRemote\w+Repository\(', '页面不直接发请求，用 graph.xxxRepository', ('ui/demo/',)),

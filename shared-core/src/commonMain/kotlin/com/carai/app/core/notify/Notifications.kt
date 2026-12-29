@@ -61,7 +61,7 @@ interface NotificationService {
 /**
  * 通知门面。
  * ```
- * core.notifications.show(LocalNotification("cmd-$id", "车辆已锁好", "3 分钟前远程上锁", NotifyChannel.VEHICLE, "carai://vehicle_control"))
+ * core.notifications.show(LocalNotification("cmd-$id", "车辆已锁好", "3 分钟前远程上锁", NotifyChannel.VEHICLE, "carai://home?tab=car"))
  * core.notifications.requestPermission()   // 在用户能理解用途的时机调用，不要一启动就弹
  * ```
  * 推送令牌由 [refreshToken] 取得，变化后由业务层上报到服务端（domain 的 PushRegistrar）。

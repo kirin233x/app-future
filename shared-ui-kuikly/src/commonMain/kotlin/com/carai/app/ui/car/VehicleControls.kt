@@ -20,28 +20,22 @@ import com.carai.app.domain.router.AgreementRequired
 import com.carai.app.domain.router.LoginRequired
 import com.carai.app.domain.router.VehicleRequired
 import com.carai.app.domain.vehicle.ControlCommand
-import com.carai.app.domain.vehicle.FeatureGroup
 import com.carai.app.domain.vehicle.Freshness
 import com.carai.app.domain.vehicle.StatusPart
-import com.carai.app.domain.vehicle.Support
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.domain.vehicle.VehicleFeature
 import com.carai.app.domain.vehicle.VehicleStatus
-import com.carai.app.domain.vehicle.blocked
 import com.carai.app.domain.vehicle.freshness
 import com.carai.app.domain.vehicle.isCommandUnknown
 import com.carai.app.domain.vehicle.isOn
 import com.carai.app.domain.vehicle.of
 import com.carai.app.domain.vehicle.reportedAt
-import com.carai.app.domain.vehicle.support
 import com.carai.app.domain.vehicle.supports
 import com.carai.app.ui.common.approve
 import com.carai.app.uikit.components.ActionButton
-import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.PageDots
 import com.carai.app.uikit.components.SheetAction
-import com.carai.app.uikit.components.SwitchItem
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.icons.IconData
 import com.carai.app.uikit.router.Router
@@ -78,20 +72,18 @@ internal class ControlSpec(
     /** 开关状态来自车况的哪一块；没有开关状态的不用写 */
     val part: StatusPart? = null,
     val name: () -> String = { "" },
-    /** 在 3D 车上指向哪里，见车模清单的 anchors；没有的只在按钮里出现 */
-    val spots: List<String> = emptyList(),
 )
 
-private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) i18n("car_locked") else i18n("car_unlocked") }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked }, StatusPart.DOORS, { i18n("car_door_lock") }, listOf("door_l", "door_r"))
-private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) i18n("car_climate_at", Formats.temperature(it.acTargetCelsius)) else i18n("car_climate") }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn }, StatusPart.CLIMATE, { i18n("car_climate") }, listOf("cabin"))
-private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("car_windows_open") else i18n("car_windows") }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen }, StatusPart.DOORS, { i18n("car_windows") }, listOf("window_l", "window_r"))
-private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen }, StatusPart.DOORS, { i18n("car_trunk") }, listOf("trunk"))
+private val lock = ControlSpec(AppIcons.LOCK, { if (it.locked) i18n("car_locked") else i18n("car_unlocked") }, ControlCommand.UNLOCK, ControlCommand.LOCK, { !it.locked }, StatusPart.DOORS, { i18n("car_door_lock") })
+private val ac = ControlSpec(AppIcons.AC, { if (it.acOn) i18n("car_climate_at", Formats.temperature(it.acTargetCelsius)) else i18n("car_climate") }, ControlCommand.AC_ON, ControlCommand.AC_OFF, { it.acOn }, StatusPart.CLIMATE, { i18n("car_climate") })
+private val window = ControlSpec(AppIcons.WINDOW, { if (it.windowsOpen) i18n("car_windows_open") else i18n("car_windows") }, ControlCommand.WINDOW_OPEN, ControlCommand.WINDOW_CLOSE, { it.windowsOpen }, StatusPart.DOORS, { i18n("car_windows") })
+private val trunk = ControlSpec(AppIcons.TRUNK, { if (it.trunkOpen) i18n("car_trunk_open") else i18n("car_trunk") }, ControlCommand.TRUNK_OPEN, ControlCommand.TRUNK_CLOSE, { it.trunkOpen }, StatusPart.DOORS, { i18n("car_trunk") })
 private val find = ControlSpec(AppIcons.FIND_CAR, { i18n("car_find") }, ControlCommand.FIND)
 
-/** 这辆车能用的按钮，常用的排前面。空调有自己的卡片，不在里面。[modes] 哨兵、宠物、露营也做成按钮 */
-internal fun vehicleControls(vehicle: Vehicle, modes: Boolean): List<ControlSpec> =
+/** 这辆车能用的按钮，常用的排前面。空调有自己的卡片，不在里面 */
+internal fun vehicleControls(vehicle: Vehicle): List<ControlSpec> =
     listOf(lock, window, trunk, find).filter { vehicle.supports(it.on) } +
-        VehicleFeature.entries.filter { vehicle.supports(it) && (modes || it.group == FeatureGroup.COMFORT) }
+        VehicleFeature.entries.filter { vehicle.supports(it) }
             .map { f -> ControlSpec(f.icon, { f.label }, f.on, f.off, { it.isOn(f) }, StatusPart.FEATURES, { f.label }) }
 
 internal val VehicleFeature.icon: IconData
@@ -116,27 +108,6 @@ internal val ControlCommand.icon: IconData
         else -> AppIcons.FIND_CAR
     }
 
-/** 这款车支持的模式，每个一行开关；升级系统后才有的也列出来，不能点。现在不能开的写明原因 */
-@Composable
-internal fun VehicleModes(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long) {
-    val modes = VehicleFeature.entries.filter { it.group == FeatureGroup.MODE && vehicle.support(it) != Support.No }
-    if (modes.isEmpty()) return
-    val running = runningCommands(graph, vehicle.vin)
-    val control = rememberVehicleControl(graph)
-    val freshness = status.freshness(StatusPart.FEATURES, now)
-    CellGroup(i18n("car_vehicle_modes")) {
-        modes.forEach { f ->
-            val on = freshness != Freshness.UNKNOWN && status.isOn(f)
-            val blocked = vehicle.blocked(if (on) f.off else f.on, status, now)
-            SwitchItem(
-                if (freshness == Freshness.LIVE) f.label else withTime(f.label, status, StatusPart.FEATURES), on, { control(if (it) f.on else f.off, null) },
-                description = blocked?.message ?: f.description,
-                enabled = blocked == null, loading = f.on in running || f.off in running,
-            )
-        }
-    }
-}
-
 /** 点了一个控车按钮：现在的状态是实时的就反过来，不确定的让用户选 */
 @Composable
 private fun rememberToggle(graph: AppGraph, status: VehicleStatus, now: Long): (ControlSpec) -> Unit {
@@ -153,24 +124,6 @@ private fun rememberToggle(graph: AppGraph, status: VehicleStatus, now: Long): (
 }
 
 private fun ControlSpec.live(status: VehicleStatus, now: Long) = part == null || status.freshness(part, now) == Freshness.LIVE
-
-/** 3D 车上的控车文字，和按钮是同一套指令、同样要确认 */
-@Composable
-internal fun vehicleCallouts(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long): List<CarCallout> {
-    val running = runningCommands(graph, status.vin)
-    val toggle = rememberToggle(graph, status, now)
-    return listOf(lock, ac, window, trunk).filter { vehicle.supports(it.on) }.map { spec ->
-        val live = spec.live(status, now)
-        val on = live && spec.isOn(status)
-        val action = when {
-            !live -> i18n("car_choose_action")
-            spec === lock -> (if (on) spec.off else spec.on).label
-            spec === ac -> i18n(if (on) "car_turn_off" else "car_turn_on")
-            else -> i18n(if (on) "ui_close" else "ui_open")
-        }
-        CarCallout(spec.spots, if (live) spec.label(status) else i18n("car_as_of", spec.name(), i18n("car_unknown")), action, spec.on in running || spec.off in running) { toggle(spec) }
-    }
-}
 
 /** 空调的开关，和按钮一样：不确定现在开没开时让用户选 */
 @Composable

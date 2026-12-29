@@ -39,7 +39,7 @@ import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
- * 有 3D 车的页面，爱车页和车辆控制页共用：画面从屏幕最上面铺下来，顶栏盖在上面，下面是卡片。
+ * 爱车页有 3D 车时的排法：画面从屏幕最上面铺下来，顶栏盖在上面，下面是卡片。
  * - 手指放在画面上是转车，放在卡片上是滚动，画面跟着页面一起走。
  * - 顶栏一开始全透明，往上滑时慢慢出现底色，卡片滑到它下面时正好不透明。
  * - 宽屏：画面固定占左半边，卡片在右边滚动。
@@ -86,15 +86,15 @@ internal fun CarStagePage(
  */
 internal class StageArea(val header: Dp, val top: Dp, val split: Boolean, val scrolled: () -> Float)
 
-/** 盖在画面上的文字，往上滑时淡出，不和顶栏叠在一起；看不见以后也点不到。[pinned] 淡出时留在原地 */
+/** 盖在画面上的文字，往上滑时淡出，不和顶栏叠在一起；看不见以后也点不到 */
 @Composable
-internal fun FadeOnScroll(area: StageArea, modifier: Modifier = Modifier, pinned: Boolean = false, content: @Composable () -> Unit) {
+internal fun FadeOnScroll(area: StageArea, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val distance = with(LocalDensity.current) { FADE.toPx() }
     val shown by remember(area.split, distance) { derivedStateOf { area.split || area.scrolled() < distance } }
     if (!shown) return
     val fade = if (area.split) Modifier else Modifier.graphicsLayer {
         val y = area.scrolled().coerceAtMost(distance)
-        if (pinned) translationY = y
+        translationY = y // 淡出时留在原地
         alpha = 1f - y / distance
     }
     Box(modifier.then(fade)) { content() }

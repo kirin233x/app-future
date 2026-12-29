@@ -9,7 +9,7 @@ import com.carai.app.core.web.WebModule
 import com.carai.app.core.web.WebScopes
 import kotlinx.coroutines.flow.map
 
-/** 车辆信息，只读。控车不开放给网页：需要时打开 App 的控车页 */
+/** 车辆信息，只读。控车不开放给网页：需要时打开 App 的爱车页 */
 class VehicleWebModule(private val vehicles: VehicleManager) : WebModule {
     override val methods = listOf(
         WebMethod("vehicle.current", WebScopes.VEHICLE, "当前车辆：{name, model, plate}，车牌脱敏；没有车返回 null") {

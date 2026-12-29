@@ -1,8 +1,17 @@
 package com.carai.app.ui.main
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.router.AgreementRequired
+import com.carai.app.domain.router.LoginRequired
+import com.carai.app.domain.router.VehicleRequired
+import com.carai.app.ui.car.ControlSheet
 import com.carai.app.ui.common.UpdatePrompt
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppButton
@@ -26,6 +35,8 @@ import com.tencent.kuikly.compose.ui.unit.dp
 @Composable
 internal fun SafeHome(graph: AppGraph, topInset: Float, bottomInset: Float) {
     UpdatePrompt(graph)
+    var controls by remember { mutableStateOf(false) }
+    ControlSheet(graph, controls) { controls = false }
     Column(
         Modifier.fillMaxSize().background(AppColors.pageBg).padding(top = topInset.dp, bottom = bottomInset.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
@@ -35,7 +46,9 @@ internal fun SafeHome(graph: AppGraph, topInset: Float, bottomInset: Float) {
             actionText = i18n("main_safe_exit"), onAction = graph.core.startup::exitSafeMode, fillPage = false,
         )
         Column(Modifier.widthIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-            AppButton(i18n("car_vehicle_controls"), variant = ButtonVariant.Secondary) { Router.push(Pages.VEHICLE_CONTROL) }
+            AppButton(i18n("car_vehicle_controls"), variant = ButtonVariant.Secondary) {
+                if (Router.ensure(LoginRequired, AgreementRequired(Agreements.CAR_CONTROL), VehicleRequired)) controls = true
+            }
             AppButton(i18n("common_feedback"), variant = ButtonVariant.Text) { Router.push(Pages.FEEDBACK) }
         }
     }
