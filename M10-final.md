@@ -87,7 +87,7 @@
 
 都在 `shared-domain` 的助手里。新增参数都有默认值，旧写法不用改：`QueryOutput(scope, doubts, strict)`、`DataField(observed, say, level, levelPath)`、`CloudAgent(owner)`、`AssistantRegistry.facts`。`Claim` 改了写法（第一个参数是 `path`，另加 `roots`、`implied`、`words`、`instead`），仓库里的都已迁移。`shared-core`、`shared-uikit`、宿主、构建脚本都没有动。
 
-**给云端的数据多了一项**：`order_latest` 以前只在手机上显示，现在把最近一笔订单的**状态和金额**交给大模型，否则订单的说法没有数据可以核对。商品名、收件人、运单号仍然不给。
+**给云端的数据多了一项**：`order_latest` 以前只在手机上显示，现在把最近一笔订单的**状态和金额**交给大模型，否则订单的说法没有数据可以核对。商品名、收件人、运单号仍然不给。用户已同意（2026-12-29）。
 
 ## 4. 风险和退路
 

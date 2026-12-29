@@ -93,7 +93,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | 助手接真实模型 | 换成获准的模型后按 [assistant-data](guide/assistant-data.md) 第 4 节盲测，没过之前可以关掉 `assistant_cloud_cards_enabled` |
 | 解锁诊断和提醒 | 后端提供控车失败的标准原因码、用车记录和本机操作编号的对应关系、走近车和钥匙开锁的记录；没有时多数失败只能说「原因不能确定」（[assistant](modules/assistant.md)） |
 | 相册权限 | Android、iOS 直接读相册；上架 Google Play 要填权限用途说明，见 [media](modules/media.md) |
-| 隐私协议要写明 | 读取相册里的照片和视频、安装标识 `deviceId`（同意后随接口发送，不含硬件信息）、本机保存浏览记录（`domain/user/BrowsingHistory.kt`）、助手把原话和查询结果发给云端大模型（[assistant](modules/assistant.md)）、评价和帖子图片会上传 |
+| 隐私协议要写明 | 读取相册里的照片和视频、安装标识 `deviceId`（同意后随接口发送，不含硬件信息）、本机保存浏览记录（`domain/user/BrowsingHistory.kt`）、助手把原话和查询结果发给云端大模型（[assistant](modules/assistant.md)）、评价和帖子图片会上传；用云端助手时，最近一笔订单的状态和金额会发给大模型服务商（不含商品名、收件人、运单号） |
 | 充电设置的行为说明 | `car/ChargeSettingsPage.kt` 里的说明文字是按常见做法写的，要和车端实际行为核对 |
 | 英文版 | 业务页面都有英文。还缺协议正文（法务提供）、助手对话（只支持中文）、登录校验提示；帖子、商品、菜单等内容要后端按 `Accept-Language` 返回（[i18n](modules/i18n.md)） |
 | 匿名评价 | 由服务端隐藏真实用户，App 收到什么就显示什么（[business](modules/business.md)） |
