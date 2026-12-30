@@ -61,6 +61,7 @@ UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[
 | `OHOS SDK is not found` | `OHOS_SDK_HOME` 要指到 `sdk/default/openharmony` 这一层 |
 | DevEco 提示缺少 `libshared.so` | 没跑 `build_shared.sh`，或 Windows 上没手动拷贝（见 README） |
 | 鸿蒙报 `Bytecode HAR ... not supported when useNormalizedOHMUrl is not true` | `ohosApp/build-profile.json5` 的 product 里要有 `buildOption.strictMode.useNormalizedOHMUrl: true`（已配好）；DevEco 自动签名改写文件后确认它还在 |
+| 鸿蒙 release 报 `garbage collector is thrashing` 或内存不足 | 用 `./ohosApp/build_shared.sh release` 打包，它给 8 GB；还不够就 `GRADLE_MEMORY=12g ./ohosApp/build_shared.sh release` |
 | 鸿蒙改了 Kotlin 但没生效 | 要重跑 `build_shared.sh` |
 | `pod install` 报找不到 shared framework | 先 `./gradlew :shared-umbrella:generateDummyFramework` |
 | 链接报重复符号 / 找不到 `KRXxxModule` | iOS 增删文件后没重新生成工程 |
