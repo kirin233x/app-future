@@ -121,6 +121,7 @@ python3 tools/release/check.py android
 | `CarControlsTest`（androidApp） | 爱车页控车：两排、左滑翻页，空调开关和调温面板，安全模式的控车面板，图标跟随主题包 |
 | `UnlockNoticeCardTest`（androidApp） | 断网时点两次解锁，爱车页出现提醒，点「已解决」收起 |
 | `PagePreviewTest.keyboardDoesNotCoverTheField`（androidApp） | 键盘弹起后输入框露在键盘上方，收起后页面恢复 |
+| `KRLottieViewTest`（androidApp） | Lottie 动画循环、暂停、只播一次的回调、停在指定进度、文件不存在或损坏时报错 |
 | `KRAppWebViewTest`（androidApp） | 键盘弹起时网页只让出被挡住的部分 |
 | `AlbumReaderTest`、`MediaPickerPageTest`（androidApp） | 读相册的分页、筛选、压缩、超大视频，不能读别的应用的内容；选满后不能再选，没有权限时引导去设置，回来自动刷新 |
 | `HostResultsTest`（androidApp） | 选图时，图片读完之前代理页不关（关了读取授权会被收回） |
@@ -182,6 +183,7 @@ python3 tools/release/check.py android
 | 开屏 / 弹窗 | 装好第一次打开：没有开屏，有活动弹窗；等 10 秒后杀掉再开：出现开屏，倒计时、跳过、点开都试一下；再开一次：不再出现 |
 | 桌面小组件 | 长按桌面添加「车况」→ 显示提示或车况；App 里锁车 / 解锁后回桌面看有没有变；点一下打开爱车页；退出登录后变成「登录后查看车况」；切深色看颜色 |
 | 生物识别 / 定位 | 成功、取消、拒绝权限各一次 |
+| Lottie 动画 | 工具箱 → Lottie 动画：三端画面一致，暂停后接着播，只播一次的能重播，拖滑块画面跟着走，切后台再回来不重播已播完的 |
 | 视频播放 | 播放自动横屏，切后台暂停，返回恢复竖屏 |
 | 外观 | 切深色、主题色、最大字号、英文 → 无截断、无白块 |
 | 折叠屏 | 展开、合上、半折 → 布局切换且页面状态不丢，折痕处没有内容 |

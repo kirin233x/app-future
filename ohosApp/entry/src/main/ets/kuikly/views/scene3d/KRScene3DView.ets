@@ -1,10 +1,8 @@
 import { KRAny, KRRecord, KuiklyRenderBaseView, KuiklyRenderCallback } from '@kuikly-open/render';
 import { ComponentContent, FrameCallback } from '@kit.ArkUI';
-import { util } from '@kit.ArkTS';
-import { fileIo } from '@kit.CoreFileKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Scene } from '@kit.ArkGraphics3D';
-import { AppGlobal } from '../../AppGlobal';
+import { readText } from '../PackageFile';
 import { OrbitCamera, SceneCamera, vec3 } from './OrbitCamera';
 import { EnvironmentInfo, Scene3DRenderer, SceneRotation } from './Scene3DRenderer';
 import { SceneCanvas, SceneTexture } from './SceneCanvas';
@@ -39,19 +37,6 @@ class NextFrame extends FrameCallback {
 @Observed
 class SceneHolder {
   scene: Scene | null = null;
-}
-
-/** 绝对路径从本地读，其余从安装包读 */
-async function readText(path: string): Promise<string> {
-  if (path.startsWith('/')) {
-    return await fileIo.readText(path);
-  }
-  try {
-    const bytes = await AppGlobal.context!.resourceManager.getRawFileContent(path);
-    return util.TextDecoder.create('utf-8').decodeToString(bytes);
-  } catch (e) {
-    throw new Error(`安装包里没有 ${path}，先运行 ohosApp/build_shared.sh 再打包。${String(e)}`);
-  }
 }
 
 /** 3D 模型（共享层 Scene3D 的鸿蒙落地）。协议见 docs/modules/scene3d.md，改动需三端同步 */

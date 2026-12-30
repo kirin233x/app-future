@@ -13,7 +13,8 @@ oh-package-lock.json5
 # Kotlin 侧编出来的产物，由 build_shared.sh 拷贝，不入库
 /entry/libs/arm64-v8a/libshared.so
 /entry/src/main/cpp/libshared_api.h
-# 车模和场景，由 build_shared.sh 从仓库根目录的 assets/ 拷贝
+# 车模、场景和 Lottie 动画，由 build_shared.sh 从仓库根目录的 assets/ 拷贝
 /entry/src/main/resources/rawfile/scene3d/
+/entry/src/main/resources/rawfile/lottie/
 # 环境配置 / 大模型 key，不入库
 /entry/src/main/resources/rawfile/app_config.json

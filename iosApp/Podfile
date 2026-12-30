@@ -13,6 +13,8 @@ target 'iosApp' do
   pod 'SDWebImage', '~> 5.19'
   # 3D 车模（iosApp/Scene3D），版本与 gradle/libs.versions.toml 的 filament 一致：模型材质按版本编译
   pod 'Filament/gltfio_core', '1.72.0'
+  # Lottie 动画（共享层 AppLottie 的 iOS 落地，见 iosApp/Views/KRLottieView.m + Modules/Swift/KRLottiePlayer.swift）
+  pod 'lottie-ios', '4.6.1'
   # Kotlin 共享层：只需引入伞形模块（kotlin("native.cocoapods") 生成 shared-umbrella/shared.podspec）
   pod 'shared', :path => '../shared-umbrella'
 end

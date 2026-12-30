@@ -119,7 +119,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 - **数据**：网络、上传下载、长连接、存储（按设备 / 按账号）、安全存储、数据库、缓存、离线队列、分页、草稿、JSON
 - **登录与安全**：登录态、路由前置条件、高风险操作确认、敏感操作验证、加解密、脱敏、协议授权
 - **设备**：权限、定位、相册和拍照、扫码、录音、分享、通知、桌面小组件、生物识别、震动、拨号、剪贴板
-- **界面**：102 个组件、弹层、主题、动效、国际化、无障碍、折叠屏、表单、二维码、Markdown、3D 车模、网页
+- **界面**：109 个组件、弹层、主题、动效、国际化、无障碍、折叠屏、表单、二维码、Markdown、3D 车模、Lottie、网页
 - **运行**：日志、埋点、崩溃、性能、追踪、远程配置、实验、启动任务、事件、模块对外接口、助手
 
 最常用的几个入口：`graph.apiClient`（只在 Repository 里）、`graph.sessionManager`、`graph.vehicles`、`core.accounts.current`、`core.events`、`Router`、`LocalOverlay.current`、`rememberResource` + `StateView`、`Paginator` + `PagingList`、`i18n("…")`。

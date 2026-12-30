@@ -1,6 +1,6 @@
 # 动效规范
 
-工具箱「动效」分组里都有可以点的演示；代码在 `shared-uikit/.../motion/`。
+工具箱「动效」分组里都有可以点的演示；代码在 `shared-uikit/.../motion/`；用这些组件拼出来的用车场景（行驶、空调、体检、翻卡、扇形菜单、卡片堆）在 `ui/toolbox/catalog/MotionSceneDemos.kt`，可以直接抄。
 
 ## 原则
 
@@ -30,6 +30,7 @@
 | 正在搜索 / 下发 | `PulseRings` | |
 | 充电进度、油量 | `WaveFill` | 流动 = 进行中 |
 | 加入购物车 | `FlyLayer` | 落地后数字再加一 |
+| 设计师做好的复杂动画（插画、品牌动画） | `AppLottie("lottie/xxx.json")` | 上面的组件做不出来才用；对导出文件的要求见 [native-view](../modules/native-view.md) |
 | 自定义循环 | `NativeLoop` | 起点和终点要看起来一样 |
 | 加载内容 | `Skeleton`，形状与真实内容一致 | 不要整页转圈 |
 | 页面跳转 | 路由转场（右滑 / 底部 / 淡入） | `RouteMeta.transition` |

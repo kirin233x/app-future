@@ -591,6 +591,7 @@ AppGuide("car.header", ready = status != null, steps = listOf(GuideStep(anchor, 
 | **翻转卡片** `rotationY` | 正面转到侧边再换背面，两段各 150 毫秒 | `motion_flip` |
 | **扇形菜单** `MotionCurve.delayed` | 按钮依次弹出，收起时一起回去 | `motion_fan_menu` |
 | **滑动卡片堆** `Animatable + draggable` | 跟手拖动，松手后飞走或弹回，下面一张顶上来 | `motion_card_stack` |
+| **Lottie 动画** `AppLottie` | 播放设计师导出的 .json 动画，三端原生渲染 | `lottie` |
 
 <details><summary>示例代码</summary>
 
@@ -648,6 +649,10 @@ rememberNativeMotion(open, if (open) MotionCurve.Bouncy.delayed(i * 40) else Mot
 // 滑动卡片堆
 val x = remember { Animatable(0f) }
 Modifier.draggable(rememberDraggableState { scope.launch { x.snapTo(x.value + it) } }, Orientation.Horizontal, onDragStopped = { settle() })
+
+// Lottie 动画
+AppLottie("lottie/charging.json", Modifier.size(120.dp))
+AppLottie("lottie/success.json", Modifier.size(96.dp), loop = false, onFinish = { Router.back() })
 ```
 </details>
 <!-- catalog:end -->

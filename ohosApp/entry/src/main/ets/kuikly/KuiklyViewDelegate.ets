@@ -20,6 +20,7 @@ import { KRShareModule } from './modules/KRShareModule';
 import { KRAudioModule } from './modules/KRAudioModule';
 import { KRStorageModule } from './modules/KRStorageModule';
 import { KRAppWebView } from './views/KRAppWebView';
+import { KRLottieView } from './views/KRLottieView';
 import { KRScene3DView } from './views/scene3d/KRScene3DView';
 
 /** 注册自定义 View / Module。Module 名必须与共享层 Module.moduleName() 一致 */
@@ -33,6 +34,7 @@ export class KuiklyViewDelegate extends IKuiklyViewDelegate {
     const map: Map<string, KRRenderViewExportCreator> = new Map();
     map.set(KRAppWebView.VIEW_NAME, () => new KRAppWebView());
     map.set(KRScene3DView.VIEW_NAME, () => new KRScene3DView());
+    map.set(KRLottieView.VIEW_NAME, () => new KRLottieView());
     return map;
   }
 

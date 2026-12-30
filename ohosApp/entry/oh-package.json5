@@ -10,6 +10,8 @@
     "@kuikly-open/render": "2.32.0",
     // 原生 KV（共享层 KeyValueStore 的实现，见 ets/kuikly/modules/KRKVModule.ets）
     "@tencent/mmkv": "2.4.3",
+    // Lottie 动画（共享层 AppLottie 的实现，见 ets/kuikly/views/KRLottieView.ets）
+    "@ohos/lottie": "2.0.38",
     "libentry.so": "file:./src/main/cpp/types/libentry"
   }
 }

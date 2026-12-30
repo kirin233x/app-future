@@ -55,7 +55,8 @@
 | 时间 | 注入 `AppClock`，不要直接 `Clock.System.now()`；`DateTimes.format/parse/relative` | [util](modules/util.md) |
 | 工具 | `Debouncer/Throttler`、`Modifier.throttleClick`、`Validators`、`Ids.uuid()`、`Codec` | [util](modules/util.md) |
 | Markdown | 显示用 `MarkdownText(text, streaming)`，解析用 `core.markdown.Markdown`（纯 Kotlin）；内容不可信：HTML 不解释，链接按外部链接处理，图片只加载 `imageHosts` 里的域名 | [markdown](modules/markdown.md) |
-| 组件 | 102 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；失败提示用 `overlay.showError(error)`；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](modules/components.md)、[规范](guide/component-guidelines.md) |
+| 组件 | 109 个，**写 UI 前先到工具箱 / 文档里找有没有现成的**；失败提示用 `overlay.showError(error)`；弹层一律 `LocalOverlay` 或 `visible` 控制的组件，不自己画 | [components](modules/components.md)、[规范](guide/component-guidelines.md) |
+| Lottie 动画 | `AppLottie("lottie/xxx.json", Modifier.size(..))`，文件放 `assets/lottie/`；简单动效先用 `uikit.motion` | [native-view](modules/native-view.md) |
 | 3D 车模 | `Scene3D(..)` 只认识节点和材质，车模清单、涂装、撤销在 `domain/vehicle/livery`；必须处理 `scene.error`（换平面图）；换模型按 [车模规范](guide/car-model-spec.md)；爱车页用 `CarStage`，车上的标签用 `CarCallouts` | [scene3d](modules/scene3d.md) |
 | 表单 | `class MyForm : AppFormState()` + `field(初始值, Rules.required(..), Rules.mobile())`，提交前 `validate()` | [components](modules/components.md) |
 | 二维码 / 条形码 | 显示用 uikit 的 `QrCode`；编码是 `core.qrcode` | [components](modules/components.md) |

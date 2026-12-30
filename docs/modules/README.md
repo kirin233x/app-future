@@ -46,7 +46,7 @@
 | 性能监控 | `core.perf` | [perf.md](perf.md) |
 | 全链路追踪 | `core.trace`（`core.tracer`） | [trace.md](trace.md) |
 | 原生桥接协议（全部 Module、两条通道） | `core.bridge` + `uikit.bridge` + 三端 `KR*Module` | [bridge.md](bridge.md) |
-| 原生视图（视频 / 内嵌网页） | `uikit.components.media` + 三端宿主 | [native-view.md](native-view.md) |
+| 原生视图（视频 / 内嵌网页 / Lottie） | `uikit.components.media` + 三端宿主 | [native-view.md](native-view.md) |
 | 草稿、最近使用、位置恢复 | `core.recent` | [storage.md](storage.md) |
 | 前后台、内存压力 | `core.lifecycle` | [util.md](util.md) |
 | 表单校验 | `core.form` + `uikit.components.input` | [components.md](components.md)「输入与控件」 |

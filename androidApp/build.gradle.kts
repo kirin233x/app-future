@@ -35,7 +35,7 @@ android {
         buildConfigField("String", "LLM_MODEL", "\"${llmProp("llm.model")}\"")
     }
 
-    // 三端共用的车模和场景，在安装包里的路径是 scene3d/...
+    // 三端共用的车模、场景和 Lottie 动画，在安装包里的路径是 scene3d/...、lottie/...
     sourceSets["main"].assets.srcDir(rootProject.file("assets"))
 
     buildFeatures {
@@ -96,6 +96,8 @@ dependencies {
     implementation(libs.filament.gltfio)
     // 只用它读环境光文件；它声明的协程版本更高，不跟着升级
     implementation(libs.filament.utils) { isTransitive = false }
+    // Lottie 动画（view/KRLottieView）
+    implementation(libs.lottie)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
 }

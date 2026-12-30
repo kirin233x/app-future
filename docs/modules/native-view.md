@@ -1,4 +1,4 @@
-# 原生视图（视频、内嵌网页）
+# 原生视图（视频、内嵌网页、Lottie 动画）
 
 **职责**：把系统自带的界面能力（播放器、浏览器内核）嵌进 Kuikly 页面。没有界面的能力走 Module，见 [bridge.md](bridge.md)。
 
@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | `AppVideo` | Kuikly 内置 `VideoView`（`KRVideoView`），由宿主提供播放器 | `view/SystemVideoView.kt`（MediaPlayer + TextureView），`MainApplication` 注册 | `Views/KRVideoHandler.m`（AVPlayer），`+load` 自动注册 | `views/AppKRVideoAdapter.ets`（ArkUI Video），`EntryAbility` 注册 |
 | `AppWebView` | `components/media/WebNativeView.kt`（`KRAppWebView`） | `view/KRAppWebView.kt`（WebView），`KuiklyRenderActivity.registerExternalRenderView` 注册 | `Views/KRAppWebView.m`（WKWebView），类名即视图名，自动发现 | `views/KRAppWebView.ets`（ArkWeb），`KuiklyViewDelegate` 注册 |
+| `AppLottie` | `components/media/LottieNativeView.kt`（`KRLottieView`） | `view/KRLottieView.kt`（lottie-android） | `Views/KRLottieView.m` + `Modules/Swift/KRLottiePlayer.swift`（lottie-ios） | `views/KRLottieView.ets`（@ohos/lottie，Canvas） |
 | `Scene3D` | 见 [scene3d.md](scene3d.md) | `view/scene3d/`（Filament） | `Scene3D/`（Filament） | `views/scene3d/`（ArkGraphics 3D） |
 
 > 验证情况：Android、iOS 已编译；鸿蒙代码对照 Kuikly 2.32.0 渲染层编写，**尚未编译**。三端都没有上真机。
@@ -86,6 +87,33 @@ window.addEventListener('carai', e => console.log(e.detail))     // 收 App 的�
 | 方法 | `reload` `stop` `goBack` `goForward` | 无参数 |
 | | `evaluate` | 参数为脚本，回调 `{result}`：字符串原样，其他类型 JSON 文本，无值为空串 |
 
+## Lottie 动画 AppLottie
+
+```kotlin
+AppLottie("lottie/charging.json", Modifier.size(120.dp))                                        // 循环
+AppLottie("lottie/success.json", Modifier.size(96.dp), loop = false, onFinish = { Router.back() })
+AppLottie("lottie/success.json", Modifier.size(96.dp), progress = pulled)                       // 跟随下拉、滑块
+```
+
+- 文件放仓库根目录的 `assets/lottie/`，三端共用：Android 直接打进安装包，iOS 由 Xcode 工程引用整个目录，鸿蒙由 `ohosApp/build_shared.sh` 拷到 rawfile（加了文件要重跑）。也可以传下载到本地的绝对路径。
+- App 在后台、所在 Tab 没选中时自动暂停；减弱动效时停在 `stillProgress` 那一帧，不循环的照常回调 `onFinish`。
+- 打不开时显示 `fallback` 并写日志，不会崩溃。
+- 目录里的三个示例由 `python3 tools/lottie/samples.py` 生成，可以删。
+
+**给设计师的要求**：After Effects 用 Bodymovin 导出 .json；只用形状图层、路径、裁剪路径、位移 / 缩放 / 旋转 / 透明度这些基础功能，三端效果才一致；文字转成形状；图片内嵌在 json 里；不用表达式、图层效果和 3D 图层。颜色写死在文件里，不跟随深色模式，浅色深色都要看得清。每个文件都要三端真机看一遍。
+
+### KRLottieView 协议
+
+| 类型 | 名称 | 说明 |
+|---|---|---|
+| 属性 | `source` | 安装包里的相对路径，或本地绝对路径；原生端等同一批属性设置完再加载 |
+| | `loop` | 1 循环 / 0 只播一次 |
+| | `speed` | 播放速度，大于 0 |
+| | `progress` | 0–1 停在这一帧；负数表示不指定 |
+| | `playing` | 1 播放：暂停过就接着播，播完的从头播 / 0 暂停 |
+| 事件 | `onFinish` | 不循环时播完，无内容 |
+| | `onError` | `{message}`，文件不存在或内容有误 |
+
 ## 毛玻璃 GlassBackground
 
 共享层用 Kuikly 的 `BlurView`。iOS / 鸿蒙由系统合成；Android 自带实现每帧在主线程用软件画布重画背后的页面，会让滑动掉帧，所以宿主用同名的 `GlassBlurView` 替换（`KuiklyRenderActivity.registerExternalRenderView`），由 GPU 模糊。
@@ -108,6 +136,7 @@ Android 11 及以下没有 GPU 模糊，自动改用接近不透明的底色；A
 ## 测试
 
 - 地址规则：`shared-core` 的 `MediaUtilTest`。
+- Lottie：androidApp 的 `KRLottieViewTest`；`scripts/preview.sh 'component_demo?id=lottie'` 能看到真实画面（Android 渲染）。
 - 预览：`scripts/preview.sh 'component_demo?id=video' 'component_demo?id=web_view'`。预览里视频是模拟播放器，网页内容不渲染，播放器和浏览器内核必须上真机验证。
 
 ## 自定义视图属性
