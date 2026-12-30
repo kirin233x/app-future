@@ -225,7 +225,7 @@ Module 必须能在没有 Kuikly 页面时工作（宿主通道）：Android 用
 - **永远不要提交 `local.properties`、API Key、签名文件**；日志里不要打印 token / key（`LoggingInterceptor` 对大模型请求关闭了 body 日志）。
 
 ## 10. Git 约定
-- 默认分支是 `master`，不长期保留多个分支。
+- 只用 `master` 一个分支：做完并通过检查后直接合并、推送到 `master`，不长期保留其他分支。工具或环境要求先在临时分支上开发的，完成后合并到 `master` 并删掉临时分支。
 - 提交前跑 `scripts/verify.sh`。每台电脑执行一次 `scripts/setup.sh`：打开提交时的铁律检查、下载同版本的 Kuikly 源码。
 - 推送到 `master` 后，GitHub Actions（`.github/workflows/verify.yml`）会再跑一遍同样的检查。
 
