@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
+import com.carai.app.core.time.DateTimes
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.onFailure
 import com.carai.app.domain.AppGraph
@@ -74,8 +75,8 @@ import kotlinx.coroutines.launch
 
 /**
  * 爱车页的外框：顶部一行字是「车位」（开着的车、在等的车、选车），下面是选中那个的内容。
- * 打开时先看现在开的车，没有车看订单，都没有就选车；规则在 domain 的 `carSlots`
- * @param onDark 内容是深色海报时，底部导航跟着换颜色
+ * 打开时先看现在开的车，没有车看订单；规则在 domain 的 `carSlots`。「选车」是单独的全屏页，都没有的人在这里直接看到它
+ * @param onDark 内容是深色的（订单、海报）时，底部导航跟着换颜色
  */
 @Composable
 internal fun CarHome(graph: AppGraph, insets: MainInsets, onDark: (Boolean) -> Unit) {
@@ -105,14 +106,17 @@ internal fun CarHome(graph: AppGraph, insets: MainInsets, onDark: (Boolean) -> U
     // 选中的车换成了另一辆（在车库页切的、解绑了），看的还是「现在开的车」
     val slot = slots.firstOrNull { it.key == picked && it !is CarSlot.Owned } ?: slots.preferred(garage)
     val select: (CarSlot) -> Unit = {
-        if (it is CarSlot.Owned) graph.vehicles.select(it.vin)
-        picked = it.key
         graph.core.tracker.click("car_slot", mapOf("type" to it.key.substringBefore(':')))
+        if (it == CarSlot.Showroom) Router.push(Pages.CAR_MODEL)
+        else {
+            if (it is CarSlot.Owned) graph.vehicles.select(it.vin)
+            picked = it.key
+        }
     }
 
     val tabActive = LocalTabActive.current
     var posterDark by remember { mutableStateOf(false) }
-    val dark = slot == CarSlot.Showroom && posterDark
+    val dark = slot is CarSlot.Waiting || slot == CarSlot.Showroom && posterDark
     LaunchedEffect(dark) { onDark(dark) }
     LightStatusBar(dark && tabActive.value)
 
@@ -138,7 +142,7 @@ internal fun CarHome(graph: AppGraph, insets: MainInsets, onDark: (Boolean) -> U
         }
         when (slot) {
             is CarSlot.Waiting -> key(slot.key) { Reveal(from = RevealFrom.FADE) { OrderSlot(graph, slot.order, insets, header) } }
-            CarSlot.Showroom -> Reveal(from = RevealFrom.FADE) { Showroom(graph, insets.top, insets.bottom, onDark = { posterDark = it }, header = header) }
+            CarSlot.Showroom -> Reveal(from = RevealFrom.FADE) { Showroom(graph, insets.top, insets.bottom, onDark = { posterDark = it }) { header() } }
             else -> Unit
         }
     }
@@ -149,7 +153,7 @@ private fun OrderSlot(graph: AppGraph, order: CarOrder, insets: MainInsets, head
     val scope = rememberSafeScope("car_order")
     val overlay = LocalOverlay.current
     var refreshing by remember { mutableStateOf(false) }
-    CarOrderView(order, insets.top, insets.bottom, refreshing, onLeave = graph.carSale.orders::expire, header = header, onRefresh = {
+    CarOrderView(order, order.daysLeft(DateTimes.today(clock = graph.core.clock)), insets.top, insets.bottom, refreshing, onLeave = graph.carSale.orders::expire, header = header, onRefresh = {
         scope.launch {
             refreshing = true
             graph.carSale.orders.refresh().onFailure(overlay::showError)
@@ -184,6 +188,8 @@ private fun SlotHeader(graph: AppGraph, slots: List<CarSlot>, selected: CarSlot?
                 items(slots, key = { it.key }) { slot -> SlotName(slot, slot.key == selected?.key) { onSelect(slot) } }
             }
         }
+        if (selected is CarSlot.Waiting) AppIconButton(AppIcons.SHARE, i18n("car_sale_share_order"), tint = AppColors.textPrimary) { Router.push(Pages.CAR_ORDER_SHARE, mapOf("id" to selected.order.id)) }
+        if (selected == CarSlot.Showroom) AppIconButton(AppIcons.HEART, i18n("car_sale_wish"), tint = AppColors.textPrimary) { Router.push(Pages.CAR_WISHES) }
         when {
             slots.any { it !is CarSlot.Showroom } -> AppIconButton(AppIcons.GARAGE, i18n("car_home_garage"), tint = AppColors.textPrimary, onClick = onGarage)
             slots.isNotEmpty() -> Box(Modifier.throttleClick { Router.push(Pages.BIND_VEHICLE) }.height(AppDimens.touchTarget).padding(horizontal = AppDimens.space3), contentAlignment = Alignment.Center) {

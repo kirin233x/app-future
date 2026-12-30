@@ -74,8 +74,10 @@ object Pages {
     const val CAR = "car"                        // 切到某辆车再回爱车页：vin 可选
     const val CAR_BAYS = "car_bays"              // 我的车库：selected 正在看的车位；交回选中的车位 key
     const val CAR_ORDER = "car_order"            // 整车订单：id 可选，不传打开最近一张在等的
-    const val CAR_MODEL = "car_model"            // 看一款车：id 可选，不传接着上次看的
-    const val CAR_MODELS = "car_models"          // 全部车型：category 可选；pick=1 交回车型 id
+    const val CAR_MODEL = "car_model"            // 选车：id 可选；category 先看这一类；都不传接着上次看的
+    const val CAR_CONFIG = "car_config"          // 选配：model=车型 id；wish 可选，修改心愿单里的那一条
+    const val CAR_WISHES = "car_wishes"          // 心愿单
+    const val CAR_ORDER_SHARE = "car_order_share"  // 分享订单海报：id
 
     // ---- 开发工具 ----
     const val TOOLBOX = "toolbox"
@@ -116,6 +118,9 @@ object AppRoutes {
     /** 原来的车辆控制页。已经装在桌面上的快捷方式、推送里的旧链接还在用，打开爱车页 */
     private const val OLD_CONTROL = "vehicle_control"
 
+    /** 原来的全部车型页，按分类看车的链接还在用 */
+    private const val OLD_MODELS = "car_models"
+
     /** 分享出去的地址，装了 App 的人点开直接到对应页面。[path] 要能对上下面某个 RouteMeta 的 links */
     fun shareUrl(path: String): String = "https://$LINK_HOST$path"
 
@@ -126,7 +131,11 @@ object AppRoutes {
         // 首个 Kuikly 页面创建后才注册 @Page，之前无法判断
         router.pageExists = { !BridgeManager.isDidInit() || BridgeManager.isPageExist(it) }
         router.addInterceptor { request, _ ->
-            if (request.page == OLD_CONTROL) RouteDecision.Redirect(RouteRequest(Pages.HOME, mapOf("tab" to "car"))) else RouteDecision.Proceed
+            when (request.page) {
+                OLD_CONTROL -> RouteDecision.Redirect(RouteRequest(Pages.HOME, mapOf("tab" to "car")))
+                OLD_MODELS -> RouteDecision.Redirect(RouteRequest(Pages.CAR_MODEL, request.params))
+                else -> RouteDecision.Proceed
+            }
         }
         router.register(
             // 主页自己有 PrivacyGate，不需要全局的隐私协议条件
@@ -197,8 +206,11 @@ object AppRoutes {
             RouteMeta(Pages.CAR, "爱车", exported = true, requires = setOf(LoginRequired), transition = RouteTransition.FADE),
             RouteMeta(Pages.CAR_BAYS, "我的车库", transition = RouteTransition.FADE),
             RouteMeta(Pages.CAR_ORDER, "整车订单", exported = true, links = listOf("/car-orders", "/car-orders/:id"), requires = setOf(LoginRequired)),
-            RouteMeta(Pages.CAR_MODEL, "车型", exported = true, links = listOf("/models/:id")),
-            RouteMeta(Pages.CAR_MODELS, "全部车型", exported = true, links = listOf("/models"), transition = RouteTransition.FADE),
+            RouteMeta(Pages.CAR_MODEL, "选车", exported = true, links = listOf("/models", "/models/:id")),
+            RouteMeta(OLD_MODELS, "全部车型（已并入选车）", exported = true),
+            RouteMeta(Pages.CAR_CONFIG, "选配", exported = true, links = listOf("/models/:model/config")),
+            RouteMeta(Pages.CAR_WISHES, "心愿单"),
+            RouteMeta(Pages.CAR_ORDER_SHARE, "分享订单", requires = setOf(LoginRequired), transition = RouteTransition.BOTTOM),
             RouteMeta(Pages.TOOLBOX, "工具箱"),
             RouteMeta(Pages.COMPONENT_DEMO, "组件演示"),
             RouteMeta(Pages.DEBUG, "调试面板"),

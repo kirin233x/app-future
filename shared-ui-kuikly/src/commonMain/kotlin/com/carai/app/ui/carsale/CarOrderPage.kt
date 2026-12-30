@@ -10,6 +10,11 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.flatMap
+import com.carai.app.core.time.DateTimes
+import com.carai.app.uikit.components.AppIconButton
+import com.carai.app.uikit.icons.AppIcons
+import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.util.LightStatusBar
 import com.carai.app.ui.base.AppPage
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppTopBar
@@ -40,14 +45,17 @@ internal class CarOrderPage : AppPage() {
                 list.firstOrNull { it.waiting }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(i18n("car_sale_order_not_found")))
             }
         }
+        LightStatusBar(order.value != null)
         // 打开过付款、合同网页再回来，状态可能变了
         var left by remember { mutableStateOf(false) }
         val visible = rememberPageVisible()
         LaunchedEffect(visible) { if (visible && left) { left = false; order.reload() } }
         val loaded = order.value
-        if (loaded != null) CarOrderView(loaded, topInset, bottomInset + 16f, order.refreshing, order::reload, onLeave = { left = true; orders.expire() }) { BackHeader(i18n("car_sale_order_title", loaded.modelName)) }
+        if (loaded != null) CarOrderView(loaded, loaded.daysLeft(DateTimes.today(clock = graph.core.clock)), topInset, bottomInset, order.refreshing, order::reload, onLeave = { left = true; orders.expire() }) {
+            BackHeader { AppIconButton(AppIcons.SHARE, i18n("car_sale_share_order"), tint = AppColors.textPrimary) { Router.push(Pages.CAR_ORDER_SHARE, mapOf("id" to loaded.id)) } }
+        }
         else Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            AppTopBar(i18n("car_sale_contract"), topInset)
+            AppTopBar(i18n("car_sale_order_title"), topInset)
             StateView(order.loadState, onRetry = order::reload) {}
         }
     }

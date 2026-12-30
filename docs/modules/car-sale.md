@@ -1,15 +1,16 @@
 # 购车 `domain.carsale`
 
 ## 职责
-在售车型（全屏海报选车）、整车订单，以及爱车页顶部的「车位」。商城的商品订单不在这里，是 `domain.order`。
+在售车型（全屏海报选车）、选配、心愿单、整车订单，以及爱车页顶部的「车位」。商城的商品订单不在这里，是 `domain.order`。
 
-爱车页一次只看一辆车：开着的车、在等的车（整车订单）、选一辆新车。打开时先看现在开的车，没有车看订单，都没有就看选车；没登录也能选车。
+爱车页一次只看一辆车：开着的车、在等的车（整车订单）、选一辆新车。打开时先看现在开的车，没有车看订单，都没有就直接看选车；没登录也能选车。有车或有订单时，「选车」打开单独的全屏页 `car_model`。
 
 ## 从外部打开
 | 看什么 | scheme | https | 要登录 |
 |---|---|---|---|
 | 某一款车 | `carai://car_model?id=X7` | `/models/X7` | 否 |
-| 全部车型，可按分类 | `carai://car_models?category=SUV` | `/models` | 否 |
+| 选车，可先看某个分类 | `carai://car_model?category=SUV` | `/models` | 否 |
+| 选配某款车 | `carai://car_config?model=X7` | `/models/X7/config` | 否 |
 | 某张整车订单 | `carai://car_order?id=CO20261201` | `/car-orders/CO20261201` | 是 |
 | 最近一张在等的订单 | `carai://car_order` | `/car-orders` | 是 |
 | 某辆自己的车 | `carai://car?vin=<车架号>` | 不提供 | 是 |
@@ -17,20 +18,25 @@
 
 - https 地址前面加域名（现在是占位的 `app.example.com`，见 [router](router.md)「接入域名」）。
 - 要登录的，没登录时先去登录，完成后接着打开。返回都回到主页。
-- 车型 id 不分大小写；下架的提示一句，显示别的车。订单不存在、不是自己的，显示「没有找到这张订单」。
+- 以前的 `carai://car_models` 还能用，会转到选车页。
+- 车型 id 不分大小写；下架的提示一句，显示别的车。订单不存在、不是自己的，显示「未找到该订单」。
 - 车辆链接只能切到自己车库里的车。车架号是个人信息，不放进 https 链接，免得留在网站的访问日志里。
-- 「我的车库」`car_bays` 是 App 里切车用的，不对外。
+- 「我的车库」`car_bays`、心愿单 `car_wishes`、分享订单 `car_order_share` 只在 App 里用，不对外。
 
 ## 对外接口
 | 接口 | 说明 |
 |---|---|
 | `graph.carSale.models` | 全部在售车型，不用登录；`KeptData`，加载一次全 App 共用，页面里用 `rememberKept` |
 | `graph.carSale.orders: CarOrders` | 我的整车订单，全 App 一份。`waiting` 是还在等的；`ensure()` 有就直接用，`refresh()`、`load(id)` 才请求，打开付款网页前调 `expire()`；退出登录时清空 |
+| `SaleModel.quote(config)` | 按现在的选项算总价；选过的项下架了换成标配，`changed` 为 true |
+| `SaleModel.orderLink(config)` | 下定网页的地址，带选项 id，不带价格 |
+| `graph.carSale.wishes: WishList` | 心愿单：`save(quote, replaceId)`、`remove(id)`、`contains(config)`。只存在本机，按账号分开，同一套配置只留一份，最多 20 条 |
+| `CarOrder.daysLeft(today)` | 离预计交付还有几天 |
 | `CarSaleGraph.lastModel` | 上次看到哪一款，按账号记住 |
 | `carSlots(..)`、`preferred(..)`、`shownIn(..)` | 有哪些车位、先看哪个、放不下时显示哪几个 |
 | `Flags.CAR_SHOWROOM` | 远程开关，关掉后没有「选车」 |
 
-界面在 `ui/carsale`（海报、详情、订单），爱车页的外框 `CarHome` 和车库页在 `ui/main`，因为它们同时用到爱车和购车两个模块。
+界面在 `ui/carsale`（选车、选配、心愿单、订单、分享海报），爱车页的外框 `CarHome` 和车库页在 `ui/main`，因为它们同时用到爱车和购车两个模块。
 
 ## 接口约定（现在是 Mock，要后端确认）
 | 接口 | 返回 |
@@ -41,8 +47,11 @@
 
 - `stage`：`placed` 下定、`locked` 锁定、`producing` 生产、`shipping` 运输、`ready` 交付、`delivered` 已提车、`closed` 已取消。认不出的新状态照样显示订单，不显示进度。
 - `todos[].urgent`：有截止时间、不办会影响提车的才设为 true，它会出现在爱车页控车的上面。
-- `todos[].link`、`configUrl`、`contractUrl`：App 链接或网页。支付、选配、合同现在都是打开网页。
-- 价格、日期都是直接显示的文字，由服务端排好。
+- `todos[].link`、`detailUrl`、`orderUrl`、`contractUrl`：App 链接或网页。下定、支付、合同都是打开网页。
+- 下定网页收到 `model`、`trim`、`paint`、`wheel`、`interior` 五个选项 id，价格由服务端重新算。
+- `trims[].priceCents` 是整车价，`paints`、`wheels`、`interiors` 的是加价，单位都是分。没有 `trims` 或 `paints` 的车不能选配，只能预约试驾。
+- `deliveryDate` 是 `yyyy-MM-dd`，用来算还有几天；其他日期和起售价是直接显示的文字，由服务端排好。
+- `modelId`：分享订单时，二维码打开的是这款车。海报上不放订单号、价格、付款状态和交付中心。
 - 预约试驾的 `POST /bookings` 多了 `modelId`，可以为空。
 
 ## 图片要求
@@ -56,6 +65,6 @@
 `assets/carsale/` 是用演示车模渲染的示例，只给 Mock 用，上架前删掉。
 
 ## 限制
-- 支付、选配、合同网页的地址是占位，要后端和 H5 提供。
-- 置换估价没有接口，现在是去预约到店。
+- 支付、下定、合同网页的地址是占位，要后端和 H5 提供。
+- 心愿单没有后端接口，换手机不会同步；接口有了以后只改 `WishList`。
 - 海报、线稿是图片，不能转动；爱车页自己的车仍然是 3D。

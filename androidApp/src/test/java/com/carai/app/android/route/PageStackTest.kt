@@ -175,8 +175,11 @@ class PageStackTest {
         open("carai://car_model?id=X7", Pages.CAR_MODEL, "id" to "X7")
         open("carai://models/X7", Pages.CAR_MODEL, "id" to "X7")
         open("https://app.example.com/models/X7?from=wechat", Pages.CAR_MODEL, "id" to "X7")
-        open("https://app.example.com/models", Pages.CAR_MODELS)
-        open("carai://car_models?category=SUV", Pages.CAR_MODELS, "category" to "SUV")
+        open("https://app.example.com/models", Pages.CAR_MODEL)
+        open("carai://car_model?category=SUV", Pages.CAR_MODEL, "category" to "SUV")
+        // 之前发出去的链接
+        open("carai://car_models?category=SUV", Pages.CAR_MODEL, "category" to "SUV")
+        open("https://app.example.com/models/X7/config", Pages.CAR_CONFIG, "model" to "X7")
         open("carai://car_order?id=CO20261201", Pages.CAR_ORDER, "id" to "CO20261201")
         open("https://app.example.com/car-orders/CO20261201", Pages.CAR_ORDER, "id" to "CO20261201")
         open("https://app.example.com/car-orders", Pages.CAR_ORDER)

@@ -6,19 +6,30 @@ import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.errorOrNull
 import com.carai.app.core.result.getOrNull
+import com.carai.app.domain.carsale.CarConfig
 import com.carai.app.domain.carsale.CarOrder
 import com.carai.app.domain.carsale.CarOrderStage
 import com.carai.app.domain.carsale.CarSlot
+import com.carai.app.domain.carsale.SaleModel
+import com.carai.app.domain.carsale.SaleOption
+import com.carai.app.domain.carsale.SalePaint
+import com.carai.app.domain.carsale.WishItem
+import com.carai.app.domain.carsale.carPrice
 import com.carai.app.domain.carsale.carSlots
 import com.carai.app.domain.carsale.categories
+import com.carai.app.domain.carsale.configurable
 import com.carai.app.domain.carsale.findModel
+import com.carai.app.domain.carsale.orderLink
 import com.carai.app.domain.carsale.preferred
+import com.carai.app.domain.carsale.quote
+import com.carai.app.domain.carsale.savedAmount
 import com.carai.app.domain.carsale.shownIn
 import com.carai.app.domain.contract.CarBrief
 import com.carai.app.domain.contract.CarGarage
 import com.carai.app.domain.session.Session
 import com.carai.app.domain.session.User
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -128,5 +139,67 @@ class CarSaleTest {
         assertEquals(CarOrderStage.UNKNOWN, future.stage)
         assertNull(future.step)
         assertTrue(future.waiting, "认不出的状态仍然要显示出来")
+    }
+
+    private val model = SaleModel(
+        "X7", trims = listOf(SaleOption("long", "长续航版", priceCents = 359_800_00), SaleOption("awd", "四驱版", priceCents = 399_800_00)),
+        paints = listOf(SalePaint("pearl", "白"), SalePaint("blue", "蓝", priceCents = 6_000_00)), wheels = listOf(SaleOption("w20", "20 寸"), SaleOption("w21", "21 寸", priceCents = 8_000_00)),
+        orderUrl = "https://h5.example.com/new?from=app",
+    )
+
+    @Test
+    fun quoteAddsUpAndFallsBackToTheStandardOption() {
+        assertEquals(359_800_00, model.quote().totalCents)
+        val picked = model.quote(CarConfig("X7", "awd", "blue", "w21"))
+        assertEquals("¥413,800", carPrice(picked.totalCents))
+        assertEquals("四驱版 · 蓝 · 21 寸", picked.summary)
+        assertTrue(!picked.changed)
+        val gone = model.quote(CarConfig("X7", "awd", "pink", "w21"))
+        assertTrue(gone.changed, "颜色下架了要说明")
+        assertEquals("pearl", gone.config.paintId)
+        assertTrue(!SaleModel("M9").configurable)
+    }
+
+    @Test
+    fun orderLinkCarriesTheConfigButNotThePrice() {
+        assertEquals("https://h5.example.com/new?from=app&model=X7&trim=awd&paint=blue&wheel=w21", model.orderLink(CarConfig("X7", "awd", "blue", "w21")))
+        assertTrue("evil" !in model.orderLink(CarConfig("X7", "a&evil=1")), "不合法的选项不能拼进地址")
+        assertEquals("", SaleModel("M9").orderLink(CarConfig("M9")))
+    }
+
+    @Test
+    fun wishesAreKeptPerAccountWithoutDuplicates() {
+        val g = graph().login("a")
+        val wishes = g.carSale.wishes
+        val first = model.quote()
+        val second = model.quote(CarConfig("X7", "awd"))
+        wishes.save(first); wishes.save(second); wishes.save(first)
+        assertEquals(listOf(first.config, second.config), wishes.items.value.map { it.config }, "新的在前，同一套只留一份")
+        // 改完放回原来的位置
+        val edited = model.quote(CarConfig("X7", "awd", "blue"))
+        wishes.save(edited, replaceId = wishes.items.value[1].id)
+        assertEquals(listOf(first.config, edited.config), wishes.items.value.map { it.config })
+        g.login("b")
+        assertEquals(emptyList(), wishes.items.value)
+        g.login("a")
+        assertEquals(2, wishes.items.value.size)
+        wishes.remove(wishes.items.value[0].id)
+        assertEquals(listOf(edited.config), wishes.items.value.map { it.config })
+    }
+
+    @Test
+    fun cheaperHintOnlyWhenTheSameConfigDropped() {
+        val quote = model.quote()
+        assertEquals(500_000, WishItem("1", quote.config, quote.totalCents + 500_000).savedAmount(quote))
+        assertNull(WishItem("1", quote.config, quote.totalCents).savedAmount(quote))
+        assertNull(WishItem("1", quote.config, quote.totalCents + 1).savedAmount(quote.copy(changed = true)), "选项换过，价格没法比")
+    }
+
+    @Test
+    fun daysLeftIgnoresPastAndBrokenDates() {
+        val today = LocalDate(2026, 12, 30)
+        assertEquals(29, CarOrder("1", deliveryDate = "2027-01-28").daysLeft(today))
+        assertEquals(0, CarOrder("1", deliveryDate = "2026-12-30").daysLeft(today))
+        for (bad in listOf("", "2026-12-29", "明天")) assertNull(CarOrder("1", deliveryDate = bad).daysLeft(today), bad)
     }
 }

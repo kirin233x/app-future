@@ -15,6 +15,8 @@ class CarSaleGraph(private val ctx: ModuleContext) : ModuleGraph() {
 
     val orders by lazy { CarOrders(carSaleRepository, ctx.session, language) }
 
+    val wishes by lazy { WishList(ctx.core.accounts, ctx.core.clock, ctx.session) }
+
     /** 上次看到哪一款，下次进来接着看 */
     var lastModel: String
         get() = ctx.core.accounts.current.getString(LAST_MODEL).orEmpty()

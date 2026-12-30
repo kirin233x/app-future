@@ -53,7 +53,7 @@ suspend fun OverlayController.share(content: ShareContent, poster: Boolean = tru
 
 private suspend fun OverlayController.sharePoster(core: CoreGraph, link: ShareContent.Link) {
     // 先把图片下载到本地，海报才能存成文件；下载不了就不带图
-    val image = if (link.imageUrl.startsWith("http")) withLoading { core.downloadImage(link.imageUrl) } else link.imageUrl
+    val image = withLoading { core.localShareImage(link.imageUrl) }
     val channels = core.share.channels(ShareContent.Image(""))
     val picked = requests.await<Pair<ShareChannel, String>?>(null) { r, visible, onHidden ->
         PosterSheet(visible, link.copy(imageUrl = image), channels, r::answer, onHidden)
@@ -61,7 +61,9 @@ private suspend fun OverlayController.sharePoster(core: CoreGraph, link: ShareCo
     shareTo(core, picked.first, ShareContent.Image(picked.second, link.title))
 }
 
-private suspend fun CoreGraph.downloadImage(url: String): String {
+/** 海报里的图片：网络图片下载到本地，否则存不进海报；本来就在本地的原样返回，下载不了返回空 */
+suspend fun CoreGraph.localShareImage(url: String): String {
+    if (!url.startsWith("http")) return url
     val target = Paths.join(files.cacheDir, CacheDirs.SHARE, "${Ids.short()}.jpg")
     return httpClient(HttpConfig()).download(url, target).getOrNull()?.let(::localImageUrl).orEmpty()
 }
