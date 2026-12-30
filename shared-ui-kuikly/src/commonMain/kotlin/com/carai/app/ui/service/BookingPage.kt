@@ -46,12 +46,13 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-/** 维保 / 试驾预约。参数：type=maintenance|test_drive */
+/** 维保 / 试驾预约。参数：type=maintenance|test_drive；试驾时 model 是想试的车型，可选 */
 @Page(Pages.BOOKING)
 internal class BookingPage : AppPage() {
     @Composable
     override fun Content() {
         val type = BookingType.of(params.optString("type"))
+        val model = params.optString("model").take(MODEL_LENGTH).takeIf { type == BookingType.TEST_DRIVE && it.isNotBlank() }
         val scope = rememberSafeScope()
         val overlay = LocalOverlay.current
         val vm = rememberViewModel(type) { graph.service.bookingViewModel(type, it) }
@@ -79,6 +80,7 @@ internal class BookingPage : AppPage() {
                                 }) else null,
                             )
                         }
+                        if (model != null) ListItem(i18n("service_model"), model, showArrow = false, icon = AppIcons.CAR)
                         ListItem(i18n("service_city"), state.city, icon = AppIcons.LOCATION, onClick = { showCity = true })
                         ListItem(i18n("service_store"), state.store?.name ?: i18n("service_select"), icon = AppIcons.STORE, onClick = {
                             scope.launch {
@@ -99,7 +101,7 @@ internal class BookingPage : AppPage() {
             BottomActionBar(bottomInset) {
                 AppButton(i18n("service_book"), Modifier.fillMaxWidth(), loading = state.submitting) {
                     scope.launch {
-                        vm.submit(remark).onSuccess {
+                        vm.submit(remark, model).onSuccess {
                             val view = overlay.confirm(i18n("service_booking_submitted"), "${it.storeName}\n${it.date} · ${it.status}", confirmText = i18n("service_view_booking"), cancelText = i18n("common_got_it"))
                             if (view) Router.replace(Pages.BOOKINGS) else Router.back()
                         }.onFailure { overlay.showError(it) }
@@ -117,6 +119,9 @@ internal class BookingPage : AppPage() {
         }
     }
 }
+
+/** 车型 id 来自链接，太长的不是真的 */
+private const val MODEL_LENGTH = 32
 
 /** 选预约日期：门店当地的明天起 60 天内。新建和改期共用 */
 @Composable

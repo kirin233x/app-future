@@ -12,6 +12,7 @@
 | 打点上报 | `core.tracker` | [tracker.md](tracker.md) |
 | 路由 | `core.router` + `uikit.router` | [router.md](router.md) |
 | 业务（协议 / 车辆 / 社区 / 商城 / 服务） | `domain.*` | [business.md](business.md) |
+| 购车：在售车型、整车订单、外部链接 | [car-sale](car-sale.md) |
 | 助手（功能登记、本地意图模型、大模型、动态卡片） | `domain.assistant` + `ui.assistant` | [assistant.md](assistant.md) |
 | 网页能力（JS 方法、域名规则、拦截器） | `core.web` + `domain.web` + `WebContainer` | [web.md](web.md) |
 | **登录态、续期、换账号** | `domain.session` `domain.auth` | [session.md](session.md) |

@@ -16,7 +16,6 @@ import com.carai.app.domain.AppGraph
 import com.carai.app.domain.agreement.Agreements
 import com.carai.app.ui.agreement.PrivacyGate
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.car.CarTab
 import com.carai.app.ui.common.LocalAssistantAnchor
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.common.UpdatePrompt
@@ -44,15 +43,15 @@ internal class MainTab(
     val key: String,
     val title: () -> String,
     val icon: IconData,
-    val content: @Composable (AppGraph, MainInsets) -> Unit,
+    val content: @Composable (AppGraph, MainInsets, onDark: (Boolean) -> Unit) -> Unit,
 )
 
 /** 四个 Tab：增删、排序只改这里。「我的」从各页左上角的头像进（`MeAvatar`），助手是右侧单独的圆钮 */
 private val mainTabs = listOf(
-    MainTab("community", { i18n("main_community") }, AppIcons.TAB_COMMUNITY) { g, i -> CommunityTab(g, i) },
-    MainTab("mall", { i18n("main_shop") }, AppIcons.TAB_MALL) { g, i -> MallTab(g, i) },
-    MainTab("car", { i18n("main_car") }, AppIcons.TAB_CAR) { g, i -> CarTab(g, i) },
-    MainTab("service", { i18n("common_service") }, AppIcons.TAB_SERVICE) { g, i -> ServiceTab(g, i) },
+    MainTab("community", { i18n("main_community") }, AppIcons.TAB_COMMUNITY) { g, i, _ -> CommunityTab(g, i) },
+    MainTab("mall", { i18n("main_shop") }, AppIcons.TAB_MALL) { g, i, _ -> MallTab(g, i) },
+    MainTab("car", { i18n("main_car") }, AppIcons.TAB_CAR) { g, i, onDark -> CarHome(g, i, onDark) },
+    MainTab("service", { i18n("common_service") }, AppIcons.TAB_SERVICE) { g, i, _ -> ServiceTab(g, i) },
 )
 
 /** 助手圆钮：点击打开助手，没打开过时有红点 */
@@ -98,17 +97,20 @@ internal class MainPage : AppPage() {
         LaunchedEffect(Unit) { if (!isRestored && params.optString("tab") == ME) Router.push(Pages.ME) }
         val assistant = rememberOverlayAnchor()
         val requested by graph.core.router.mainTab.collectAsState()
+        // 选中的 Tab 铺着深色海报时，底部导航换成深色
+        var tab by remember { mutableStateOf(target ?: "car") }
+        var dark by remember { mutableStateOf(emptySet<String>()) }
         TabScaffold(
             items, bottomInset, initialKey = target ?: "car",
-            onSelected = { graph.core.restore.put(TAB, it) },
+            onSelected = { tab = it; graph.core.restore.put(TAB, it) },
             onTabChanged = { graph.core.tracker.click("main_tab", mapOf("tab" to it.key)) },
             requestedKey = requested, onRequestHandled = {
                 graph.core.router.consumeMainTab()
                 if (requested == ME) Router.push(Pages.ME)
             },
-            action = assistantAction(graph, assistant),
+            action = assistantAction(graph, assistant), darkBar = tab in dark,
         ) { key ->
-            CompositionLocalProvider(LocalAssistantAnchor provides assistant) { mainTabs.first { it.key == key }.content(graph, insets) }
+            CompositionLocalProvider(LocalAssistantAnchor provides assistant) { mainTabs.first { it.key == key }.content(graph, insets) { on -> dark = if (on) dark + key else dark - key } }
         }
         splash?.let { HomeSplash(graph, it, topInset, bottomInset) { splash = null } }
     }

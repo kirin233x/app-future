@@ -54,7 +54,7 @@ object Pages {
     const val BIND_VEHICLE = "bind_vehicle"    // vin 可选，预填车架号
     const val CHARGING_STATIONS = "charging_stations"
     const val PLACE_PICKER = "place_picker"      // 选好后交回 Place；go=1：选完直接导航或发送到车；q 直接搜索
-    const val BOOKING = "booking"                // type=maintenance|test_drive
+    const val BOOKING = "booking"                // type=maintenance|test_drive；model 可选，想试驾的车型 id
     const val GENUI = "genui"
     const val SEARCH = "search"                  // scene=community|mall；q 可选，直接搜索
     const val AUTHOR = "author"                  // id
@@ -71,6 +71,11 @@ object Pages {
     const val WEB = "web"                        // url（https）；title 可选，不传显示网页标题；scene 入口名，见 WebScenes
     const val VIDEO = "video"                    // url；title / cover / start（毫秒）可选
     const val MEDIA_PICKER = "media_picker"      // 选照片和视频，不直接打开，用 pickMedia / pickPhotos
+    const val CAR = "car"                        // 切到某辆车再回爱车页：vin 可选
+    const val CAR_BAYS = "car_bays"              // 我的车库：selected 正在看的车位；交回选中的车位 key
+    const val CAR_ORDER = "car_order"            // 整车订单：id 可选，不传打开最近一张在等的
+    const val CAR_MODEL = "car_model"            // 看一款车：id 可选，不传接着上次看的
+    const val CAR_MODELS = "car_models"          // 全部车型：category 可选；pick=1 交回车型 id
 
     // ---- 开发工具 ----
     const val TOOLBOX = "toolbox"
@@ -188,6 +193,12 @@ object AppRoutes {
             RouteMeta(Pages.WEB, "网页"),
             RouteMeta(Pages.VIDEO, "视频播放", transition = RouteTransition.FADE),
             RouteMeta(Pages.MEDIA_PICKER, "选择照片和视频", transition = RouteTransition.BOTTOM),
+            // 购车：车型不用登录就能看；订单、车辆先登录，登录后接着打开。车架号不放进 https 链接，免得留在网站日志里
+            RouteMeta(Pages.CAR, "爱车", exported = true, requires = setOf(LoginRequired), transition = RouteTransition.FADE),
+            RouteMeta(Pages.CAR_BAYS, "我的车库", transition = RouteTransition.FADE),
+            RouteMeta(Pages.CAR_ORDER, "整车订单", exported = true, links = listOf("/car-orders", "/car-orders/:id"), requires = setOf(LoginRequired)),
+            RouteMeta(Pages.CAR_MODEL, "车型", exported = true, links = listOf("/models/:id")),
+            RouteMeta(Pages.CAR_MODELS, "全部车型", exported = true, links = listOf("/models"), transition = RouteTransition.FADE),
             RouteMeta(Pages.TOOLBOX, "工具箱"),
             RouteMeta(Pages.COMPONENT_DEMO, "组件演示"),
             RouteMeta(Pages.DEBUG, "调试面板"),

@@ -28,6 +28,7 @@ import com.carai.app.domain.api.mock.installSoftware
 import com.carai.app.domain.api.mock.installTrip
 import com.carai.app.domain.api.mock.installVehicle
 import com.carai.app.domain.api.mock.installVerify
+import com.carai.app.domain.api.mock.installCarSale
 import kotlinx.serialization.serializer
 
 /**
@@ -56,6 +57,7 @@ object MockApi {
         installService(clock)
         installMessage(clock)
         installFeedback(clock)
+        installCarSale()
         installApp()
     }
 }

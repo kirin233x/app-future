@@ -156,6 +156,44 @@ class PageStackTest {
         assertStack(Pages.HOME)
     }
 
+    /** 外部能直接打开：每款车、全部车型、整车订单 */
+    @Test
+    fun carSaleLinksOpenTheirPages() {
+        launch()
+        fun open(url: String, page: String, vararg params: Pair<String, String>) {
+            assertTrue(url, router.openUrl(url, LinkSource.SYSTEM)); settle()
+            assertStack(Pages.HOME, page)
+            params.forEach { (k, v) -> assertEquals(url, v, router.stack.top?.params?.get(k)) }
+            router.toMain(); settle()
+        }
+        open("carai://car_model?id=X7", Pages.CAR_MODEL, "id" to "X7")
+        open("carai://models/X7", Pages.CAR_MODEL, "id" to "X7")
+        open("https://app.example.com/models/X7?from=wechat", Pages.CAR_MODEL, "id" to "X7")
+        open("https://app.example.com/models", Pages.CAR_MODELS)
+        open("carai://car_models?category=SUV", Pages.CAR_MODELS, "category" to "SUV")
+        open("carai://car_order?id=CO20261201", Pages.CAR_ORDER, "id" to "CO20261201")
+        open("https://app.example.com/car-orders/CO20261201", Pages.CAR_ORDER, "id" to "CO20261201")
+        open("https://app.example.com/car-orders", Pages.CAR_ORDER)
+        // 车库是 App 里面选车用的，不对外
+        open("carai://car_bays", Pages.NOT_FOUND)
+    }
+
+    /** 车型不用登录；订单先登录，登录后接着打开 */
+    @Test
+    fun carOrderLinkResumesAfterLogin() {
+        AppRuntime.graph.sessionManager.logout()
+        launch()
+        assertTrue(router.openUrl("carai://car_model?id=X7", LinkSource.SYSTEM)); settle()
+        assertStack(Pages.HOME, Pages.CAR_MODEL)
+        assertTrue(router.openUrl("carai://car_order?id=CO20261201", LinkSource.SYSTEM)); settle()
+        assertStack(Pages.HOME, Pages.CAR_MODEL, Pages.LOGIN)
+        val login = checkNotNull(router.stack.top).params
+        AppRuntime.graph.sessionManager.login(Session("t", user = User("u1", "测试", "13800138000")))
+        router.finishAndResume { login[it]?.toString() }; settle()
+        assertStack(Pages.HOME, Pages.CAR_MODEL, Pages.CAR_ORDER)
+        assertEquals("CO20261201", router.stack.top?.params?.get("id"))
+    }
+
     @Test
     fun replaceClosesOldPage() {
         launch(); push(Pages.SETTINGS)

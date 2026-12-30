@@ -34,7 +34,10 @@ object WebScenes {
     /** 帖子、聊天里别人发的链接 */
     val USER_CONTENT = WebScene("user_content", scopes = setOf(WebScopes.BASIC), confirmExternal = true)
 
-    val all = arrayOf(ACTIVITY, DOCUMENT, MESSAGE, SCAN, USER_CONTENT)
+    /** 购车：选配、整车订单和合同。地址由服务端下发 */
+    val CAR_SALE = WebScene("car_sale", share = true)
+
+    val all = arrayOf(ACTIVITY, DOCUMENT, MESSAGE, SCAN, USER_CONTENT, CAR_SALE)
 }
 
 /** 组装 App 的网页能力。[modules] 由各业务提供 */

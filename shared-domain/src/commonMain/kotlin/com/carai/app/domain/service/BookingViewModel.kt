@@ -57,12 +57,13 @@ class BookingViewModel(
     /** 所选城市的门店 */
     suspend fun stores(): AppResult<List<Store>> = repo.stores(_state.value.city)
 
-    suspend fun submit(remark: String): AppResult<Booking> {
+    /** [modelId] 是想试驾的车型 */
+    suspend fun submit(remark: String, modelId: String? = null): AppResult<Booking> {
         val s = _state.value
         if (s.submitting) return AppResult.Failure(AppError.Validation(i18n("common_submitting")))
         _state.update { it.copy(submitting = true) }
         try {
-            return createBooking(type, s.store, s.date, s.vehicle?.vin, remark)
+            return createBooking(type, s.store, s.date, s.vehicle?.vin, remark, modelId)
         } finally {
             _state.update { it.copy(submitting = false) }
         }

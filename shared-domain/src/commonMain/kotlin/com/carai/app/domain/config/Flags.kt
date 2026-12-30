@@ -19,6 +19,8 @@ object Flags {
     val ASSISTANT_MARKDOWN = ConfigKey.bool("assistant_markdown_enabled", true)
     /** 精选顶部的运营图和公告 */
     val MALL_PROMOS = ConfigKey.bool("mall_promos_enabled", true)
+    /** 爱车页的「选车」；关掉后只剩自己的车和订单，链接也打不开车型页 */
+    val CAR_SHOWROOM = ConfigKey.bool("car_showroom_enabled", true)
     /** 解锁连续失败时的提醒；关掉后已经显示的也马上撤掉。打开了也要用户自己同意才提醒 */
     val UNLOCK_NOTICE = ConfigKey.bool("unlock_notice_enabled", true)
     /** 全链路追踪上报百分之几的操作；0 = 不上报、也不带给服务端 */
@@ -29,5 +31,5 @@ object Flags {
     val WEB_SITES = ConfigKey.json("web_sites", emptyList(), ListSerializer(WebSite.serializer()))
 
     /** 调试面板可切换的开关 */
-    val switches = listOf(SCAN, REALTIME, CLOUD_ASSISTANT, CLOUD_CARDS, ASSISTANT_MARKDOWN, MALL_PROMOS, UNLOCK_NOTICE)
+    val switches = listOf(SCAN, REALTIME, CLOUD_ASSISTANT, CLOUD_CARDS, ASSISTANT_MARKDOWN, MALL_PROMOS, CAR_SHOWROOM, UNLOCK_NOTICE)
 }

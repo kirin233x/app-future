@@ -2,6 +2,7 @@ package com.carai.app.android.preview
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -16,12 +17,21 @@ import com.tencent.kuikly.core.render.android.adapter.IKRVideoViewAdapter
 import com.tencent.kuikly.core.render.android.adapter.IKRVideoViewListener
 import com.tencent.kuikly.core.render.android.expand.component.KRVideoPlayState
 import com.tencent.kuikly.core.render.android.expand.component.KRVideoViewContentMode
+import java.io.IOException
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** 预览不联网：按 URL 生成稳定的渐变色块代替图片；文件名以 fail / loading 开头的分别模拟加载失败、一直加载中 */
 internal object PlaceholderImages : IKRImageAdapter {
     override fun fetchDrawable(imageLoadOption: HRImageLoadOption, callback: (drawable: Drawable?) -> Unit) {
         val name = imageLoadOption.src.substringAfterLast('/')
+        // 安装包里的图片显示真的
+        if (imageLoadOption.isAssets()) {
+            val path = imageLoadOption.src.removePrefix(HRImageLoadOption.SCHEME_ASSETS)
+            val bitmap = try { RuntimeEnvironment.getApplication().assets.open(path).use(BitmapFactory::decodeStream) } catch (e: IOException) { null }
+            callback(bitmap?.let { BitmapDrawable(null, it) })
+            return
+        }
         if (name.startsWith("loading")) return
         if (name.startsWith("fail")) { callback(null); return }
         val hue = (imageLoadOption.src.hashCode() and 0xffff) % 360f

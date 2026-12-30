@@ -89,6 +89,7 @@ graph.core.router.addInterceptor { req, _ ->   // 例：功能下线
 |---|---|
 | `carai://post_detail?id=1` | 页面名直达（不区分大小写） |
 | `carai://post/1`、`https://app.example.com/post/1?from=x` | 按 `links` 规则匹配；固定段多的优先；query 也是页面参数 |
+| `carai://car_model?id=X7`、`carai://car_order?id=…`、`carai://car?vin=…` | 某款车、某张整车订单、某辆自己的车，全部见 [car-sale](car-sale.md#从外部打开) |
 | `carai://` | 只唤起 App，保持当前页面 |
 | `carai://home?tab=service` | 回主页并切 Tab |
 | 没有对应页面、或页面没有 `exported` | 降级页 `not_found` |

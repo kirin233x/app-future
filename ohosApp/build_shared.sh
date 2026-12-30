@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 编译 Kotlin 侧鸿蒙产物（伞形模块 shared-umbrella → libshared.so + libshared_api.h）并拷贝到 ohosApp/entry；
-# 同时拷贝三端共用的车模、场景和 Lottie 动画（assets/）。
+# 同时拷贝三端共用的车模、场景、Lottie 动画和选车示例图（assets/）。
 # 用法（在仓库根目录或任意目录）：./ohosApp/build_shared.sh [debug|release]，默认 debug
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,4 +23,9 @@ for DIR in scene3d lottie; do
   rm -rf "$RAW"
   cp -R "$ROOT/assets/$DIR" "$RAW"
 done
+# 图片组件的 assets:// 在鸿蒙上从 resfile 里找，不是 rawfile
+RES="$ROOT/ohosApp/entry/src/main/resources/resfile/carsale"
+rm -rf "$RES"
+mkdir -p "$(dirname "$RES")"
+cp -R "$ROOT/assets/carsale" "$RES"
 echo "copied $BIN/{libshared.so,libshared_api.h} -> ohosApp/entry"

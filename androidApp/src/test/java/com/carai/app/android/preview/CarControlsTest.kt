@@ -65,6 +65,9 @@ internal class CarControlsTest : PageTest() {
 
     @Test
     fun theClimateCardSwitchesAndOpensThePanel() = home {
+        // 上面有新车的付款提醒时，这张卡片在底部导航后面，先滚上来
+        gesture(root, 200f, 560f, 200f, 380f, 300)
+        advance(900)
         val before = checkNotNull(graph.vehicles.status.value).acOn
         tap(if (before) "关闭空调" else "打开空调")
         advanceUntil { graph.vehicles.status.value?.acOn == !before }

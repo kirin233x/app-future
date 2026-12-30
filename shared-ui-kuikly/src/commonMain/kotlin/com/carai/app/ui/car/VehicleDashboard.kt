@@ -41,7 +41,10 @@ import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.motion.Reveal
 import com.carai.app.uikit.motion.rememberRevealGroup
+import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.router.Router
+import com.carai.app.uikit.util.rememberSafeScope
+import kotlinx.coroutines.launch
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
 import com.carai.app.uikit.window.LocalWindowInfo
@@ -68,14 +71,14 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
  * 爱车面板：续航与车辆 → 快捷控车 → 空调和位置 → 用车功能 → 胎压。
- * [header] 是车辆名那一行，3D 车能显示时盖在画面上
+ * [header] 是顶部的车位条，3D 车能显示时盖在画面上
  */
 @Composable
-internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, insets: MainInsets, header: @Composable () -> Unit, onRefresh: () -> Unit) {
+internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, onRefresh: () -> Unit) {
     val now = rememberNow(graph)
     val car = rememberCarScene()
     if (status != null && !vehicle.expired(now) && !car.broken) {
-        CarDashboard(graph, vehicle, status, now, car, insets, header, onRefresh)
+        CarDashboard(graph, vehicle, status, now, car, insets, header, notice, onRefresh)
         return
     }
     Column(Modifier.fillMaxSize().padding(top = insets.top.dp)) {
@@ -83,14 +86,14 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         when {
             vehicle.expired(now) -> EmptyView(i18n("vehicle_access_expired"), icon = AppIcons.KEY) { HintText(i18n("car_access_expired_hint", vehicle.ownerName)) }
             status == null -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = onRefresh, loading = { DashboardSkeleton() }) {}
-            else -> FlatDashboard(graph, vehicle, status, now, insets.bottom, onRefresh)
+            else -> FlatDashboard(graph, vehicle, status, now, insets.bottom, notice, onRefresh)
         }
     }
 }
 
 /** 有 3D 车的样子：续航、电量盖在画面上 */
 @Composable
-private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, car: CarScene, insets: MainInsets, header: @Composable () -> Unit, onRefresh: () -> Unit) {
+private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, car: CarScene, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, onRefresh: () -> Unit) {
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
     CarStagePage(
@@ -107,13 +110,13 @@ private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatu
             }
             RefreshHint(graph, status, now, Modifier.align(Alignment.BottomCenter).padding(bottom = AppDimens.space2), onRefresh)
         },
-        cards = dashboardCards(graph, vehicle, status, now, list),
+        cards = dashboardCards(graph, vehicle, status, now, list, notice),
     )
 }
 
 /** 显示不了 3D 时的样子：车图排在列表里 */
 @Composable
-private fun FlatDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, bottom: Float, onRefresh: () -> Unit) {
+private fun FlatDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, bottom: Float, notice: (@Composable () -> Unit)?, onRefresh: () -> Unit) {
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
     // 宽屏：车辆与续航固定在左，操作和数据在右侧滚动
@@ -123,7 +126,7 @@ private fun FlatDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
     SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
         if (split) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 12.dp, bottom = bottom.dp)) { item { FlatHero(graph, vehicle, status, now, onRefresh) } }
     }, detail = {
-        val cards = dashboardCards(graph, vehicle, status, now, list)
+        val cards = dashboardCards(graph, vehicle, status, now, list, notice)
         if (split) CardColumn(list, PaddingValues(start = 12.dp, end = 24.dp), bottom.dp, top = AppDimens.space2, cards = cards)
         else {
             val sides = readablePadding()
@@ -134,12 +137,15 @@ private fun FlatDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
 
 /** 操作和数据的卡片。控车都在这里完成，不用再进一页 */
 @Composable
-private fun dashboardCards(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, list: LazyListState): CardScope.() -> Unit {
+private fun dashboardCards(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, list: LazyListState, orderNotice: (@Composable () -> Unit)?): CardScope.() -> Unit {
+    val overlay = LocalOverlay.current
+    val scope = rememberSafeScope("car_menu")
     val entry = rememberRevealGroup()
     val notice by graph.car.unlockNotice.notice.collectAsState()
     // 提醒插在按钮上面，列表会停在原来那张卡片上，不滚回去就看不到
     LaunchedEffect(notice) { if (notice != null && list.firstVisibleItemIndex > 0) list.animateScrollToItem(0) }
     return {
+        orderNotice?.let { card("order_notice") { it() } }
         notice?.let { card("unlock_notice") { UnlockNoticeCard(graph, it) } }
         card("controls") {
             Reveal(index = 1, group = entry) {
@@ -153,7 +159,7 @@ private fun dashboardCards(graph: AppGraph, vehicle: Vehicle, status: VehicleSta
         card("entries") {
             val mileage = status.odometerKm.takeIf { status.reportedAt(StatusPart.MILEAGE) != null }?.let { i18n("car_mileage_at", Formats.mileage(it)) }
             val sharedBy = if (vehicle.borrowed) i18n("car_shared_by_until", vehicle.ownerName, accessTerm(vehicle, now)) else null
-            AppCard(i18n("car_your_car"), subtitle = listOfNotNull(mileage, sharedBy).joinToString(" · ").ifEmpty { null }) {
+            AppCard(i18n("car_your_car"), subtitle = listOfNotNull(mileage, sharedBy).joinToString(" · ").ifEmpty { null }, action = i18n("common_more"), onAction = { scope.launch { showVehicleMenu(graph, overlay, vehicle) } }) {
                 EntryGrid(vehicleEntries(vehicle, now)) { Router.push(it.key) }
             }
         }

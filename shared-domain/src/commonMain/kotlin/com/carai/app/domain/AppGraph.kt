@@ -86,6 +86,7 @@ import com.carai.app.domain.upload.RemoteUploadRepository
 import com.carai.app.domain.upload.UploadQueue
 import com.carai.app.domain.upload.UploadRepository
 import com.carai.app.domain.user.UserGraph
+import com.carai.app.domain.carsale.CarSaleGraph
 import com.carai.app.domain.vehicle.CarGraph
 import com.carai.app.domain.vehicle.VehicleManager
 import com.carai.app.domain.verify.Approver
@@ -262,9 +263,10 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     val community by lazy { CommunityGraph(ctx, messageApi, browsingApi) }
     val user by lazy { UserGraph(ctx) }
     val mall by lazy { MallGraph(ctx, messageApi) }
+    val carSale by lazy { CarSaleGraph(ctx) }
 
     /** 助手技能按这个顺序登记，说法重复时排在前面的优先 */
-    private val modules: List<ModuleGraph> by lazy { listOf(car, service, community, user, mall, message) }
+    private val modules: List<ModuleGraph> by lazy { listOf(car, service, community, user, mall, message, carSale) }
 
     /** 车库 / 车况 / 控车：全局状态，爱车模块和组装代码用；别的模块用 [carApi] */
     val vehicles: VehicleManager get() = car.vehicles

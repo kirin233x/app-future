@@ -69,9 +69,9 @@ enum class BookingType(val id: String, internal val textId: String) {
     }
 }
 
-/** [date] 格式 yyyy-MM-dd */
+/** [date] 格式 yyyy-MM-dd；[modelId] 是想试驾的车型，没指定时到店再选 */
 @Serializable
-data class BookingRequest(val type: BookingType, val storeId: String, val date: String, val vin: String? = null, val remark: String = "")
+data class BookingRequest(val type: BookingType, val storeId: String, val date: String, val vin: String? = null, val remark: String = "", val modelId: String? = null)
 
 /** [date] 是门店当地日期，时区见 [timeZone]。[status] 直接显示；能不能改期、取消由服务端的 [cancellable] 决定（临近到店、已完成的不能） */
 @Serializable
@@ -127,7 +127,7 @@ class RescheduleBookingUseCase(private val repo: ServiceRepository, private val 
 class CreateBookingUseCase(private val repo: ServiceRepository, private val time: StoreTime) {
     private var pending: Pair<BookingRequest, String>? = null
 
-    suspend operator fun invoke(type: BookingType, store: Store?, date: LocalDate?, vin: String?, remark: String = ""): AppResult<Booking> {
+    suspend operator fun invoke(type: BookingType, store: Store?, date: LocalDate?, vin: String?, remark: String = "", modelId: String? = null): AppResult<Booking> {
         val error = when {
             store == null -> i18n("service_choose_store")
             date == null -> i18n("service_choose_date")
@@ -136,7 +136,7 @@ class CreateBookingUseCase(private val repo: ServiceRepository, private val time
             else -> null
         }
         if (error != null) return AppResult.Failure(AppError.Validation(error))
-        val request = BookingRequest(type, store!!.id, DateTimes.format(date!!), vin.takeIf { type == BookingType.MAINTENANCE }, remark.trim())
+        val request = BookingRequest(type, store!!.id, DateTimes.format(date!!), vin.takeIf { type == BookingType.MAINTENANCE }, remark.trim(), modelId.takeIf { type == BookingType.TEST_DRIVE })
         val key = pending?.takeIf { it.first == request }?.second ?: Ids.uuid()
         pending = request to key
         val result = repo.createBooking(request, key)
