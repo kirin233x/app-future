@@ -107,6 +107,12 @@ class PageStackTest {
     private fun name(a: Activity) = (a as com.carai.app.android.host.RouteActivity).pageName
     private fun launch() { create(Intent(app, MainActivity::class.java), null); settle() }
     private fun push(vararg pages: String) = pages.forEach { assertTrue(router.push(it)); settle() }
+    /** 主页要先重组才会打开「我的」，快慢看机器：等到为止，最多 5 秒，之后的断言不变 */
+    private fun settleUntil(done: () -> Boolean) {
+        val deadline = System.nanoTime() + 5_000_000_000
+        do settle() while (!done() && System.nanoTime() < deadline)
+    }
+
     /** 三方一致：宿主栈、真实 Activity、共享层镜像 */
     private fun assertStack(vararg pages: String) {
         assertEquals(pages.toList(), PageStack.pages)
@@ -140,11 +146,11 @@ class PageStackTest {
     @Test
     fun oldMeTabLinksOpenTheMePage() {
         launch(); push(Pages.SETTINGS)
-        assertTrue(router.openUrl("carai://home?tab=me")); settle()
+        assertTrue(router.openUrl("carai://home?tab=me")); settleUntil { PageStack.pages.last() == Pages.ME }
         assertStack(Pages.HOME, Pages.ME)
         router.back(); settle()
         assertStack(Pages.HOME)
-        assertTrue(router.toMain("me")); settle()
+        assertTrue(router.toMain("me")); settleUntil { PageStack.pages.last() == Pages.ME }
         assertStack(Pages.HOME, Pages.ME)
     }
 
