@@ -13,6 +13,7 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.onFailure
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.Vehicle
+import com.carai.app.ui.common.HeaderHeight
 import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
@@ -42,7 +43,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
  * 现在开的车：未登录 / 未绑车 / 加载失败 / 车况面板（见 [VehicleDashboard]）。
- * 车库由外面加载，[error] 是加载失败的原因；[header] 是顶部的车位条；[notice] 是要插在控车上面的提醒
+ * 车库由外面加载，[error] 是加载失败的原因；[header] 是顶部的车位条，高度是 [HeaderHeight]；[notice] 是要插在控车上面的提醒
  */
 @Composable
 internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRetry: () -> Unit, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?) {
@@ -64,13 +65,15 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRet
     }
     val refresh: () -> Unit = { onRetry(); attempt++ }
 
+    // 车位条一直是同一个，盖在最上面；下面加载完换内容时它不重建，正好按在上面的手指不会丢。内容里只留出位置
+    val space = @Composable { Box(Modifier.fillMaxWidth().height(HeaderHeight)) }
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         // 顶部比页面亮一档，向下淡入页面底色
         Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.cardBg, AppColors.pageBg))))
         // 有车时顶部由 VehicleDashboard 排：3D 画面要铺到状态栏下面
         val vehicleShown = session != null && garage.loaded && current != null
         Column(Modifier.fillMaxSize().padding(top = if (vehicleShown) 0.dp else insets.top.dp)) {
-            if (!vehicleShown) header()
+            if (!vehicleShown) space()
             when {
                 session == null -> LoginPrompt(i18n("car_login_hint"))
                 !garage.loaded -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = refresh, loading = { DashboardSkeleton() }) {}
@@ -78,9 +81,10 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRet
                     AppButton(i18n("car_add_vehicle"), Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
                     AppButton(i18n("car_shared_with_me"), variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
                 }
-                else -> VehicleDashboard(graph, current, status, statusError, insets, header, notice, refresh)
+                else -> VehicleDashboard(graph, current, status, statusError, insets, space, notice, refresh)
             }
         }
+        Box(Modifier.padding(top = insets.top.dp)) { header() }
     }
 }
 

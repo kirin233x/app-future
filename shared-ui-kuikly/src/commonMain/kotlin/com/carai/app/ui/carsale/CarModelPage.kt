@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.ui.base.AppPage
+import com.carai.app.ui.common.HeaderHeight
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.Text
@@ -23,7 +24,6 @@ import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
-import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.core.annotations.Page
 
 /**
@@ -43,7 +43,7 @@ internal class CarModelPage : AppPage() {
 /** 盖在画面上的返回栏，不带底色 */
 @Composable
 internal fun BackHeader(title: String) {
-    Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = AppDimens.space1), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(horizontal = AppDimens.space1), verticalAlignment = Alignment.CenterVertically) {
         AppIconButton(AppIcons.BACK, i18n("ui_back"), tint = AppColors.textPrimary) { Router.back() }
         Text(title, color = AppColors.textPrimary, fontSize = AppFonts.title, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }

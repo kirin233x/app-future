@@ -71,7 +71,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
  * 爱车面板：续航与车辆 → 快捷控车 → 空调和位置 → 用车功能 → 胎压。
- * [header] 是顶部的车位条，3D 车能显示时盖在画面上
+ * [header] 是给顶部车位条留的位置，车位条由 [CarTab] 盖在最上面
  */
 @Composable
 internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, onRefresh: () -> Unit) {

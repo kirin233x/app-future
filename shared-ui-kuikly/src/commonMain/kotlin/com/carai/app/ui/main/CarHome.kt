@@ -24,6 +24,7 @@ import com.carai.app.ui.car.CarTab
 import com.carai.app.ui.carsale.CarOrderNotice
 import com.carai.app.ui.carsale.CarOrderView
 import com.carai.app.ui.carsale.Showroom
+import com.carai.app.ui.common.HeaderHeight
 import com.carai.app.ui.common.LocalAssistantAnchor
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.common.MeAvatar
@@ -160,7 +161,7 @@ private fun SlotHeader(graph: AppGraph, slots: List<CarSlot>, selected: CarSlot?
         ),
         version = 3,
     )
-    Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 10.dp, end = AppDimens.space1), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(start = 10.dp, end = AppDimens.space1), verticalAlignment = Alignment.CenterVertically) {
         MeAvatar(graph, Modifier.overlayAnchor(me))
         Box(Modifier.weight(1f)) {
             LazyRow(Modifier.overlayAnchor(names)) {
