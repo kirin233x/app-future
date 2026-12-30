@@ -585,6 +585,12 @@ AppGuide("car.header", ready = status != null, steps = listOf(GuideStep(anchor, 
 | **操作反馈** `BurstIcon / Shake / ResultMark` | 点赞迸发、出错抖动、成功对勾 | `motion_feedback` |
 | **飞入购物车** `FlyLayer` | 商品沿抛物线落进购物车，落地后数字再加一 | `motion_fly` |
 | **扩散光圈** `PulseRings / NativeLoop` | 搜索钥匙、寻车；系统执行的循环，不占用页面线程 | `motion_pulse` |
+| **行驶中** `NativeLoop` | 近处快、远处慢，几层循环平移叠出速度感 | `motion_drive` |
+| **空调送风** `NativeLoop + RollingText` | 风扇转速跟着风量变，制热时变成橙色 | `motion_air` |
+| **车辆体检** `rememberNativeMotion + ContentSwitch` | 扫描线走到哪、清单就勾到哪，进度看得见 | `motion_checkup` |
+| **翻转卡片** `rotationY` | 正面转到侧边再换背面，两段各 150 毫秒 | `motion_flip` |
+| **扇形菜单** `MotionCurve.delayed` | 按钮依次弹出，收起时一起回去 | `motion_fan_menu` |
+| **滑动卡片堆** `Animatable + draggable` | 跟手拖动，松手后飞走或弹回，下面一张顶上来 | `motion_card_stack` |
 
 <details><summary>示例代码</summary>
 
@@ -622,6 +628,26 @@ scope.launch { fly.fly("item", "cart") { Thumb() }; count++ }
 
 // 扩散光圈
 PulseRings(running = searching) { AppIcon(AppIcons.BLUETOOTH) }
+
+// 行驶中
+key(speed) { NativeLoop(700, layer = { t -> translationX = -period.toPx() * (1 - t) }) { RoadDashes() } }
+
+// 空调送风
+key(level) { NativeLoop(900, layer = { t -> rotationZ = 360f * t }) { Fan() } }
+
+// 车辆体检
+Box(Modifier.fillMaxSize().then(rememberNativeMotion(done)).graphicsLayer { translationX = size.width * done / total }) { ScanLine() }
+
+// 翻转卡片
+Box(rememberNativeMotion(back, if (back) MotionCurve.Accelerate.withDuration(150) else MotionCurve.Smooth.withDuration(150).delayed(150))
+    .graphicsLayer { rotationY = if (back) 90f else 0f }) { Front() }
+
+// 扇形菜单
+rememberNativeMotion(open, if (open) MotionCurve.Bouncy.delayed(i * 40) else MotionCurve.Quick)
+
+// 滑动卡片堆
+val x = remember { Animatable(0f) }
+Modifier.draggable(rememberDraggableState { scope.launch { x.snapTo(x.value + it) } }, Orientation.Horizontal, onDragStopped = { settle() })
 ```
 </details>
 <!-- catalog:end -->

@@ -86,7 +86,7 @@ internal val motionDemos = DemoGroup("动效", listOf(
         code = "val fly = rememberFlyState()\nImage(Modifier.then(fly.anchor(\"item\")))\nFlyLayer(fly)\nscope.launch { fly.fly(\"item\", \"cart\") { Thumb() }; count++ }") { FlyDemo() },
     ComponentDemo("motion_pulse", "扩散光圈", "PulseRings / NativeLoop", AppIcons.RADAR, "搜索钥匙、寻车；系统执行的循环，不占用页面线程",
         code = "PulseRings(running = searching) { AppIcon(AppIcons.BLUETOOTH) }") { PulseDemo() },
-))
+) + motionSceneDemos)
 
 @Composable
 private fun MotionNote(text: String) = Text(text, Modifier.padding(horizontal = 4.dp).padding(bottom = 16.dp), color = AppColors.textSecondary, fontSize = AppFonts.caption, lineHeight = 19.sp)
