@@ -24,8 +24,8 @@
 ## 对外接口
 | 接口 | 说明 |
 |---|---|
-| `graph.carSale.carSaleRepository.models()` | 全部在售车型，不用登录 |
-| `graph.carSale.orders: CarOrders` | 我的整车订单，全 App 一份。`waiting` 是还在等的；`refresh()`、`load(id)`；退出登录时清空 |
+| `graph.carSale.models` | 全部在售车型，不用登录；`KeptData`，加载一次全 App 共用，页面里用 `rememberKept` |
+| `graph.carSale.orders: CarOrders` | 我的整车订单，全 App 一份。`waiting` 是还在等的；`ensure()` 有就直接用，`refresh()`、`load(id)` 才请求，打开付款网页前调 `expire()`；退出登录时清空 |
 | `CarSaleGraph.lastModel` | 上次看到哪一款，按账号记住 |
 | `carSlots(..)`、`preferred(..)`、`shownIn(..)` | 有哪些车位、先看哪个、放不下时显示哪几个 |
 | `Flags.CAR_SHOWROOM` | 远程开关，关掉后没有「选车」 |

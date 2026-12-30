@@ -74,11 +74,11 @@ import com.tencent.kuikly.compose.ui.unit.dp
  * [header] 是给顶部车位条留的位置，车位条由 [CarTab] 盖在最上面
  */
 @Composable
-internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, onRefresh: () -> Unit) {
+internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, refreshing: Boolean, onRefresh: () -> Unit) {
     val now = rememberNow(graph)
     val car = rememberCarScene()
     if (status != null && !vehicle.expired(now) && !car.broken) {
-        CarDashboard(graph, vehicle, status, now, car, insets, header, notice, onRefresh)
+        CarDashboard(graph, vehicle, status, now, car, insets, header, notice, refreshing, onRefresh)
         return
     }
     Column(Modifier.fillMaxSize().padding(top = insets.top.dp)) {
@@ -86,18 +86,18 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
         when {
             vehicle.expired(now) -> EmptyView(i18n("vehicle_access_expired"), icon = AppIcons.KEY) { HintText(i18n("car_access_expired_hint", vehicle.ownerName)) }
             status == null -> StateView(error?.let { LoadState.Error(it) } ?: LoadState.Loading, onRetry = onRefresh, loading = { DashboardSkeleton() }) {}
-            else -> FlatDashboard(graph, vehicle, status, now, insets.bottom, notice, onRefresh)
+            else -> FlatDashboard(graph, vehicle, status, now, insets.bottom, notice, refreshing, onRefresh)
         }
     }
 }
 
 /** 有 3D 车的样子：续航、电量盖在画面上 */
 @Composable
-private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, car: CarScene, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, onRefresh: () -> Unit) {
+private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, car: CarScene, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, refreshing: Boolean, onRefresh: () -> Unit) {
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
     CarStagePage(
-        list, insets.top, insets.bottom.dp, headroom = 96.dp * AppFonts.scale,
+        list, insets.top, insets.bottom.dp, headroom = 96.dp * AppFonts.scale, refreshing = refreshing, onRefresh = onRefresh,
         header = { Box(Modifier.padding(top = insets.top.dp)) { header() } },
         scene = { area -> CarStage(car, status.openParts(now), yaw = 50f, distance = 6.6f, modifier = Modifier.fillMaxSize().centerCarBelow(area.top)) },
         overlay = { area ->
@@ -116,21 +116,21 @@ private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatu
 
 /** 显示不了 3D 时的样子：车图排在列表里 */
 @Composable
-private fun FlatDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, bottom: Float, notice: (@Composable () -> Unit)?, onRefresh: () -> Unit) {
+private fun FlatDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, bottom: Float, notice: (@Composable () -> Unit)?, refreshing: Boolean, onRefresh: () -> Unit) {
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
     // 宽屏：车辆与续航固定在左，操作和数据在右侧滚动
     val split = LocalWindowInfo.current.canSplit
     // 折叠后 hero 插到列表最前面，列表会停在原来那项上，看起来像少了一块
-    LaunchedEffect(split) { if (!split && list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
+    LaunchedEffect(split) { if (!split && list.firstVisibleItemIndex <= 2) list.scrollToItem(0) }
     SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
         if (split) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 12.dp, bottom = bottom.dp)) { item { FlatHero(graph, vehicle, status, now, onRefresh) } }
     }, detail = {
         val cards = dashboardCards(graph, vehicle, status, now, list, notice)
-        if (split) CardColumn(list, PaddingValues(start = 12.dp, end = 24.dp), bottom.dp, top = AppDimens.space2, cards = cards)
+        if (split) CardColumn(list, PaddingValues(start = 12.dp, end = 24.dp), bottom.dp, top = AppDimens.space2, refreshing = refreshing, onRefresh = onRefresh, cards = cards)
         else {
             val sides = readablePadding()
-            CardColumn(list, sides, bottom.dp, hero = { Box(Modifier.padding(sides)) { FlatHero(graph, vehicle, status, now, onRefresh) } }, cards = cards)
+            CardColumn(list, sides, bottom.dp, hero = { Box(Modifier.padding(sides)) { FlatHero(graph, vehicle, status, now, onRefresh) } }, refreshing = refreshing, onRefresh = onRefresh, cards = cards)
         }
     })
 }

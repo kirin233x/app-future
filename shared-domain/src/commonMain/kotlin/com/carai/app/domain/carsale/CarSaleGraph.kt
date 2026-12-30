@@ -1,13 +1,19 @@
 package com.carai.app.domain.carsale
 
+import com.carai.app.core.cache.KeptData
 import com.carai.app.domain.common.ModuleContext
 import com.carai.app.domain.common.ModuleGraph
 
 /** 购车：在售车型、整车订单 */
 class CarSaleGraph(private val ctx: ModuleContext) : ModuleGraph() {
-    val carSaleRepository: CarSaleRepository by lazy { RemoteCarSaleRepository(ctx.apiClient) }
+    internal val carSaleRepository: CarSaleRepository by lazy { RemoteCarSaleRepository(ctx.apiClient) }
 
-    val orders by lazy { CarOrders(carSaleRepository, ctx.session) }
+    private val language = { ctx.core.i18n.language.value }
+
+    /** 在售车型，全 App 共用一份。页面里用 `rememberKept(graph.carSale.models)` */
+    val models by lazy { KeptData(language) { carSaleRepository.models() } }
+
+    val orders by lazy { CarOrders(carSaleRepository, ctx.session, language) }
 
     /** 上次看到哪一款，下次进来接着看 */
     var lastModel: String

@@ -37,6 +37,18 @@ class RemoteOrderRepository(private val http: HttpClient, cache: CacheStore) {
 
 只是存某个接口的原样响应、需要时自己读，不用写这些：请求时带 `HttpCache.STORE`，见 [network.md](network.md#接口缓存)。
 
+## 共用的数据 `KeptData`
+几个页面都要用的一份数据：第一次用到时加载，之后切 Tab、开新页面直接用。只在内存里，要下次启动还能看的用 `CacheStore`。
+
+| 接口 | 说明 |
+|---|---|
+| `ensure()` | 有就直接返回；没有、过期了、换了账号或语言才请求。同时要的只请求一次 |
+| `refresh()` | 一定重新请求，用户下拉时用；失败时原来的还在 |
+| `expire()` | 数据可能已经变了：先照样显示，下次 `ensure()` 时重新请求 |
+| `update { }` / `clear()` | 本地修改 / 退出登录时清空 |
+
+页面里用 `rememberKept(kept)`，配合下拉刷新列表 `RefreshList`。**进页面、切 Tab 不自动刷新，用户下拉才刷新**；会被别处改变的，由改变它的地方调 `expire()`。例子：`graph.carSale.models`、`CarOrders`。
+
 ## 离线写队列 `OfflineQueue`
 ```kotlin
 class LikeHandler(private val repo: CommunityRepository, private val events: EventBus) : OfflineHandler<Post>(TYPE, Post.serializer()) {

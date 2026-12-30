@@ -370,6 +370,7 @@ RetryRow { reload() }                                                 // 页面�
 | **折叠面板** `Collapse / Accordion` | 高度动画、箭头旋转，手风琴同时只开一个 | `collapse` |
 | **滑动操作** `SwipeAction` | 左滑露出删除、置顶，打开一个收起另一个 | `swipe_action` |
 | **分组列表** `GroupedList` | 组标题吸顶，被下一组顶走 | `grouped_list` |
+| **下拉刷新** `RefreshList` | 不分页的页面用：进页面用已有的数据，下拉才重新请求 | `refresh_list` |
 | **刷新与加载** `PagingList` | 下拉刷新、滑到底加载更多、失败重试、没有更多 | `paging_list` |
 | **瀑布流** `WaterFlow` | 不等高内容双列排布，自动填最短的一列 | `water_flow` |
 | **拖拽排序** `ReorderableColumn` | 按住右侧手柄拖动，其他项实时让位 | `reorder` |
@@ -401,6 +402,10 @@ SwipeAction(id, group, listOf(SwipeActionItem("删除", AppColors.danger) { })) 
 
 // 分组列表
 GroupedList(groups, key = { it.id }) { ListItem(it.name) }
+
+// 下拉刷新
+val models = rememberKept(graph.carSale.models)
+RefreshList(models.refreshing, models::reload) { items(models.value.orEmpty()) { … } }
 
 // 刷新与加载
 PagingList(paginator, key = { it.id }) { ItemView(it) }

@@ -106,13 +106,10 @@ fun <T> PagingList(
         ScrollPosition({ state.firstVisibleItemIndex - state.before(paginator) }, { state.firstVisibleItemScrollOffset }, { i -> state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == state.before(paginator) + i }?.size ?: 0 }, { state.isScrollInProgress }) { i, offset -> state.scrollToItem(state.before(paginator) + i, offset) },
     )
 
-    // 下拉刷新占第 0 项（高度为 0），它后面也会有一份间距：从顶部内边距里扣掉，保证首项离顶部正好是 contentPadding
-    val dir = LocalLayoutDirection.current
-    val top = (contentPadding.calculateTopPadding() - verticalSpacing).coerceAtLeast(0.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = state,
-        contentPadding = PaddingValues(contentPadding.calculateStartPadding(dir), top, contentPadding.calculateEndPadding(dir), contentPadding.calculateBottomPadding()),
+        contentPadding = belowRefreshHeader(contentPadding, verticalSpacing),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
     ) {
         refreshHeader(pullState, state) { paginator.refresh() }
@@ -200,14 +197,51 @@ fun <T> PagingStaggeredGrid(
 }
 
 /**
- * 下拉刷新头，放在 LazyColumn 的第一项（分页列表 [PagingList] 已内置）。
+ * 能下拉刷新的列表：不分页的页面（首页、详情、订单）用它，分页的用 [PagingList]。用法和 LazyColumn 一样。
+ * 进页面不要自动刷新，数据用 [rememberKept] / [rememberResource] 给。
+ * ```
+ * val home = rememberResource { repo.home() }
+ * RefreshList(home.refreshing, home::reload, contentPadding = …) { item { … } }
+ * ```
+ * @param verticalSpacing 顶部内边距要不小于它；内容要贴着屏幕最上面时传 0，间距由每一项自己留
+ * @param topInset 内容铺到状态栏下面、上面盖着顶栏时传顶栏的高度，转圈显示在它下面
+ */
+@Composable
+fun RefreshList(
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    verticalSpacing: Dp = 0.dp,
+    topInset: Dp = 0.dp,
+    beyondBoundsItemCount: Int = 0,
+    content: LazyListScope.() -> Unit,
+) {
+    val pull = rememberPullToRefreshState(refreshing)
+    LazyColumn(modifier.fillMaxSize(), state, belowRefreshHeader(contentPadding, verticalSpacing), verticalArrangement = Arrangement.spacedBy(verticalSpacing), beyondBoundsItemCount = beyondBoundsItemCount) {
+        refreshHeader(pull, state, topInset, onRefresh)
+        content()
+    }
+}
+
+/** 下拉刷新占第 0 项（高度为 0），它后面也会有一份间距：从顶部内边距里扣掉，保证首项离顶部正好是 [padding] */
+@Composable
+private fun belowRefreshHeader(padding: PaddingValues, spacing: Dp): PaddingValues {
+    val dir = LocalLayoutDirection.current
+    val top = (padding.calculateTopPadding() - spacing).coerceAtLeast(0.dp)
+    return PaddingValues(padding.calculateStartPadding(dir), top, padding.calculateEndPadding(dir), padding.calculateBottomPadding())
+}
+
+/**
+ * 下拉刷新头，放在 LazyColumn 的第一项（[PagingList] 和 [RefreshList] 已内置，一般不直接用）。
  * ```
  * val pull = rememberPullToRefreshState(refreshing)
  * LazyColumn(state = listState) { refreshHeader(pull, listState) { reload() }; items(…) }
  * ```
  */
-fun LazyListScope.refreshHeader(state: PullToRefreshState, listState: LazyListState, onRefresh: () -> Unit) {
-    pullToRefreshItem(state, onRefresh, listState, refreshThreshold = RefreshHeight) { progress, refreshing, _ -> RefreshIndicator(progress, refreshing) }
+fun LazyListScope.refreshHeader(state: PullToRefreshState, listState: LazyListState, topInset: Dp = 0.dp, onRefresh: () -> Unit) {
+    pullToRefreshItem(state, onRefresh, listState, refreshThreshold = RefreshHeight + topInset) { progress, refreshing, _ -> RefreshIndicator(progress, refreshing, Modifier.padding(top = topInset)) }
 }
 
 private val RefreshHeight = 60.dp

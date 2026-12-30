@@ -1,5 +1,8 @@
 package com.carai.app.ui.toolbox.catalog
 
+import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.components.RefreshList
+import com.carai.app.ui.common.HintText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,6 +110,18 @@ internal fun GroupedListDemo() {
     DemoSection("圆角卡片 + 自定义标题", plain = true) {
         ListFrame {
             GroupedList(groups, key = { it }, cardStyle = true, contentPadding = PaddingValues(horizontal = AppDimens.space3), header = { GroupHeader(it.title, trailing = "${it.items.size} 个城市") }) { ListItem(it, onClick = {}) }
+        }
+    }
+}
+
+@Composable
+internal fun RefreshListDemo() {
+    var count by remember { mutableStateOf(0) }
+    val data = rememberResource { delay(800); AppResult.Success(++count) }
+    Box(Modifier.fillMaxWidth().height(260.dp)) {
+        RefreshList(data.refreshing, data::reload, verticalSpacing = 8.dp) {
+            item { HintText("请求了 ${data.value ?: 0} 次，下拉再请求一次") }
+            items(6) { Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.subtleBg)) }
         }
     }
 }

@@ -10,6 +10,7 @@ import com.carai.app.core.window.WindowInfo
 import com.carai.app.uikit.components.SplitLayout
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
+import com.carai.app.uikit.components.RefreshList
 import com.carai.app.uikit.window.LocalWindowInfo
 import com.carai.app.uikit.window.readablePadding
 import com.tencent.kuikly.compose.foundation.background
@@ -23,7 +24,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.width
-import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.LazyListScope
 import com.tencent.kuikly.compose.foundation.lazy.LazyListState
 import com.tencent.kuikly.compose.ui.Alignment
@@ -49,7 +49,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
  */
 @Composable
 internal fun CarStagePage(
-    list: LazyListState, topInset: Float, bottom: Dp, headroom: Dp, header: @Composable () -> Unit,
+    list: LazyListState, topInset: Float, bottom: Dp, headroom: Dp, refreshing: Boolean, onRefresh: () -> Unit, header: @Composable () -> Unit,
     scene: @Composable (StageArea) -> Unit, overlay: @Composable BoxScope.(StageArea) -> Unit, cards: CardScope.() -> Unit,
 ) {
     val window = LocalWindowInfo.current
@@ -61,14 +61,21 @@ internal fun CarStagePage(
     // 车竖着的时候，画面里的长度和屏幕差不多宽，要留出这么高
     val height = (top + (window.widthDp * CAR_ROOM).dp + FOOT).coerceIn((window.heightDp * MIN_STAGE).dp, (window.heightDp * MAX_STAGE).dp)
     val opaqueAfter = with(density) { (height - headerHeight).toPx() }
-    val scrolled: () -> Float = { if (list.firstVisibleItemIndex > 0) Float.MAX_VALUE else list.firstVisibleItemScrollOffset.toFloat() }
+    // 第 0 项是下拉刷新，画面是第 1 项
+    val scrolled: () -> Float = {
+        when (list.firstVisibleItemIndex) {
+            0 -> 0f
+            HERO -> list.firstVisibleItemScrollOffset.toFloat()
+            else -> Float.MAX_VALUE
+        }
+    }
     val area = StageArea(headerHeight, top, split, scrolled)
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
             if (split) StageFrame(Modifier.fillMaxSize(), area, scene, overlay)
         }, detail = {
-            if (split) CardColumn(list, PaddingValues(start = 12.dp, end = 24.dp), bottom, Modifier.padding(top = headerHeight), AppDimens.space2, cards = cards)
-            else CardColumn(list, readablePadding(), bottom, hero = { StageFrame(Modifier.fillMaxWidth().height(height), area, scene, overlay) }, cards = cards)
+            if (split) CardColumn(list, PaddingValues(start = 12.dp, end = 24.dp), bottom, Modifier.padding(top = headerHeight), AppDimens.space2, refreshing = refreshing, onRefresh = onRefresh, cards = cards)
+            else CardColumn(list, readablePadding(), bottom, hero = { StageFrame(Modifier.fillMaxWidth().height(height), area, scene, overlay) }, refreshInset = headerHeight, refreshing = refreshing, onRefresh = onRefresh, cards = cards)
         })
         Box(Modifier.fillMaxWidth().onSizeChanged { headerHeight = with(density) { it.height.toDp() } }) {
             if (!split) Box(Modifier.matchParentSize().graphicsLayer { alpha = (scrolled() / opaqueAfter).coerceIn(0f, 1f) }.background(AppColors.pageBg))
@@ -124,22 +131,20 @@ internal fun Modifier.centerCarBelow(top: Dp): Modifier = layout { measurable, c
 @Composable
 internal fun CardColumn(
     list: LazyListState, sides: PaddingValues, bottom: Dp, modifier: Modifier = Modifier, top: Dp = 0.dp,
-    hero: (@Composable () -> Unit)? = null, cards: CardScope.() -> Unit,
+    hero: (@Composable () -> Unit)? = null, refreshInset: Dp = 0.dp, refreshing: Boolean, onRefresh: () -> Unit, cards: CardScope.() -> Unit,
 ) {
-    LazyColumn(
-        modifier.fillMaxSize(), state = list,
-        contentPadding = PaddingValues(top = top, bottom = bottom),
-        verticalArrangement = Arrangement.spacedBy(AppDimens.gap),
-        beyondBoundsItemCount = 10,
-    ) {
-        if (hero != null) item(key = "hero") { hero() }
+    RefreshList(refreshing, onRefresh, modifier, list, PaddingValues(top = top, bottom = (bottom - AppDimens.gap).coerceAtLeast(0.dp)), topInset = refreshInset, beyondBoundsItemCount = 10) {
+        if (hero != null) item(key = "hero") { Box(Modifier.padding(bottom = AppDimens.gap)) { hero() } }
         CardScope(this, sides).cards()
     }
 }
 
 internal class CardScope(private val list: LazyListScope, private val sides: PaddingValues) {
-    fun card(key: String, content: @Composable () -> Unit) = list.item(key = key) { Box(Modifier.padding(sides)) { content() } }
+    fun card(key: String, content: @Composable () -> Unit) = list.item(key = key) { Box(Modifier.padding(sides).padding(bottom = AppDimens.gap)) { content() } }
 }
+
+/** 画面在列表里是第几项 */
+private const val HERO = 1
 
 /** 画面底部淡出的高度，也是放更新时间的地方 */
 private val FOOT = 48.dp

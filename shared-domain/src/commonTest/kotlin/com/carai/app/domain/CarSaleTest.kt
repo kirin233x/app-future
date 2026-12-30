@@ -52,8 +52,26 @@ class CarSaleTest {
         val waiting = g.carSale.orders.waiting.value
         assertTrue(waiting.isNotEmpty() && waiting.all { it.waiting })
         assertNotNull(waiting.first().urgent)
+        assertEquals(waiting.first(), g.carSale.orders.find(waiting.first().id))
         g.logout()
         assertEquals(emptyList(), g.carSale.orders.waiting.value)
+    }
+
+    @Test
+    fun switchingBackDoesNotRequestAgain() = runTest {
+        val requests = mutableListOf<String>()
+        fun engine(path: String, body: String) = { _: Any -> requests += path; MockHttpEngine.json(200, """{"code":0,"data":[$body]}""") }
+        val models = engine("car-models", """{"id":"X7"}""")
+        val orders = engine("car-orders", """{"id":"O1","stage":"producing"}""")
+        val http = MockHttpEngine().on(null, "/car-models") { models(it) }.on(null, "/car-orders") { orders(it) }
+        val g = AppGraph(CoreGraph.forTest(httpEngine = http), AppConfig(useMockApi = false)).login()
+        repeat(3) { g.carSale.models.ensure(); g.carSale.orders.ensure() }
+        assertEquals(listOf("car-models", "car-orders"), requests)
+        g.carSale.orders.expire()
+        assertTrue(g.carSale.orders.waiting.value.isNotEmpty(), "过期后仍然显示")
+        g.carSale.orders.ensure()
+        g.carSale.models.refresh()
+        assertEquals(listOf("car-orders", "car-models"), requests.drop(2))
     }
 
     @Test

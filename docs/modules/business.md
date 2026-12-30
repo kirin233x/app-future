@@ -9,7 +9,7 @@
 | 模块 | 入口 | 主要内容 | 包 |
 |---|---|---|---|
 | 爱车 | `graph.car`（`CarGraph`）；车辆用 `graph.vehicles` | `vehicles`、`scenes`、`tripRepository`、`chargingHistoryRepository`、`sentryRepository`、`shares`、`software` | `domain.vehicle` 等 |
-| 购车 | `graph.carSale`（`CarSaleGraph`） | `carSaleRepository`、`orders`，见 [car-sale](car-sale.md) | `domain.carsale` |
+| 购车 | `graph.carSale`（`CarSaleGraph`） | `models`、`orders`，见 [car-sale](car-sale.md) | `domain.carsale` |
 | 社区 | `graph.community`（`CommunityGraph`） | `communityRepository`、`authorRepository`、`toggleLike(post)`、`createPost(draft)`、`addComment(post, text)`、`postDetailViewModel` | `domain.community` |
 | 精选 | `graph.mall`（`MallGraph`） | `mallRepository`、`reviewRepository`、`cart`（购物车，全局一份，角标也看它）、`buyNow(..)` / `checkout(行 id)`（确认订单页的两种来源）、`orderRepository`、`addressRepository`、`benefitRepository` | `domain.mall` `order` `benefit` |
 | 服务 | `graph.service`（`ServiceGraph`） | `serviceRepository`、`createBooking(...)` | `domain.service` |

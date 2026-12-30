@@ -2,6 +2,10 @@ package com.carai.app.ui.carsale
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
@@ -25,17 +29,23 @@ internal class CarOrderPage : AppPage() {
     @Composable
     override fun Content() {
         val id = params.optString("id")
+        val orders = graph.carSale.orders
+        // 本地已经有的直接显示，下拉才重新请求
+        var fresh by remember { mutableStateOf(false) }
         val order = rememberResource(id) {
-            if (id.isNotEmpty()) graph.carSale.orders.load(id)
-            else graph.carSale.orders.refresh().flatMap { list ->
+            val force = fresh
+            fresh = true
+            if (id.isNotEmpty()) orders.find(id)?.takeIf { !force }?.let { AppResult.Success(it) } ?: orders.load(id)
+            else (if (force) orders.refresh() else orders.ensure()).flatMap { list ->
                 list.firstOrNull { it.waiting }?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.Validation(i18n("car_sale_order_not_found")))
             }
         }
-        // 去网页付了款再回来，状态已经变了
+        // 打开过付款、合同网页再回来，状态可能变了
+        var left by remember { mutableStateOf(false) }
         val visible = rememberPageVisible()
-        LaunchedEffect(visible) { if (visible && order.value != null) order.reload() }
+        LaunchedEffect(visible) { if (visible && left) { left = false; order.reload() } }
         val loaded = order.value
-        if (loaded != null) CarOrderView(loaded, topInset, bottomInset + 16f) { BackHeader(i18n("car_sale_order_title", loaded.modelName)) }
+        if (loaded != null) CarOrderView(loaded, topInset, bottomInset + 16f, order.refreshing, order::reload, onLeave = { left = true; orders.expire() }) { BackHeader(i18n("car_sale_order_title", loaded.modelName)) }
         else Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("car_sale_contract"), topInset)
             StateView(order.loadState, onRetry = order::reload) {}

@@ -55,6 +55,8 @@ internal val containerDemos = DemoGroup("容器与列表", listOf(
         code = "val group = rememberSwipeActionGroup()\nSwipeAction(id, group, listOf(SwipeActionItem(\"删除\", AppColors.danger) { })) { ListItem(…) }") { SwipeActionDemo() },
     ComponentDemo("grouped_list", "分组列表", "GroupedList", AppIcons.SORT, "组标题吸顶，被下一组顶走",
         code = "GroupedList(groups, key = { it.id }) { ListItem(it.name) }") { GroupedListDemo() },
+    ComponentDemo("refresh_list", "下拉刷新", "RefreshList", AppIcons.REFRESH, "不分页的页面用：进页面用已有的数据，下拉才重新请求",
+        code = "val models = rememberKept(graph.carSale.models)\nRefreshList(models.refreshing, models::reload) { items(models.value.orEmpty()) { … } }") { RefreshListDemo() },
     ComponentDemo("paging_list", "刷新与加载", "PagingList", AppIcons.REFRESH, "下拉刷新、滑到底加载更多、失败重试、没有更多",
         code = "PagingList(paginator, key = { it.id }) { ItemView(it) }") { PagingListDemo() },
     ComponentDemo("water_flow", "瀑布流", "WaterFlow", AppIcons.GRID, "不等高内容双列排布，自动填最短的一列",

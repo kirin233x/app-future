@@ -44,6 +44,7 @@
 | 草稿 / 搜索历史 / 位置恢复 | `core.drafts`、`graph.searchHistory(scene)`；App 被系统回收后回到原来的筛选用 `rememberRestored(key)`，列表位置传 `restoreKey` | [storage](modules/storage.md) |
 | 屏幕控制 | `KeepScreenOn` / `SecureScreen` / `ScreenBrightness` / `LockOrientation` / `LightStatusBar`（顶部是深色图片时） / `rememberPageVisible`（离开页面自动还原） | [util](modules/util.md) |
 | 分页 | `Paginator(scope, keyOf) { key, size -> repo.page(key, size) }` + UI `PagingList` / `PagingStaggeredGrid`（传 `cover` 会提前下载下一屏封面） | [paging](modules/paging.md) |
+| 几个页面共用、不重复请求 | `KeptData` + `rememberKept`，下拉刷新用 `RefreshList` | [cache](modules/cache.md) |
 | 缓存 | `core.cache.load(key, serializer, maxAgeMs, CachePolicy.CACHE_THEN_NETWORK) { fetch }` | [cache](modules/cache.md) |
 | 离线 | `core.offline`（`OfflineQueue`，断网时的写操作排队，联网后重放）；`core.network` 网络状态；列表用 `OfflineBanner` 提示 | [cache](modules/cache.md) |
 | 崩溃 | `core.crash`：未捕获异常落盘、下次启动上报；面包屑自动记录；页面协程用 `rememberSafeScope()`（异常会上报并提示，不会闪退） | [crash](modules/crash.md) |

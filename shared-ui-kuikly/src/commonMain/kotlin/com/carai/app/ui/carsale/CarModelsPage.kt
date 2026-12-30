@@ -15,7 +15,7 @@ import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.EmptyView
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Text
-import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.components.rememberKept
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
@@ -59,7 +59,7 @@ internal class CarModelsPage : AppPage() {
     @Composable
     override fun Content() {
         val pick = params.optString("pick") == "1"
-        val models = rememberResource { graph.carSale.carSaleRepository.models() }
+        val models = rememberKept(graph.carSale.models)
         val all = models.value.orEmpty()
         var category by remember { mutableStateOf(params.optString("category")) }
         val categories = all.categories()

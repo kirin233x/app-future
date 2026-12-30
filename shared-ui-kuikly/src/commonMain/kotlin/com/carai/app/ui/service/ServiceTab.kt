@@ -29,6 +29,7 @@ import com.carai.app.uikit.components.ListItem
 import com.carai.app.uikit.components.NoticeBar
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.TabBarScrollEffect
+import com.carai.app.uikit.components.RefreshList
 import com.carai.app.uikit.components.rememberResource
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.rememberLinkOpener
@@ -43,7 +44,6 @@ import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.padding
-import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.unit.Dp
@@ -63,7 +63,7 @@ internal fun ServiceTab(graph: AppGraph, insets: MainInsets) {
             val shown by rememberExperiment(graph, AppExperiments.SERVICE_FLOOR)
             val floor = remember(h, shown.variant) { if (shown.variant == "on") OpsCard.parse(h.floor) else null }
             LaunchedEffect(floor) { if (!floor?.reason.isNullOrEmpty()) graph.core.tracker.track("ops_card_rejected", mapOf("place" to "service", "reason" to floor?.reason)) }
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = readablePadding(720.dp, top = 16.dp, bottom = insets.bottom.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            RefreshList(home.refreshing, home::reload, state = list, contentPadding = readablePadding(720.dp, top = 16.dp, bottom = insets.bottom.dp), verticalSpacing = 12.dp) {
                 if (h.notice.isNotEmpty()) item { NoticeBar(h.notice) }
                 floor?.card?.let { card -> item(key = "floor") { ServiceFloor(graph, card, shown, insets.bottom.dp, openLink) } }
                 h.groups.forEach { group ->

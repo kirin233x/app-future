@@ -53,17 +53,18 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRet
     val overlay = LocalOverlay.current
     var attempt by remember { mutableStateOf(0) }
     var statusError by remember(garage.current?.vin) { mutableStateOf<AppError?>(null) }
+    var refreshing by remember { mutableStateOf(false) }
     // 切换车辆、首次加载、绑车后刷新车况
     val current = garage.current
     LaunchedEffect(current?.vin, attempt) {
         statusError = null
-        if (current != null) graph.vehicles.refreshStatus().onFailure {
+        if (current != null) graph.vehicles.refreshStatus().also { refreshing = false }.onFailure {
             statusError = it
             // 已有车况时保留旧数据，只提示；没有时由整页错误态提示
             if (graph.vehicles.status.value != null) overlay.showError(it)
         }
     }
-    val refresh: () -> Unit = { onRetry(); attempt++ }
+    val refresh: () -> Unit = { refreshing = status != null; onRetry(); attempt++ }
 
     // 车位条一直是同一个，盖在最上面；下面加载完换内容时它不重建，正好按在上面的手指不会丢。内容里只留出位置
     val space = @Composable { Box(Modifier.fillMaxWidth().height(HeaderHeight)) }
@@ -81,7 +82,7 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRet
                     AppButton(i18n("car_add_vehicle"), Modifier.width(160.dp)) { Router.push(Pages.BIND_VEHICLE) }
                     AppButton(i18n("car_shared_with_me"), variant = ButtonVariant.Text) { Router.push(Pages.GARAGE) }
                 }
-                else -> VehicleDashboard(graph, current, status, statusError, insets, space, notice, refresh)
+                else -> VehicleDashboard(graph, current, status, statusError, insets, space, notice, refreshing, refresh)
             }
         }
         Box(Modifier.padding(top = insets.top.dp)) { header() }

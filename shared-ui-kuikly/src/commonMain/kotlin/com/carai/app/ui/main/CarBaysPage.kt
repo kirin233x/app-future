@@ -22,7 +22,7 @@ import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.ButtonVariant
 import com.carai.app.uikit.components.Tag
 import com.carai.app.uikit.components.Text
-import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.components.rememberKept
 import com.carai.app.uikit.motion.Reveal
 import com.carai.app.uikit.motion.RevealFrom
 import com.carai.app.uikit.motion.rememberRevealGroup
@@ -64,11 +64,11 @@ internal class CarBaysPage : AppPage() {
         val vehicles by graph.vehicles.garage.collectAsState()
         val orders by graph.carSale.orders.waiting.collectAsState()
         val showroom = remember { graph.remoteConfig[Flags.CAR_SHOWROOM] }
-        val sketch = rememberResource { graph.carSale.carSaleRepository.models() }.value?.firstOrNull { it.sketchUrl.isNotEmpty() }?.sketchUrl.orEmpty()
+        val sketch = rememberKept(graph.carSale.models).value?.firstOrNull { it.sketchUrl.isNotEmpty() }?.sketchUrl.orEmpty()
         val selected = params.optString("selected")
         val reveal = rememberRevealGroup()
         // 页面被系统回收后单独恢复时，车和订单都还没加载
-        LaunchedEffect(Unit) { graph.carApi.ensureLoaded(); graph.carSale.orders.refresh() }
+        LaunchedEffect(Unit) { graph.carApi.ensureLoaded(); graph.carSale.orders.ensure() }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("car_home_garage"), topInset)
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 4.dp, bottom = (bottomInset + 16).dp), verticalArrangement = Arrangement.spacedBy(AppDimens.gap)) {

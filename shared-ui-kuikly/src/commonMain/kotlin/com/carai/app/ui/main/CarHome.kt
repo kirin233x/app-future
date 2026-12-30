@@ -14,6 +14,7 @@ import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.onFailure
 import com.carai.app.domain.AppGraph
+import com.carai.app.domain.carsale.CarOrder
 import com.carai.app.domain.carsale.CarSlot
 import com.carai.app.domain.carsale.carSlots
 import com.carai.app.domain.carsale.preferred
@@ -32,6 +33,7 @@ import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppGuide
 import com.carai.app.uikit.components.AppIconButton
 import com.carai.app.uikit.components.GuideStep
+import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.LocalTabActive
 import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.overlay.overlayAnchor
@@ -93,9 +95,9 @@ internal fun CarHome(graph: AppGraph, insets: MainInsets, onDark: (Boolean) -> U
         error = null
         graph.vehicles.refresh().onFailure { error = it }
     }
-    // 去网页付了款、或停留很久再回来，订单已经变了
+    // 已经有的直接用；去网页付了款再回来才会重新请求，见 CarOrders.expire
     val visible = rememberPageVisible()
-    LaunchedEffect(loginId, visible) { if (visible) graph.carSale.orders.refresh() }
+    LaunchedEffect(loginId, visible) { if (visible) graph.carSale.orders.ensure() }
     LaunchedEffect(Unit) { graph.core.events.events<ShowCurrentCar>().collect { picked = null } }
 
     val loading = session != null && !garage.loaded
@@ -132,14 +134,28 @@ internal fun CarHome(graph: AppGraph, insets: MainInsets, onDark: (Boolean) -> U
         // 看订单时车况页留着：3D 车重新加载要好几秒
         if (carShown) KeepAlive(carActive) {
             val urgent = orders.firstOrNull { it.urgent != null }
-            CarTab(graph, insets, error, onRetry = { attempt++ }, header, notice = urgent?.let { o -> { CarOrderNotice(o, o.urgent!!) } })
+            CarTab(graph, insets, error, onRetry = { attempt++ }, header, notice = urgent?.let { o -> { CarOrderNotice(o, o.urgent!!, graph.carSale.orders::expire) } })
         }
         when (slot) {
-            is CarSlot.Waiting -> key(slot.key) { Reveal(from = RevealFrom.FADE) { CarOrderView(slot.order, insets.top, insets.bottom, header) } }
+            is CarSlot.Waiting -> key(slot.key) { Reveal(from = RevealFrom.FADE) { OrderSlot(graph, slot.order, insets, header) } }
             CarSlot.Showroom -> Reveal(from = RevealFrom.FADE) { Showroom(graph, insets.top, insets.bottom, onDark = { posterDark = it }, header = header) }
             else -> Unit
         }
     }
+}
+
+@Composable
+private fun OrderSlot(graph: AppGraph, order: CarOrder, insets: MainInsets, header: @Composable () -> Unit) {
+    val scope = rememberSafeScope("car_order")
+    val overlay = LocalOverlay.current
+    var refreshing by remember { mutableStateOf(false) }
+    CarOrderView(order, insets.top, insets.bottom, refreshing, onLeave = graph.carSale.orders::expire, header = header, onRefresh = {
+        scope.launch {
+            refreshing = true
+            graph.carSale.orders.refresh().onFailure(overlay::showError)
+            refreshing = false
+        }
+    })
 }
 
 /** 顶部最多放几辆车，再多的在车库里 */

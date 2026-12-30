@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Robolectric
+import org.robolectric.shadows.ShadowLog
 
 /** 爱车页顶部的车位条、全屏海报，以及从外部链接直接打开的几个页面 */
 internal class CarHomeTest : PageTest() {
@@ -117,4 +118,30 @@ internal class CarHomeTest : PageTest() {
         waitFor("X7")
         assertTrue("别的分类也出现了：${labels()}", !shows("S5"))
     }
+
+    /** 切换、进车型页都用已经加载的，不再出现加载中；下拉才重新请求 */
+    @Test
+    fun onlyPullingDownRequestsAgain() = open("home", """{"tab":"car"}""") {
+        waitFor("快捷控车")
+        tap("X1，有事要办")
+        waitFor("提车时一起装好")
+        tap("选车")
+        waitFor("选配 S1")
+        val before = requests()
+        repeat(2) {
+            tap("X1，有事要办")
+            waitFor("提车时一起装好")
+            tap("选车")
+            advance(100)
+            assertTrue("又出现了加载中：${labels()}", shows("选配 S1"))
+        }
+        assertEquals("切换时重新请求了", before, requests())
+        tap("X1，有事要办")
+        waitFor("提车时一起装好")
+        gesture(root, 200f, 420f, 200f, 760f, 400)
+        advanceUntil { requests() > before }
+        assertEquals("下拉没有刷新，或刷新了不止一次", before + 1, requests())
+    }
+
+    private fun requests() = ShadowLog.getLogs().count { "--> " in it.msg.orEmpty() && ("/car-orders" in it.msg || "/car-models" in it.msg) }
 }

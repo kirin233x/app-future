@@ -21,7 +21,7 @@ import com.carai.app.uikit.components.LoadState
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.Text
-import com.carai.app.uikit.components.rememberResource
+import com.carai.app.uikit.components.rememberKept
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
@@ -75,7 +75,7 @@ import kotlinx.coroutines.launch
 internal fun Showroom(graph: AppGraph, top: Float, bottom: Float, initial: String = "", onDark: (Boolean) -> Unit = {}, header: @Composable () -> Unit) {
     val open by remember { graph.remoteConfig.flow(Flags.CAR_SHOWROOM) }.collectAsState(graph.remoteConfig[Flags.CAR_SHOWROOM])
     val overlay = LocalOverlay.current
-    val resource = rememberResource { graph.carSale.carSaleRepository.models() }
+    val resource = rememberKept(graph.carSale.models)
     val models = resource.value.orEmpty()
     if (open && models.isNotEmpty()) {
         val start = remember(models) { (models.findModel(initial) ?: models.findModel(graph.carSale.lastModel))?.let(models::indexOf) ?: 0 }
