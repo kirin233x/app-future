@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import com.carai.app.core.platform.ScreenOrientation
 import com.carai.app.uikit.page.Kit
+import com.carai.app.uikit.theme.AppColors
 
 /*
  * 屏幕控制：写在页面里，页面被盖住或关闭时自动还原，回到页面时重新生效。
@@ -27,6 +28,11 @@ fun ScreenBrightness(value: Float, enabled: Boolean = true) =
 @Composable
 fun LockOrientation(orientation: ScreenOrientation, enabled: Boolean = true) =
     ScreenRequest("orientation", orientation, ScreenOrientation.AUTO, enabled) { Kit.core.system.setOrientation(it) }
+
+/** 页面顶部是深色图片时，状态栏用浅色文字；离开后恢复成跟随主题的 */
+@Composable
+fun LightStatusBar(enabled: Boolean = true) =
+    ScreenRequest("status_bar", false, !AppColors.isDark, enabled) { Kit.core.system.setStatusBarDarkContent(it) }
 
 @Composable
 private fun <T> ScreenRequest(kind: String, value: T, default: T, enabled: Boolean, apply: (T) -> Unit) {

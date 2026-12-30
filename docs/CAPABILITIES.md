@@ -42,7 +42,7 @@
 | 内存压力 | `core.memory.level`：让出能重新加载的东西；图片和装饰动画已处理 | [util](modules/util.md) |
 | 全链路追踪 | 打开页面自动记录；自己记用 `core.tracer.start("x")` + `scope.launch(trace)`，不放令牌、VIN、正文 | [trace](modules/trace.md) |
 | 草稿 / 搜索历史 / 位置恢复 | `core.drafts`、`graph.searchHistory(scene)`；App 被系统回收后回到原来的筛选用 `rememberRestored(key)`，列表位置传 `restoreKey` | [storage](modules/storage.md) |
-| 屏幕控制 | `KeepScreenOn` / `SecureScreen` / `ScreenBrightness` / `LockOrientation` / `rememberPageVisible`（离开页面自动还原） | [util](modules/util.md) |
+| 屏幕控制 | `KeepScreenOn` / `SecureScreen` / `ScreenBrightness` / `LockOrientation` / `LightStatusBar`（顶部是深色图片时） / `rememberPageVisible`（离开页面自动还原） | [util](modules/util.md) |
 | 分页 | `Paginator(scope, keyOf) { key, size -> repo.page(key, size) }` + UI `PagingList` / `PagingStaggeredGrid`（传 `cover` 会提前下载下一屏封面） | [paging](modules/paging.md) |
 | 缓存 | `core.cache.load(key, serializer, maxAgeMs, CachePolicy.CACHE_THEN_NETWORK) { fetch }` | [cache](modules/cache.md) |
 | 离线 | `core.offline`（`OfflineQueue`，断网时的写操作排队，联网后重放）；`core.network` 网络状态；列表用 `OfflineBanner` 提示 | [cache](modules/cache.md) |

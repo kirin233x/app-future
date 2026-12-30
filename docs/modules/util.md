@@ -127,6 +127,9 @@ val r: AppResult<CommandResult> = poll(intervalMs = 2_000, timeoutMs = 30_000) {
 | Composable | 用途 |
 |---|---|
 | `KeepScreenOn(enabled)` | 屏幕常亮：视频、充电大屏 |
+| `LightStatusBar(enabled)` | 页面顶部是深色图片时，状态栏用浅色文字 |
+| `OnPicture(dark) { … }` | 盖在图片上的文字和按钮，颜色看图片深浅，不跟随 App 的深浅色 |
+| `KeepAlive(active) { … }` | 几块内容轮流显示，切走时保留状态 |
 | `SecureScreen(enabled)` | 禁止截屏：数字钥匙、证件（iOS 只能遮住任务列表画面） |
 | `ScreenBrightness(value, enabled)` | 出示二维码时调亮 |
 | `LockOrientation(orientation, enabled)` | 视频横屏；大屏上系统可能忽略 |

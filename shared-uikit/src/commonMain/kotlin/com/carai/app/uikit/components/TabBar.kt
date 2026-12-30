@@ -21,9 +21,9 @@ import com.carai.app.uikit.page.Kit
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
-import com.carai.app.uikit.util.ReleaseWhenHidden
+import com.carai.app.uikit.util.KeepAlive
+import com.carai.app.uikit.util.OnPicture
 import com.carai.app.uikit.util.a11y
-import com.carai.app.uikit.util.hiddenFromReader
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.clickable
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
@@ -34,7 +34,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxHeight
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
-import com.tencent.kuikly.compose.foundation.layout.offset
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
@@ -42,7 +41,6 @@ import com.tencent.kuikly.compose.ui.graphics.Brush
 import com.tencent.kuikly.compose.ui.semantics.Role
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
-import com.tencent.kuikly.compose.ui.unit.IntOffset
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
@@ -179,6 +177,7 @@ private fun FlatTabBar(items: List<TabItem>, selectedKey: String, bottomInset: F
  * 窗口够宽（折叠屏展开、平板）或很矮（手机横屏）时自动换成左侧导航，[adaptive] = false 关闭；内容区不重建，滚动位置和输入都保留。
  * [onSelected] 每次换 Tab 都回调，第一次显示时也会。
  * [action] 是和 Tab 隔开的一个圆钮（助手、扫码），见 [TabAction]。
+ * [darkBar] 页面底部是深色图片时，导航换成深色的。
  * [requestedKey] 是外部要求切到的 Tab（如 Router.toMain("service")），切换后回调 [onRequestHandled]；不触发 [onTabChanged]，它只表示用户点击。
  */
 @Composable
@@ -195,6 +194,7 @@ fun TabScaffold(
     blur: Boolean = true,
     adaptive: Boolean = true,
     action: TabAction? = null,
+    darkBar: Boolean = false,
     content: @Composable (key: String) -> Unit,
 ) {
     val window = LocalWindowInfo.current
@@ -232,8 +232,10 @@ fun TabScaffold(
                 }
             }
         }
-        if (rail) NavRail(items, selected.value, Modifier.align(Alignment.CenterStart), bottomInset, action, onSelect = select)
-        else AppTabBar(items, selected.value, bottomInset, Modifier.align(Alignment.BottomCenter), style, state = if (style == TabBarStyle.FLOATING) state else null, backdrop = backdrop, blur = blur, action = action, onSelect = select)
+        OnPicture(dark = darkBar || AppColors.isDark) {
+            if (rail) NavRail(items, selected.value, Modifier.align(Alignment.CenterStart), bottomInset, action, onSelect = select)
+            else AppTabBar(items, selected.value, bottomInset, Modifier.align(Alignment.BottomCenter), style, state = if (style == TabBarStyle.FLOATING) state else null, backdrop = backdrop, blur = blur, action = action, onSelect = select)
+        }
     }
 }
 
@@ -250,9 +252,7 @@ val LocalTabActive = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(t
 @Composable
 private fun TabPane(key: String, selected: State<String>, content: @Composable (String) -> Unit) {
     val active = remember(key) { derivedStateOf { selected.value == key } }
-    Box(Modifier.fillMaxSize().hiddenFromReader(!active.value).offset { IntOffset(if (active.value) 0 else 20000, 0) }) {
-        CompositionLocalProvider(LocalTabActive provides active) { ReleaseWhenHidden(active) { TabPaneContent(key, content) } }
-    }
+    KeepAlive(active) { TabPaneContent(key, content) }
 }
 
 @Composable

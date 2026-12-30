@@ -38,7 +38,11 @@ import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.draw.clip
 import com.tencent.kuikly.compose.ui.geometry.isSpecified
+import com.tencent.kuikly.compose.extension.setProp
 import com.tencent.kuikly.compose.ui.graphics.Color
+import com.tencent.kuikly.compose.ui.graphics.ColorFilter
+import com.tencent.kuikly.core.base.ColorStop
+import com.tencent.kuikly.core.base.Direction
 import com.tencent.kuikly.compose.ui.graphics.Shape
 import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.layout.ContentScale
@@ -63,6 +67,8 @@ import kotlin.math.min
  * @param retryable 失败时点击可重试；放在可点击的列表项里不要开，会抢走点击
  * @param fadeIn 淡入；很快就加载好的（命中缓存）不淡入，避免列表回滚时闪烁
  * @param zoom 会放大几倍看；图片按显示大小解码，不说明的话放大会糊
+ * @param tint 把整张图染成一种颜色，用于线稿、单色图标
+ * @param reveal 0..1 从左往右显示多少，边缘渐隐；1 为整张。由原生图片按像素遮罩，三端一致
  * @param onLoaded 加载成功，回调图片宽高（像素，解码后的，可能比原图小，比例不变）
  */
 @Composable
@@ -78,6 +84,8 @@ fun AppImage(
     fadeIn: Boolean = true,
     zoom: Int = 1,
     fallback: (@Composable () -> Unit)? = null,
+    tint: Color? = null,
+    reveal: Float = 1f,
     onLoaded: ((width: Int, height: Int) -> Unit)? = null,
 ) {
     val m = (if (shape != null) modifier.clip(shape) else modifier).background(placeholder)
@@ -118,8 +126,12 @@ fun AppImage(
                     else -> Unit
                 }
             })
+            // 属性不会自己还原：遮过一次的，回到整张时要写一个全不透明的
+            var masked by remember { mutableStateOf(reveal < 1f) }
+            if (reveal < 1f) masked = true
+            val mask = if (masked) revealMask(reveal) else Modifier
             val fade = rememberNativeMotion(!instant && shown)
-            Image(painter, contentDescription, rememberDecodeSize(zoom).then(fade).graphicsLayer { alpha = if (shown) 1f else MIN_ALPHA }, contentScale = contentScale)
+            Image(painter, contentDescription, rememberDecodeSize(zoom).then(mask).then(fade).graphicsLayer { alpha = if (shown) 1f else MIN_ALPHA }, contentScale = contentScale, colorFilter = tint?.let { ColorFilter.tint(it) })
         }
         if (phase == ImagePhase.FAILED && fallback != null) {
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) { fallback() }
@@ -129,6 +141,17 @@ fun AppImage(
         }
     }
 }
+
+/** 渐变遮罩：不透明的部分显示图片 */
+private fun revealMask(reveal: Float): Modifier {
+    val edge = reveal.coerceIn(0f, 1f) * (1f + REVEAL_EDGE)
+    val solid = ColorStop(com.tencent.kuikly.core.base.Color.BLACK, (edge - REVEAL_EDGE).coerceIn(0f, 1f))
+    val clear = ColorStop(if (reveal >= 1f) com.tencent.kuikly.core.base.Color.BLACK else com.tencent.kuikly.core.base.Color.TRANSPARENT, edge.coerceIn(0f, 1f))
+    return Modifier.setProp("maskLinearGradient", "linear-gradient(${Direction.TO_RIGHT.ordinal},$solid,$clear)")
+}
+
+/** 渐隐的那一段占图片宽度的多少 */
+private const val REVEAL_EDGE = 0.16f
 
 private fun isAnimated(url: String) = url.substringBefore('?').endsWith(".gif", ignoreCase = true)
 

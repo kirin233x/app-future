@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 /** 媒体与图形；图表、二维码等图形类演示在 GraphicsDemos.kt */
 internal val mediaDemos = DemoGroup("媒体与图形", listOf(
     ComponentDemo("image", "图片", "AppImage", AppIcons.IMAGE, "网络 / 本地图片，自带加载占位、失败占位、淡入与重试；GIF 自动播放。",
-        code = "AppImage(url, Modifier.size(80.dp), shape = CircleShape)\nAppImage(url, Modifier.fillMaxWidth().aspectRatio(2f), retryable = true)\nAppImage(url, Modifier.size(80.dp), fallback = { DefaultPicture() })") { ImageDemo() },
+        code = "AppImage(url, Modifier.size(80.dp), shape = CircleShape)\nAppImage(url, Modifier.fillMaxWidth().aspectRatio(2f), retryable = true)\nAppImage(url, Modifier.size(80.dp), fallback = { DefaultPicture() })\nAppImage(url, Modifier.size(200.dp, 80.dp), reveal = 0.5f) // 只显示左边一半，边缘渐隐") { ImageDemo() },
     ComponentDemo("image_preview", "大图预览", "ImagePreview", AppIcons.FULLSCREEN, "左右滑动、双指缩放、双击放大、单击关闭。",
         code = "val overlay = LocalOverlay.current\nImageGrid(urls) { index -> overlay.previewImages(urls, index) }") { ImagePreviewDemo() },
     ComponentDemo("media_tile", "选照片", "MediaTile", AppIcons.CHECK, "选照片页的一格：序号、视频时长、选满后变暗；多格用 PagingGrid 按顺序排。业务页面用 pickMedia 打开整个选择页，数量在 MediaLimits 里限制。",

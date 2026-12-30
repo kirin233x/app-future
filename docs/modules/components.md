@@ -462,6 +462,7 @@ FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tags.forEach { Tag
 AppImage(url, Modifier.size(80.dp), shape = CircleShape)
 AppImage(url, Modifier.fillMaxWidth().aspectRatio(2f), retryable = true)
 AppImage(url, Modifier.size(80.dp), fallback = { DefaultPicture() })
+AppImage(url, Modifier.size(200.dp, 80.dp), reveal = 0.5f) // 只显示左边一半，边缘渐隐
 
 // 大图预览
 val overlay = LocalOverlay.current
