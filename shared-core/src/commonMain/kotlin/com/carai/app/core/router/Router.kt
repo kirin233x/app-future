@@ -1,6 +1,7 @@
 package com.carai.app.core.router
 
 import com.carai.app.core.log.Logger
+import com.carai.app.core.scan.ScanSchemes
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.time.SystemClock
 import com.carai.app.core.util.Ids
@@ -45,6 +46,9 @@ class AppRouter(
     val requirements = RouteRequirements()
 
     val links = DeepLinks(scheme) { metas.values }
+
+    /** 业务扫码规则只在 [LinkSource.SCAN] 生效，不扩大系统 Deep Link 的入口。 */
+    val scanSchemes = ScanSchemes(scheme)
 
     /** 降级页：页面名没登记、Kuikly 里没有这个 @Page、外部链接无效时打开它（参数 `page` 是原页面名）。null = 不检查 */
     var notFoundPage: String? = null
@@ -319,12 +323,16 @@ class AppRouter(
      * 外部来源只能打开 [RouteMeta.exported] 的页面；冷启动时主页还没出来，先记下，等主页入栈后再打开，这样返回能回到主页。
      */
     fun openUrl(url: String, source: LinkSource = LinkSource.APP): Boolean {
+        // 冷启动也只分发一次，等主页入栈后再按原来源校验目标页。
+        val link = if (source == LinkSource.SCAN) {
+            scanSchemes.resolve(url) ?: return false
+        } else url
         if (source.isExternal && !stack.hasPage(mainPage)) {
-            if (links.resolve(url) == LinkTarget.NotOurs) return false
-            pendingLink.value = url to source
+            if (links.resolve(link) == LinkTarget.NotOurs) return false
+            pendingLink.value = link to source
             return true
         }
-        return openLink(url, source, instant = false)
+        return openLink(link, source, instant = false)
     }
 
     /** [instant]：冷启动时不要转场，否则会先看到主页闪一下 */
@@ -337,7 +345,9 @@ class AppRouter(
         if (request == null) {
             // 内部下发的 https 链接没有对应页面：是普通网页，用浏览器打开
             if (!source.isExternal && url.startsWith("https", ignoreCase = true)) return false
-            log.w("no page for link: ${url.substringBefore('?')} (${source.id})")
+            // 业务码可能把敏感内容带进路径，扫码失败时只记录来源。
+            val detail = if (source == LinkSource.SCAN) source.id else "${url.substringBefore('?')} (${source.id})"
+            log.w("no page for link: $detail")
             val fallback = notFoundPage ?: return false
             return go(RouteRequest(fallback, mapOf("reason" to "链接没有对应页面或不允许外部打开")), replace = false, instant = instant)
         }
