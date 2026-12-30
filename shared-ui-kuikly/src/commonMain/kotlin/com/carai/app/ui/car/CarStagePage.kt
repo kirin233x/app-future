@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.carai.app.core.window.WindowInfo
+import com.carai.app.ui.common.HeaderHeight
 import com.carai.app.uikit.components.SplitLayout
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
@@ -37,6 +38,7 @@ import com.tencent.kuikly.compose.ui.platform.LocalDensity
 import com.tencent.kuikly.compose.ui.unit.Constraints
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
+import kotlin.math.ceil
 
 /**
  * 爱车页有 3D 车时的排法：画面从屏幕最上面铺下来，顶栏盖在上面，下面是卡片。
@@ -56,10 +58,11 @@ internal fun CarStagePage(
     val density = LocalDensity.current
     val split = window.canSplit
     // 先按标准字号估一个，量到以后再改
-    var headerHeight by remember { mutableStateOf((topInset + 56).dp) }
+    var headerHeight by remember { mutableStateOf(topInset.dp + HeaderHeight + 40.dp) }
     val top = headerHeight + headroom
     // 车竖着的时候，画面里的长度和屏幕差不多宽，要留出这么高
-    val height = (top + (window.widthDp * CAR_ROOM).dp + FOOT).coerceIn((window.heightDp * MIN_STAGE).dp, (window.heightDp * MAX_STAGE).dp)
+    val room = (window.widthDp * CAR_ROOM).dp
+    val height = (top + room + FOOT).coerceIn((window.heightDp * MIN_STAGE).dp, (window.heightDp * MAX_STAGE).dp)
     val opaqueAfter = with(density) { (height - headerHeight).toPx() }
     // 第 0 项是下拉刷新，画面是第 1 项
     val scrolled: () -> Float = {
@@ -69,7 +72,9 @@ internal fun CarStagePage(
             else -> Float.MAX_VALUE
         }
     }
-    val area = StageArea(headerHeight, top, split, scrolled)
+    // 顶栏高、屏幕矮时留不出那么高，镜头拉远一点，车不会被裁掉。取整到 0.1，差一点点不用重设镜头
+    val zoomOut = if (split) 1f else (ceil(room / (height - top - FOOT).coerceAtLeast(room / 2) * 10) / 10).coerceAtLeast(1f)
+    val area = StageArea(headerHeight, top, split, zoomOut, scrolled)
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
             if (split) StageFrame(Modifier.fillMaxSize(), area, scene, overlay)
@@ -88,10 +93,11 @@ internal fun CarStagePage(
  * 画面上怎么排。
  * @param header 顶栏的高度
  * @param top 车从这里开始排，往上是文字
+ * @param zoomOut 镜头要拉远几倍，车才放得下
  * @param split 宽屏，画面不跟着卡片滚动
  * @param scrolled 页面滚动了多少像素，只在绘制时读
  */
-internal class StageArea(val header: Dp, val top: Dp, val split: Boolean, val scrolled: () -> Float)
+internal class StageArea(val header: Dp, val top: Dp, val split: Boolean, val zoomOut: Float, val scrolled: () -> Float)
 
 /** 盖在画面上的文字，往上滑时淡出，不和顶栏叠在一起；看不见以后也点不到 */
 @Composable
@@ -152,4 +158,4 @@ private val FADE = 64.dp
 private const val CAR_ROOM = 0.92f
 private const val MIN_STAGE = 0.6f
 /** 画面最多占屏幕多高，剩下的地方留给手指滚动页面 */
-private const val MAX_STAGE = 0.72f
+private const val MAX_STAGE = 0.69f

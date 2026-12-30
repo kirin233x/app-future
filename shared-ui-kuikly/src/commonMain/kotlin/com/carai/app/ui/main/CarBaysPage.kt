@@ -15,8 +15,6 @@ import com.carai.app.domain.carsale.quote
 import com.carai.app.domain.config.Flags
 import com.carai.app.domain.vehicle.Vehicle
 import com.carai.app.ui.base.AppPage
-import com.carai.app.ui.car.CarSideArt
-import com.carai.app.ui.carsale.ART_RATIO
 import com.carai.app.ui.carsale.CarSketch
 import com.carai.app.ui.carsale.parseColor
 import com.carai.app.ui.common.HintText
@@ -44,7 +42,6 @@ import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
-import com.tencent.kuikly.compose.foundation.layout.aspectRatio
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
@@ -79,7 +76,7 @@ internal class CarBaysPage : AppPage() {
         val showroom = remember { graph.remoteConfig[Flags.CAR_SHOWROOM] }
         // 页面被系统回收后单独恢复时，车和订单都还没加载
         LaunchedEffect(Unit) { graph.carApi.ensureLoaded(); graph.carSale.orders.ensure() }
-        val slots = carSlots(garage, orders, showroom = false)
+        val slots = carSlots(garage, orders)
         val selected = slots.firstOrNull { it.key == params.optString("selected") } ?: slots.preferred(garage)
         val car: (CarSlot.Owned) -> Vehicle? = { s -> vehicles.vehicles.firstOrNull { it.vin == s.vin } }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
@@ -88,7 +85,7 @@ internal class CarBaysPage : AppPage() {
                 if (selected != null) item(key = "selected") { Selected(selected, (selected as? CarSlot.Owned)?.let(car)) }
                 val cars = slots.filterIsInstance<CarSlot.Owned>().filter { it != selected }
                 if (cars.isNotEmpty()) item(key = "cars") {
-                    Group(i18n("common_my_vehicles"), cars) { s -> car(s).let { v -> Line(s.name, v.subtitle(), "", { CarPicture(v) }) { Router.back(s.key) } } }
+                    Group(i18n("common_my_vehicles"), cars) { s -> car(s).let { v -> Line(s.name, v.subtitle(), "", { VehicleArt(v) }) { Router.back(s.key) } } }
                 }
                 val waiting = slots.filterIsInstance<CarSlot.Waiting>().filter { it != selected }
                 if (waiting.isNotEmpty()) item(key = "orders") {
@@ -120,12 +117,6 @@ private const val MAX_WISHES = 3
 
 private fun Vehicle?.subtitle() = listOfNotNull(this?.model, this?.plate).filter { it.isNotEmpty() }.joinToString(" · ")
 
-@Composable
-private fun CarPicture(vehicle: Vehicle?) {
-    if (vehicle == null || vehicle.imageUrl.isEmpty()) CarSideArt(Modifier.fillMaxWidth())
-    else AppImage(vehicle.imageUrl, Modifier.fillMaxWidth().aspectRatio(ART_RATIO), ContentScale.Fit, placeholder = Color.Transparent, fallback = { CarSideArt(Modifier.fillMaxWidth()) })
-}
-
 /** 正在看的那辆：深色大卡，一眼能看出来 */
 @Composable
 private fun Selected(slot: CarSlot, vehicle: Vehicle?) = OnPicture(dark = true) {
@@ -141,7 +132,7 @@ private fun Selected(slot: CarSlot, vehicle: Vehicle?) = OnPicture(dark = true) 
             HintText(order?.configBrief ?: vehicle.subtitle(), maxLines = 2)
             if (order != null && order.deliveryText.isNotEmpty()) HintText(i18n("car_sale_share_time", order.deliveryText))
         }
-        Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.6f).padding(end = 10.dp, bottom = 12.dp)) { if (order != null) CarSketch(order.sketchUrl, order.imageUrl, order.painted, Modifier.fillMaxWidth()) else CarPicture(vehicle) }
+        Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.6f).padding(end = 10.dp, bottom = 12.dp)) { if (order != null) CarSketch(order.sketchUrl, order.imageUrl, order.painted, Modifier.fillMaxWidth()) else VehicleArt(vehicle) }
         Row(Modifier.align(Alignment.TopEnd).padding(14.dp).clip(RoundedCornerShape(13.dp)).background(AppColors.textPrimary).padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             AppIcon(AppIcons.CHECK, size = 13.dp, tint = AppColors.pageBg)
             Text(i18n("car_home_current"), color = AppColors.pageBg, fontSize = AppFonts.tiny, fontWeight = FontWeight.SemiBold)

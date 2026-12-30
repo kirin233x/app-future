@@ -219,9 +219,13 @@ fun RefreshList(
     content: LazyListScope.() -> Unit,
 ) {
     val pull = rememberPullToRefreshState(refreshing)
-    LazyColumn(modifier.fillMaxSize(), state, belowRefreshHeader(contentPadding, verticalSpacing), verticalArrangement = Arrangement.spacedBy(verticalSpacing), beyondBoundsItemCount = beyondBoundsItemCount) {
-        refreshHeader(pull, state, topInset, onRefresh)
-        content()
+    Box(modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state, belowRefreshHeader(contentPadding, verticalSpacing), verticalArrangement = Arrangement.spacedBy(verticalSpacing), beyondBoundsItemCount = beyondBoundsItemCount) {
+            // 首屏铺到屏幕顶部时，提示盖在上面、放在顶栏下面；要拉多远不跟着顶栏变高
+            if (topInset > 0.dp) pullToRefreshItem(pull, onRefresh, state, refreshThreshold = RefreshHeight) { _, _, _ -> } else refreshHeader(pull, state, onRefresh)
+            content()
+        }
+        if (topInset > 0.dp) Box(Modifier.align(Alignment.TopCenter).padding(top = topInset + 6.dp)) { RefreshIndicator(pull.pullProgress, refreshing) }
     }
 }
 
@@ -240,8 +244,8 @@ private fun belowRefreshHeader(padding: PaddingValues, spacing: Dp): PaddingValu
  * LazyColumn(state = listState) { refreshHeader(pull, listState) { reload() }; items(…) }
  * ```
  */
-fun LazyListScope.refreshHeader(state: PullToRefreshState, listState: LazyListState, topInset: Dp = 0.dp, onRefresh: () -> Unit) {
-    pullToRefreshItem(state, onRefresh, listState, refreshThreshold = RefreshHeight + topInset) { progress, refreshing, _ -> RefreshIndicator(progress, refreshing, Modifier.padding(top = topInset)) }
+fun LazyListScope.refreshHeader(state: PullToRefreshState, listState: LazyListState, onRefresh: () -> Unit) {
+    pullToRefreshItem(state, onRefresh, listState, refreshThreshold = RefreshHeight) { progress, refreshing, _ -> RefreshIndicator(progress, refreshing) }
 }
 
 private val RefreshHeight = 60.dp

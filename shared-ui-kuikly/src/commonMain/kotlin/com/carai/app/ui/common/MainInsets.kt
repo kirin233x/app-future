@@ -9,7 +9,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 @Immutable
 internal data class MainInsets(val top: Float, val bottom: Float)
 
-/** 爱车页顶部那一行（车位条、返回栏）的高度，不含状态栏 */
+/** 爱车页顶部那一行（爱车 / 购车、返回栏）的高度，不含状态栏 */
 internal val HeaderHeight = 52.dp
 
 /** 主页底部助手圆钮的位置，新功能引导用；不在主页里是 null */

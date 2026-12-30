@@ -1,9 +1,23 @@
 # 购车 `domain.carsale`
 
 ## 职责
-在售车型（全屏海报选车）、选配、心愿单、整车订单，以及爱车页顶部的「车位」。商城的商品订单不在这里，是 `domain.order`。
+在售车型（全屏海报选车）、选配、心愿单、整车订单，以及爱车页顶部的切换。商城的商品订单不在这里，是 `domain.order`。
 
-爱车页一次只看一辆车：开着的车、在等的车（整车订单）、选一辆新车。打开时先看现在开的车，没有车看订单，都没有就直接看选车；没登录也能选车。有车或有订单时，「选车」打开单独的全屏页 `car_model`。
+爱车页顶部固定两项「爱车 / 购车」，车再多也不会挤。爱车下面一行是正在看的那辆，点开是一排横划卡：正在看的、在等的车（整车订单）、其他车。打开时先看现在开的车，没有车看订单，都没有就直接看购车；没登录也能看。
+
+## 往横划卡里加一种东西
+每一种是「一张卡 + 一个页面」，外框 `CarHome` 负责切换、保活和停止，不用管生命周期。以家充桩为例：
+1. 数据：在它自己的业务模块里实现 `CarSlot`（只要一个不重复的 `key`），数据放 `KeptData`。
+2. 界面：在 `ui/main/HomeSlots.kt` 照着 `orderSlot` 写一个，返回 `HomeSlot`：名称、卡片内容 `SlotCard`、页面 `HomePage`。
+3. 在 `CarHome` 的 `order` 列表和 `when` 里各加一行。
+4. 页面里用 `KeepFresh` 静默更新。
+
+| 规则 | 做法 |
+|---|---|
+| 切换要快 | 看过的页面留着，最多 3 个，再多的放掉最久没看的；几辆车共用一个页面，3D 车只加载一次 |
+| 不反复加载 | 数据全 App 一份，切换、返回都先显示已有的 |
+| 静默更新 | 看得见时检查：车况 1 分钟、整车订单 5 分钟、在售车型 30 分钟；不出现加载中，失败不提示 |
+| 看不见就停 | 切到别的卡、别的 Tab、进后台、被新页面盖住，都停止更新和动画 |
 
 ## 从外部打开
 | 看什么 | scheme | https | 要登录 |
@@ -27,14 +41,14 @@
 | 接口 | 说明 |
 |---|---|
 | `graph.carSale.models` | 全部在售车型，不用登录；`KeptData`，加载一次全 App 共用，页面里用 `rememberKept` |
-| `graph.carSale.orders: CarOrders` | 我的整车订单，全 App 一份。`waiting` 是还在等的；`ensure()` 有就直接用，`refresh()`、`load(id)` 才请求，打开付款网页前调 `expire()`；退出登录时清空 |
+| `graph.carSale.orders: CarOrders` | 我的整车订单，全 App 一份。`waiting` 是还在等的；`ensure()` 有就直接用，`refresh()`、`load(id)` 才请求，`freshen()` 旧了才请求，打开付款网页前调 `expire()`；退出登录时清空 |
 | `SaleModel.quote(config)` | 按现在的选项算总价；选过的项下架了换成标配，`changed` 为 true |
 | `SaleModel.orderLink(config)` | 下定网页的地址，带选项 id，不带价格 |
 | `graph.carSale.wishes: WishList` | 心愿单：`save(quote, replaceId)`、`remove(id)`、`contains(config)`。只存在本机，按账号分开，同一套配置只留一份，最多 20 条 |
 | `CarOrder.daysLeft(today)` | 离预计交付还有几天 |
 | `CarSaleGraph.lastModel` | 上次看到哪一款，按账号记住 |
-| `carSlots(..)`、`preferred(..)`、`shownIn(..)` | 有哪些车位、先看哪个、放不下时显示哪几个 |
-| `Flags.CAR_SHOWROOM` | 远程开关，关掉后没有「选车」 |
+| `carSlots(..)`、`preferred(..)`、`selectedFirst(..)` | 有哪些能切换的、先看哪个、横划卡的顺序 |
+| `Flags.CAR_SHOWROOM` | 远程开关，关掉后没有「购车」 |
 
 界面在 `ui/carsale`（选车、选配、心愿单、订单、分享海报），爱车页的外框 `CarHome` 和车库页在 `ui/main`，因为它们同时用到爱车和购车两个模块。
 

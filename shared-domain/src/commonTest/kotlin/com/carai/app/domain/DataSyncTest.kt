@@ -44,6 +44,27 @@ class DataSyncTest {
 
     private fun message(id: String) = AppMessage(id = id, type = MessageType.COMMENT.id, title = "t", content = "c", createdAtMillis = graph.clock.nowMillis())
 
+    /** 切换车辆、回到页面时，刚取过的车况直接用；旧了才静默更新，一辆车一份 */
+    @Test
+    fun recentStatusIsReusedPerCar() = runTest {
+        signIn()
+        fun asked() = backend.requests.count { "/status" in it }
+        val start = asked()
+        repeat(3) { assertNotNull(vehicles.freshenStatus(60_000).getOrNull()) }
+        assertEquals(start, asked(), "刚取过，不用请求")
+        vehicles.freshenStatus(0)
+        assertEquals(start + 1, asked(), "旧了要更新")
+        val first = assertNotNull(vehicles.garage.value.current).vin
+        vehicles.bind("LTESTCAR000000001")
+        val second = assertNotNull(vehicles.garage.value.current).vin
+        assertTrue(first != second)
+        vehicles.freshenStatus(60_000)
+        val both = asked()
+        vehicles.select(first); assertEquals(first, vehicles.freshenStatus(60_000).getOrNull()?.vin)
+        vehicles.select(second); assertEquals(second, vehicles.freshenStatus(60_000).getOrNull()?.vin)
+        assertEquals(both, asked(), "两辆都取过，来回切不请求")
+    }
+
     /** 控车前发出的车况请求还在路上，控车成功后不能拿它当结果 */
     @Test
     fun controlShowsTheStatusAfterTheCommand() = runTest {

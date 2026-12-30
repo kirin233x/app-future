@@ -4,11 +4,13 @@ import com.carai.app.core.cache.KeptData
 import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.getOrNull
+import com.carai.app.core.time.FixedClock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -82,5 +84,38 @@ class KeptDataTest {
         gate.complete(Unit)
         late.await()
         assertNull(slow.current)
+    }
+
+    @Test
+    fun freshenOnlyRequestsWhenTheDataIsOld() = runTest {
+        val clock = FixedClock(Instant.fromEpochMilliseconds(1_000_000))
+        val kept = KeptData({ key }, clock) { calls++; next ?: AppResult.Success("v$calls") }
+        assertEquals("v1", kept.freshen(60_000).getOrNull())
+        clock.advanceMillis(59_999)
+        assertEquals("v1", kept.freshen(60_000).getOrNull())
+        assertEquals(1, calls)
+        clock.advanceMillis(1)
+        assertEquals("v2", kept.freshen(60_000).getOrNull())
+        // 失败了还显示原来的，下次再试
+        clock.advanceMillis(60_000)
+        next = AppResult.Failure(AppError.Validation("no"))
+        kept.freshen(60_000)
+        assertEquals("v2", kept.current)
+        next = null
+        kept.freshen(60_000)
+        assertEquals("v4", kept.current)
+        clock.advanceMillis(-500_000)
+        assertEquals("v5", kept.freshen(60_000).getOrNull(), "时间被往回调过，不能一直当成新的")
+    }
+
+    @Test
+    fun simultaneousFreshenSharesOneRequest() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val slow = KeptData<String> { calls++; gate.await(); AppResult.Success("x") }
+        val all = List(3) { async { slow.freshen(60_000).getOrNull() } }
+        runCurrent()
+        gate.complete(Unit)
+        assertEquals(List(3) { "x" }, all.awaitAll())
+        assertEquals(1, calls)
     }
 }

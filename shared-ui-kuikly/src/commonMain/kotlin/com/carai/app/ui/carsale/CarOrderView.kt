@@ -7,6 +7,7 @@ import com.carai.app.domain.carsale.CarOrder
 import com.carai.app.domain.carsale.CarOrderStage
 import com.carai.app.domain.carsale.CarOrderTodo
 import com.carai.app.domain.web.WebScenes
+import com.carai.app.ui.common.HeaderHeight
 import com.carai.app.ui.common.HintText
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppCard
@@ -62,16 +63,17 @@ import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.style.TextAlign
+import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 import com.tencent.kuikly.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /**
  * 整车订单：首屏是你的车和交付日期，往下是进度、待办、精品和订单信息。固定用深色。爱车页和订单链接打开的页面共用。
- * [header] 自己不留状态栏高度，由 [top] 留出；[daysLeft] 离交付还有几天；[onLeave] 在打开付款、合同网页时调用
+ * [header] 自己不留状态栏高度，由 [top] 留出，高度是 [headerHeight]；[daysLeft] 离交付还有几天；[onLeave] 在打开付款、合同网页时调用
  */
 @Composable
-internal fun CarOrderView(order: CarOrder, daysLeft: Int?, top: Float, bottom: Float, refreshing: Boolean, onRefresh: () -> Unit, onLeave: () -> Unit, header: @Composable () -> Unit) {
+internal fun CarOrderView(order: CarOrder, daysLeft: Int?, top: Float, bottom: Float, refreshing: Boolean, onRefresh: () -> Unit, onLeave: () -> Unit, headerHeight: Dp = HeaderHeight, header: @Composable () -> Unit) {
     val openLink = rememberLinkOpener(WebScenes.CAR_SALE.id)
     val open: (String) -> Unit = { onLeave(); openLink(it) }
     val list = rememberLazyListState()
@@ -79,8 +81,8 @@ internal fun CarOrderView(order: CarOrder, daysLeft: Int?, top: Float, bottom: F
     OnPicture(dark = true) {
         val sides = readablePadding()
         Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            RefreshList(refreshing, onRefresh, state = list, contentPadding = PaddingValues(bottom = (bottom + 16f).dp), topInset = top.dp + 52.dp) {
-                item(key = "hero") { Hero(order, daysLeft, top, bottom, open) }
+            RefreshList(refreshing, onRefresh, state = list, contentPadding = PaddingValues(bottom = (bottom + 16f).dp), topInset = top.dp + headerHeight) {
+                item(key = "hero") { Hero(order, daysLeft, top.dp + headerHeight, bottom, open) }
                 order.step?.let { step -> item(key = "progress") { Column(Modifier.padding(sides)) { SaleSection(i18n("car_sale_progress")); Timeline(order, step) } } }
                 if (order.todos.isNotEmpty()) item(key = "todos") {
                     Column(Modifier.padding(sides)) {
@@ -116,10 +118,10 @@ internal fun orderBackdrop(order: CarOrder): Brush {
 }
 
 @Composable
-private fun Hero(order: CarOrder, daysLeft: Int?, top: Float, bottom: Float, open: (String) -> Unit) {
+private fun Hero(order: CarOrder, daysLeft: Int?, top: Dp, bottom: Float, open: (String) -> Unit) {
     val window = LocalWindowInfo.current
     Column(
-        Modifier.fillMaxWidth().height(maxOf(window.heightDp, 640f).dp).background(orderBackdrop(order)).padding(top = top.dp + 72.dp, bottom = bottom.dp),
+        Modifier.fillMaxWidth().height(maxOf(window.heightDp, 640f).dp).background(orderBackdrop(order)).padding(top = top + AppDimens.space4, bottom = bottom.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (order.deliveryText.isNotEmpty()) Text(i18n("car_sale_delivery"), style = TextStyle(fontSize = AppFonts.caption, color = AppColors.textBody, letterSpacing = 3.sp))

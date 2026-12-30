@@ -23,7 +23,7 @@ import com.carai.app.domain.carsale.orderLink
 import com.carai.app.domain.carsale.preferred
 import com.carai.app.domain.carsale.quote
 import com.carai.app.domain.carsale.savedAmount
-import com.carai.app.domain.carsale.shownIn
+import com.carai.app.domain.carsale.selectedFirst
 import com.carai.app.domain.contract.CarBrief
 import com.carai.app.domain.contract.CarGarage
 import com.carai.app.domain.session.Session
@@ -110,23 +110,24 @@ class CarSaleTest {
     }
 
     @Test
-    fun opensOnTheCarThenTheOrderThenTheShowroom() {
+    fun opensOnTheCarThenTheOrder() {
         val none = CarGarage(loaded = true)
         val owned = CarGarage(true, listOf(car, second), second)
         assertEquals("car:VIN2", carSlots(owned, listOf(order)).preferred(owned)?.key)
         assertEquals("order:O1", carSlots(none, listOf(order)).preferred(none)?.key)
-        assertEquals(CarSlot.Showroom, carSlots(none, emptyList()).preferred(none))
-        assertNull(carSlots(none, emptyList(), showroom = false).preferred(none))
+        assertNull(carSlots(none, emptyList()).preferred(none), "都没有时先看购车")
+        assertEquals(listOf("car:VIN1", "car:VIN2", "order:O1"), carSlots(owned, listOf(order)).map { it.key })
     }
 
     @Test
-    fun crowdedSlotsKeepTheSelectedOneAndTheOrder() {
-        val cars = (1..4).map { CarBrief("V$it", "车$it", "S1") }
+    fun switcherPutsTheSelectedOneAndTheOrderFirst() {
+        val cars = (1..5).map { CarBrief("V$it", "车$it", "S1") }
         val all = carSlots(CarGarage(true, cars, cars[0]), listOf(order))
-        fun keys(selected: String?) = all.shownIn(3, selected, "V1").map { it.key }
-        assertEquals(listOf("car:V1", "car:V2", "order:O1", "showroom"), keys("car:V1"))
-        assertEquals(listOf("car:V1", "car:V4", "order:O1", "showroom"), keys("car:V4"), "选中的要在，先后顺序不变")
-        assertEquals(all.take(2), all.take(2).shownIn(3, null, null))
+        fun keys(selected: String?) = all.selectedFirst(selected).map { it.key }
+        assertEquals(listOf("car:V1", "order:O1", "car:V2", "car:V3", "car:V4", "car:V5"), keys("car:V1"))
+        assertEquals(listOf("car:V4", "order:O1", "car:V1", "car:V2", "car:V3", "car:V5"), keys("car:V4"))
+        assertEquals("order:O1", keys("order:O1").first())
+        assertEquals(all.size, keys(null).size, "车再多也一辆不少")
     }
 
     @Test

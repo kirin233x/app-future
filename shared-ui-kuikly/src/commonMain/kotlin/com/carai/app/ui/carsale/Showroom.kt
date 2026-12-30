@@ -35,6 +35,7 @@ import com.carai.app.uikit.router.rememberLinkOpener
 import com.carai.app.uikit.theme.AppColors
 import com.carai.app.uikit.theme.AppDimens
 import com.carai.app.uikit.theme.AppFonts
+import com.carai.app.uikit.util.KeepFresh
 import com.carai.app.uikit.util.OnPicture
 import com.carai.app.uikit.util.a11y
 import com.carai.app.uikit.util.plainClick
@@ -85,6 +86,7 @@ internal fun Showroom(graph: AppGraph, top: Float, bottom: Float, initial: Strin
     val overlay = LocalOverlay.current
     val resource = rememberKept(graph.carSale.models)
     val models = resource.value.orEmpty()
+    KeepFresh(MODELS_FRESH_MS) { graph.carSale.models.freshen(MODELS_FRESH_MS) }
     if (open && models.isNotEmpty()) {
         val ids = models.map { it.id }
         val start = remember(ids) {
@@ -112,6 +114,9 @@ internal fun Showroom(graph: AppGraph, top: Float, bottom: Float, initial: Strin
         }
     }
 }
+
+/** 车型和价格多久静默更新一次 */
+private const val MODELS_FRESH_MS = 30 * 60_000L
 
 @Composable
 private fun ShowroomContent(resource: Resource<List<SaleModel>>, models: List<SaleModel>, current: SaleModel, pager: PagerState, top: Float, bottom: Float, header: @Composable (SaleModel?) -> Unit) {

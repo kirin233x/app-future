@@ -140,8 +140,9 @@ internal class CarStageTest : PageTest() {
         val d = root.resources.displayMetrics.density
         val area = box(surface)
         val bottom = checkNotNull(shown()).bottom
+        val distance = scene.orbit.distance // 页面按剩余空间定的
         for (yaw in listOf(0, 50, 90, 118, 180)) for (pitch in listOf(12, 40, 75)) {
-            scene.orbit.set(JSONObject("""{"target":[0,0.5168,0.2385],"yaw":$yaw,"pitch":$pitch,"distance":6.6}"""), false)
+            scene.orbit.set(JSONObject("""{"target":[0,0.5168,0.2385],"yaw":$yaw,"pitch":$pitch,"distance":$distance}"""), false)
             // 车头、车尾、车顶
             listOf(floatArrayOf(0f, 0.4f, 2.4f), floatArrayOf(0f, 0.5f, -1.9f), floatArrayOf(0f, 1.15f, 0f)).forEach {
                 val (x, y) = checkNotNull(scene.project(it))

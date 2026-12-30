@@ -130,6 +130,8 @@ val r: AppResult<CommandResult> = poll(intervalMs = 2_000, timeoutMs = 30_000) {
 | `LightStatusBar(enabled)` | 页面顶部是深色图片时，状态栏用浅色文字 |
 | `OnPicture(dark) { … }` | 盖在图片上的文字和按钮，颜色看图片深浅，不跟随 App 的深浅色 |
 | `KeepAlive(active) { … }` | 几块内容轮流显示，切走时保留状态 |
+| `KeepAlivePages(current, pages, { it.key }) { … }` | 同上，页面会增减时用：看过的留着，默认最多 3 个，再多的放掉最久没看的 |
+| `KeepFresh(everyMillis) { … }` | 看得见时定时静默更新，看不见就停。里面调 `freshen`，见 [cache](cache.md) |
 | `SecureScreen(enabled)` | 禁止截屏：数字钥匙、证件（iOS 只能遮住任务列表画面） |
 | `ScreenBrightness(value, enabled)` | 出示二维码时调亮 |
 | `LockOrientation(orientation, enabled)` | 视频横屏；大屏上系统可能忽略 |

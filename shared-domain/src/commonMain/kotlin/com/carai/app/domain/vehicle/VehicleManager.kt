@@ -48,13 +48,14 @@ class VehicleManager(
     /** 按账号隔离，退出登录时由 AppGraph 统一清掉 */
     private val cache = cache.namespace("vehicle", perUser = true)
 
-    /** [store] 是这个账号的存储，记着选了哪辆车；[latest] 是这次运行中每辆车最新的车况，本地缓存按它写 */
+    /** [store] 是这个账号的存储，记着选了哪辆车；[latest] 是这次运行中每辆车最新的车况，本地缓存按它写；[loadedAt] 是什么时候取的 */
     private data class State(
         val login: Long?,
         val store: KeyValueStore,
         val garage: GarageState = GarageState(),
         val status: VehicleStatus? = null,
         val latest: Map<String, VehicleStatus> = emptyMap(),
+        val loadedAt: Map<String, Long> = emptyMap(),
     )
 
     private val data = OrderedState(empty(session.current))
@@ -111,6 +112,15 @@ class VehicleManager(
         val loginId = session.loginId
         if (car.expired(clock.nowMillis())) return invalid(i18n("vehicle_access_expired"))
         return loadStatus(car.vin, loginId, fresh)
+    }
+
+    /** 切回一辆车、看得见时静默更新用：不到 [maxAgeMillis] 之前取过的直接用，不请求 */
+    suspend fun freshenStatus(maxAgeMillis: Long): AppResult<VehicleStatus> {
+        val s = data.value
+        val vin = s.garage.current?.vin
+        // 时间被往回调过时差是负的，也当作旧的
+        val recent = s.loadedAt[vin]?.let { clock.nowMillis() - it in 0 until maxAgeMillis } == true
+        return s.latest[vin]?.takeIf { recent }?.let { AppResult.Success(it) } ?: refreshStatus()
     }
 
     /** 准备一条指令：固定是哪次登录、哪辆车、什么参数，并检查能不能执行。给用户确认的和最后执行的都是它 */
@@ -180,7 +190,7 @@ class VehicleManager(
             is AppResult.Success -> r.value
             is AppResult.Failure -> {
                 fun State.doubted(): VehicleStatus = (latest[vin] ?: status?.takeIf { it.vin == vin } ?: VehicleStatus(vin, 0, 0.0, 0.0)).let { it.copy(reported = it.reported - CONTROLLED) }
-                publish(vin, loginId, ticket) { doubted() }
+                publish(vin, loginId, ticket, loaded = false) { doubted() }
                 data.value.let { it.latest[vin] ?: it.doubted() }
             }
         }
@@ -252,12 +262,13 @@ class VehicleManager(
     private suspend fun loadStatus(vin: String, loginId: Long?, fresh: Boolean, ticket: Long = data.start()): AppResult<VehicleStatus> =
         repo.status(vin, fresh).onSuccess { s -> publish(vin, loginId, ticket) { s } }.also { recheckAccess(it) }
 
-    private fun publish(vin: String, loginId: Long?, ticket: Long, status: State.() -> VehicleStatus) {
+    private fun publish(vin: String, loginId: Long?, ticket: Long, loaded: Boolean = true, status: State.() -> VehicleStatus) {
         val written = data.commit(vin, ticket) { now ->
             now.ifLogin(loginId) {
                 val s = status()
                 // 请求期间切换了车辆：不覆盖当前车的车况
-                copy(latest = latest + (vin to s), status = if (garage.current?.vin == vin) s else this.status)
+                val at = if (loaded) loadedAt + (vin to clock.nowMillis()) else loadedAt - vin
+                copy(latest = latest + (vin to s), loadedAt = at, status = if (garage.current?.vin == vin) s else this.status)
             }
         }
         if (written) data.settled({ s -> s.latest[vin].takeIf { s.login == loginId } }) { cache.putIf(statusKey(vin), it, VehicleStatus.serializer()) { session.loginId == loginId } }

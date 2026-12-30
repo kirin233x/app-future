@@ -6,14 +6,15 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.AppResult
 import com.carai.app.core.result.onSuccess
 import com.carai.app.domain.session.SessionManager
+import com.carai.app.core.time.AppClock
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 我的整车订单，全 App 只有这一份：爱车页、车库、订单页都读它，进页面不重新请求，下拉才刷新。
  * 退出或重新登录时清空
  */
-class CarOrders(private val repo: CarSaleRepository, private val session: SessionManager, language: () -> Any?) {
-    private val kept = KeptData({ session.loginId to language() }) { repo.orders() }
+class CarOrders(private val repo: CarSaleRepository, private val session: SessionManager, clock: AppClock, language: () -> Any?) {
+    private val kept = KeptData({ session.loginId to language() }, clock) { repo.orders() }
 
     /** 还在等的，新的在前 */
     val waiting: StateFlow<List<CarOrder>> = kept.view { list -> list.orEmpty().filter { it.waiting } }
@@ -28,6 +29,9 @@ class CarOrders(private val repo: CarSaleRepository, private val session: Sessio
     suspend fun ensure(): AppResult<List<CarOrder>> = if (session.loginId == null) AppResult.Success(emptyList()) else kept.ensure()
 
     suspend fun refresh(): AppResult<List<CarOrder>> = if (session.loginId == null) AppResult.Success(emptyList()) else kept.refresh()
+
+    /** 看得见时在后台静默更新，见 [KeptData.freshen] */
+    suspend fun freshen(maxAgeMillis: Long): AppResult<List<CarOrder>> = if (session.loginId == null) AppResult.Success(emptyList()) else kept.freshen(maxAgeMillis)
 
     /** 打开了付款、合同等网页，回来时状态可能已经变了 */
     fun expire() = kept.expire()

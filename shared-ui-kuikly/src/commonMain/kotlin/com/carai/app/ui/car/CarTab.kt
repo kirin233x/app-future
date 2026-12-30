@@ -13,7 +13,6 @@ import com.carai.app.core.result.AppError
 import com.carai.app.core.result.onFailure
 import com.carai.app.domain.AppGraph
 import com.carai.app.domain.vehicle.Vehicle
-import com.carai.app.ui.common.HeaderHeight
 import com.carai.app.ui.common.LoginPrompt
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
@@ -29,6 +28,7 @@ import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
+import com.carai.app.uikit.util.KeepFresh
 import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.Column
@@ -39,14 +39,15 @@ import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Brush
+import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
  * 现在开的车：未登录 / 未绑车 / 加载失败 / 车况面板（见 [VehicleDashboard]）。
- * 车库由外面加载，[error] 是加载失败的原因；[header] 是顶部的车位条，高度是 [HeaderHeight]；[notice] 是要插在控车上面的提醒
+ * 车库由外面加载，[error] 是加载失败的原因；[header] 是顶栏，高度是 [headerHeight]；[notice] 是要插在控车上面的提醒
  */
 @Composable
-internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRetry: () -> Unit, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?) {
+internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRetry: () -> Unit, headerHeight: Dp, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?) {
     val session by graph.sessionManager.state.collectAsState()
     val garage by graph.vehicles.garage.collectAsState()
     val status by graph.vehicles.status.collectAsState()
@@ -54,20 +55,24 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRet
     var attempt by remember { mutableStateOf(0) }
     var statusError by remember(garage.current?.vin) { mutableStateOf<AppError?>(null) }
     var refreshing by remember { mutableStateOf(false) }
-    // 切换车辆、首次加载、绑车后刷新车况
+    var handled by remember { mutableStateOf(0) }
+    // 切换车辆、首次加载、绑车后要有车况，刚取过的直接用；下拉和重试一定重新取
     val current = garage.current
     LaunchedEffect(current?.vin, attempt) {
         statusError = null
-        if (current != null) graph.vehicles.refreshStatus().also { refreshing = false }.onFailure {
+        val asked = attempt != handled
+        handled = attempt
+        if (current != null) (if (asked) graph.vehicles.refreshStatus() else graph.vehicles.freshenStatus(STATUS_FRESH_MS)).also { refreshing = false }.onFailure {
             statusError = it
             // 已有车况时保留旧数据，只提示；没有时由整页错误态提示
             if (graph.vehicles.status.value != null) overlay.showError(it)
         }
     }
+    KeepFresh(STATUS_FRESH_MS, current?.vin) { if (graph.vehicles.status.value != null) graph.vehicles.freshenStatus(STATUS_FRESH_MS) }
     val refresh: () -> Unit = { refreshing = status != null; onRetry(); attempt++ }
 
-    // 车位条一直是同一个，盖在最上面；下面加载完换内容时它不重建，正好按在上面的手指不会丢。内容里只留出位置
-    val space = @Composable { Box(Modifier.fillMaxWidth().height(HeaderHeight)) }
+    // 顶栏一直是同一个，盖在最上面；下面加载完换内容时它不重建，正好按在上面的手指不会丢。内容里只留出位置
+    val space = @Composable { Box(Modifier.fillMaxWidth().height(headerHeight)) }
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         // 顶部比页面亮一档，向下淡入页面底色
         Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(AppColors.cardBg, AppColors.pageBg))))
@@ -88,6 +93,9 @@ internal fun CarTab(graph: AppGraph, insets: MainInsets, error: AppError?, onRet
         Box(Modifier.padding(top = insets.top.dp)) { header() }
     }
 }
+
+/** 车况多久静默更新一次。只在看着爱车页时更新，读的是服务端记录，不会唤醒车辆 */
+private const val STATUS_FRESH_MS = 60_000L
 
 /** 对这辆车的操作：设置目的地、管理、解绑 */
 internal suspend fun showVehicleMenu(graph: AppGraph, overlay: OverlayController, current: Vehicle) {

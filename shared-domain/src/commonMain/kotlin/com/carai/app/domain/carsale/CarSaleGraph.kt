@@ -11,9 +11,9 @@ class CarSaleGraph(private val ctx: ModuleContext) : ModuleGraph() {
     private val language = { ctx.core.i18n.language.value }
 
     /** 在售车型，全 App 共用一份。页面里用 `rememberKept(graph.carSale.models)` */
-    val models by lazy { KeptData(language) { carSaleRepository.models() } }
+    val models by lazy { KeptData(language, ctx.core.clock) { carSaleRepository.models() } }
 
-    val orders by lazy { CarOrders(carSaleRepository, ctx.session, language) }
+    val orders by lazy { CarOrders(carSaleRepository, ctx.session, ctx.core.clock, language) }
 
     val wishes by lazy { WishList(ctx.core.accounts, ctx.core.clock, ctx.session) }
 

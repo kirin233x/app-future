@@ -43,11 +43,18 @@ class RemoteOrderRepository(private val http: HttpClient, cache: CacheStore) {
 | 接口 | 说明 |
 |---|---|
 | `ensure()` | 有就直接返回；没有、过期了、换了账号或语言才请求。同时要的只请求一次 |
+| `freshen(maxAgeMillis)` | 静默更新：不到这么久的直接用，更旧的重新请求；期间和失败时都显示原来的 |
 | `refresh()` | 一定重新请求，用户下拉时用；失败时原来的还在 |
 | `expire()` | 数据可能已经变了：先照样显示，下次 `ensure()` 时重新请求 |
 | `update { }` / `clear()` | 本地修改 / 退出登录时清空 |
 
-页面里用 `rememberKept(kept)`，配合下拉刷新列表 `RefreshList`。**进页面、切 Tab 不自动刷新，用户下拉才刷新**；会被别处改变的，由改变它的地方调 `expire()`。例子：`graph.carSale.models`、`CarOrders`。
+页面里用 `rememberKept(kept)`，配合下拉刷新列表 `RefreshList`。**进页面、切 Tab 直接显示已有的，不出现加载中，用户下拉才显示刷新**；会被别处改变的，由改变它的地方调 `expire()`。例子：`graph.carSale.models`、`CarOrders`。
+
+数据会自己变的（订单进度、价格、车况），页面里加一行静默更新：
+```kotlin
+KeepFresh(5 * 60_000L) { graph.carSale.orders.freshen(5 * 60_000L) }
+```
+显示出来时检查一次，之后隔一段时间检查一次；切走、进后台、被别的页面盖住时停掉。
 
 ## 离线写队列 `OfflineQueue`
 ```kotlin

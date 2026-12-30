@@ -71,7 +71,7 @@ import com.tencent.kuikly.compose.ui.unit.dp
 
 /**
  * 爱车面板：续航与车辆 → 快捷控车 → 空调和位置 → 用车功能 → 胎压。
- * [header] 是给顶部车位条留的位置，车位条由 [CarTab] 盖在最上面
+ * [header] 是给顶栏留的位置，顶栏由 [CarTab] 盖在最上面
  */
 @Composable
 internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, refreshing: Boolean, onRefresh: () -> Unit) {
@@ -99,7 +99,7 @@ private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatu
     CarStagePage(
         list, insets.top, insets.bottom.dp, headroom = 96.dp * AppFonts.scale, refreshing = refreshing, onRefresh = onRefresh,
         header = { Box(Modifier.padding(top = insets.top.dp)) { header() } },
-        scene = { area -> CarStage(car, status.openParts(now), yaw = 50f, distance = 6.6f, modifier = Modifier.fillMaxSize().centerCarBelow(area.top)) },
+        scene = { area -> CarStage(car, status.openParts(now), yaw = 50f, distance = 6.6f * area.zoomOut, modifier = Modifier.fillMaxSize().centerCarBelow(area.top)) },
         overlay = { area ->
             FadeOnScroll(area, Modifier.fillMaxWidth()) {
                 val sides = if (area.split) PaddingValues(start = 24.dp, end = 24.dp) else readablePadding()

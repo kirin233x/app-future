@@ -5,15 +5,15 @@ import android.view.View
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
 import com.carai.app.ui.runtime.AppRuntime
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Robolectric
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowLog
 
-/** 爱车页顶部的车位条、全屏海报，以及从外部链接直接打开的几个页面 */
+/** 爱车页顶部的「爱车 / 购车」、横划卡、全屏海报，以及从外部链接直接打开的几个页面 */
 internal class CarHomeTest : PageTest() {
     private val graph get() = AppRuntime.graph
     private lateinit var activity: KuiklyRenderActivity
@@ -48,19 +48,81 @@ internal class CarHomeTest : PageTest() {
     @After
     fun restore() { graph.carSale.lastModel = "" }
 
+    /** 点名称展开横划卡，再点一张 */
+    private fun switchTo(from: String, to: String) {
+        tap(from)
+        tap(to)
+    }
+
     @Test
-    fun slotsSwitchBetweenCarAndOrder() = open("home", """{"tab":"car"}""") {
+    fun cardsSwitchBetweenCarAndOrder() = open("home", """{"tab":"car"}""") {
         waitFor("快捷控车")
         waitFor("支付尾款") // 订单有急事，车况页也提醒
-        tap("CarAI X1")
-        waitFor("预计交付")
+        switchTo("我的座驾", "CarAI X1 支付尾款")
+        waitFor("交付进度")
         assertTrue("看订单时读屏还读得到车况页", !shows("快捷控车"))
-        tap("我的座驾")
+        switchTo("CarAI X1", "我的座驾")
         waitFor("快捷控车")
-        assertTrue("切回来后订单没有收起", !shows("预计交付"))
-        tap("选车")
-        advance(500)
-        assertEquals("选车是单独的一页", "car_model", shadowOf(activity).nextStartedActivity?.getStringExtra(PageStack.EXTRA_PAGE))
+        assertTrue("切回来后订单没有收起", !shows("交付进度"))
+        tap("我的座驾")
+        waitFor("预计交付")
+        tap("我的座驾") // 再点一次名称是收起
+        assertTrue("横划卡没有收起", !shows("预计交付"))
+    }
+
+    @Test
+    fun shopIsAlwaysOneTapAway() = open("home", """{"tab":"car"}""") {
+        waitFor("快捷控车")
+        tap("购车")
+        waitFor("CarAI S1")
+        assertTrue(!shows("快捷控车"))
+        tap("爱车，有待办事项")
+        waitFor("快捷控车")
+    }
+
+    /** 车再多，「购车」也一直在，每辆都能在横划卡里找到 */
+    @Test
+    fun manyCarsNeverPushTheShopAway() {
+        prepare()
+        val extra = (1..4).map { "LTESTCAR00000000$it" }
+        runBlocking { extra.forEach { graph.vehicles.bind(it) } }
+        try {
+            open("home", """{"tab":"car"}""") {
+                waitFor("快捷控车")
+                assertTrue(graph.vehicles.garage.value.vehicles.size >= 5)
+                assertTrue("看不到购车：${labels()}", buttons(root, "购车").isNotEmpty())
+                tap(checkNotNull(graph.vehicles.garage.value.current).name)
+                waitFor("CarAI X1 支付尾款") // 车再多，有事要办的订单也在前面
+            }
+        } finally { runBlocking { extra.forEach { graph.vehicles.unbind(it) } } }
+    }
+
+    /** 数据旧了，看到它时在后台换新，不出现加载中；看不见时不请求 */
+    @Test
+    fun oldDataIsRefreshedQuietlyOnlyWhileShowing() = open("home", """{"tab":"car"}""") {
+        waitFor("快捷控车")
+        switchTo("我的座驾", "CarAI X1 支付尾款")
+        waitFor("交付进度")
+        switchTo("CarAI X1", "我的座驾")
+        waitFor("快捷控车")
+        val before = requests()
+        graph.carSale.orders.expire()
+        advance(3_000)
+        assertEquals("看不见订单还在请求", before, requests())
+        switchTo("我的座驾", "CarAI X1 支付尾款")
+        assertTrue("切回来要马上显示，不是加载中", shows("交付进度"))
+        advanceUntil { requests() > before }
+        assertEquals("旧了没有更新", before + 1, requests())
+        assertTrue("静默更新时内容不能消失", shows("交付进度"))
+    }
+
+    @Test
+    fun guestsCanStillOpenTheCarTab() = open("home", """{"tab":"car"}""", signedIn = false) {
+        waitFor("CarAI S1")
+        waitFor("绑定我的车")
+        gesture(root, 84f, 49f, 84f, 49f, 60)
+        advance(900)
+        assertTrue("没登录点爱车要能看到登录提示：${labels()}", !shows("CarAI S1") && shows("登录"))
     }
 
     @Test
@@ -160,17 +222,17 @@ internal class CarHomeTest : PageTest() {
     @Test
     fun onlyPullingDownRequestsAgain() = open("home", """{"tab":"car"}""") {
         waitFor("快捷控车")
-        tap("CarAI X1")
-        waitFor("预计交付")
+        switchTo("我的座驾", "CarAI X1 支付尾款")
+        waitFor("交付进度")
         val before = requests()
         repeat(2) {
-            tap("我的座驾")
+            switchTo("CarAI X1", "我的座驾")
             waitFor("快捷控车")
-            tap("CarAI X1")
-            waitFor("预计交付")
+            switchTo("我的座驾", "CarAI X1 支付尾款")
+            waitFor("交付进度")
         }
         assertEquals("切换时重新请求了", before, requests())
-        gesture(root, 200f, 300f, 200f, 640f, 400)
+        gesture(root, 200f, 300f, 200f, 480f, 300) // 拉 180 就要能触发，顶栏多高都一样
         advanceUntil { requests() > before }
         assertEquals("下拉没有刷新，或刷新了不止一次", before + 1, requests())
     }
