@@ -58,7 +58,7 @@ internal fun CarStagePage(
     val density = LocalDensity.current
     val split = window.canSplit
     // 先按标准字号估一个，量到以后再改
-    var headerHeight by remember { mutableStateOf(topInset.dp + HeaderHeight + 40.dp) }
+    var headerHeight by remember { mutableStateOf(topInset.dp + HeaderHeight) }
     val top = headerHeight + headroom
     // 车竖着的时候，画面里的长度和屏幕差不多宽，要留出这么高
     val room = (window.widthDp * CAR_ROOM).dp
@@ -158,4 +158,4 @@ private val FADE = 64.dp
 private const val CAR_ROOM = 0.92f
 private const val MIN_STAGE = 0.6f
 /** 画面最多占屏幕多高，剩下的地方留给手指滚动页面 */
-private const val MAX_STAGE = 0.69f
+private const val MAX_STAGE = 0.72f

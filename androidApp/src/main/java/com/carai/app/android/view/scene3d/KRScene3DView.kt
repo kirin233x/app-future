@@ -61,7 +61,8 @@ class KRScene3DView(context: Context) : FrameLayout(context), IKuiklyRenderViewE
             "model" -> { model = propValue.toString(); main.post(::start) }
             "animate" -> animate = propValue.toString() == "1"
             "scene" -> JSONObject(propValue.toString()).let { setScene(it.getString("environment"), it.optString("background", "skybox")) }
-            "camera" -> { orbit.set(JSONObject(propValue.toString()), animate && cameraSet); cameraSet = true; requestFrame() }
+            "camera" -> { val json = JSONObject(propValue.toString()); orbit.set(json, animate && cameraSet && !json.optBoolean("jump")); cameraSet = true; requestFrame() }
+            "move" -> { orbit.move(JSONObject(propValue.toString()), animate); requestFrame() }
             "rotations" -> { rotations = JSONArray(propValue.toString()); if (ready) applyRotations(animate) }
             "texture" -> { texture = JSONObject(propValue.toString()); if (ready) applyTexture {} }
             "anchors" -> { anchors = parseAnchors(JSONArray(propValue.toString())); emitAnchors() }

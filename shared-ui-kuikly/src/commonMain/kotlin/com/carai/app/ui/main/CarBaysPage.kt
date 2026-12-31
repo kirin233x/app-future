@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.domain.carsale.CarSlot
 import com.carai.app.domain.carsale.carPrice
@@ -24,7 +26,9 @@ import com.carai.app.uikit.components.AppImage
 import com.carai.app.uikit.components.AppTopBar
 import com.carai.app.uikit.components.CellGroup
 import com.carai.app.uikit.components.ListItem
+import com.carai.app.uikit.components.ReorderableColumn
 import com.carai.app.uikit.components.Text
+import com.carai.app.core.util.moved
 import com.carai.app.uikit.components.rememberKept
 import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
@@ -47,6 +51,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.heightIn
 import com.tencent.kuikly.compose.foundation.layout.padding
+import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.lazy.LazyColumn
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
@@ -79,13 +84,25 @@ internal class CarBaysPage : AppPage() {
         val slots = carSlots(garage, orders)
         val selected = slots.firstOrNull { it.key == params.optString("selected") } ?: slots.preferred(garage)
         val car: (CarSlot.Owned) -> Vehicle? = { s -> vehicles.vehicles.firstOrNull { it.vin == s.vin } }
+        var sorting by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             AppTopBar(i18n("car_home_garage"), topInset)
             LazyColumn(Modifier.weight(1f), contentPadding = readablePadding(top = 12.dp, bottom = (bottomInset + 24).dp)) {
                 if (selected != null) item(key = "selected") { Selected(selected, (selected as? CarSlot.Owned)?.let(car)) }
+                val mine = vehicles.vehicles
                 val cars = slots.filterIsInstance<CarSlot.Owned>().filter { it != selected }
-                if (cars.isNotEmpty()) item(key = "cars") {
-                    Group(i18n("common_my_vehicles"), cars) { s -> car(s).let { v -> Line(s.name, v.subtitle(), "", { VehicleArt(v) }) { Router.back(s.key) } } }
+                if (cars.isNotEmpty() && sorting) item(key = "sorting") {
+                    GroupTitle(i18n("car_home_sort_hint"), i18n("ui_done"), arrow = false) { sorting = false }
+                    ReorderableColumn(mine, { it.vin }, { from, to -> graph.vehicles.reorder(mine.moved(from, to).map { it.vin }) }, Modifier.clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.cardBg)) { v, handle, _ ->
+                        Row(Modifier.fillMaxWidth().background(AppColors.cardBg).height(76.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            LineArt { VehicleArt(v) }
+                            LineText(v.name, v.subtitle(), Modifier.weight(1f))
+                            Box(handle.a11y(i18n("car_home_sort_handle", v.name)).size(AppDimens.touchTarget), contentAlignment = Alignment.Center) { AppIcon(AppIcons.MENU, tint = AppColors.textSecondary) }
+                        }
+                    }
+                }
+                else if (cars.isNotEmpty()) item(key = "cars") {
+                    Group(i18n("common_my_vehicles"), cars, i18n("car_home_sort"), arrow = false, onMore = { sorting = true }) { s -> car(s).let { v -> Line(s.name, v.subtitle(), "", { VehicleArt(v) }) { Router.back(s.key) } } }
                 }
                 val waiting = slots.filterIsInstance<CarSlot.Waiting>().filter { it != selected }
                 if (waiting.isNotEmpty()) item(key = "orders") {
@@ -97,7 +114,7 @@ internal class CarBaysPage : AppPage() {
                 }
                 val saved = wishes.mapNotNull { w -> models.findModel(w.config.modelId)?.let { m -> Triple(w, m, m.quote(w.config)) } }
                 if (saved.isNotEmpty()) item(key = "wishes") {
-                    Group(i18n("car_sale_wish"), saved.take(MAX_WISHES), i18n("car_home_all", wishes.size)) { (_, m, quote) ->
+                    Group(i18n("car_sale_wish"), saved.take(MAX_WISHES), i18n("car_home_all", wishes.size), onMore = { Router.push(Pages.CAR_WISHES) }) { (_, m, quote) ->
                         Line(m.name, quote.summary, carPrice(quote.totalCents), { AppImage(quote.paint?.imageUrl, Modifier.fillMaxSize(), ContentScale.Fit, placeholder = Color.Transparent) }) { Router.push(Pages.CAR_WISHES) }
                     }
                 }
@@ -141,27 +158,40 @@ private fun Selected(slot: CarSlot, vehicle: Vehicle?) = OnPicture(dark = true) 
 }
 
 @Composable
-private fun <T> Group(title: String, items: List<T>, more: String = "", line: @Composable (T) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = AppDimens.space3, start = 6.dp, end = 2.dp).heightIn(min = AppDimens.touchTarget), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), color = AppColors.textSecondary, fontSize = AppFonts.body, fontWeight = FontWeight.SemiBold)
-        if (more.isNotEmpty()) Row(Modifier.throttleClick { Router.push(Pages.CAR_WISHES) }.heightIn(min = AppDimens.touchTarget), verticalAlignment = Alignment.CenterVertically) {
-            HintText(more)
-            AppIcon(AppIcons.ARROW_RIGHT, size = 14.dp, tint = AppColors.textSecondary)
-        }
-    }
+private fun <T> Group(title: String, items: List<T>, more: String = "", arrow: Boolean = true, onMore: () -> Unit = {}, line: @Composable (T) -> Unit) {
+    GroupTitle(title, more, arrow, onMore)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(AppDimens.radiusCard)).background(AppColors.cardBg)) {
         items.forEachIndexed { i, item -> if (i > 0) AppDivider(Modifier.padding(start = 118.dp)); line(item) }
     }
 }
 
 @Composable
+private fun GroupTitle(title: String, more: String, arrow: Boolean, onMore: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = AppDimens.space3, start = 6.dp, end = 2.dp).heightIn(min = AppDimens.touchTarget), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), color = AppColors.textSecondary, fontSize = AppFonts.body, fontWeight = FontWeight.SemiBold)
+        if (more.isNotEmpty()) Row(Modifier.throttleClick(onClick = onMore).heightIn(min = AppDimens.touchTarget).padding(horizontal = AppDimens.space1), verticalAlignment = Alignment.CenterVertically) {
+            if (arrow) HintText(more) else Text(more, color = AppColors.textPrimary, fontSize = AppFonts.caption)
+            if (arrow) AppIcon(AppIcons.ARROW_RIGHT, size = 14.dp, tint = AppColors.textSecondary)
+        }
+    }
+}
+
+@Composable
 private fun Line(name: String, hint: String, value: String, art: @Composable () -> Unit, urgent: Boolean = false, onClick: () -> Unit) {
     Row(Modifier.throttleClick(onClick = onClick).fillMaxWidth().heightIn(min = 76.dp).padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.width(92.dp).height(37.dp), contentAlignment = Alignment.Center) { art() }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, color = AppColors.textPrimary, fontSize = AppFonts.subtitle, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            HintText(hint, maxLines = 1)
-        }
+        LineArt(art)
+        LineText(name, hint, Modifier.weight(1f))
         if (value.isNotEmpty()) Text(value, color = if (urgent) AppColors.warning else AppColors.textSecondary, fontSize = AppFonts.caption, fontWeight = FontWeight.Medium, maxLines = 1)
+    }
+}
+
+@Composable
+private fun LineArt(art: @Composable () -> Unit) { Box(Modifier.width(92.dp).height(37.dp), contentAlignment = Alignment.Center) { art() } }
+
+@Composable
+private fun LineText(name: String, hint: String, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(name, color = AppColors.textPrimary, fontSize = AppFonts.subtitle, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        HintText(hint, maxLines = 1)
     }
 }

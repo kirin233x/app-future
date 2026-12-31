@@ -16,6 +16,15 @@ export interface SceneCamera {
   distance: number;
   minDistance: number;
   maxDistance: number;
+  jump?: boolean;
+}
+
+/** 共享层 SceneMove */
+export interface SceneMove {
+  to: number[];
+  from?: number[] | null;
+  seconds: number;
+  speedUp: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -28,7 +37,13 @@ export function vec3(v: number[]): Vec3 {
 
 /** 绕着目标点转的镜头：拖动、缩放、松手后的惯性、自动转到指定角度。与 Android 的 view/scene3d/OrbitCamera.kt 数值一致 */
 export class OrbitCamera {
+  /** 镜头看向的点。模型挪开时镜头反着平移，模型和背景都不用动 */
   target: Vec3 = { x: 0, y: 0, z: 0 };
+  private center: number[] = [0, 0, 0];
+  private shift: number[] = [0, 0, 0];
+  private moveFrom: number[] = [0, 0, 0];
+  private moveGoal: SceneMove | null = null;
+  private moveTime: number = 0;
   yaw: number = 35;
   pitch: number = 12;
   distance: number = 7;
@@ -39,7 +54,8 @@ export class OrbitCamera {
   private goal: number[] | null = null;
 
   set(next: SceneCamera, animate: boolean): void {
-    this.target = vec3(next.target);
+    this.center = next.target;
+    this.place(this.shift);
     this.minDistance = next.minDistance;
     this.maxDistance = next.maxDistance;
     const pitch = clamp(next.pitch, MIN_PITCH, MAX_PITCH);
@@ -54,6 +70,19 @@ export class OrbitCamera {
       this.pitch = pitch;
       this.distance = distance;
     }
+  }
+
+  private place(shift: number[]): void {
+    this.shift = shift;
+    this.target = vec3(this.center.map((v: number, i: number) => v - shift[i]));
+  }
+
+  /** 模型移到别处，见共享层 SceneMove。animate 为 false 时直接到位 */
+  move(next: SceneMove, animate: boolean): void {
+    this.moveFrom = next.from ?? this.shift;
+    this.moveTime = 0;
+    this.moveGoal = animate && next.seconds > 0 ? next : null;
+    this.place(this.moveGoal ? this.moveFrom : next.to);
   }
 
   /** 手指移动了多少 vp */
@@ -82,6 +111,20 @@ export class OrbitCamera {
 
   /** 前进 dt 秒，返回是否还在动 */
   step(dt: number): boolean {
+    const m = this.moveGoal;
+    if (m) {
+      this.moveTime += dt;
+      const t = Math.min(this.moveTime / m.seconds, 1);
+      const k = m.speedUp ? t * t * t : 1 - (1 - t) * (1 - t) * (1 - t);
+      this.place(this.moveFrom.map((v: number, i: number) => v + (m.to[i] - v) * k));
+      if (t >= 1) {
+        this.moveGoal = null;
+      }
+    }
+    return this.turn(dt) || m !== null;
+  }
+
+  private turn(dt: number): boolean {
     const g = this.goal;
     if (g) {
       const k = Math.min(dt * 7, 1);

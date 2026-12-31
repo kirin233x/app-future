@@ -1,10 +1,15 @@
 package com.carai.app.ui.car
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.scene3d.SceneCamera
+import com.carai.app.core.scene3d.SceneMove
 import com.carai.app.core.scene3d.SceneStyle
 import com.carai.app.core.scene3d.SceneTexture
 import com.carai.app.domain.vehicle.livery.CarModel
@@ -41,6 +46,9 @@ import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 import com.tencent.kuikly.compose.ui.unit.Constraints
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -64,16 +72,53 @@ internal fun rememberCarScene(): CarScene {
 }
 
 /**
+ * 换车时前一辆往前开走，新的一辆以默认角度从后面开进来；用户之前转到的角度不带过去。
+ * 系统开了「减少动效」时直接回到默认角度
+ */
+@Composable
+private fun rememberDrive(vin: String, home: SceneCamera, scene: Scene3DState, loaded: Boolean): Pair<SceneCamera, SceneMove?> {
+    var camera by remember(home) { mutableStateOf(home) }
+    var move by remember { mutableStateOf<SceneMove?>(null) }
+    var shown by remember { mutableStateOf(vin) }
+    LaunchedEffect(vin) {
+        if (vin == shown || !loaded) { shown = vin; return@LaunchedEffect }
+        shown = vin
+        if (!AppMotion.reduced) {
+            // 转到侧前方再开走：正对车头时不会冲着镜头开过来
+            camera = home.copy(yaw = home.yaw + LEAVE_TURN)
+            move = SceneMove(to = listOf(0f, 0f, LEAVE_METERS), seconds = LEAVE_MS / 1000f, speedUp = true)
+            delay(LEAVE_MS)
+            // 手机卡的时候画面比计时慢，等它真的开走；手指按着画面时不会停，最多再等一会儿
+            withTimeoutOrNull(LEAVE_WAIT_MS) { snapshotFlow { scene.moving }.first { !it } }
+            move = SceneMove(from = listOf(0f, 0f, -ENTER_METERS), seconds = ENTER_SECONDS)
+        }
+        camera = home.copy(jump = !camera.jump || !AppMotion.reduced)
+    }
+    return camera to move
+}
+
+private const val LEAVE_TURN = 14f
+private const val LEAVE_METERS = 10f
+private const val LEAVE_MS = 700L
+private const val LEAVE_WAIT_MS = 800L
+private const val ENTER_METERS = 13f
+private const val ENTER_SECONDS = 1f
+
+/**
  * 页面上的 3D 车，天空盒背景跟随深浅色。
+ * @param vin 现在是哪辆，换了会播开走、开进来的动画
  * @param open 开着的部件
  */
 @Composable
-internal fun CarStage(scene: CarScene, open: Set<String>, yaw: Float, distance: Float, modifier: Modifier = Modifier) {
+internal fun CarStage(vin: String, scene: CarScene, open: Set<String>, yaw: Float, distance: Float, modifier: Modifier = Modifier) {
     val model = scene.model
     val shown by animateFloatAsState(if (model == null) 0f else 1f, tween(AppMotion.SLOW))
+    val home = remember(model, yaw, distance) { SceneCamera(model?.target ?: listOf(0f, 0.5f, 0.2f), yaw = yaw, distance = distance) }
+    val (camera, move) = rememberDrive(vin, home, scene.view, model != null)
     Scene3D(
         CAR_MODEL, SceneStyle(if (AppColors.isDark) "scene3d/env/night" else "scene3d/env/bright"), modifier.alpha(shown), scene.view,
-        camera = remember(model, yaw, distance) { SceneCamera(model?.target ?: listOf(0f, 0.5f, 0.2f), yaw = yaw, distance = distance) },
+        camera = camera,
+        move = move,
         rotations = remember(model, open) { model?.rotations(open).orEmpty() },
         texture = remember(model) { model?.let { SceneTexture(it.paint.material, it.paint.textureSize, CAR_COLOR) } },
         anchors = model?.anchors.orEmpty(),

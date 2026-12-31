@@ -3,7 +3,7 @@ import { ComponentContent, FrameCallback } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Scene } from '@kit.ArkGraphics3D';
 import { readText } from '../PackageFile';
-import { OrbitCamera, SceneCamera, vec3 } from './OrbitCamera';
+import { OrbitCamera, SceneCamera, SceneMove, vec3 } from './OrbitCamera';
 import { EnvironmentInfo, Scene3DRenderer, SceneRotation } from './Scene3DRenderer';
 import { SceneCanvas, SceneTexture } from './SceneCanvas';
 
@@ -89,8 +89,10 @@ export class KRScene3DView extends KuiklyRenderBaseView {
         this.setScene(JSON.parse(propValue as string) as SceneStyle);
         return true;
       case 'camera':
-        this.orbit.set(JSON.parse(propValue as string) as SceneCamera, this.animate && this.cameraSet);
-        this.cameraSet = true;
+        this.setCamera(JSON.parse(propValue as string) as SceneCamera);
+        return true;
+      case 'move':
+        this.orbit.move(JSON.parse(propValue as string) as SceneMove, this.animate);
         this.requestFrame();
         return true;
       case 'rotations':
@@ -171,6 +173,12 @@ export class KRScene3DView extends KuiklyRenderBaseView {
     } catch (e) {
       this.emit('onError', { 'message': `模型打不开：${this.model}，${String(e)}` });
     }
+  }
+
+  private setCamera(camera: SceneCamera): void {
+    this.orbit.set(camera, this.animate && this.cameraSet && camera.jump !== true);
+    this.cameraSet = true;
+    this.requestFrame();
   }
 
   private setScene(style: SceneStyle): void {

@@ -70,10 +70,10 @@ import kotlin.math.roundToInt
 
 /**
  * 整车订单：首屏是你的车和交付日期，往下是进度、待办、精品和订单信息。固定用深色。爱车页和订单链接打开的页面共用。
- * [header] 自己不留状态栏高度，由 [top] 留出，高度是 [headerHeight]；[daysLeft] 离交付还有几天；[onLeave] 在打开付款、合同网页时调用
+ * [header] 自己不留状态栏高度，由 [top] 留出，高度是 [HeaderHeight]；[daysLeft] 离交付还有几天；[onLeave] 在打开付款、合同网页时调用
  */
 @Composable
-internal fun CarOrderView(order: CarOrder, daysLeft: Int?, top: Float, bottom: Float, refreshing: Boolean, onRefresh: () -> Unit, onLeave: () -> Unit, headerHeight: Dp = HeaderHeight, header: @Composable () -> Unit) {
+internal fun CarOrderView(order: CarOrder, daysLeft: Int?, top: Float, bottom: Float, refreshing: Boolean, onRefresh: () -> Unit, onLeave: () -> Unit, header: @Composable () -> Unit) {
     val openLink = rememberLinkOpener(WebScenes.CAR_SALE.id)
     val open: (String) -> Unit = { onLeave(); openLink(it) }
     val list = rememberLazyListState()
@@ -81,8 +81,8 @@ internal fun CarOrderView(order: CarOrder, daysLeft: Int?, top: Float, bottom: F
     OnPicture(dark = true) {
         val sides = readablePadding()
         Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
-            RefreshList(refreshing, onRefresh, state = list, contentPadding = PaddingValues(bottom = (bottom + 16f).dp), topInset = top.dp + headerHeight) {
-                item(key = "hero") { Hero(order, daysLeft, top.dp + headerHeight, bottom, open) }
+            RefreshList(refreshing, onRefresh, state = list, contentPadding = PaddingValues(bottom = (bottom + 16f).dp), topInset = top.dp + HeaderHeight) {
+                item(key = "hero") { Hero(order, daysLeft, top.dp + HeaderHeight, bottom, open) }
                 order.step?.let { step -> item(key = "progress") { Column(Modifier.padding(sides)) { SaleSection(i18n("car_sale_progress")); Timeline(order, step) } } }
                 if (order.todos.isNotEmpty()) item(key = "todos") {
                     Column(Modifier.padding(sides)) {

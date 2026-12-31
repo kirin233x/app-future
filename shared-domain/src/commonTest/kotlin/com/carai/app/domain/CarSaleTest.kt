@@ -9,6 +9,7 @@ import com.carai.app.core.result.getOrNull
 import com.carai.app.domain.carsale.CarConfig
 import com.carai.app.domain.carsale.CarOrder
 import com.carai.app.domain.carsale.CarOrderStage
+import com.carai.app.domain.carsale.CarOrderTodo
 import com.carai.app.domain.carsale.CarSlot
 import com.carai.app.domain.carsale.SaleModel
 import com.carai.app.domain.carsale.SaleOption
@@ -23,7 +24,7 @@ import com.carai.app.domain.carsale.orderLink
 import com.carai.app.domain.carsale.preferred
 import com.carai.app.domain.carsale.quote
 import com.carai.app.domain.carsale.savedAmount
-import com.carai.app.domain.carsale.selectedFirst
+import com.carai.app.domain.carsale.switcherOrder
 import com.carai.app.domain.contract.CarBrief
 import com.carai.app.domain.contract.CarGarage
 import com.carai.app.domain.session.Session
@@ -120,14 +121,13 @@ class CarSaleTest {
     }
 
     @Test
-    fun switcherPutsTheSelectedOneAndTheOrderFirst() {
+    fun switcherKeepsMyOrderAndPutsUrgentOrdersFirst() {
         val cars = (1..5).map { CarBrief("V$it", "车$it", "S1") }
-        val all = carSlots(CarGarage(true, cars, cars[0]), listOf(order))
-        fun keys(selected: String?) = all.selectedFirst(selected).map { it.key }
-        assertEquals(listOf("car:V1", "order:O1", "car:V2", "car:V3", "car:V4", "car:V5"), keys("car:V1"))
-        assertEquals(listOf("car:V4", "order:O1", "car:V1", "car:V2", "car:V3", "car:V5"), keys("car:V4"))
-        assertEquals("order:O1", keys("order:O1").first())
-        assertEquals(all.size, keys(null).size, "车再多也一辆不少")
+        val garage = CarGarage(true, cars, cars[3])
+        val calm = CarOrder("O2", "CarAI X5", stage = CarOrderStage.PLACED)
+        val urgent = CarOrder("O3", "CarAI X7", stage = CarOrderStage.PLACED, todos = listOf(CarOrderTodo("支付尾款", urgent = true)))
+        val keys = carSlots(garage, listOf(calm, urgent)).switcherOrder().map { it.key }
+        assertEquals(listOf("order:O3", "car:V1", "car:V2", "car:V3", "car:V4", "car:V5", "order:O2"), keys)
     }
 
     @Test

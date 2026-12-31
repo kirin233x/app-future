@@ -60,6 +60,7 @@ scene.pick(x, y)                                     // 拖图片松手时查落
 - 盖在画面上的文字放进 `FadeOnScroll`，往上滑时淡出，不和顶栏叠在一起。
 - 天空盒要和页面融为一体：浅色用 `env/bright`（背景就是浅色页面的底色），深色用 `env/night`，边缘再叠一层到 `AppColors.pageBg` 的渐变，`CarStage` 已经按深浅色选好。背景上要放文字，不能有灯箱和明显的地平线：`environments.mjs` 里用 `sky` 单独画背景，不影响车漆上的反光。
 - 车上的文字用 `CarCallouts`（`ui/car/CarStage.kt`）：竖线从部件拉到车顶上方，文字排成一行、互相让开，不压在车身上。不要直接把标签放在部件的位置。
+- 换车时 `CarStage(vin, …)` 自己播动画：前一辆往前开走，新的从后面开进来，角度回到默认。用的是 `Scene3D(move = SceneMove(..))`；示例车模的车轮不是单独的节点，不会转，正式车模要把四个车轮分开。
 - 车动不动只看车况：`status.openParts(now)` 变了才改 `rotations`，不能点了就直接播动画。现在只有后备箱会动；车况和指令里**没有单个车门**，要先和后端定。
 
 ## KRScene3DView 协议
@@ -69,7 +70,8 @@ scene.pick(x, y)                                     // 拖图片松手时查落
 | 属性 | `animate` | 1 / 0，系统开了「减少动效」时为 0；要先于其他属性设置 |
 | | `model` | 目录，里面是 `model.glb` 和 `model.json`；`/` 开头从本地读，否则从安装包读。原生端等同一批属性设置完再加载 |
 | | `scene` | `SceneStyle`；目录里是 `ibl.ktx`、`skybox.ktx`、`env.json` |
-| | `camera` | `SceneCamera`；第一次直接到位，之后转过去 |
+| | `camera` | `SceneCamera`；第一次或 `jump` 为真直接到位，其他时候转过去 |
+| | `move` | `SceneMove`；整个模型开走、开进来，沿直线移动，镜头角度和背景不变。`to`、`from` 单位米，`from` 没有时从现在的位置开始；`speedUp` 为真用时间的三次方，否则反过来 |
 | | `rotations` | `SceneRotation[]`；0.7 秒，慢起慢停 |
 | | `texture` | `SceneTexture`；连续更新时只保证画最后一次 |
 | | `anchors` | `SceneAnchor[]` |
@@ -102,6 +104,7 @@ scene.pick(x, y)                                     // 拖图片松手时查落
 - 镜头、贴图合成：`androidApp` 的 `OrbitCameraTest`、`SceneCanvasTest`。
 - 模型文件声明了默认场景：`ModelFileTest`。
 - 爱车页（画面上滑动只转车、卡片上滑动只滚页面、滚动时不出帧、滑远再回来不重新加载、点车不跳转、每个角度都不被挡住、控车先确认）：`CarStageTest`。
+- 换车（前一辆开走、新的开进来、回到默认角度、不重新加载）：`CarStageTest`、`OrbitCameraTest`。
 - 工具箱的演示页（开关门、标签不重叠不压部件、拖图片、换场景、不动时不出帧、设备不支持）：`CarModelPageTest`。
 - 清单、涂装、撤销：`shared-domain` 的 `LiveryTest`、`LiveryEditorTest`。
 - 真实画面：`tools/car-model/render.mjs` 在电脑上用 iOS 同一份渲染核心出图，写法见 [车模规范](../guide/car-model-spec.md) 第 7 节。

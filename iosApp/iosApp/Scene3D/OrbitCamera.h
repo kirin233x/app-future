@@ -14,7 +14,7 @@ struct OrbitCamera {
     void set(Scene3DCore::Camera next, bool animate) {
         next.pitch = std::clamp(next.pitch, kMinPitch, kMaxPitch);
         next.distance = std::clamp(next.distance, minDistance, maxDistance);
-        at.target = next.target;
+        center = next.target;
         stop();
         if (animate) {
             // 走近的那一边，不绕远路
@@ -25,6 +25,16 @@ struct OrbitCamera {
         } else {
             at = next;
         }
+        at.target = center - shift;
+    }
+
+    /// 模型移到别处，见共享层 SceneMove。镜头反着平移，模型和背景都不用动；from 为空时从现在的位置开始，seconds 为 0 直接到位
+    void move(const filament::math::float3 *from, filament::math::float3 to, float seconds, bool speedUp) {
+        if (from) shift = *from;
+        travel = {shift, to, seconds, 0, speedUp};
+        travelling = seconds > 0;
+        if (!travelling) shift = to;
+        at.target = center - shift;
     }
 
     /// 手指移动了多少点
@@ -52,6 +62,19 @@ struct OrbitCamera {
 
     /// 前进 dt 秒，返回是否还在动
     bool step(float dt) {
+        const bool moved = travelling;
+        if (travelling) {
+            travel.time += dt;
+            const float t = std::min(travel.time / travel.seconds, 1.f), left = 1 - t;
+            const float k = travel.speedUp ? t * t * t : 1 - left * left * left;
+            shift = travel.from + (travel.to - travel.from) * k;
+            at.target = center - shift;
+            travelling = t < 1;
+        }
+        return turn(dt) || moved;
+    }
+
+    bool turn(float dt) {
         if (going) {
             const float k = std::min(dt * 7, 1.f);
             at.yaw += (goal.yaw - at.yaw) * k;
@@ -81,6 +104,14 @@ struct OrbitCamera {
 private:
     // 不能钻到地面以下，也不能翻过头顶
     static constexpr float kDegreesPerPoint = 0.35f, kMinPitch = 1, kMaxPitch = 75;
+    struct Travel {
+        filament::math::float3 from, to;
+        float seconds, time;
+        bool speedUp;
+    };
+    filament::math::float3 center{0, 0, 0}, shift{0, 0, 0};
+    Travel travel{};
+    bool travelling = false;
     Scene3DCore::Camera goal;
     bool going = false;
     float spinYaw = 0, spinPitch = 0;

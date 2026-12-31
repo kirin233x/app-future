@@ -32,6 +32,7 @@ import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.layout.widthIn
 import com.tencent.kuikly.compose.foundation.lazy.LazyRow
 import com.tencent.kuikly.compose.foundation.lazy.items
+import com.tencent.kuikly.compose.foundation.lazy.rememberLazyListState
 import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
@@ -44,24 +45,7 @@ import com.tencent.kuikly.compose.ui.text.style.TextAlign
 import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 import com.tencent.kuikly.compose.ui.unit.dp
 
-/** 「我的座驾 粤B12345 ⌄」：正在看的是哪个，点一下展开横划卡。只有一个时不能点；[urgent] 表示别的卡上有事要办 */
-@Composable
-internal fun SlotName(slot: HomeSlot, expandable: Boolean, expanded: Boolean, urgent: Boolean, onClick: () -> Unit) {
-    val label = "${slot.title} ${slot.hint}"
-    val state = if (expanded) i18n("car_home_expanded") else i18n("car_home_collapsed")
-    val click = if (expandable) Modifier.a11y(if (urgent) i18n("car_home_has_todo", label) else label, state = state).plainClick(onClick = onClick) else Modifier
-    Row(click.height(NameHeight).padding(horizontal = AppDimens.space4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(slot.title, Modifier.widthIn(max = 180.dp), color = AppColors.textPrimary, fontSize = AppFonts.body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (slot.hint.isNotEmpty()) Text(slot.hint, color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
-        if (expandable) AppIcon(if (expanded) AppIcons.ARROW_UP else AppIcons.ARROW_DOWN, size = 14.dp)
-        if (urgent) Box(Modifier.size(6.dp).background(AppColors.danger, CircleShape))
-    }
-}
-
-/** 名称那一行的高度 */
-internal val NameHeight = 40.dp
-
-/** 从顶部落下来的一块：[header] 是和页面里一样的顶栏，下面是横划卡，[slots] 已经排好顺序。点外面、返回键收起 */
+/** 从顶部落下来的一块：[header] 是和页面里一样的顶栏，下面是横划卡，[slots] 已经排好顺序，打开时停在正在看的那张；它是第二张时一屏放得下，从头显示。点外面、返回键收起 */
 @Composable
 internal fun SwitcherPanel(slots: List<HomeSlot>, selected: HomeSlot, top: Float, onSelect: (HomeSlot) -> Unit, onClose: () -> Unit, header: @Composable () -> Unit) {
     BackHandler(onBack = onClose)
@@ -70,7 +54,7 @@ internal fun SwitcherPanel(slots: List<HomeSlot>, selected: HomeSlot, top: Float
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)).background(AppColors.pageBg).padding(top = top.dp, bottom = 18.dp)) {
             header()
             Reveal(from = RevealFrom.TOP) {
-                LazyRow(Modifier.fillMaxWidth().padding(top = 6.dp), contentPadding = PaddingValues(horizontal = AppDimens.space4), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyRow(Modifier.fillMaxWidth().padding(top = 6.dp), rememberLazyListState(slots.indexOf(selected).let { if (it <= 1) 0 else it }), contentPadding = PaddingValues(horizontal = AppDimens.space4), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(slots, key = { it.slot.key }) { s -> Card(s, s.slot.key == selected.slot.key) { onSelect(s) } }
                 }
             }

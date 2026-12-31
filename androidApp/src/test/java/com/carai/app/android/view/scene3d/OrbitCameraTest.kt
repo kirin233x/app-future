@@ -67,6 +67,28 @@ class OrbitCameraTest {
         assertFalse(orbit.faces(floatArrayOf(-1f, 1f, 0f)))
     }
 
+    /** 模型往前开，镜头反着平移：角度不变，到位后停 */
+    @Test
+    fun movesTheModelAwayAndBack() {
+        val orbit = OrbitCamera().apply { set(camera(90), false) }
+        val eye = orbit.eye()
+        orbit.move(JSONObject("""{"to":[0,0,9],"seconds":0.7,"speedUp":true}"""), true)
+        var frames = 0
+        orbit.step(0.035f)
+        assertTrue("起步要慢", orbit.target[2] > -0.01f)
+        while (orbit.step(0.035f)) frames++
+        assertTrue("$frames", frames in 17..21)
+        assertArrayEquals(floatArrayOf(0f, 1f, -9f), orbit.target, 0.001f)
+        assertArrayEquals(floatArrayOf(eye[0], eye[1], eye[2] - 9), orbit.eye(), 0.001f)
+        orbit.move(JSONObject("""{"to":[0,0,0],"from":[0,0,-12],"seconds":0.7}"""), true)
+        assertEquals(12f, orbit.target[2], 0.001f)
+        orbit.step(0.35f)
+        assertTrue("快到时已经走了大半", orbit.target[2] < 2f)
+        orbit.move(JSONObject("""{"to":[0,0,0],"seconds":0.7}"""), false)
+        assertArrayEquals(floatArrayOf(0f, 1f, 0f), orbit.target, 0.001f)
+        assertFalse(orbit.step(0.016f))
+    }
+
     @Test
     fun widensTheViewOnNarrowScreens() {
         assertEquals(32.0, OrbitCamera.fov(1.6), 0.01)

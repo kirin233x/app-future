@@ -4,6 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.carai.app.core.i18n.i18n
 import com.carai.app.core.result.AppError
 import com.carai.app.core.util.Formats
@@ -40,6 +44,7 @@ import com.carai.app.uikit.components.StateView
 import com.carai.app.uikit.components.TabBarScrollEffect
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.motion.Reveal
+import com.carai.app.uikit.motion.RevealFrom
 import com.carai.app.uikit.motion.rememberRevealGroup
 import com.carai.app.uikit.components.LocalOverlay
 import com.carai.app.uikit.router.Router
@@ -77,7 +82,10 @@ import com.tencent.kuikly.compose.ui.unit.dp
 internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, error: AppError?, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, refreshing: Boolean, onRefresh: () -> Unit) {
     val now = rememberNow(graph)
     val car = rememberCarScene()
-    if (status != null && !vehicle.expired(now) && !car.broken) {
+    // 换到一辆还没有车况的车时 3D 画面留着，只有下面的内容先占位
+    var staged by remember { mutableStateOf(false) }
+    if (status != null) staged = true
+    if ((status != null || staged && error == null) && !vehicle.expired(now) && !car.broken) {
         CarDashboard(graph, vehicle, status, now, car, insets, header, notice, refreshing, onRefresh)
         return
     }
@@ -93,24 +101,28 @@ internal fun VehicleDashboard(graph: AppGraph, vehicle: Vehicle, status: Vehicle
 
 /** 有 3D 车的样子：续航、电量盖在画面上 */
 @Composable
-private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, car: CarScene, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, refreshing: Boolean, onRefresh: () -> Unit) {
+private fun CarDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus?, now: Long, car: CarScene, insets: MainInsets, header: @Composable () -> Unit, notice: (@Composable () -> Unit)?, refreshing: Boolean, onRefresh: () -> Unit) {
     val list = rememberLazyListState()
     TabBarScrollEffect(list)
+    var shown by remember { mutableStateOf(vehicle.vin) }
+    // 换车时回到最上面，看得到车开进来
+    LaunchedEffect(vehicle.vin) { if (vehicle.vin != shown) { shown = vehicle.vin; list.scrollToItem(0) } }
     CarStagePage(
         list, insets.top, insets.bottom.dp, headroom = 96.dp * AppFonts.scale, refreshing = refreshing, onRefresh = onRefresh,
         header = { Box(Modifier.padding(top = insets.top.dp)) { header() } },
-        scene = { area -> CarStage(car, status.openParts(now), yaw = 50f, distance = 6.6f * area.zoomOut, modifier = Modifier.fillMaxSize().centerCarBelow(area.top)) },
+        scene = { area -> CarStage(vehicle.vin, car, status?.openParts(now).orEmpty(), yaw = 50f, distance = 6.6f * area.zoomOut, modifier = Modifier.fillMaxSize().centerCarBelow(area.top)) },
         overlay = { area ->
+            if (status == null) return@CarStagePage
             FadeOnScroll(area, Modifier.fillMaxWidth()) {
                 val sides = if (area.split) PaddingValues(start = 24.dp, end = 24.dp) else readablePadding()
                 Column(Modifier.fillMaxWidth().padding(sides).padding(top = area.header + AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
-                    EnergySummary(status, now)
+                    key(vehicle.vin) { Reveal(from = RevealFrom.FADE) { EnergySummary(status, now) } }
                     AlertTags(graph, status, now, Modifier.align(Alignment.End))
                 }
             }
             RefreshHint(graph, status, now, Modifier.align(Alignment.BottomCenter).padding(bottom = AppDimens.space2), onRefresh)
         },
-        cards = dashboardCards(graph, vehicle, status, now, list, notice),
+        cards = if (status == null) ({ card("loading") { ControlsSkeleton() } }) else dashboardCards(graph, vehicle, status, now, list, notice),
     )
 }
 
@@ -140,7 +152,8 @@ private fun FlatDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
 private fun dashboardCards(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, list: LazyListState, orderNotice: (@Composable () -> Unit)?): CardScope.() -> Unit {
     val overlay = LocalOverlay.current
     val scope = rememberSafeScope("car_menu")
-    val entry = rememberRevealGroup()
+    // 换了车，卡片重新依次出现
+    val entry = key(vehicle.vin) { rememberRevealGroup() }
     val notice by graph.car.unlockNotice.notice.collectAsState()
     // 提醒插在按钮上面，列表会停在原来那张卡片上，不滚回去就看不到
     LaunchedEffect(notice) { if (notice != null && list.firstVisibleItemIndex > 0) list.animateScrollToItem(0) }
@@ -148,14 +161,14 @@ private fun dashboardCards(graph: AppGraph, vehicle: Vehicle, status: VehicleSta
         orderNotice?.let { card("order_notice") { it() } }
         notice?.let { card("unlock_notice") { UnlockNoticeCard(graph, it) } }
         card("controls") {
-            Reveal(index = 1, group = entry) {
+            key(vehicle.vin) { Reveal(index = 1, group = entry) {
                 AppCard(i18n("car_quick_controls"), action = i18n("car_control_history"), onAction = { Router.push(Pages.CONTROL_RECORDS) }) {
                     VehicleControls(graph, status, vehicleControls(vehicle), now)
                     if (status.driving && status.freshness(StatusPart.MOTION, now) == Freshness.LIVE) HintText(i18n("car_driving_hint"))
                 }
-            }
+            } }
         }
-        card("cards") { Reveal(index = 2, group = entry) { VehicleCards(graph, vehicle, status, now) } }
+        card("cards") { key(vehicle.vin) { Reveal(index = 2, group = entry) { VehicleCards(graph, vehicle, status, now) } } }
         card("entries") {
             val mileage = status.odometerKm.takeIf { status.reportedAt(StatusPart.MILEAGE) != null }?.let { i18n("car_mileage_at", Formats.mileage(it)) }
             val sharedBy = if (vehicle.borrowed) i18n("car_shared_by_until", vehicle.ownerName, accessTerm(vehicle, now)) else null
@@ -163,7 +176,7 @@ private fun dashboardCards(graph: AppGraph, vehicle: Vehicle, status: VehicleSta
                 EntryGrid(vehicleEntries(vehicle, now)) { Router.push(it.key) }
             }
         }
-        card("tires") { Reveal(index = 3, group = entry) { TireInfo(status, now) } }
+        card("tires") { key(vehicle.vin) { Reveal(index = 3, group = entry) { TireInfo(status, now) } } }
     }
 }
 
@@ -184,7 +197,7 @@ private fun vehicleEntries(vehicle: Vehicle, now: Long): List<EntryItem> = listO
 private fun FlatHero(graph: AppGraph, vehicle: Vehicle, status: VehicleStatus, now: Long, onRefresh: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = AppDimens.space2), verticalArrangement = Arrangement.spacedBy(AppDimens.space3)) {
         EnergySummary(status, now)
-        VehicleArt(vehicle, status, now, Modifier.padding(horizontal = AppDimens.space2, vertical = AppDimens.space4))
+        key(vehicle.vin) { Reveal(from = RevealFrom.END) { VehicleArt(vehicle, status, now, Modifier.padding(horizontal = AppDimens.space2, vertical = AppDimens.space4)) } }
         RefreshHint(graph, status, now, Modifier.align(Alignment.CenterHorizontally), onRefresh)
     }
 }
@@ -211,13 +224,18 @@ internal fun DashboardSkeleton() {
                 }
             }
         }
-        AppCard {
-            Skeleton(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space5)) {
-                    repeat(2) {
-                        Row(Modifier.fillMaxWidth()) {
-                            repeat(4) { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SkeletonAvatar(56.dp) } }
-                        }
+        ControlsSkeleton()
+    }
+}
+
+@Composable
+private fun ControlsSkeleton() {
+    AppCard {
+        Skeleton(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppDimens.space5)) {
+                repeat(2) {
+                    Row(Modifier.fillMaxWidth()) {
+                        repeat(4) { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SkeletonAvatar(56.dp) } }
                     }
                 }
             }

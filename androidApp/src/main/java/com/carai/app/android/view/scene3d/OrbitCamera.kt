@@ -12,7 +12,12 @@ import org.json.JSONObject
 
 /** 绕着目标点转的镜头：拖动、缩放、松手后的惯性、自动转到指定角度。角度的含义见 docs/modules/scene3d.md，三端一致 */
 internal class OrbitCamera {
-    var target = floatArrayOf(0f, 0f, 0f); private set
+    private var center = floatArrayOf(0f, 0f, 0f)
+    /** 模型挪开了多少米。镜头反着平移，模型和背景都不用动 */
+    private var shift = FloatArray(3)
+    private var move: Move? = null
+    /** 镜头看向的点 */
+    val target: FloatArray get() = FloatArray(3) { center[it] - shift[it] }
     var yaw = 35f; private set
     var pitch = 12f; private set
     var distance = 7f; private set
@@ -23,7 +28,7 @@ internal class OrbitCamera {
     private var goal: FloatArray? = null
 
     fun set(json: JSONObject, animate: Boolean) {
-        json.optJSONArray("target")?.let { a -> target = FloatArray(3) { a.getDouble(it).toFloat() } }
+        json.optJSONArray("target")?.let { a -> center = FloatArray(3) { a.getDouble(it).toFloat() } }
         minDistance = json.optDouble("minDistance", 4.0).toFloat()
         maxDistance = json.optDouble("maxDistance", 10.0).toFloat()
         val yaw = json.optDouble("yaw", 35.0).toFloat()
@@ -38,6 +43,27 @@ internal class OrbitCamera {
             this.yaw = yaw
             this.pitch = pitch
             this.distance = distance
+        }
+    }
+
+    /** 模型移到别处，见共享层 SceneMove。[animate] = false 时直接到位 */
+    fun move(json: JSONObject, animate: Boolean) {
+        fun point(key: String) = json.optJSONArray(key)?.let { a -> FloatArray(3) { a.getDouble(it).toFloat() } }
+        val to = point("to") ?: FloatArray(3)
+        val seconds = json.optDouble("seconds", 0.0).toFloat()
+        point("from")?.let { shift = it }
+        move = if (animate && seconds > 0) Move(shift, to, seconds, json.optBoolean("speedUp")) else null
+        if (move == null) shift = to
+    }
+
+    private class Move(val from: FloatArray, val to: FloatArray, val seconds: Float, val speedUp: Boolean) {
+        private var time = 0f
+        val done get() = time >= seconds
+        fun next(dt: Float): FloatArray {
+            time += dt
+            val t = (time / seconds).coerceAtMost(1f)
+            val k = if (speedUp) t * t * t else 1 - (1 - t) * (1 - t) * (1 - t)
+            return FloatArray(3) { from[it] + (to[it] - from[it]) * k }
         }
     }
 
@@ -67,6 +93,11 @@ internal class OrbitCamera {
 
     /** 前进 [dt] 秒，返回是否还在动 */
     fun step(dt: Float): Boolean {
+        val travelling = move?.let { m -> shift = m.next(dt); if (m.done) move = null; true } ?: false
+        return turn(dt) || travelling
+    }
+
+    private fun turn(dt: Float): Boolean {
         goal?.let { g ->
             val k = (dt * 7f).coerceAtMost(1f)
             yaw += (g[0] - yaw) * k
@@ -87,12 +118,14 @@ internal class OrbitCamera {
     fun eye(): FloatArray {
         val y = yaw * RADIANS
         val p = pitch * RADIANS
+        val target = target
         return floatArrayOf(target[0] + sin(y) * cos(p) * distance, target[1] + sin(p) * distance, target[2] + cos(y) * cos(p) * distance)
     }
 
     /** [point] 朝着镜头；背对镜头的点被车身挡着，不显示标签 */
     fun faces(point: FloatArray): Boolean {
         val eye = eye()
+        val target = target
         val out = FloatArray(3) { point[it] - target[it] }
         val to = FloatArray(3) { eye[it] - point[it] }
         val length = sqrt(out.sumOf { (it * it).toDouble() } * to.sumOf { (it * it).toDouble() })

@@ -17,7 +17,7 @@ data class SceneStyle(val environment: String, val background: String = SKYBOX) 
     }
 }
 
-/** 镜头绕 [target] 转。[yaw] 0 = 正对车头，90 = 车的左侧；[pitch] 俯角；[distance] 米。用户可以拖动、双指缩放 */
+/** 镜头绕 [target] 转。[yaw] 0 = 正对车头，90 = 车的左侧；[pitch] 俯角；[distance] 米。用户可以拖动、双指缩放。[jump] 直接到位，不转过去 */
 @Serializable
 data class SceneCamera(
     val target: List<Float> = listOf(0f, 0f, 0f),
@@ -26,7 +26,15 @@ data class SceneCamera(
     val distance: Float = 7f,
     val minDistance: Float = 4f,
     val maxDistance: Float = 10f,
+    val jump: Boolean = false,
 )
+
+/**
+ * 整个模型移到 [to]（米，相对原来的位置），用 [seconds] 秒，0 是直接到位；[from] 不为空时从那里开始，否则从现在的位置。
+ * [speedUp] 起步慢、越来越快（开走），否则越来越慢（停下）
+ */
+@Serializable
+data class SceneMove(val to: List<Float> = listOf(0f, 0f, 0f), val from: List<Float>? = null, val seconds: Float = 0f, val speedUp: Boolean = false)
 
 /** 让节点 [node] 绕自己的原点转到 [degrees] 度（右手定则），0 = 模型里的初始位置 */
 @Serializable

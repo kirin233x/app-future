@@ -51,6 +51,23 @@ class VehicleTest {
         assertFalse(g.control(ControlCommand.AC_OFF).getOrNull()!!.isOn(VehicleFeature.CAMP_MODE))
     }
 
+    /** 排好的顺序刷新后还在；不会顺便把当前车换掉；新绑的在最后；换账号不受影响 */
+    @Test
+    fun myOrderIsKeptAndDoesNotChangeTheCurrentCar() = runTest {
+        val g = ownerGraph()
+        val first = g.vehicles.garage.value.current!!.vin
+        fun order() = g.vehicles.garage.value.vehicles.map { it.vin }
+        g.vehicles.bind("LTESTCAR000000001"); g.vehicles.bind("LTESTCAR000000002")
+        g.vehicles.select(first)
+        g.vehicles.reorder(listOf("LTESTCAR000000002", first, "LTESTCAR000000001"))
+        assertEquals(listOf("LTESTCAR000000002", first, "LTESTCAR000000001"), order())
+        assertEquals(first, g.vehicles.garage.value.current?.vin)
+        g.vehicles.refresh()
+        assertEquals(listOf("LTESTCAR000000002", first, "LTESTCAR000000001"), order(), "刷新后顺序丢了")
+        g.vehicles.bind("LTESTCAR000000003")
+        assertEquals("LTESTCAR000000003", order().last())
+    }
+
     @Test
     fun unsupportedFeatureIsNeverSent() = runTest {
         val g = ownerGraph()

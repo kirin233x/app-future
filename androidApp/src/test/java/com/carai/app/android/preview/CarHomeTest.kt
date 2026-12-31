@@ -2,6 +2,7 @@ package com.carai.app.android.preview
 
 import android.content.Intent
 import android.view.View
+import android.view.ViewGroup
 import com.carai.app.android.KuiklyRenderActivity
 import com.carai.app.android.host.PageStack
 import com.carai.app.ui.runtime.AppRuntime
@@ -21,6 +22,9 @@ internal class CarHomeTest : PageTest() {
 
     private fun labels() = screenReaderNodes(root).map { it.label }
     private fun shows(text: String) = labels().any { text in it }
+    private fun find(v: View, label: String): View? =
+        if (v.contentDescription?.toString() == label) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it), label) } }
+
     private fun waitFor(text: String) {
         advanceUntil { shows(text) }
         assertTrue("没有出现「$text」：${labels()}", shows(text))
@@ -76,7 +80,7 @@ internal class CarHomeTest : PageTest() {
         tap("购车")
         waitFor("CarAI S1")
         assertTrue(!shows("快捷控车"))
-        tap("爱车，有待办事项")
+        tap("我的座驾，有待办事项")
         waitFor("快捷控车")
     }
 
@@ -92,7 +96,9 @@ internal class CarHomeTest : PageTest() {
                 assertTrue(graph.vehicles.garage.value.vehicles.size >= 5)
                 assertTrue("看不到购车：${labels()}", buttons(root, "购车").isNotEmpty())
                 tap(checkNotNull(graph.vehicles.garage.value.current).name)
-                waitFor("CarAI X1 支付尾款") // 车再多，有事要办的订单也在前面
+                waitFor("228km") // 打开时停在正在看的那张
+                repeat(4) { gesture(root, 100f, 180f, 330f, 180f, 200); advance(600) }
+                waitFor("CarAI X1 支付尾款") // 有事要办的订单排第一
             }
         } finally { runBlocking { extra.forEach { graph.vehicles.unbind(it) } } }
     }
@@ -175,6 +181,26 @@ internal class CarHomeTest : PageTest() {
         waitFor("CarAI X1 当前选中")
         waitFor("我的车辆")
         waitFor("选购新车")
+    }
+
+    /** 车库里拖动手柄排序，横划卡也按这个顺序 */
+    @Test
+    fun carsCanBeReordered() {
+        prepare()
+        runBlocking { graph.vehicles.bind("LTESTCAR000000005") }
+        try {
+            open("car_bays") {
+                tap("排序")
+                val before = graph.vehicles.garage.value.vehicles.map { it.vin }
+                val name = graph.vehicles.garage.value.vehicles.first().name
+                val (x, y) = center(root, checkNotNull(find(root, "拖动 $name")) { "${labels()}" })
+                gesture(root, x, y, x, y + 90, 400)
+                advanceUntil { graph.vehicles.garage.value.vehicles.map { it.vin } != before }
+                assertEquals("第一辆应该排到第二", before[0], graph.vehicles.garage.value.vehicles[1].vin)
+                tap("完成")
+                waitFor("我的车辆")
+            }
+        } finally { runBlocking { graph.vehicles.unbind("LTESTCAR000000005") } }
     }
 
     @Test

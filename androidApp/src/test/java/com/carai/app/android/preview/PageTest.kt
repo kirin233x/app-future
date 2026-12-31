@@ -94,7 +94,7 @@ internal abstract class PageTest {
             Agreements.all.forEach { graph.agreements.accept(it) }
         }
         // 引导会盖住爱车页，要看引导用 component_demo?id=guide
-        graph.core.seen.mark("car.header", 4)
+        graph.core.seen.mark("car.header", 5)
         graph.core.theme.setMode(if (System.getProperty("preview.theme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
         // 不跟随运行环境的语言和字号，截图才稳定
         graph.core.i18n.select(AppLanguage.of(System.getProperty("preview.lang")) ?: AppLanguage.DEFAULT)

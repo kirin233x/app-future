@@ -10,6 +10,7 @@ import com.carai.app.android.view.scene3d.FakeSceneRenderer
 import com.carai.app.android.view.scene3d.KRScene3DView
 import com.carai.app.ui.runtime.AppRuntime
 import org.json.JSONObject
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -88,6 +89,53 @@ internal class CarStageTest : PageTest() {
         advance(1200)
         assertTrue("竖着滑没有转车", scene.orbit.pitch != pitch)
         assertEquals("页面跟着滚了", 0, box(surface).top)
+    }
+
+    /** 换车：前一辆往前开走，新的从后面开进来，回到默认角度；3D 不重新加载，下面换成新车的内容 */
+    @Test
+    fun switchingCarsDrivesOneAwayAndTheOtherIn() = switchCar(reduceMotion = false) { z ->
+        assertTrue("没有开走：$z", z.min() < -4f)
+        assertTrue("没有从后面开进来：$z", z.max() > 4f)
+        assertTrue("要先走再来", z.indexOf(z.min()) < z.indexOf(z.max()))
+    }
+
+    /** 开了「减少动效」：车不动，直接回到默认角度 */
+    @Test
+    fun switchingCarsWithReducedMotionJustResetsTheView() = switchCar(reduceMotion = true) { z -> assertEquals("车不该动", z.min(), z.max(), 0.001f) }
+
+    private fun switchCar(reduceMotion: Boolean, check: (z: List<Float>) -> Unit) {
+        prepare()
+        val graph = AppRuntime.graph
+        val vehicles = graph.vehicles
+        val first = runBlocking { vehicles.refresh(); checkNotNull(vehicles.garage.value.current).vin }
+        runBlocking { vehicles.bind(OTHER); vehicles.select(first) }
+        try {
+            home {
+                graph.core.theme.onSystemReduceMotionChanged(false)
+                graph.core.theme.setReduceMotion(reduceMotion) // 别的测试可能在设置里打开过
+                advance(300)
+                val loaded = scene
+                val yaw = scene.orbit.yaw
+                gesture(root, 300f, 300f, 180f, 300f, 200)
+                advance(1_200)
+                assertTrue(scene.orbit.yaw != yaw)
+                vehicles.select(OTHER)
+                val z = ArrayList<Float>()
+                // 记下每一帧，直到停稳；机器忙时要的时间长
+                val end = System.nanoTime() + 15_000_000_000
+                while (System.nanoTime() < end && !(z.size > 60 && (reduceMotion || z.max() > 4f) && z.takeLast(20).let { it.max() - it.min() < 0.001f })) { advance(16); z += scene.orbit.target[2] }
+                check(z)
+                // 车况取回来以后内容才换，用真实时间
+                advanceUntil { labels(root).any { "228" in it } && scene.orbit.yaw == yaw }
+                assertEquals("新车没有停在原来的位置", 0.24f, z.last(), 0.05f)
+                assertEquals("新车要用默认角度", yaw, scene.orbit.yaw, 0.1f)
+                assertTrue("3D 重新加载了", loaded === scene && !scene.destroyed)
+                assertTrue("${labels(root)}", labels(root).any { "228" in it })
+            }
+        } finally {
+            graph.core.theme.setReduceMotion(false)
+            runBlocking { vehicles.unbind(OTHER); vehicles.select(first) }
+        }
     }
 
     private fun startedPages() = generateSequence { shadowOf(activity).nextStartedActivity }.map { it.getStringExtra(PageStack.EXTRA_PAGE) }.toList()
@@ -190,4 +238,6 @@ internal class CarStageTest : PageTest() {
         assertTrue(screenReaderNodes(root).any { "确认" in it.label && "后备箱" in it.label })
         assertEquals(0f, scene.turned["trunk"])
     }
+
+    private companion object { const val OTHER = "LTESTCAR000000009" }
 }

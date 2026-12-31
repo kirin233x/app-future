@@ -149,8 +149,19 @@ static NSData *KRSceneFile(NSString *path) {
     if (![json isKindOfClass:NSDictionary.class]) return;
     _orbit.minDistance = [json[@"minDistance"] floatValue];
     _orbit.maxDistance = [json[@"maxDistance"] floatValue];
-    _orbit.set({[json[@"yaw"] floatValue], [json[@"pitch"] floatValue], [json[@"distance"] floatValue], KRVector(json[@"target"])}, _animate && _cameraSet);
+    _orbit.set({[json[@"yaw"] floatValue], [json[@"pitch"] floatValue], [json[@"distance"] floatValue], KRVector(json[@"target"])}, _animate && _cameraSet && ![json[@"jump"] boolValue]);
     _cameraSet = YES;
+    [self requestFrame];
+}
+
+- (void)setCss_move:(NSString *)value {
+    NSDictionary *json = KRSceneJSON(value);
+    if (![json isKindOfClass:NSDictionary.class]) return;
+    NSArray *start = json[@"from"];
+    float3 from{0, 0, 0};
+    const BOOL hasFrom = [start isKindOfClass:NSArray.class];
+    if (hasFrom) from = KRVector(start);
+    _orbit.move(hasFrom ? &from : nullptr, KRVector(json[@"to"]), _animate ? [json[@"seconds"] floatValue] : 0, [json[@"speedUp"] boolValue]);
     [self requestFrame];
 }
 

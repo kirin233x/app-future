@@ -16,5 +16,5 @@ fun carSlots(garage: CarGarage, orders: List<CarOrder>): List<CarSlot> = garage.
 fun List<CarSlot>.preferred(garage: CarGarage): CarSlot? =
     garage.current?.let { car -> firstOrNull { it is CarSlot.Owned && it.vin == car.vin } } ?: firstOrNull { it is CarSlot.Waiting }
 
-/** 横划卡的顺序：正在看的、在等的车、其他车。车再多，有事要办的订单也在前两张 */
-fun List<CarSlot>.selectedFirst(selected: String?): List<CarSlot> = sortedBy { if (it.key == selected) 0 else if (it is CarSlot.Waiting) 1 else 2 }
+/** 横划卡的顺序：有事要办的订单、自己的车（用户排的顺序）、其他。车再多，要办的事也看得到 */
+fun List<CarSlot>.switcherOrder(): List<CarSlot> = sortedBy { if (it is CarSlot.Waiting && it.order.urgent != null) 0 else if (it is CarSlot.Owned) 1 else 2 }

@@ -11,6 +11,8 @@ import com.carai.app.core.result.map
 import com.carai.app.core.result.onSuccess
 import com.carai.app.core.storage.AccountStores
 import com.carai.app.core.storage.KeyValueStore
+import com.carai.app.core.storage.putObject
+import com.carai.app.core.storage.getObject
 import com.carai.app.core.time.AppClock
 import com.carai.app.core.util.Ids
 import com.carai.app.core.util.Validators
@@ -103,6 +105,15 @@ class VehicleManager(
         data.update { it.withCurrent(vin) }
         saveCurrent()
     }
+
+    /** 用户拖动排的顺序，存在本机，按账号分开；[vins] 里没有的（刚绑的）排在最后 */
+    fun reorder(vins: List<String>) {
+        // 没选过车时「当前车」就是第一辆，排序不能把它换掉
+        data.update { s -> s.copy(garage = s.garage.copy(vehicles = s.garage.vehicles.inOrder(vins), currentVin = s.garage.current?.vin)) }
+        data.settled({ s -> s.store to s.garage.vehicles.map { it.vin } }) { (kv, order) -> kv.putObject(KEY_ORDER, order) }
+    }
+
+    private fun List<Vehicle>.inOrder(vins: List<String>) = sortedBy { v -> vins.indexOf(v.vin).let { if (it < 0) vins.size else it } }
 
     private fun saveCurrent() = data.settled({ s -> s.garage.currentVin?.let { s.store to it } }) { (kv, vin) -> kv.putString(KEY_CURRENT, vin) }
 
@@ -246,7 +257,7 @@ class VehicleManager(
         }
     }
 
-    private fun State.withVehicles(list: List<Vehicle>) = copy(garage = GarageState(loaded = true, vehicles = list, currentVin = garage.currentVin ?: store.getString(KEY_CURRENT))).withKnownStatus()
+    private fun State.withVehicles(list: List<Vehicle>) = copy(garage = GarageState(loaded = true, vehicles = list.inOrder(store.getObject<List<String>>(KEY_ORDER).orEmpty()), currentVin = garage.currentVin ?: store.getString(KEY_CURRENT))).withKnownStatus()
 
     private fun State.withCurrent(vin: String) = copy(garage = garage.copy(currentVin = vin)).withKnownStatus()
 
@@ -328,6 +339,7 @@ class VehicleManager(
         fun plateError(text: String): String? = if (text.isBlank() || Validators.isPlate(text)) null else i18n("vehicle_invalid_plate")
 
         private const val KEY_CURRENT = "current_vin"
+        private const val KEY_ORDER = "vehicle_order"
         private const val GARAGE = "garage"
         /** 控车指令会改变的部分 */
         private val CONTROLLED = setOf(StatusPart.DOORS.id, StatusPart.CLIMATE.id, StatusPart.FEATURES.id)

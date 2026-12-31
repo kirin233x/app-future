@@ -15,6 +15,7 @@ import com.carai.app.domain.vehicle.VehicleStatus
 import com.carai.app.ui.car.CarSideArt
 import com.carai.app.ui.carsale.ART_RATIO
 import com.carai.app.ui.carsale.CarSketch
+import com.carai.app.ui.common.HeaderHeight
 import com.carai.app.ui.common.MainInsets
 import com.carai.app.ui.router.Pages
 import com.carai.app.uikit.components.AppIconButton
@@ -27,7 +28,6 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Color
 import com.tencent.kuikly.compose.ui.layout.ContentScale
-import com.tencent.kuikly.compose.ui.unit.Dp
 
 /*
  * 爱车页能切换的东西：每一种是「一张卡 + 一个页面」。
@@ -35,19 +35,19 @@ import com.tencent.kuikly.compose.ui.unit.Dp
  * 横划卡、切换、保活、后台停止都由外框负责。页面自己只做两件事：数据放 KeptData，页面里用 KeepFresh 静默更新
  */
 
-/** 页面能用的位置：[header] 是顶栏，不含状态栏，高 [headerHeight] */
+/** 页面能用的位置：[header] 是顶栏，不含状态栏，高 [HeaderHeight] */
 @Immutable
-internal class HomeFrame(val insets: MainInsets, val headerHeight: Dp, val header: @Composable () -> Unit)
+internal class HomeFrame(val insets: MainInsets, val header: @Composable () -> Unit)
 
 /** 一个页面。[key] 相同的只有一份：几辆车共用一个，换车时 3D 车不重新加载 */
 internal class HomePage(val key: String, val dark: Boolean = false, val content: @Composable (HomeFrame) -> Unit)
 
 /**
- * 能切换的一项。[hint] 跟在名称后面；[alert] 不为空表示有事要办，会有红点
+ * 能切换的一项。[alert] 不为空表示有事要办，会有红点
  * @param actions 正在看它时，顶栏右边多出来的按钮
  */
 internal class HomeSlot(
-    val slot: CarSlot, val title: String, val hint: String, val card: SlotCard, val page: HomePage,
+    val slot: CarSlot, val title: String, val card: SlotCard, val page: HomePage,
     val alert: String? = null, val actions: @Composable () -> Unit = {},
 )
 
@@ -67,7 +67,7 @@ internal fun vehicleSlot(graph: AppGraph, slot: CarSlot.Owned, page: HomePage): 
     val now by graph.vehicles.status.collectAsState()
     val vehicle = garage.vehicles.firstOrNull { it.vin == slot.vin }
     val status = now?.takeIf { it.vin == slot.vin }
-    return HomeSlot(slot, slot.name, vehicle?.plate.orEmpty(), vehicleCard(vehicle, status), page)
+    return HomeSlot(slot, slot.name, vehicleCard(vehicle, status), page)
 }
 
 /** 只有正在开的车有实时车况，其他车显示车牌 */
@@ -84,7 +84,7 @@ internal fun orderSlot(slot: CarSlot.Waiting, page: @Composable (CarOrder, HomeF
         order.deliveryText.ifEmpty { order.stage.title }, if (order.deliveryText.isEmpty()) "" else i18n("car_sale_delivery"), order.tint,
         order.step?.let { SlotBar.Steps(it, CarOrderStage.steps.size) },
     ) { CarSketch(order.sketchUrl, order.imageUrl, order.painted, Modifier.fillMaxWidth()) }
-    return HomeSlot(slot, order.modelName, i18n("car_sale_order_title"), card, HomePage(slot.key, dark = true) { page(order, it) }, order.urgent?.title) {
+    return HomeSlot(slot, order.modelName, card, HomePage(slot.key, dark = true) { page(order, it) }, order.urgent?.title) {
         AppIconButton(AppIcons.SHARE, i18n("car_sale_share_order"), tint = AppColors.textPrimary) { Router.push(Pages.CAR_ORDER_SHARE, mapOf("id" to order.id)) }
     }
 }

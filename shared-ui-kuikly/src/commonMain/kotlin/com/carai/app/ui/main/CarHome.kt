@@ -17,7 +17,7 @@ import com.carai.app.domain.carsale.CarOrder
 import com.carai.app.domain.carsale.CarSlot
 import com.carai.app.domain.carsale.carSlots
 import com.carai.app.domain.carsale.preferred
-import com.carai.app.domain.carsale.selectedFirst
+import com.carai.app.domain.carsale.switcherOrder
 import com.carai.app.domain.config.Flags
 import com.carai.app.domain.contract.ShowCurrentCar
 import com.carai.app.ui.car.CarTab
@@ -37,6 +37,7 @@ import com.carai.app.uikit.components.LocalTabActive
 import com.carai.app.uikit.components.Text
 import com.carai.app.uikit.components.overlay.overlayAnchor
 import com.carai.app.uikit.components.overlay.rememberOverlayAnchor
+import com.carai.app.uikit.icons.AppIcon
 import com.carai.app.uikit.icons.AppIcons
 import com.carai.app.uikit.router.Router
 import com.carai.app.uikit.theme.AppColors
@@ -52,24 +53,25 @@ import com.carai.app.uikit.util.rememberPageVisible
 import com.carai.app.uikit.util.rememberSafeScope
 import com.carai.app.uikit.util.throttleClick
 import com.tencent.kuikly.compose.foundation.background
+import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
-import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.Row
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
-import com.tencent.kuikly.compose.foundation.layout.offset
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
+import com.tencent.kuikly.compose.foundation.layout.widthIn
 import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
+import com.tencent.kuikly.compose.ui.text.style.TextOverflow
 import com.tencent.kuikly.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
- * 爱车页的外框。顶部固定两项「爱车 / 购车」，车再多也不会挤；爱车下面一行是正在看的那辆，点开是横划卡（见 [SwitcherPanel]）。
+ * 爱车页的外框。顶部固定两项：正在看的那辆（没有时是「爱车」）和「购车」，车再多也不会挤；点车名展开横划卡（见 [SwitcherPanel]）。
  * 打开时先看现在开的车，没有车看订单，都没有就看购车；规则在 domain 的 `carSlots`
  * @param onDark 内容是深色的（订单、海报）时，底部导航跟着换颜色
  */
@@ -102,7 +104,7 @@ internal fun CarHome(graph: AppGraph, insets: MainInsets, onDark: (Boolean) -> U
     val urgent = orders.firstOrNull { it.urgent != null }
     val carPage = HomePage(CAR_PAGE) { frame ->
         // 没有车、还在加载、加载失败，都由车况页自己显示
-        CarTab(graph, frame.insets, error, onRetry = { attempt++ }, frame.headerHeight, frame.header, notice = urgent?.let { o -> { CarOrderNotice(o, o.urgent!!, graph.carSale.orders::expire) } })
+        CarTab(graph, frame.insets, error, onRetry = { attempt++ }, frame.header, notice = urgent?.let { o -> { CarOrderNotice(o, o.urgent!!, graph.carSale.orders::expire) } })
     }
     val loading = session != null && !garage.loaded
     val order = if (loading) emptyList() else carSlots(garage, orders)
@@ -137,25 +139,24 @@ internal fun CarHome(graph: AppGraph, insets: MainInsets, onDark: (Boolean) -> U
 
     // 只放在看得见的页面里：留着的页面不用画顶栏，新功能引导也不会指到看不见的位置
     val header = @Composable {
-        Column(Modifier.fillMaxWidth()) {
-            HomeHeader(graph, shop, showroom, slot, badge = shop && urgent != null, onShop = { shopping = it; switching = false }) {
-                scope.launch {
-                    val key = Router.pushForResult<String>(Pages.CAR_BAYS, mapOf("selected" to slot?.slot?.key)) ?: return@launch
-                    slots.firstOrNull { it.slot.key == key }?.let { select(it.slot) }
-                }
+        HomeHeader(
+            graph, shop, showroom, slot, badge = slots.any { it.alert != null && (shop || it !== slot) }, expanded = switching,
+            onMine = { if (shop) shopping = false else if (slots.size > 1) switching = !switching }.takeIf { shop || slots.size > 1 },
+            onShop = { shopping = true; switching = false },
+        ) {
+            scope.launch {
+                val key = Router.pushForResult<String>(Pages.CAR_BAYS, mapOf("selected" to slot?.slot?.key)) ?: return@launch
+                slots.firstOrNull { it.slot.key == key }?.let { select(it.slot) }
             }
-            if (!shop && slot != null) SlotName(slot, slots.size > 1, switching, slots.any { it.alert != null && it !== slot }) { switching = !switching }
         }
     }
-    val slotHeader = if (slot == null) HeaderHeight else HeaderHeight + NameHeight
     Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
         val pages = (listOf(carPage) + slots.map { it.page } + shopPage).distinctBy { it.key }
         KeepAlivePages(page, pages, { it.key }) { p ->
-            val height = if (p.key == SHOP_PAGE) HeaderHeight else slotHeader
-            p.content(HomeFrame(insets, height) { if (LocalTabActive.current.value) header() else Box(Modifier.fillMaxWidth().height(height)) })
+            p.content(HomeFrame(insets) { if (LocalTabActive.current.value) header() else Box(Modifier.fillMaxWidth().height(HeaderHeight)) })
         }
         if (switching && !shop && slot != null) {
-            val cards = order.selectedFirst(slot.slot.key).mapNotNull { s -> slots.firstOrNull { it.slot == s } }
+            val cards = order.switcherOrder().mapNotNull { s -> slots.firstOrNull { it.slot == s } }
             OnPicture(page.dark || AppColors.isDark) { SwitcherPanel(cards, slot, insets.top, { select(it.slot) }, { switching = false }, header) }
         }
     }
@@ -175,7 +176,7 @@ private fun OrderSlotPage(graph: AppGraph, order: CarOrder, frame: HomeFrame) {
     KeepFresh(ORDER_FRESH_MS) { graph.carSale.orders.freshen(ORDER_FRESH_MS) }
     CarOrderView(
         order, order.daysLeft(DateTimes.today(clock = graph.core.clock)), frame.insets.top, frame.insets.bottom, refreshing,
-        onLeave = graph.carSale.orders::expire, headerHeight = frame.headerHeight, header = frame.header,
+        onLeave = graph.carSale.orders::expire, header = frame.header,
         onRefresh = {
             scope.launch {
                 refreshing = true
@@ -186,9 +187,9 @@ private fun OrderSlotPage(graph: AppGraph, order: CarOrder, frame: HomeFrame) {
     )
 }
 
-/** 头像、「爱车 / 购车」、车库。没有底色，颜色跟随所在的画面；[badge] 在「爱车」上点一个红点 */
+/** 头像、「车名 / 购车」、车库。没有底色，颜色跟随所在的画面；[badge] 表示别的卡上有事要办；[onMine] 为空表示只有一辆，点了没反应 */
 @Composable
-private fun HomeHeader(graph: AppGraph, shop: Boolean, showroom: Boolean, slot: HomeSlot?, badge: Boolean, onShop: (Boolean) -> Unit, onGarage: () -> Unit) {
+private fun HomeHeader(graph: AppGraph, shop: Boolean, showroom: Boolean, slot: HomeSlot?, badge: Boolean, expanded: Boolean, onMine: (() -> Unit)?, onShop: () -> Unit, onGarage: () -> Unit) {
     val names = rememberOverlayAnchor()
     val me = rememberOverlayAnchor()
     val assistant = LocalAssistantAnchor.current
@@ -200,13 +201,13 @@ private fun HomeHeader(graph: AppGraph, shop: Boolean, showroom: Boolean, slot: 
             GuideStep(me, i18n("main_me"), i18n("car_guide_me_hint")),
             assistant?.let { GuideStep(it, i18n("common_assistant"), i18n("car_guide_assistant_hint")) },
         ),
-        version = 4,
+        version = 5,
     )
     Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(start = 10.dp, end = AppDimens.space1), verticalAlignment = Alignment.CenterVertically) {
         MeAvatar(graph, Modifier.overlayAnchor(me))
         Row(Modifier.overlayAnchor(names)) {
-            HomeTab(i18n("main_car"), !shop, badge) { onShop(false) }
-            if (showroom) HomeTab(i18n("car_sale"), shop, false) { onShop(true) }
+            HomeTab(slot?.title ?: i18n("main_car"), !shop, badge, expanded.takeIf { !shop && onMine != null }, onMine)
+            if (showroom) HomeTab(i18n("car_sale"), shop, onClick = onShop)
         }
         Box(Modifier.weight(1f))
         if (shop) AppIconButton(AppIcons.HEART, i18n("car_sale_wish"), tint = AppColors.textPrimary) { Router.push(Pages.CAR_WISHES) }
@@ -220,13 +221,20 @@ private fun HomeHeader(graph: AppGraph, shop: Boolean, showroom: Boolean, slot: 
     }
 }
 
+/** [expanded] 不为空时后面有箭头，表示点了会展开 */
 @Composable
-private fun HomeTab(name: String, selected: Boolean, badge: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.a11y(if (badge) i18n("car_home_has_todo", name) else name, selected = selected).plainClick(onClick = onClick).height(AppDimens.touchTarget).padding(horizontal = 10.dp),
-        contentAlignment = Alignment.Center,
+private fun HomeTab(name: String, selected: Boolean, badge: Boolean = false, expanded: Boolean? = null, onClick: (() -> Unit)?) {
+    val state = expanded?.let { if (it) i18n("car_home_expanded") else i18n("car_home_collapsed") }
+    val click = if (onClick != null) Modifier.plainClick(onClick = onClick) else Modifier
+    Row(
+        Modifier.a11y(if (badge) i18n("car_home_has_todo", name) else name, state = state, selected = selected).then(click).height(AppDimens.touchTarget).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(name, color = if (selected) AppColors.textPrimary else AppColors.textSecondary, fontSize = AppFonts.title * 1.1f, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
-        if (badge) Box(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = 10.dp).size(6.dp).background(AppColors.danger, CircleShape))
+        Text(
+            name, Modifier.widthIn(max = 150.dp), color = if (selected) AppColors.textPrimary else AppColors.textSecondary,
+            fontSize = AppFonts.title * 1.1f, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        if (expanded != null) AppIcon(if (expanded) AppIcons.ARROW_UP else AppIcons.ARROW_DOWN, size = 16.dp)
+        if (badge) Box(Modifier.padding(bottom = 12.dp).size(6.dp).background(AppColors.danger, CircleShape))
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.carai.app.core.json.AppJson
 import com.carai.app.core.scene3d.SceneAnchor
 import com.carai.app.core.scene3d.SceneCamera
+import com.carai.app.core.scene3d.SceneMove
 import com.carai.app.core.scene3d.SceneRotation
 import com.carai.app.core.scene3d.SceneStyle
 import com.carai.app.core.scene3d.SceneTexture
@@ -70,6 +71,7 @@ fun rememberScene3DState(): Scene3DState = remember { Scene3DState() }
  * @param model 模型目录：安装包里的（`scene3d/xxx`），或下载到本地的绝对路径；里面是 model.glb 和 model.json
  * @param camera 初始镜头；值变了会转过去，用户拖动后以用户的为准
  * @param anchors 要放标签的点，位置从 [Scene3DState.anchors] 读
+ * @param move 整个模型开走、开进来；值变了就动，背景和镜头角度不变
  * @param onTap 点中的节点名，空白处为空串
  * @param modifier 必须有明确的宽高
  */
@@ -83,6 +85,7 @@ fun Scene3D(
     rotations: List<SceneRotation> = emptyList(),
     texture: SceneTexture? = null,
     anchors: List<SceneAnchor> = emptyList(),
+    move: SceneMove? = null,
     onTap: (node: String) -> Unit = {},
 ) {
     val tap by rememberUpdatedState(onTap)
@@ -93,6 +96,7 @@ fun Scene3D(
     val rotationsJson = remember(rotations) { AppJson.encodeToString(rotations) }
     val textureJson = remember(texture) { texture?.let { AppJson.encodeToString(it) } }
     val anchorsJson = remember(anchors) { AppJson.encodeToString(anchors) }
+    val moveJson = remember(move) { move?.let { AppJson.encodeToString(it) } }
     DisposableEffect(state) { onDispose { state.view = null } }
     key(model) {
         MakeKuiklyComposeNode<Scene3DNativeView>(
@@ -121,6 +125,7 @@ fun Scene3D(
                     set("model", model)
                     set("scene", styleJson)
                     set("camera", cameraJson)
+                    if (moveJson != null) set("move", moveJson)
                     set("rotations", rotationsJson)
                     set("anchors", anchorsJson)
                     if (textureJson != null) set("texture", textureJson)
