@@ -51,7 +51,7 @@ internal class BindVehiclePage : AppPage() {
                             scope.launch { scanCode(graph, overlay)?.let { if (it is ScanContent.Vin) vin = it.raw else overlay.toast(i18n("car_invalid_vin")) } }
                         }
                     })
-                    HintText(i18n("car_vin_hint") + if (graph.config.useMockApi) i18n("car_mock_vin_hint") else "")
+                    HintText(i18n("car_vin_hint") + if (graph.usesMock("vehicle")) i18n("car_mock_vin_hint") else "")
                     AppButton(i18n("car_add"), Modifier.fillMaxWidth(), enabled = vin.length == 17, loading = submitting) {
                         scope.launch {
                             submitting = true

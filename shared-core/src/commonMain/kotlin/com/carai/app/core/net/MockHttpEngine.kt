@@ -13,16 +13,39 @@ import kotlinx.coroutines.delay
  * 路由按注册顺序匹配；未匹配返回 404。
  */
 class MockHttpEngine(private val latencyMs: Long = 0) : HttpEngine {
-    private class Route(val method: HttpMethod?, val matches: (url: String) -> Boolean, val handler: suspend (HttpRequest) -> HttpResponse)
+    private class Route(val group: String?, val method: HttpMethod?, val matches: (url: String) -> Boolean, val handler: suspend (HttpRequest) -> HttpResponse)
 
     private val routes = mutableListOf<Route>()
+    private var group: String? = null
+
+    /** 登记过的分组，按登记顺序 */
+    val groups: List<String> get() = _groups
+    private val _groups = mutableListOf<String>()
 
     /** 记录所有收到的请求，便于断言 */
     val requests = mutableListOf<HttpRequest>()
 
     fun on(method: HttpMethod?, pathFragment: String, handler: suspend (HttpRequest) -> HttpResponse) = apply {
-        routes += Route(method, { it.contains(pathFragment) }, handler)
+        routes += Route(group, method, { it.contains(pathFragment) }, handler)
     }
+
+    /** 在 [register] 里登记的接口都属于 [name] 这一组，通常一个业务一组。可以嵌套，里层的归里层 */
+    fun <T> group(name: String, register: MockHttpEngine.() -> T): T {
+        require(name !in _groups) { "duplicate mock group: $name" }
+        _groups += name
+        val outer = group
+        group = name
+        return try {
+            register()
+        } finally {
+            group = outer
+        }
+    }
+
+    /** 这个请求会由哪个分组的接口处理；没有登记过、或登记时没有分组返回 null */
+    fun groupOf(request: HttpRequest): String? = routeOf(request)?.group
+
+    private fun routeOf(request: HttpRequest) = routes.firstOrNull { (it.method == null || it.method == request.method) && it.matches(request.url) }
 
     /**
      * 按路径模板匹配（推荐）：`route(GET, "/posts/{id}") { it.path("id") }`。
@@ -40,13 +63,13 @@ class MockHttpEngine(private val latencyMs: Long = 0) : HttpEngine {
             }
             return params
         }
-        routes += Route(method, { match(it) != null }) { handler(MockRequest(it, match(it.url).orEmpty())) }
+        routes += Route(group, method, { match(it) != null }) { handler(MockRequest(it, match(it.url).orEmpty())) }
     }
 
     override suspend fun execute(request: HttpRequest): HttpResponse {
         requests += request
         if (latencyMs > 0) delay(latencyMs)
-        val route = routes.firstOrNull { (it.method == null || it.method == request.method) && it.matches(request.url) }
+        val route = routeOf(request)
             ?: return text(404, "no mock route for $request")
         val response = route.handler(request)
         // 模拟上传 / 下载进度

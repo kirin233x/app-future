@@ -6,6 +6,7 @@ import com.carai.app.core.net.HeadersInterceptor
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpMethod
+import com.carai.app.core.net.HttpRequest
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.net.RetryInterceptor
 import com.carai.app.core.net.Url
@@ -18,7 +19,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NetTest {
@@ -27,6 +30,26 @@ class NetTest {
 
     @Serializable
     data class LoginReq(val phone: String, val code: String)
+
+    @Test
+    fun mockGroupsTellWhichBusinessARequestBelongsTo() = runTest {
+        val engine = MockHttpEngine()
+        engine.route(HttpMethod.GET, "/ping") { MockHttpEngine.text(200, "") }
+        val given = engine.group("order") {
+            route(HttpMethod.GET, "/orders/{id}") { MockHttpEngine.text(200, "") }
+            group("review") { route(HttpMethod.POST, "/orders/{id}/review") { MockHttpEngine.text(200, "") } }
+            route(HttpMethod.GET, "/orders") { MockHttpEngine.text(200, "") }
+            7
+        }
+        assertEquals(7, given)
+        assertEquals(listOf("order", "review"), engine.groups)
+        fun owner(method: HttpMethod, path: String) = engine.groupOf(HttpRequest(method, "https://x.com/v1$path"))
+        assertEquals("order", owner(HttpMethod.GET, "/orders?page=1"))
+        assertEquals("review", owner(HttpMethod.POST, "/orders/3/review"))
+        assertNull(owner(HttpMethod.GET, "/ping"))
+        assertNull(owner(HttpMethod.POST, "/orders"))
+        assertFailsWith<IllegalArgumentException> { engine.group("order") {} }
+    }
 
     @Test
     fun urlBuildAndEncode() {

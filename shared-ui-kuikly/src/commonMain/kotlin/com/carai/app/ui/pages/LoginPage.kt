@@ -83,7 +83,7 @@ private fun LoginScreen(graph: AppGraph, topInset: Float, onLoggedIn: () -> Unit
                         sending = true
                         graph.sendSmsCode(phone)
                             .onSuccess {
-                                message = if (graph.config.useMockApi) s.mockCode(MockApi.MOCK_SMS_CODE) else s.codeSent
+                                message = if (graph.usesMock(MockApi.AUTH)) s.mockCode(MockApi.MOCK_SMS_CODE) else s.codeSent
                                 countdown = 60
                             }
                             .onFailure { message = it.userMessage }

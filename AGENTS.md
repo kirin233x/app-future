@@ -133,7 +133,7 @@ ruby iosApp/scripts/gen_xcodeproj.rb && (cd iosApp && pod install)
 完整示例见 [docs/guide/add-business-feature.md](docs/guide/add-business-feature.md)。
 1. `shared-domain/.../vehicle/`：`@Serializable` Model → `VehicleRepository` 接口 + `RemoteVehicleRepository(http: HttpClient)` → UseCase。
    状态和操作多的页面再加 `XxxViewModel`，同样放在这里（[viewmodel.md](docs/guide/viewmodel.md)）。
-2. 后端未就绪：在 `api/mock/XxxMock.kt` 加一条 `route(HttpMethod.GET, "/vehicles/{vin}") { req -> ok(...) }`（新文件在 `MockApi.install` 登记），`AppConfig.useMockApi = true` 时生效。
+2. 后端未就绪：在 `api/mock/XxxMock.kt` 加一条 `route(HttpMethod.GET, "/vehicles/{vin}") { req -> ok(...) }`（新文件在 `MockApi.install` 加一行 `group`，可单独换成真接口，见 [network](docs/modules/network.md)），`AppConfig.useMockApi = true` 时生效。
 3. 在本模块的 `XxxGraph`（继承 `ModuleGraph`）里 `val orderRepository: OrderRepository by lazy { RemoteOrderRepository(ctx.apiClient) }`。**不写进 `AppGraph`** ✓：那里只有公共设施和模块清单（`car` / `mall` / `community` / `service` / `user` / `message`），新模块加一行并列进 `modules`。
 4. `commonTest` 用 `CoreGraph.forTest()` + `MockHttpEngine` 写单测（参考 `AuthTest`、`AppGraphTest`）。
 5. 页面里 `graph.mall.orderRepository` 调用。
@@ -223,7 +223,7 @@ Module 必须能在没有 Kuikly 页面时工作（宿主通道）：Android 用
 
 ## 9. 配置与密钥
 
-- 本地配置全部不入库：`local.properties`（Android：`sdk.dir`、`app.apiBaseUrl`、`app.useMockApi`、`llm.*`）、`iosApp/iosApp/AppConfig.plist`、`ohosApp/entry/src/main/resources/rawfile/app_config.json`。各有 `*.example` 模板。
+- 本地配置全部不入库：`local.properties`（Android：`sdk.dir`、`app.apiBaseUrl`、`app.useMockApi`、`app.realApis`、`llm.*`）、`iosApp/iosApp/AppConfig.plist`、`ohosApp/entry/src/main/resources/rawfile/app_config.json`。各有 `*.example` 模板。
 - 宿主把配置放进 `AppHost.start` 的启动配置和每个 Kuikly 页面的 pageData（同一套键），`AppRuntime.appConfigFrom` 解析成 `AppConfig`；新增全局配置项：三端宿主 + `AppRuntime.appConfigFrom` + `AppConfig` 一起改。
 - 环境地址在 `shared-domain/.../env/AppEnvironments.kt`（当前是 example.com 占位，接入前替换）；`app.apiBaseUrl` 只覆盖现网。
 - **永远不要提交 `local.properties`、API Key、签名文件**；日志里不要打印 token / key（`LoggingInterceptor` 对大模型请求关闭了 body 日志）。

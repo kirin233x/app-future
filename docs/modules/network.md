@@ -236,4 +236,24 @@ session.sameLogin { repo.cancel(order.id) }.onSuccess { events.post(OrderChanged
 ## 注意
 - 只能在 Kuikly 线程调用（Compose 协程默认就是）。
 - 大文件用 `upload` / `download`，不要把文件读进内存再 POST。
-- 后端未就绪：`AppConfig.useMockApi = true` 时业务请求走 `domain/api/MockApi.kt`（按业务拆在 `domain/api/mock/`）。
+- 后端未就绪：`AppConfig.useMockApi = true` 时业务请求走 `domain/api/MockApi.kt`（按业务拆在 `domain/api/mock/`），可以一个业务一个业务地换成真接口，见下。
+
+## 按业务切换真接口和 Mock
+实现在 `domain/api/ApiSources.kt`。业务名就是 `MockApi.install` 里每个 `group` 的名字，每一行后面有说明。
+
+| `useMockApi` | `realApis` | 结果 |
+|---|---|---|
+| `false` | 不起作用 | 全部真接口。**正式包必须这样** |
+| `true` | 空 | 全部 Mock（默认） |
+| `true` | `auth,service` | 登录、服务走真接口，其余 Mock |
+
+两种改法：
+- **配置文件**：Android `app.realApis`，iOS、鸿蒙 `realApis`，逗号分隔，要重新编译。名字写错会打错误日志，调试面板里也会显示。
+- **调试面板 → 接口来源**：一个业务一个开关，杀掉 App 再打开生效，不用重新编译。之后配置文件改了，以配置文件为准。
+
+要知道的：
+- **先换 `auth`**。登录还是 Mock 时，真接口收不到令牌（假令牌不会发出去），要登录的接口返回 403，日志标签 `ApiSources` 会写明原因。
+- **按路径认业务**：把 Repository 的路径改成真的，要同时改 Mock 里的路径。没登记的路径不会发给真服务器，返回 404 并打日志。
+- 换了来源，下次启动会清掉接口缓存、排队的操作和上传；登录的来源变了会退出登录。
+- **有关联的业务一起换**，否则编号对不上：`mall`、`cart`、`order` 是一组；`vehicle` 换成真的以后，`trip`、`scene` 等还是 Mock 时查不到真车的数据。
+- 页面里按来源显示提示用 `graph.usesMock("vehicle")`。

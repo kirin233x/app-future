@@ -16,7 +16,6 @@ import com.carai.app.core.net.HttpCacheInterceptor
 import com.carai.app.core.net.HttpClient
 import com.carai.app.core.net.HttpConfig
 import com.carai.app.core.net.HttpDebugSettings
-import com.carai.app.core.net.HttpEngine
 import com.carai.app.core.net.MockHttpEngine
 import com.carai.app.core.net.OfflineSimulator
 import com.carai.app.core.net.RetryInterceptor
@@ -34,6 +33,7 @@ import com.carai.app.core.update.UpdateChecker
 import com.carai.app.core.web.WebApi
 import com.carai.app.domain.agreement.AgreementManager
 import com.carai.app.domain.agreement.Agreements
+import com.carai.app.domain.api.ApiSources
 import com.carai.app.domain.api.MockApi
 import com.carai.app.domain.assistant.AppSkill
 import com.carai.app.domain.assistant.AssistantHabits
@@ -113,6 +113,8 @@ data class AppConfig(
     val apiBaseUrl: String = "",
     /** 后端未就绪时用 [MockApi] 本地模拟接口 */
     val useMockApi: Boolean = true,
+    /** [useMockApi] 打开时，这些业务仍然走真服务器，见 [ApiSources] */
+    val realApis: Set<String> = emptySet(),
     val llm: LlmConfig = LlmConfig("", "", ""),
     /** 调试包：可切环境、打 body 日志、显示调试面板 */
     val debug: Boolean = true,
@@ -156,15 +158,24 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
         EnvironmentManager(core.kv(KvIds.SETTINGS), AppEnvironments.all(config.apiBaseUrl), EnvIds.PROD, switchable = config.debug).also {
             it.addListener { _, _ ->
                 sessionManager.logout(LogoutReason.ENV_CHANGED)
-                core.cache.clear()
-                core.offline.clear()
-                uploads.clear()
+                dropBusinessData()
             }
         }
     }
 
+    /** 换了服务器：缓存、排队的操作和上传都是原来那边的 */
+    private fun dropBusinessData() {
+        core.cache.clear()
+        core.offline.clear()
+        uploads.clear()
+    }
+
     // ---- 网络 ----
-    private val apiEngine: HttpEngine by lazy { if (config.useMockApi) MockApi.install(MockHttpEngine(latencyMs = 300), core.clock) else core.httpEngine }
+    /** 哪些业务走真服务器、哪些走 Mock */
+    val apiSources by lazy { ApiSources(core.kv(KvIds.SETTINGS), config, core.httpEngine) { MockApi.install(MockHttpEngine(latencyMs = 300), core.clock) } }
+
+    /** 这个业务现在用的是不是 Mock，页面上的提示用。名字见 [MockApi.install] */
+    fun usesMock(business: String): Boolean = apiSources.isMock(business)
 
     /** 请求日志、跳过证书校验的开关（调试面板里改） */
     val httpDebug by lazy { HttpDebugSettings(core.kv(KvIds.SETTINGS), config.debug) }
@@ -193,7 +204,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
             RetryInterceptor(),
             TraceInterceptor(::isBusinessApi),
         ),
-        engine = if (config.debug) OfflineSimulator(core.network, apiEngine) else apiEngine,
+        engine = if (config.debug) OfflineSimulator(core.network, apiSources.engine) else apiSources.engine,
     )
 
     /** 大模型客户端：绝对 URL、长超时；对话内容不打日志 */
@@ -224,7 +235,7 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     val socket: SocketClient by lazy {
         SocketClient(
             core.socketEngine,
-            session = combine(sessionManager.state, remoteConfig.flow(Flags.REALTIME)) { s, on -> s?.user?.id?.takeIf { on && !config.useMockApi } },
+            session = combine(sessionManager.state, remoteConfig.flow(Flags.REALTIME)) { s, on -> s?.user?.id?.takeIf { on && !usesMock(MockApi.AUTH) } },
             core.lifecycle, core.network,
         ) {
             sessionManager.token?.let { SocketRequest(env.current.value.apiBaseUrl.replaceFirst("http", "ws") + "/realtime", mapOf("Authorization" to "Bearer $it")) }
@@ -355,6 +366,10 @@ class AppGraph(val core: CoreGraph, val config: AppConfig, private val pageSkill
     fun onAppStart(pages: GuardPages) {
         if (started) return
         started = true
+        apiSources.checkChanged { loginChanged ->
+            if (loginChanged) sessionManager.logout(LogoutReason.ENV_CHANGED)
+            dropBusinessData()
+        }
         core.router.installAppRules(pages, sessionManager, agreements) { carApi }
         modules.flatMap { it.offlineHandlers }.forEach(core.offline::register)
         telemetry.start()

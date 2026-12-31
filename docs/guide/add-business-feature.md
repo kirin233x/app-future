@@ -15,7 +15,7 @@ class RemoteVehicleRepository(private val http: HttpClient) : VehicleRepository 
     override suspend fun list() = http.get<ApiEnvelope<List<Vehicle>>>("/vehicles").flatMap { it.unwrap() }
 }
 ```
-后端未就绪：新建 `domain/api/mock/XxxMock.kt`，写 `route(HttpMethod.GET, "/vehicles/{vin}") { req -> ok(...) }`，并在 `MockApi.install` 里登记（`useMockApi = true` 时生效）。
+后端未就绪：新建 `domain/api/mock/XxxMock.kt`，写 `route(HttpMethod.GET, "/vehicles/{vin}") { req -> ok(...) }`，并在 `MockApi.install` 里加一行 `group("业务名") { … }`（`useMockApi = true` 时生效）。
 
 ## 2. 模块容器
 每个业务模块有一个自己的容器，Repository / UseCase / ViewModel 都登记在这里：

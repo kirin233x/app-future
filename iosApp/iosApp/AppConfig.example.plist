@@ -13,6 +13,9 @@
 	<string></string>
 	<key>useMockApi</key>
 	<string>true</string>
+	<!-- 上面打开时，这些业务仍然走真接口，逗号分隔，例如 auth,service。可以写的名字在 MockApi.kt -->
+	<key>realApis</key>
+	<string></string>
 	<key>llmBaseUrl</key>
 	<string>https://api.openai.com/v1</string>
 	<key>llmApiKey</key>

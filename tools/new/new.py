@@ -394,7 +394,7 @@ def main():
         plan.create(UI + '@pkg@/@Class@ListPage.kt', LIST_PAGE)
         plan.create(UI + '@pkg@/@Class@DetailPage.kt', DETAIL_PAGE)
         plan.insert(MOCK, 'import kotlinx.serialization.serializer\n', 'import com.carai.app.domain.api.mock.install@Class@\n')
-        plan.insert(MOCK, '        installApp()\n', '        install@Class@()\n')
+        plan.insert(MOCK, '        group("app") ', '        group("@name@") { install@Class@() } // @title@\n')
         if re.search(rf"\b(val|fun) {plan.values['var']}\b", read(GRAPH)):
             stop(f"AppGraph 里已经有 {plan.values['var']}，换个名称")
         plan.create(DOMAIN + '@pkg@/@Class@Graph.kt', GRAPH_FILE)

@@ -96,6 +96,7 @@ object HostRuntime {
             put("apiAccessKey", BuildConfig.API_ACCESS_KEY)
             put("apiSecretKey", BuildConfig.API_SECRET_KEY)
             put("useMockApi", BuildConfig.USE_MOCK_API.toString())
+            put("realApis", BuildConfig.REAL_APIS)
             put("debug", BuildConfig.DEBUG.toString())
             put("llmBaseUrl", BuildConfig.LLM_BASE_URL)
             put("llmApiKey", BuildConfig.LLM_API_KEY)

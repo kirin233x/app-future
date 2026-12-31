@@ -13,7 +13,7 @@ import com.carai.app.domain.feedback.FeedbackStatus
 import com.carai.app.domain.feedback.FeedbackType
 import com.carai.app.domain.upload.UploadedFile
 
-/** 意见反馈与图片上传 */
+/** 意见反馈 */
 internal fun MockHttpEngine.installFeedback(clock: AppClock) {
     val list = mutableListOf(
         Feedback("f1", FeedbackType.APP, "充电地图加载有点慢，要转好几秒", status = FeedbackStatus.REPLIED, reply = "感谢反馈，会在下个版本修复。", createdAtMillis = clock.nowMillis() - 3 * 86_400_000L),
@@ -26,6 +26,10 @@ internal fun MockHttpEngine.installFeedback(clock: AppClock) {
             ok(Feedback("f${list.size + 1}", r.type, r.content, r.images, createdAtMillis = clock.nowMillis()).also { list.add(0, it) })
         }
     }
+}
+
+/** 图片上传：反馈、发帖、评价共用 */
+internal fun MockHttpEngine.installUpload() {
     var files = 0
     route(HttpMethod.POST, "/files") { req -> req.authed { ok(UploadedFile("https://picsum.photos/seed/upload-${++files}/600/600")) } }
 }

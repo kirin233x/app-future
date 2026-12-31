@@ -64,7 +64,7 @@ object AppRuntime {
      * `platform`(android|ios|ohos)、`osVersion`、`appVersion`、`deviceModel`、`versionCode`、`brand`、`channel`、`screenWidth`、`screenHeight`、`isDarkMode`、
      * `language`（BCP-47）、`fontScale`（系统字号倍率）、
      * `processStartMs`（进程启动时刻，毫秒；统计冷启动耗时，可不传）、
-     * `apiBaseUrl`、`apiAccessKey`、`apiSecretKey`、`useMockApi`、`debug`、`llmBaseUrl`、`llmApiKey`、`llmModel`
+     * `apiBaseUrl`、`apiAccessKey`、`apiSecretKey`、`useMockApi`、`realApis`（逗号分隔）、`debug`、`llmBaseUrl`、`llmApiKey`、`llmModel`
      */
     fun start(host: HostBridge, config: String) {
         if (isStarted) return
@@ -137,6 +137,7 @@ object AppRuntime {
         return AppConfig(
             apiBaseUrl = param("apiBaseUrl").orEmpty(),
             useMockApi = param("useMockApi").let { if (it.isNullOrBlank()) default.useMockApi else it.isTrue() },
+            realApis = param("realApis").orEmpty().split(',').map { it.trim() }.filterTo(linkedSetOf()) { it.isNotEmpty() },
             llm = LlmConfig(param("llmBaseUrl").orEmpty(), param("llmApiKey").orEmpty(), param("llmModel").orEmpty()),
             apiAccessKey = param("apiAccessKey").orEmpty(),
             apiSecretKey = param("apiSecretKey").orEmpty(),

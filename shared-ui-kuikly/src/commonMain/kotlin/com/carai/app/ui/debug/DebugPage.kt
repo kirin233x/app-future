@@ -65,6 +65,7 @@ internal class DebugPage : AppPage() {
                     })
                 }
             }
+            if (graph.config.useMockApi) section("接口来源（重启 App 生效）") { ApiSourceSection(graph) }
             section("功能开关（RemoteConfig，本地覆盖）") {
                 val values by graph.remoteConfig.values.collectAsState()
                 Flags.switches.forEach { key ->

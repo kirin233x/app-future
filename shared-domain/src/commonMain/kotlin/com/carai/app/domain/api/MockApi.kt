@@ -26,6 +26,7 @@ import com.carai.app.domain.api.mock.installService
 import com.carai.app.domain.api.mock.installShare
 import com.carai.app.domain.api.mock.installSoftware
 import com.carai.app.domain.api.mock.installTrip
+import com.carai.app.domain.api.mock.installUpload
 import com.carai.app.domain.api.mock.installVehicle
 import com.carai.app.domain.api.mock.installVerify
 import com.carai.app.domain.api.mock.installCarSale
@@ -33,32 +34,40 @@ import kotlinx.serialization.serializer
 
 /**
  * 后端未就绪时的本地 Mock 接口（AppConfig.useMockApi = true 时生效）。
- * 按业务拆在 `api/mock/XxxMock.kt`，新业务加一个文件并在 [install] 里登记；业务代码无需改动，后端就绪后把 useMockApi 关掉。
+ * 按业务拆在 `api/mock/XxxMock.kt`，新业务加一个文件并在 [install] 里登记；业务代码无需改动。
+ *
+ * 一个 `group` 是一个业务，可以单独换成真接口（[ApiSources]）。名字写在配置里，改名会让别人的配置失效。
  */
 object MockApi {
     const val MOCK_SMS_CODE = "123456"
 
+    /** 登录这一组。别的业务用真接口时，要看它是不是也是真的 */
+    const val AUTH = "auth"
+
     fun install(engine: MockHttpEngine, clock: AppClock): MockHttpEngine = engine.apply {
-        installAuth()
-        installVerify()
-        val cars = installVehicle(clock)
-        installShare(clock, cars.vehicles)
-        installScene(cars)
-        installChargingHistory(clock, cars)
-        installTrip(clock, cars)
-        installSoftware(clock, cars)
-        installSentry(clock, cars)
-        installCommunity(clock)
+        group(AUTH) { installAuth() } // 登录、令牌、注销
+        group("verify") { installVerify() } // 敏感操作验证
+        val cars = group("vehicle") { installVehicle(clock) } // 车库、车况、控车、充电设置
+        group("vehicle_share") { installShare(clock, cars.vehicles) } // 用车授权
+        group("scene") { installScene(cars) } // 用车场景
+        group("charging_history") { installChargingHistory(clock, cars) } // 充电记录
+        group("trip") { installTrip(clock, cars) } // 行程
+        group("software") { installSoftware(clock, cars) } // 车辆系统升级
+        group("sentry") { installSentry(clock, cars) } // 哨兵记录
+        group("community") { installCommunity(clock) } // 社区、作者、举报
         val reviews = MockReviews(clock)
-        val products = installMall(reviews)
-        installCart(products, installOrder(clock, products, installBenefit(clock), reviews))
-        installAddress()
-        installReport(clock)
-        installService(clock)
-        installMessage(clock)
-        installFeedback(clock)
-        installCarSale()
-        installApp()
+        val products = group("mall") { installMall(reviews) } // 商品
+        val coupons = group("benefit") { installBenefit(clock) } // 资料、积分、优惠券、勋章
+        val orders = group("order") { installOrder(clock, products, coupons, reviews) } // 商城订单、评价
+        group("cart") { installCart(products, orders) } // 购物车
+        group("address") { installAddress() } // 收货地址
+        group("driving_report") { installReport(clock) } // 行车报告
+        group("service") { installService(clock) } // 服务首页、充电站、门店、预约
+        group("message") { installMessage(clock) } // 消息、通知设置
+        group("feedback") { installFeedback(clock) } // 意见反馈
+        group("upload") { installUpload() } // 图片上传
+        group("car_sale") { installCarSale() } // 选车、整车订单
+        group("app") { installApp() } // 远程配置、活动、推送登记、崩溃上报
     }
 }
 

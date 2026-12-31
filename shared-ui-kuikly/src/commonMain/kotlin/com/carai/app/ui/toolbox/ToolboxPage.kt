@@ -82,7 +82,7 @@ internal class ToolboxPage : AppPage() {
                         CellGroup {
                             ListItem(
                                 "调试面板", icon = AppIcons.SLIDERS, subtitle = "环境 / 日志 / 埋点 / 崩溃记录",
-                                value = env.name + if (graph.config.useMockApi) " · Mock" else "", onClick = { Router.push(Pages.DEBUG) },
+                                value = env.name + when { !graph.config.useMockApi -> ""; graph.apiSources.active.isEmpty() -> " · Mock"; else -> " · 部分 Mock" }, onClick = { Router.push(Pages.DEBUG) },
                             )
                         }
                     }

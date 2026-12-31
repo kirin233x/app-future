@@ -8,6 +8,8 @@ app.apiAccessKey=
 app.apiSecretKey=
 # 后端未就绪时用共享层内置的 MockApi（验证码 123456）
 app.useMockApi=true
+# 上面打开时，这些业务仍然走真接口，逗号分隔，例如 auth,service。可以写的名字在 MockApi.kt，也可以在 App 的调试面板里改
+app.realApis=
 
 # AI 助手在线模式使用的大模型接口（OpenAI 兼容的 /chat/completions + tools）
 llm.baseUrl=https://api.openai.com/v1

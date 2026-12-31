@@ -3,6 +3,7 @@
   "apiAccessKey": "",
   "apiSecretKey": "",
   "useMockApi": "true",
+  "realApis": "",
   "llmBaseUrl": "https://api.openai.com/v1",
   "llmApiKey": "sk-xxx",
   "llmModel": "gpt-4o-mini"
