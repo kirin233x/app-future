@@ -1,0 +1,6 @@
+# 新建 worktree 时一起复制过去的、不入库的文件。没有它们，worktree 里编译不了 Android，也查不到 Kuikly 源码和老工程的位置
+local.properties
+legacy.local.json
+iosApp/iosApp/AppConfig.plist
+ohosApp/entry/src/main/resources/rawfile/app_config.json
+.claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/

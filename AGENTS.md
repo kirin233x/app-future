@@ -8,7 +8,7 @@ CarAI：Kuikly（Kotlin Multiplatform）跨端 App，一份 Kotlin 代码跑在 
 1. 本文件第 0 节，以及 [架构红线](docs/RULES.md)：哪些地方你能改，哪些是底座
 2. [AI 开发手册](docs/guide/ai-cookbook.md)：找到这类任务的步骤照着做，写代码前看「错误写法对照」
 3. [能力速查](docs/CAPABILITIES.md)：要用网络、存储、弹窗、登录态、分页……先查入口
-4. 写 Kuikly 页面前：`.claude/rules/kuiklyComposeDSL.mdc`（和官方 Compose 的差异）
+4. 写 Kuikly 页面前：`.claude/rules/kuiklyComposeDSL.md`（和官方 Compose 的差异）
 
 **每个任务固定这样做：**
 1. 用两三句话复述目标，列出打算改的文件和参考的现有文件。超过 5 个文件、或做业务时需要改底座文件，等用户确认再动手；用户已经同意的方案不用再逐个文件问。

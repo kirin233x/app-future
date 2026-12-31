@@ -7,12 +7,33 @@ import sys
 
 for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding='utf-8')  # Windows 控制台默认不是 UTF-8
-ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..')
+MAIN = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..')
+
+
+def common_dir(d):
+    """同一个仓库的所有 worktree，这个目录都一样"""
+    r = subprocess.run(['git', 'rev-parse', '--git-common-dir'], cwd=d, capture_output=True, text=True, encoding='utf-8')
+    return os.path.realpath(os.path.join(d, r.stdout.strip())) if r.returncode == 0 else None
+
+
+def root_of(path):
+    """文件在哪份工作区里。子 agent 会在 .claude/worktrees/ 下改，要用那一份的规则查那一份的代码；别的工程的文件不管"""
+    d = os.path.dirname(path)
+    while not os.path.isfile(d + '/tools/check/rules.py'):
+        if os.path.dirname(d) == d:
+            return None
+        d = os.path.dirname(d)
+    return d if os.path.samefile(d, MAIN) or common_dir(d) == common_dir(MAIN) else None
+
+
 try:
-    path = json.load(sys.stdin).get('tool_input', {}).get('file_path', '')
-    path = os.path.relpath(os.path.join(ROOT, path), ROOT).replace(os.sep, '/')
+    path = os.path.join(MAIN, json.load(sys.stdin).get('tool_input', {}).get('file_path', ''))
 except (ValueError, AttributeError):
     sys.exit(0)
+ROOT = root_of(path)
+if not ROOT:
+    sys.exit(0)
+path = os.path.relpath(path, ROOT).replace(os.sep, '/')
 sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT + '/tools/check')
 import base

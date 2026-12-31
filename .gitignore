@@ -27,6 +27,11 @@ DerivedData/
 .claude/skills/*/references/KuiklyUI/
 .claude/skills/*/scripts/.last-update
 .claude/settings.local.json
+# 子 agent 的临时工作区
+.claude/worktrees/
+
+# 老工程在这台电脑上的位置（python3 tools/migrate/legacy.py setup 生成）
+legacy.local.json
 
 # 工具依赖
 node_modules/

@@ -1,9 +1,8 @@
 ---
-description: KuiklyComposeDSL 跨端开发规范, 涵盖注意事项、组件、API 差异、最佳实践参考
-alwaysApply: true
-enabled: true
-updatedAt: 2026-04-02T20:45:00.000Z
-provider:
+description: Kuikly Compose DSL 和官方 Compose 的差异。读写界面代码时自动加载
+paths:
+  - "shared-ui-kuikly/**/*.kt"
+  - "shared-uikit/**/*.kt"
 ---
 
 # KuiklyComposeDSL 跨端开发完整规范

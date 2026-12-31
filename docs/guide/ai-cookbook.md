@@ -143,7 +143,7 @@ python3 tools/new/new.py page trip_setting 行程设置 --dir trip
 按顺序查，查到就停，**查不到就说查不到，不要编**：
 1. 仓库现有用法：`git grep -n "名称" -- 'shared-*'`
 2. 能力文档 [docs/modules/](../modules/README.md)、组件目录 [components.md](../modules/components.md)
-3. Kuikly 缺哪些 API、参数差异：`.claude/rules/kuiklyComposeDSL.mdc`
+3. Kuikly 缺哪些 API、参数差异：`.claude/rules/kuiklyComposeDSL.md`
 4. Kuikly 源码：`.claude/skills/kuikly-compose-ui-framework/references/KuiklyUI/`（没有就让用户运行 `scripts/setup.sh`）。函数签名在 `compose/src/commonMain/`，示例在 `demo/src/commonMain/.../pages/compose/`
 
 编译报 `Unresolved reference` 时，先查这个 API 在 Kuikly 里存不存在，不要换着 import 反复试。
