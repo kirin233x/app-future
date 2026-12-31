@@ -202,7 +202,8 @@ fun AppTheme(content: @Composable () -> Unit) {
     val fontScale by Kit.core.theme.fontScale.collectAsState()
     val language by Kit.core.i18n.language.collectAsState()
     AppFonts.applyScale(fontScale)
-    val reduceMotion by Kit.core.theme.reduceMotion.collectAsState()
+    // 要在这里读，不能只在 SideEffect 里读：那里读不算用到，开关变了不会重组，已经打开的页面就不会生效
+    val reduceMotion = Kit.core.theme.reduceMotion.collectAsState().value
     SideEffect { AppMotion.reduced = reduceMotion }
     val palette = remember(dark, skin) { AppSkins.of(skin).palette(dark) }
     CompositionLocalProvider(LocalAppPalette provides palette, LocalAppLanguage provides language) {
