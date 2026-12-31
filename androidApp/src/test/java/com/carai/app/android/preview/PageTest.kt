@@ -161,14 +161,21 @@ internal abstract class PageTest {
         advance(FRAME)
     }
 
+    /**
+     * 滑动或点击，用时 [duration] 毫秒，真实时间也至少这么久：下拉刷新用真实时间分辨是拉还是甩，
+     * 而前面跑过的测试越多 JVM 越快，只推进虚拟时间的话，慢慢拉会被当成一甩。
+     */
     protected fun gesture(root: View, x1: Float, y1: Float, x2: Float, y2: Float, duration: Long, release: Boolean = true) {
         val d = root.resources.displayMetrics.density
         val down = SystemClock.uptimeMillis()
+        var frameEnd = System.nanoTime()
         fun send(action: Int, x: Float, y: Float) {
             val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x * d, y * d, 0)
             root.dispatchTouchEvent(e)
             e.recycle()
             advance(FRAME)
+            frameEnd += FRAME * 1_000_000
+            Thread.sleep(((frameEnd - System.nanoTime()) / 1_000_000).coerceAtLeast(0))
         }
         val steps = (duration / FRAME).toInt().coerceAtLeast(1)
         send(MotionEvent.ACTION_DOWN, x1, y1)
