@@ -18,6 +18,7 @@
 | **做完了什么、还差什么** | [功能清单](../specs/feature-list.md) |
 | 底座建设期的计划和审查记录（历史，不是规则） | [milestones/](milestones/README.md) |
 | 产品规划与缺口的背景 | [car-app-plan](product/car-app-plan.md)、[foundation-gap](product/foundation-gap.md) |
+| **把老原生工程的业务迁过来**、本地开发每一步做什么 | [migration](guide/migration.md) |
 | 怎么带着 AI 开发：任务怎么切、需求模板、怎么验收、改坏了怎么办 | [working-with-ai](guide/working-with-ai.md) |
 | AI 按任务查步骤、错误写法对照 | [ai-cookbook](guide/ai-cookbook.md) |
 | 开发约定（人和 AI 助手都遵守） | [AGENTS.md](../AGENTS.md)，所有工具都读这一份；`CLAUDE.md` 只有一行引用 |
@@ -52,7 +53,7 @@ Windows 在 Git Bash 里运行；检查脚本需要命令行里有 `python3`。
 
 UI 改动先用 `scripts/preview.sh '页面名'` 看截图，不用等手机（[说明](guide/page-preview.md)）。提交前跑 `scripts/verify.sh`。
 
-推送到 `master` 后 GitHub Actions 会跑同样的检查（`.github/workflows/verify.yml`），在仓库的 Actions 页看结果，包括 iOS 编译；鸿蒙打包不在里面。
+只在本地开发时，做完一个业务再跑 `scripts/verify.sh --full`：多 Android release 打包、界面基线、iOS 编译（Mac）、鸿蒙 `libshared.so`（设置了 `OHOS_SDK_HOME`）。推送到 GitHub 的 `master` 时，Actions（`.github/workflows/verify.yml`）会跑同样的检查，鸿蒙产物除外。
 
 ## 4. 常见问题
 | 现象 | 处理 |

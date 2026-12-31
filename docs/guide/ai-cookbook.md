@@ -17,6 +17,9 @@ python3 tools/new/new.py feature trip_record 行程记录
 6. 在入口页面加 `Router.push(Pages.TRIP_RECORD_LIST)`。
 7. 截图，再跑 `scripts/verify.sh`，最后做[架构检查](../../.claude/skills/architecture-check/SKILL.md)。
 
+### 迁移老原生工程的业务
+用 skill `migrate-feature`：`native-scanner` 写规格 → 用户确认 → 接口和单测 → 页面 → 对照规格验收。老代码只用来弄清楚要做什么，不翻译它的写法。接真接口用 skill `connect-backend`。
+
 ### 新页面（数据用现成的）
 ```bash
 python3 tools/new/new.py page trip_setting 行程设置 --dir trip

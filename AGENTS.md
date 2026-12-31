@@ -10,6 +10,10 @@ CarAI：Kuikly（Kotlin Multiplatform）跨端 App，一份 Kotlin 代码跑在 
 3. [能力速查](docs/CAPABILITIES.md)：要用网络、存储、弹窗、登录态、分页……先查入口
 4. 写 Kuikly 页面前：`.claude/rules/kuiklyComposeDSL.md`（和官方 Compose 的差异）
 
+5. 迁移老原生工程的业务：skill `migrate-feature`，先写规格再写代码（[迁移指南](docs/guide/migration.md)）
+
+以队友或子 agent 身份工作时：只改任务单分给你的文件，这些视为用户已同意；不提交、不跑 `verify.sh`、不改公共登记文件，交给主会话。
+
 **每个任务固定这样做：**
 1. 用两三句话复述目标，列出打算改的文件和参考的现有文件。超过 5 个文件、或做业务时需要改底座文件，等用户确认再动手；用户已经同意的方案不用再逐个文件问。
 2. 新业务、新页面用 `python3 tools/new/new.py` 生成骨架，不要手写。
@@ -225,15 +229,17 @@ Module 必须能在没有 Kuikly 页面时工作（宿主通道）：Android 用
 - **永远不要提交 `local.properties`、API Key、签名文件**；日志里不要打印 token / key（`LoggingInterceptor` 对大模型请求关闭了 body 日志）。
 
 ## 10. Git 约定
-- 只用 `master` 一个分支：做完并通过检查后直接合并、推送到 `master`，不长期保留其他分支。工具或环境要求先在临时分支上开发的，完成后合并到 `master` 并删掉临时分支。
+- 只用 `master` 一个分支：做完并通过检查后提交到 `master`，不长期保留其他分支；临时分支和 worktree 合并后删掉。推不推送由用户决定，不要主动推送。
 - 提交前跑 `scripts/verify.sh`。每台电脑执行一次 `scripts/setup.sh`：打开提交时的铁律检查、下载同版本的 Kuikly 源码。
-- 推送到 `master` 后，GitHub Actions（`.github/workflows/verify.yml`）会再跑一遍同样的检查。
+- 本地开发没有第二道检查：做完一个业务跑 `scripts/verify.sh --full`（多 Android release、界面基线、iOS、鸿蒙产物）。推送到 GitHub 时 Actions（`.github/workflows/verify.yml`）会再跑一遍。
 
 ## 11. Skills（`.claude/skills/`，来自 Tencent-TDS/KuiklyUI-AI）
 
 | 场景 | skill |
 |---|---|
 | 业务做完、提交前的架构检查（本工程自己写的） | `architecture-check` |
+| 迁移老业务、接真接口（本工程自己写的） | `migrate-feature`、`connect-backend` |
+| 多个 agent 一起做、真机验证（本工程自己写的） | `feature-team`、`device-verify` |
 | 写 Compose 页面 / 组件 | `kuikly-compose-ui-framework`、`kuikly-compose-interop-dsl` |
 | 传统 Kuikly DSL（attr/event） | `kuikly-ui-framework`、`kuikly-reactive-observer`（本工程页面不用，已在 `.claude/settings.json` 关闭） |
 | 协程、线程切换 | `kuikly-coroutines-threading` |

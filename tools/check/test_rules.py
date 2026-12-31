@@ -121,6 +121,7 @@ CASES = [
     ('提交密钥', '疑似密钥', logic('val key = "sk-' + 'a1B2' * 8 + '"')),
     ('路由没登记', '没有登记 RouteMeta', replace(UI + 'router/Pages.kt', 'object Pages {', 'object Pages {\n    const val WRONG = "wrong"')),
     ('文档写了不存在的接口', '文档过时', append('docs/modules/event.md', '\n用 `graph.notHere` 发送。\n')),
+    ('迁移规格写了底座不存在的接口', '文档过时', lambda c: c.write('specs/migration/order.md', '用 `graph.notHere` 接。\n')),
     ('文档链接失效', '链接失效', append('docs/modules/event.md', '\n[x](nothing.md)\n')),
     ('规则写两份', '规则写在 AGENTS.md', append('CLAUDE.md', '\n另外一套规则\n')),
     ('脚手架占位没处理', '脚手架留下的占位', lambda c: scaffold(c, finished=False)),
@@ -144,6 +145,7 @@ def scaffold(c, finished=True):
 ALLOWED = [
     ('什么都没改', lambda c: None),
     ('用脚手架加一整条业务', scaffold),
+    ('迁移规格引用老工程的文件', lambda c: c.write('specs/migration/order.md', '`android:app/OldOrderActivity.kt:12`\n')),
     ('登记助手卡片的画法', append(UI + 'runtime/ModuleAssembly.kt', '\n// 说明\n')),
 ]
 

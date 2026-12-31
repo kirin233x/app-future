@@ -280,7 +280,9 @@ def check_doc_references():
             wrong = [f'graph.{a}' for a in re.findall(r'\bgraph\.([a-z]\w*)', line) if a not in app | DOC_EXAMPLES]
             wrong += [f'graph.{a}.{b}' for a, b in re.findall(r'\bgraph\.(\w+)\.(\w+)', line) if a in owners and b not in owners[a] and not b.startswith('xxx')]
             wrong += [f'core.{a}' for a in re.findall(r'(?<![\w./])core\.([a-z]\w*)', line) if a not in core and not a.startswith('xxx')]
-            wrong += [n for n in re.findall(r'(?<![\w*])(\w+\.(?:kt|ets|m|swift|py|sh))\b', line) if n not in names and not DOC_EXAMPLE_FILES.search(n)]
+            # 迁移规格里写的是老工程的文件，由 tools/migrate/legacy.py check 核对
+            if not f.startswith('specs/migration/'):
+                wrong += [n for n in re.findall(r'(?<![\w*])(\w+\.(?:kt|ets|m|swift|py|sh))\b', line) if n not in names and not DOC_EXAMPLE_FILES.search(n)]
             for w in wrong:
                 fail(f'{f}:{i}', f'文档过时：代码里没有 {w}')
 

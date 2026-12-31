@@ -7,6 +7,7 @@
 |---|---|---|---|
 | 铁律检查 | 分层、是否绕过底座、三端登记是否齐全、组件有没有演示、Repository 有没有单测、测试数量、版本一致、密钥、正则转义、文档链接、文档里提到的 `graph.xxx` / `core.xxx` / 源文件是否还在、文案有没有写死在页面里 | `tools/check/rules.py` | Python，约 3 秒 |
 | 检查自己的测试 | 故意写错几十处，确认每一处都会被发现 | `tools/check/test_rules.py` | Python，约半分钟 |
+| 钩子和迁移脚本的测试 | 改文件后的检查在 worktree 里也有效；老工程扫描、规格核对 | `tools/hooks/test_hooks.py`、`tools/migrate/test_legacy.py` | Python，约 10 秒 |
 | 能力单测 | 门面逻辑、状态机、**原生协议的收发格式** | `shared-core/src/commonTest` | JVM，几秒 |
 | 业务单测 | 登录态、前置条件、Repository、离线、GenUI | `shared-domain/src/commonTest` | JVM，几秒 |
 | Android 宿主测试 | 页面栈、进程恢复、Deep Link、数据库真实 SQL | `androidApp/src/test` | Robolectric，约 1 分钟 |
@@ -49,9 +50,16 @@ scripts/baseline.sh
 ```bash
 scripts/baseline.sh accept car-dark car-light
 ```
-AI 不能自己更新基线：把对比图给负责人看，得到同意再执行。推送后 GitHub 会再比一次，对比图在那次运行的 `baseline-diff` 里。只有 Android 的画面；iOS、鸿蒙要真机截图，还没有。
+AI 不能自己更新基线：把对比图给负责人看，得到同意再执行。基线是在 Linux 上截的，换电脑后没改代码就报差别时，看过图再更新成本机的。推送到 GitHub 时会再比一次，对比图在那次运行的 `baseline-diff` 里。只有 Android 的画面；iOS、鸿蒙要真机截图，还没有。
 
-### 推送以后
+### 完整检查
+只在本地开发时，做完一个业务、收工前跑一次。比平时多 Android release 打包、宿主测试、界面基线、iOS 编译（Mac）、鸿蒙 `libshared.so`（设置了 `OHOS_SDK_HOME`），做不了的会列出来：
+```bash
+scripts/verify.sh --full
+```
+真机验证让 Claude 用 skill `device-verify`。
+
+### 推送到 GitHub 以后
 GitHub Actions 会再跑一遍，并多做两件事：Android release 打包、iOS 模拟器编译（不签名）。每次运行的 Summary 里有版本、大小、和基线的差别。iOS 显示 cancelled 且没有步骤，是 GitHub 没有空闲的 macOS 机器，不是代码问题，在 Actions 页面点 Run workflow 再跑一次。等不及时，共享代码能不能过 iOS 编译可以在 Linux 上先查：`./gradlew -Pkuikly.ios=true -Pkotlin.native.enableKlibsCrossCompilation=true :shared-umbrella:compileKotlinIosArm64`；不包括 `iosApp` 的原生代码和最后的链接。**没有**检查的：鸿蒙 HAP 打包、三端真机，见第 5 节。
 
 ### 正式发布前
