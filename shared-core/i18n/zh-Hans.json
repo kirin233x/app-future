@@ -82,8 +82,6 @@
   "ui_load_failed": "加载失败",
   "ui_load_failed_tap_to_retry": "加载失败，点击重试",
   "ui_no_more": "没有更多了",
-  "ui_pull_to_refresh": "下拉刷新",
-  "ui_release_to_refresh": "松开刷新",
   "ui_refreshing": "正在刷新",
   "ui_share_to": "分享到",
   "ui_share_wechat": "微信好友",

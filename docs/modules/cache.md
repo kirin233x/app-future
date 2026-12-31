@@ -50,6 +50,8 @@ class RemoteOrderRepository(private val http: HttpClient, cache: CacheStore) {
 
 页面里用 `rememberKept(kept)`，配合下拉刷新列表 `RefreshList`。**进页面、切 Tab 直接显示已有的，不出现加载中，用户下拉才显示刷新**；会被别处改变的，由改变它的地方调 `expire()`。例子：`graph.carSale.models`、`CarOrders`。
 
+下拉刷新全 App 一个样：拉过 60dp 就刷新，不用松手；内容自己弹回去，顶上只留一个小圆片转。不要用 Kuikly 自带的 `pullToRefreshItem`：手指按在横滑容器上时它不会触发，刷新很快返回时会来回弹。首屏铺到屏幕最上面的页面，要在首屏上方多画一截，往下拉时不露黑边（参考 `Showroom.kt` 的 `Overscroll`）。
+
 数据会自己变的（订单进度、价格、车况），页面里加一行静默更新：
 ```kotlin
 KeepFresh(5 * 60_000L) { graph.carSale.orders.freshen(5 * 60_000L) }

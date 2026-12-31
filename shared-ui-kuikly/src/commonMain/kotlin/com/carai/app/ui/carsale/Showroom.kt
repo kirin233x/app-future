@@ -53,6 +53,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.heightIn
+import com.tencent.kuikly.compose.foundation.layout.offset
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.widthIn
 import com.tencent.kuikly.compose.foundation.lazy.LazyRow
@@ -65,6 +66,7 @@ import com.tencent.kuikly.compose.foundation.shape.RoundedCornerShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
 import com.tencent.kuikly.compose.ui.graphics.Brush
+import com.tencent.kuikly.compose.ui.graphics.graphicsLayer
 import com.tencent.kuikly.compose.ui.text.TextStyle
 import com.tencent.kuikly.compose.ui.text.font.FontWeight
 import com.tencent.kuikly.compose.ui.text.style.TextAlign
@@ -128,7 +130,9 @@ private fun ShowroomContent(resource: Resource<List<SaleModel>>, models: List<Sa
         RefreshList(resource.refreshing, resource::reload, state = list, contentPadding = PaddingValues(bottom = (bottom + 16f).dp), topInset = top.dp + 52.dp) {
             item(key = "poster") {
                 // 横屏很矮时也要放得下文字和按钮
-                Box(Modifier.fillMaxWidth().height(maxOf(window.heightDp, 560f).dp)) {
+                val height = maxOf(window.heightDp, 560f).dp
+                Box(Modifier.fillMaxWidth().height(height)) {
+                    Overscroll(current, Modifier.fillMaxSize().offset(y = -height))
                     HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { models[it].id }) { page -> Poster(models[page]) }
                     Column(Modifier.fillMaxSize().padding(top = top.dp + 52.dp, bottom = bottom.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         ModelTabs(models, current, pager)
@@ -146,14 +150,28 @@ private fun ShowroomContent(resource: Resource<List<SaleModel>>, models: List<Sa
     }
 }
 
+/** 往下拉时海报上方露出来的部分：把海报转 180 度接着，天空连着天空，没有黑边（Kuikly 不支持负数缩放，不能直接翻转） */
+@Composable
+private fun Overscroll(model: SaleModel, modifier: Modifier) {
+    Box(modifier) {
+        Box(Modifier.fillMaxSize().graphicsLayer(rotationZ = 180f)) { AppImage(model.poster(), Modifier.fillMaxSize(), placeholder = AppColors.pageBg) }
+        Box(Modifier.fillMaxSize().background(AppColors.pageBg.copy(alpha = SHADE)))
+    }
+}
+
+@Composable
+private fun SaleModel.poster() = widePosterUrl.takeIf { LocalWindowInfo.current.canSplit && it.isNotEmpty() } ?: posterUrl
+
+/** 海报最上面压暗多少 */
+private const val SHADE = 0.4f
+
 @Composable
 private fun Poster(model: SaleModel) {
-    val wide = LocalWindowInfo.current.canSplit
     val shade = AppColors.pageBg
     Box(Modifier.fillMaxSize()) {
-        AppImage(model.widePosterUrl.takeIf { wide && it.isNotEmpty() } ?: model.posterUrl, Modifier.fillMaxSize(), placeholder = shade, contentDescription = i18n("car_sale_poster", model.name, model.category))
+        AppImage(model.poster(), Modifier.fillMaxSize(), placeholder = shade, contentDescription = i18n("car_sale_poster", model.name, model.category))
         // 上面压暗一点保证文字清楚；下面融进页面底色，往下滚时看不出接缝
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to shade.copy(alpha = 0.4f), 0.32f to shade.copy(alpha = 0f), 0.6f to shade.copy(alpha = 0f), 0.84f to shade.copy(alpha = 0.88f), 1f to shade)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to shade.copy(alpha = SHADE), 0.32f to shade.copy(alpha = 0f), 0.6f to shade.copy(alpha = 0f), 0.84f to shade.copy(alpha = 0.88f), 1f to shade)))
     }
 }
 

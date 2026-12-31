@@ -37,6 +37,7 @@ import com.tencent.kuikly.compose.foundation.background
 import com.tencent.kuikly.compose.foundation.border
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
+import com.tencent.kuikly.compose.foundation.layout.BoxScope
 import com.tencent.kuikly.compose.foundation.layout.Column
 import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
@@ -46,6 +47,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.heightIn
+import com.tencent.kuikly.compose.foundation.layout.offset
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
 import com.tencent.kuikly.compose.foundation.layout.width
@@ -82,7 +84,7 @@ internal fun CarOrderView(order: CarOrder, daysLeft: Int?, top: Float, bottom: F
         val sides = readablePadding()
         Box(Modifier.fillMaxSize().background(AppColors.pageBg)) {
             RefreshList(refreshing, onRefresh, state = list, contentPadding = PaddingValues(bottom = (bottom + 16f).dp), topInset = top.dp + HeaderHeight) {
-                item(key = "hero") { Hero(order, daysLeft, top.dp + HeaderHeight, bottom, open) }
+                item(key = "hero") { Box { Overscroll(order); Hero(order, daysLeft, top.dp + HeaderHeight, bottom, open) } }
                 order.step?.let { step -> item(key = "progress") { Column(Modifier.padding(sides)) { SaleSection(i18n("car_sale_progress")); Timeline(order, step) } } }
                 if (order.todos.isNotEmpty()) item(key = "todos") {
                     Column(Modifier.padding(sides)) {
@@ -116,6 +118,15 @@ internal fun orderBackdrop(order: CarOrder): Brush {
     val tint = parseColor(order.tint) ?: AppColors.divider
     return Brush.verticalGradient(0f to tint.copy(alpha = 0.16f), 0.36f to tint.copy(alpha = 0.72f), 0.74f to bg, 1f to bg)
 }
+
+/** 往下拉时首屏上方露出来的部分，和首屏最上面同一个颜色 */
+@Composable
+private fun BoxScope.Overscroll(order: CarOrder) {
+    val tint = parseColor(order.tint) ?: AppColors.divider
+    Box(Modifier.align(Alignment.TopCenter).offset(y = (-OVERSCROLL).dp).fillMaxWidth().height(OVERSCROLL.dp).background(tint.copy(alpha = 0.16f)))
+}
+
+private const val OVERSCROLL = 400
 
 @Composable
 private fun Hero(order: CarOrder, daysLeft: Int?, top: Dp, bottom: Float, open: (String) -> Unit) {

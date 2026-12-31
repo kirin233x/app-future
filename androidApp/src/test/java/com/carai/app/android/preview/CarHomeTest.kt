@@ -264,4 +264,46 @@ internal class CarHomeTest : PageTest() {
     }
 
     private fun requests() = ShadowLog.getLogs().count { "--> " in it.msg.orEmpty() && ("/car-orders" in it.msg || "/car-models" in it.msg) }
+
+    /** 按在标签、海报、参数、按钮上往下拉都能刷新，每次只刷新一次；轻轻一拉不刷新 */
+    @Test
+    fun theShopRefreshesWhereverThePullStarts() = open("home", """{"tab":"car"}""") {
+        waitFor("快捷控车")
+        tap("购车")
+        waitFor("CarAI S1")
+        for (y in listOf(110f, 250f, 420f, 600f, 690f)) {
+            val before = requests()
+            gesture(root, 200f, y, 200f, y + 60f, 300)
+            advance(900)
+            assertEquals("从 $y 轻轻一拉就刷新了", before, requests())
+            gesture(root, 200f, y, 200f, y + 190f, 400)
+            advanceUntil { requests() > before }
+            advance(1_500)
+            assertEquals("从 $y 往下拉没有刷新，或刷新了不止一次", before + 1, requests())
+        }
+        advanceUntil { !shows("正在刷新") }
+        assertTrue("刷新完圆片没有收起", !shows("正在刷新"))
+    }
+
+    /** 车名长短不一，「购车」不能左右动 */
+    @Test
+    fun shopStaysInPlaceWhateverTheCarIsCalled() = open("home", """{"tab":"car"}""") {
+        waitFor("快捷控车")
+        fun x() = center(root, buttons(root, "购车").first()).first
+        val at = x()
+        switchTo("我的座驾", "CarAI X1 支付尾款")
+        waitFor("交付进度")
+        assertEquals(at, x(), 0.5f)
+        val car = checkNotNull(graph.vehicles.garage.value.current)
+        try {
+            for (name in listOf("小白", "周末带娃露营专用的大车")) {
+                runBlocking { graph.vehicles.update(car.vin, name = name) }
+                switchTo("CarAI X1", name)
+                waitFor("快捷控车")
+                assertEquals("名称是「$name」时动了", at, x(), 0.5f)
+                switchTo(name, "CarAI X1 支付尾款")
+                waitFor("交付进度")
+            }
+        } finally { runBlocking { graph.vehicles.update(car.vin, name = car.name) } }
+    }
 }

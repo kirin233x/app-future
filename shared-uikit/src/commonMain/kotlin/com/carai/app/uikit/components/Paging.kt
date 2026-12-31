@@ -24,13 +24,10 @@ import com.carai.app.uikit.util.RestoreScroll
 import com.carai.app.uikit.util.ScrollPosition
 import com.carai.app.uikit.util.throttleClick
 import com.carai.app.uikit.window.LocalWindowInfo
-import com.tencent.kuikly.compose.foundation.Canvas
 import com.tencent.kuikly.compose.foundation.layout.Arrangement
 import com.tencent.kuikly.compose.foundation.layout.Box
 import com.tencent.kuikly.compose.foundation.layout.PaddingValues
 import com.tencent.kuikly.compose.foundation.layout.Row
-import com.tencent.kuikly.compose.foundation.layout.calculateEndPadding
-import com.tencent.kuikly.compose.foundation.layout.calculateStartPadding
 import com.tencent.kuikly.compose.foundation.layout.fillMaxSize
 import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
@@ -50,17 +47,9 @@ import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.StaggeredGridCel
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.items
 import com.tencent.kuikly.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import com.tencent.kuikly.compose.material3.PullToRefreshState
-import com.tencent.kuikly.compose.material3.pullToRefreshItem
-import com.tencent.kuikly.compose.material3.rememberPullToRefreshState
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
-import com.tencent.kuikly.compose.ui.geometry.Offset
-import com.tencent.kuikly.compose.ui.geometry.Size
 import com.tencent.kuikly.compose.ui.graphics.Color
-import com.tencent.kuikly.compose.ui.graphics.StrokeCap
-import com.tencent.kuikly.compose.ui.graphics.drawscope.Stroke
-import com.tencent.kuikly.compose.ui.platform.LocalLayoutDirection
 import com.tencent.kuikly.compose.ui.unit.Dp
 import com.tencent.kuikly.compose.ui.unit.dp
 
@@ -97,29 +86,24 @@ fun <T> PagingList(
     val s by paginator.state.collectAsState()
     ReportPageLoad(s)
     RefreshErrorToast(s)
-    val pullState = rememberPullToRefreshState(s.refreshing && s.items.isNotEmpty())
     LoadMoreTrigger(s, prefetch, { state.layoutInfo.totalItemsCount }, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }) { paginator.loadMore() }
 
     if (restoreKey != null && key != null) RestoreScroll(
         restoreKey, paginator, key,
-        // 数据前面有下拉刷新和表头，后面有一项底部状态
+        // 数据前面有表头，后面有一项底部状态
         ScrollPosition({ state.firstVisibleItemIndex - state.before(paginator) }, { state.firstVisibleItemScrollOffset }, { i -> state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == state.before(paginator) + i }?.size ?: 0 }, { state.isScrollInProgress }) { i, offset -> state.scrollToItem(state.before(paginator) + i, offset) },
     )
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        state = state,
-        contentPadding = belowRefreshHeader(contentPadding, verticalSpacing),
-        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
-    ) {
-        refreshHeader(pullState, state) { paginator.refresh() }
-        header?.invoke(this)
-        when {
-            // 没有表头时占满一屏，占位才能居中
-            s.items.isEmpty() -> item { PagingPlaceholder(s, emptyText, emptyAction, if (header == null) Modifier.fillParentMaxHeight() else Modifier) { paginator.retry() } }
-            else -> {
-                items(s.items, key = key) { itemContent(it) }
-                item { LoadMoreFooter(s) { paginator.retry() } }
+    PullRefreshBox(state, s.refreshing && s.items.isNotEmpty(), { paginator.refresh() }, modifier, 0.dp) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = state, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
+            header?.invoke(this)
+            when {
+                // 没有表头时占满一屏，占位才能居中
+                s.items.isEmpty() -> item { PagingPlaceholder(s, emptyText, emptyAction, if (header == null) Modifier.fillParentMaxHeight() else Modifier) { paginator.retry() } }
+                else -> {
+                    items(s.items, key = key) { itemContent(it) }
+                    item { LoadMoreFooter(s) { paginator.retry() } }
+                }
             }
         }
     }
@@ -203,8 +187,7 @@ fun <T> PagingStaggeredGrid(
  * val home = rememberResource { repo.home() }
  * RefreshList(home.refreshing, home::reload, contentPadding = …) { item { … } }
  * ```
- * @param verticalSpacing 顶部内边距要不小于它；内容要贴着屏幕最上面时传 0，间距由每一项自己留
- * @param topInset 内容铺到状态栏下面、上面盖着顶栏时传顶栏的高度，转圈显示在它下面
+ * @param topInset 内容铺到状态栏下面、上面盖着顶栏时传顶栏的高度，刷新的圆片显示在它下面
  */
 @Composable
 fun RefreshList(
@@ -218,50 +201,8 @@ fun RefreshList(
     beyondBoundsItemCount: Int = 0,
     content: LazyListScope.() -> Unit,
 ) {
-    val pull = rememberPullToRefreshState(refreshing)
-    Box(modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), state, belowRefreshHeader(contentPadding, verticalSpacing), verticalArrangement = Arrangement.spacedBy(verticalSpacing), beyondBoundsItemCount = beyondBoundsItemCount) {
-            // 首屏铺到屏幕顶部时，提示盖在上面、放在顶栏下面；要拉多远不跟着顶栏变高
-            if (topInset > 0.dp) pullToRefreshItem(pull, onRefresh, state, refreshThreshold = RefreshHeight) { _, _, _ -> } else refreshHeader(pull, state, onRefresh)
-            content()
-        }
-        if (topInset > 0.dp) Box(Modifier.align(Alignment.TopCenter).padding(top = topInset + 6.dp)) { RefreshIndicator(pull.pullProgress, refreshing) }
-    }
-}
-
-/** 下拉刷新占第 0 项（高度为 0），它后面也会有一份间距：从顶部内边距里扣掉，保证首项离顶部正好是 [padding] */
-@Composable
-private fun belowRefreshHeader(padding: PaddingValues, spacing: Dp): PaddingValues {
-    val dir = LocalLayoutDirection.current
-    val top = (padding.calculateTopPadding() - spacing).coerceAtLeast(0.dp)
-    return PaddingValues(padding.calculateStartPadding(dir), top, padding.calculateEndPadding(dir), padding.calculateBottomPadding())
-}
-
-/**
- * 下拉刷新头，放在 LazyColumn 的第一项（[PagingList] 和 [RefreshList] 已内置，一般不直接用）。
- * ```
- * val pull = rememberPullToRefreshState(refreshing)
- * LazyColumn(state = listState) { refreshHeader(pull, listState) { reload() }; items(…) }
- * ```
- */
-fun LazyListScope.refreshHeader(state: PullToRefreshState, listState: LazyListState, onRefresh: () -> Unit) {
-    pullToRefreshItem(state, onRefresh, listState, refreshThreshold = RefreshHeight) { progress, refreshing, _ -> RefreshIndicator(progress, refreshing) }
-}
-
-private val RefreshHeight = 60.dp
-
-/** 下拉时圆弧随距离画满，到位后提示松手；刷新中变为旋转圆环 */
-@Composable
-fun RefreshIndicator(progress: Float, refreshing: Boolean, modifier: Modifier = Modifier) {
-    if (!refreshing && progress <= 0f) return
-    val color = AppColors.brand
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppDimens.space2)) {
-        if (refreshing) LoadingSpinner(size = 18.dp, color = color, strokeWidth = 2.dp)
-        else Canvas(Modifier.size(18.dp)) {
-            val stroke = 2.dp.toPx()
-            drawArc(color.copy(alpha = 0.3f + 0.7f * progress), -90f, 320f * progress, false, Offset(stroke / 2, stroke / 2), Size(size.width - stroke, size.height - stroke), style = Stroke(stroke, cap = StrokeCap.Round))
-        }
-        Text(if (refreshing) i18n("ui_refreshing") else if (progress >= 1f) i18n("ui_release_to_refresh") else i18n("ui_pull_to_refresh"), color = AppColors.textSecondary, fontSize = AppFonts.caption, maxLines = 1)
+    PullRefreshBox(state, refreshing, onRefresh, modifier, topInset) {
+        LazyColumn(Modifier.fillMaxSize(), state, contentPadding, verticalArrangement = Arrangement.spacedBy(verticalSpacing), beyondBoundsItemCount = beyondBoundsItemCount, content = content)
     }
 }
 

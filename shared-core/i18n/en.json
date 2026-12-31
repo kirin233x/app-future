@@ -82,8 +82,6 @@
   "ui_load_failed": "Couldn't load",
   "ui_load_failed_tap_to_retry": "Couldn't load. Tap to retry.",
   "ui_no_more": "You've reached the end",
-  "ui_pull_to_refresh": "Pull to refresh",
-  "ui_release_to_refresh": "Release to refresh",
   "ui_refreshing": "Refreshing",
   "ui_share_to": "Share to",
   "ui_share_wechat": "WeChat",

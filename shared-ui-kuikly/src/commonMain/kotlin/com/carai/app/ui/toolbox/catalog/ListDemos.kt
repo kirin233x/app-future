@@ -146,8 +146,8 @@ internal fun PagingListDemo() {
         listOf(AppendStatus.LOADING, AppendStatus.ERROR, AppendStatus.END).forEach { LoadMoreFooter(PagingState<Int>(append = it)) {} }
     }
     DemoSection("刷新头") {
-        listOf(0.4f, 1f).forEach { RefreshIndicator(it, false) }
-        RefreshIndicator(0f, true)
+        listOf(0.4f, 1f).forEach { p -> RefreshIndicator({ p }, false) }
+        RefreshIndicator({ 0f }, true)
     }
 }
 

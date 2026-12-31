@@ -134,7 +134,7 @@ private fun FlatDashboard(graph: AppGraph, vehicle: Vehicle, status: VehicleStat
     // 宽屏：车辆与续航固定在左，操作和数据在右侧滚动
     val split = LocalWindowInfo.current.canSplit
     // 折叠后 hero 插到列表最前面，列表会停在原来那项上，看起来像少了一块
-    LaunchedEffect(split) { if (!split && list.firstVisibleItemIndex <= 2) list.scrollToItem(0) }
+    LaunchedEffect(split) { if (!split && list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
     SplitLayout(!split, Modifier.fillMaxSize(), ratio = 0.5f, twoPaneMinWidth = WindowInfo.SPLIT_MIN_WIDTH.dp, list = {
         if (split) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 12.dp, bottom = bottom.dp)) { item { FlatHero(graph, vehicle, status, now, onRefresh) } }
     }, detail = {

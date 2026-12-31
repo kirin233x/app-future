@@ -64,10 +64,8 @@ internal fun CarStagePage(
     val room = (window.widthDp * CAR_ROOM).dp
     val height = (top + room + FOOT).coerceIn((window.heightDp * MIN_STAGE).dp, (window.heightDp * MAX_STAGE).dp)
     val opaqueAfter = with(density) { (height - headerHeight).toPx() }
-    // 第 0 项是下拉刷新，画面是第 1 项
     val scrolled: () -> Float = {
         when (list.firstVisibleItemIndex) {
-            0 -> 0f
             HERO -> list.firstVisibleItemScrollOffset.toFloat()
             else -> Float.MAX_VALUE
         }
@@ -150,7 +148,7 @@ internal class CardScope(private val list: LazyListScope, private val sides: Pad
 }
 
 /** 画面在列表里是第几项 */
-private const val HERO = 1
+private const val HERO = 0
 
 /** 画面底部淡出的高度，也是放更新时间的地方 */
 private val FOOT = 48.dp

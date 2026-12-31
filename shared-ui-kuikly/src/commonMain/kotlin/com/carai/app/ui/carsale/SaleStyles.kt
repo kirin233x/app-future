@@ -83,9 +83,8 @@ internal fun SaleSection(title: String, more: String = "", onMore: (() -> Unit)?
 internal fun FadingHeader(list: LazyListState, top: Float, content: @Composable () -> Unit) {
     val distance = with(LocalDensity.current) { 160.dp.toPx() }
     Box(Modifier.fillMaxWidth()) {
-        // 第 0 项是下拉刷新，首屏是第 1 项
         Box(Modifier.matchParentSize().graphicsLayer {
-            alpha = when (list.firstVisibleItemIndex) { 0 -> 0f; 1 -> (list.firstVisibleItemScrollOffset / distance).coerceIn(0f, 1f); else -> 1f }
+            alpha = if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / distance).coerceIn(0f, 1f)
         }.background(AppColors.pageBg))
         Box(Modifier.padding(top = top.dp)) { content() }
     }

@@ -61,7 +61,7 @@ import com.tencent.kuikly.compose.foundation.layout.fillMaxWidth
 import com.tencent.kuikly.compose.foundation.layout.height
 import com.tencent.kuikly.compose.foundation.layout.padding
 import com.tencent.kuikly.compose.foundation.layout.size
-import com.tencent.kuikly.compose.foundation.layout.widthIn
+import com.tencent.kuikly.compose.foundation.layout.width
 import com.tencent.kuikly.compose.foundation.shape.CircleShape
 import com.tencent.kuikly.compose.ui.Alignment
 import com.tencent.kuikly.compose.ui.Modifier
@@ -206,7 +206,9 @@ private fun HomeHeader(graph: AppGraph, shop: Boolean, showroom: Boolean, slot: 
     Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(start = 10.dp, end = AppDimens.space1), verticalAlignment = Alignment.CenterVertically) {
         MeAvatar(graph, Modifier.overlayAnchor(me))
         Row(Modifier.overlayAnchor(names)) {
-            HomeTab(slot?.title ?: i18n("main_car"), !shop, badge, expanded.takeIf { !shop && onMine != null }, onMine)
+            // 车名有长有短，占固定的宽度，「购车」的位置不跟着动
+            val fixed = if (slot != null) Modifier.width(NAME_WIDTH * AppFonts.scale.coerceIn(1f, 1.15f)) else Modifier
+            HomeTab(slot?.title ?: i18n("main_car"), !shop, badge, expanded.takeIf { !shop && onMine != null }, fixed, onMine)
             if (showroom) HomeTab(i18n("car_sale"), shop, onClick = onShop)
         }
         Box(Modifier.weight(1f))
@@ -221,17 +223,20 @@ private fun HomeHeader(graph: AppGraph, shop: Boolean, showroom: Boolean, slot: 
     }
 }
 
+/** 车名占多宽：四个字加箭头、红点正好，更长的省略，完整的在卡片上 */
+private val NAME_WIDTH = 132.dp
+
 /** [expanded] 不为空时后面有箭头，表示点了会展开 */
 @Composable
-private fun HomeTab(name: String, selected: Boolean, badge: Boolean = false, expanded: Boolean? = null, onClick: (() -> Unit)?) {
+private fun HomeTab(name: String, selected: Boolean, badge: Boolean = false, expanded: Boolean? = null, modifier: Modifier = Modifier, onClick: (() -> Unit)?) {
     val state = expanded?.let { if (it) i18n("car_home_expanded") else i18n("car_home_collapsed") }
     val click = if (onClick != null) Modifier.plainClick(onClick = onClick) else Modifier
     Row(
-        Modifier.a11y(if (badge) i18n("car_home_has_todo", name) else name, state = state, selected = selected).then(click).height(AppDimens.touchTarget).padding(horizontal = 10.dp),
+        modifier.a11y(if (badge) i18n("car_home_has_todo", name) else name, state = state, selected = selected).then(click).height(AppDimens.touchTarget).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(
-            name, Modifier.widthIn(max = 150.dp), color = if (selected) AppColors.textPrimary else AppColors.textSecondary,
+            name, Modifier.weight(1f, fill = false), color = if (selected) AppColors.textPrimary else AppColors.textSecondary,
             fontSize = AppFonts.title * 1.1f, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         if (expanded != null) AppIcon(if (expanded) AppIcons.ARROW_UP else AppIcons.ARROW_DOWN, size = 16.dp)
